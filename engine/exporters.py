@@ -1,0 +1,1487 @@
+"""
+SubstationCAD 3D — Professional Engineering Deliverables Exporter
+1. 11-Sheet Live Cross-Sheet-Formula EVNCPC Excel Estimate Workbook (.xlsx)
+   mirroring real EVNCPC 2026 structure:
+   TDT <-> Tong hop <-> XD / TB / TT12-2021 / TV <-> MS-LD / ctiet mong-tdia / TL_xa / Gia_VTTB <-> PTKTTC
+2. Complete BCKTKT Technical Specification & Construction Organization Report (.docx)
+3. Crisp AutoCAD R2010 Drawing (.dxf) powered by ezdxf (layers, hatches, elevation + side view + SLD)
+"""
+
+import io
+import os
+import sys
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, Any, List, Tuple
+
+# Ensure Drive-D .pylibs is on sys.path for ezdxf
+_PYLIBS = str(Path(__file__).resolve().parent.parent / ".pylibs")
+if os.path.isdir(_PYLIBS) and _PYLIBS not in sys.path:
+    sys.path.insert(0, _PYLIBS)
+
+from .catalog import (
+    CROSSARM_CATALOG,
+    LABOR_RATES_TT37,
+    MACHINE_RATES_VND,
+    INSTALL_NORMS_CATALOG,
+)
+from .xlsx_cache import inject_cached_formula_values
+
+
+# ==============================================================================
+# 1. 16-SHEET LIVE CROSS-SHEET-LINKED EVNCPC EXCEL ESTIMATE WORKBOOK (.XLSX)
+# ==============================================================================
+def export_excel_bytes(result: Dict[str, Any]) -> bytes:
+    """
+    Create an authentic 16-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
+    EVERY labor rate (Nhan_cong), machine shift rate (May_TC), unit price breakdown (Don_gia_LD),
+    itemized installation & civil estimate (DT_LapDat), transport freight (Van_Chuyen),
+    indirect cost/tax (XD, TB), TT12-2021 interpolation, BOM line, steel weight,
+    and financial NPV/IRR is driven by LIVE Excel formulas across all 16 sheets.
+    Color convention (Financial/Engineering standard):
+      - Blue (#0000FF): Editable hardcoded inputs (unit prices, labor base rates, haul km, quantities)
+      - Black (#000000): Same-sheet formulas
+      - Green (#006400): Cross-sheet formula links
+    """
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    wb = openpyxl.Workbook()
+    inp = result["inputs"]
+    load_s = result["load_summary"]
+    elec = result["electrical"]
+    struct = result["structural"]
+    bom = result["bom"]
+    budget_meta = result["budget"]
+    xd_blocks = budget_meta["xd_blocks"]
+    tb_blocks = budget_meta["tb_blocks"]
+    proj_title = f"Công trình: {inp.get('project_name', 'Xây dựng mới Trạm Biến Áp')}"
+
+    # Shared styles
+    F_TITLE = Font(name="Times New Roman", size=13, bold=True, color="1B365D")
+    F_SUB = Font(name="Times New Roman", size=11, bold=True, color="102A43")
+    F_HEAD = Font(name="Times New Roman", size=10, bold=True, color="FFFFFF")
+    F_SEC = Font(name="Times New Roman", size=10, bold=True, color="1B365D")
+    F_BOLD = Font(name="Times New Roman", size=10, bold=True, color="000000")
+    F_NORM = Font(name="Times New Roman", size=10, color="000000")
+    F_INPUT = Font(name="Times New Roman", size=10, color="0000FF")
+    F_INPUT_B = Font(name="Times New Roman", size=10, bold=True, color="0000FF")
+    F_LINK = Font(name="Times New Roman", size=10, color="006400")
+    F_LINK_B = Font(name="Times New Roman", size=10, bold=True, color="006400")
+    F_NOTE = Font(name="Times New Roman", size=9, italic=True, color="475569")
+
+    FILL_NAVY = PatternFill("solid", fgColor="1B365D")
+    FILL_SEC = PatternFill("solid", fgColor="DCE6F1")
+    FILL_TOT = PatternFill("solid", fgColor="FFF2CC")
+    FILL_ALT = PatternFill("solid", fgColor="F8FAFC")
+    FILL_INPUT = PatternFill("solid", fgColor="EFF6FF")
+
+    THIN = Side(border_style="thin", color="94A3B8")
+    MED = Side(border_style="medium", color="1B365D")
+    B_ALL = Border(left=THIN, right=THIN, top=THIN, bottom=THIN)
+    B_TOT = Border(left=THIN, right=THIN, top=MED, bottom=MED)
+
+    AL_C = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    AL_L = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    AL_R = Alignment(horizontal="right", vertical="center")
+
+    NUM_VND = "#,##0"
+    NUM_DEC = "#,##0.00"
+    NUM_PCT = "0.00%"
+
+    def fmt_qty_fmt(val: float) -> str:
+        if abs(val - round(val)) < 1e-6:
+            return "#,##0"
+        if abs(val) < 1.0 or abs(val * 100 - round(val * 100)) > 1e-4:
+            return "#,##0.000"
+        return "#,##0.00"
+
+    def setup_sheet(ws, col_widths: Dict[str, float], landscape: bool = True, fit_one_page: bool = False):
+        ws.views.sheetView[0].showGridLines = True
+        ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE if landscape else ws.ORIENTATION_PORTRAIT
+        ws.page_setup.paperSize = ws.PAPERSIZE_A4
+        ws.page_margins.left = 0.4
+        ws.page_margins.right = 0.4
+        ws.page_margins.top = 0.45
+        ws.page_margins.bottom = 0.45
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 1 if fit_one_page else 0
+        for col, width in col_widths.items():
+            ws.column_dimensions[col].width = width
+
+    def style_header_row(ws, row_idx: int, headers: List[str]):
+        ws.row_dimensions[row_idx].height = 28
+        for c_idx, h in enumerate(headers, 1):
+            cell = ws.cell(row_idx, c_idx, h)
+            cell.fill = FILL_NAVY
+            cell.font = F_HEAD
+            cell.alignment = AL_C
+            cell.border = B_ALL
+
+    # Create all 16 sheets in authentic EVNCPC 2026-2027 tab order
+    ws_tdt = wb.active
+    ws_tdt.title = "TDT"
+    ws_th = wb.create_sheet("Tong hop")
+    ws_xd = wb.create_sheet("XD")
+    ws_tb = wb.create_sheet("TB")
+    ws_dtld = wb.create_sheet("DT_LapDat")
+    ws_dgld = wb.create_sheet("Don_gia_LD")
+    ws_nc = wb.create_sheet("Nhan_cong")
+    ws_mtc = wb.create_sheet("May_TC")
+    ws_vc = wb.create_sheet("Van_Chuyen")
+    ws_tt12 = wb.create_sheet("TT12-2021")
+    ws_tv = wb.create_sheet("TV")
+    ws_msld = wb.create_sheet("MS-LD")
+    ws_mong = wb.create_sheet("ctiet mong-tdia")
+    ws_tlxa = wb.create_sheet("TL_xa")
+    ws_gia = wb.create_sheet("Gia_VTTB")
+    ws_pt = wb.create_sheet("PTKTTC")
+
+    # ==========================================================================
+    # SHEET 10: Gia_VTTB (Bảng giá VTTB gốc EVNCPC — Editable Blue Inputs!)
+    # ==========================================================================
+    ws_gia["A1"] = "BẢNG GIÁ VẬT TƯ THIẾT BỊ GỐC (EVNCPC 2024–2026)"
+    ws_gia["A1"].font = F_TITLE
+    ws_gia["A2"] = "=TDT!$A$4"
+    ws_gia["A2"].font = F_LINK_B
+    ws_gia["A3"] = "Ghi chú: Các ô màu xanh dương là đơn giá gốc có thể chỉnh sửa; toàn bộ dự toán (MS-LD -> XD/TB -> Tong hop -> TDT) tự động cập nhật."
+    ws_gia["A3"].font = F_NOTE
+    style_header_row(ws_gia, 5, ["STT", "Mã VTTB", "Tên Vật tư - Thiết bị", "ĐVT", "Đơn giá gốc (VNĐ)", "Phân loại", "Nguồn tham chiếu"])
+
+    price_row_map: Dict[str, int] = {}
+    gia_r = 6
+    all_bom = [(x, "Phần Điện") for x in bom["electrical"]] + [(x, "Phần Xây dựng") for x in bom["civil"]]
+    for idx, (item, grp) in enumerate(all_bom, 1):
+        ws_gia.cell(gia_r, 1, idx).alignment = AL_C
+        ws_gia.cell(gia_r, 2, item["code"]).alignment = AL_C
+        ws_gia.cell(gia_r, 3, item["name"]).alignment = AL_L
+        ws_gia.cell(gia_r, 4, item["unit"]).alignment = AL_C
+        c_p = ws_gia.cell(gia_r, 5, item.get("catalog_price", item["unit_price"]))
+        c_p.font = F_INPUT_B
+        c_p.fill = FILL_INPUT
+        c_p.number_format = NUM_VND
+        c_p.alignment = AL_R
+        ws_gia.cell(gia_r, 6, grp).alignment = AL_C
+        ws_gia.cell(gia_r, 7, "Danh mục giá EVNCPC / Báo giá 2024–2026").alignment = AL_L
+        for col in range(1, 8):
+            cell = ws_gia.cell(gia_r, col)
+            if col != 5:
+                cell.font = F_NORM
+            cell.border = B_ALL
+        price_row_map[item["id"]] = gia_r
+        gia_r += 1
+    setup_sheet(ws_gia, {"A": 6, "B": 18, "C": 52, "D": 8, "E": 18, "F": 16, "G": 32})
+
+    # ==========================================================================
+    # SHEET 9: TL_xa (Trọng lượng cấu kiện thép hình mạ kẽm nhúng nóng)
+    # ==========================================================================
+    ws_tlxa["A1"] = "BẢNG TÍNH TRỌNG LƯỢNG CẤU KIỆN THÉP MẠ KẼM NHÚNG NÓNG"
+    ws_tlxa["A1"].font = F_TITLE
+    ws_tlxa["A2"] = "=TDT!$A$4"
+    ws_tlxa["A2"].font = F_LINK_B
+    style_header_row(ws_tlxa, 4, ["STT", "Tên cấu kiện xà / giá đỡ", "Mã hiệu", "ĐVT", "KL chưa mạ (kg)", "Cắt vát đột lỗ (kg)", "KL sau mạ kẽm (kg)", "Quy cách thép"])
+
+    tlxa_row_map: Dict[str, int] = {}
+    tx_r = 5
+    for idx, (k, arm) in enumerate(CROSSARM_CATALOG.items(), 1):
+        raw = arm["mass_raw_kg"]
+        galv = arm["mass_galv_kg"]
+        cut_loss = round(max(0.1, raw * 0.015), 2)
+        ws_tlxa.cell(tx_r, 1, idx).alignment = AL_C
+        ws_tlxa.cell(tx_r, 2, arm["name"]).alignment = AL_L
+        ws_tlxa.cell(tx_r, 3, arm["code"]).alignment = AL_C
+        ws_tlxa.cell(tx_r, 4, "Kg").alignment = AL_C
+        c_raw = ws_tlxa.cell(tx_r, 5, round(raw + cut_loss, 2))
+        c_raw.font = F_INPUT; c_raw.number_format = NUM_DEC; c_raw.alignment = AL_R
+        c_cut = ws_tlxa.cell(tx_r, 6, cut_loss)
+        c_cut.font = F_INPUT; c_cut.number_format = NUM_DEC; c_cut.alignment = AL_R
+        # Công thức giống sheet TL xa của file EVNCPC 2026: KL sau mạ = (KL thô - cắt vát) * hệ số mạ kẽm 1.04
+        c_galv = ws_tlxa.cell(tx_r, 7, f"=ROUND((E{tx_r}-F{tx_r})*1.04,2)")
+        c_galv.font = F_BOLD; c_galv.number_format = NUM_DEC; c_galv.alignment = AL_R
+        ws_tlxa.cell(tx_r, 8, arm.get("profile", "")).alignment = AL_L
+        for col in range(1, 9):
+            ws_tlxa.cell(tx_r, col).border = B_ALL
+            if col not in (5, 6, 7):
+                ws_tlxa.cell(tx_r, col).font = F_NORM
+        tlxa_row_map[arm["code"]] = tx_r
+        tx_r += 1
+    setup_sheet(ws_tlxa, {"A": 6, "B": 44, "C": 18, "D": 8, "E": 15, "F": 15, "G": 17, "H": 38})
+
+    # ==========================================================================
+    # SHEET 12: MS-LD (Chi tiết Mua sắm & Lắp đặt Thiết bị & Vật liệu Điện)
+    # ==========================================================================
+    ws_msld["A1"] = "BẢNG CHI TIẾT MUA SẮM VẬT TƯ - THIẾT BỊ ĐIỆN (MS-LD)"
+    ws_msld["A1"].font = F_TITLE
+    ws_msld["A2"] = "=TDT!$A$4"
+    ws_msld["A2"].font = F_LINK_B
+    ws_msld["A3"] = 'Hướng dẫn: Đổi cột F giữa "Tồn kho" và "Mua mới" (màu xanh dương) hoặc chỉnh khối lượng cột E để tự động tính lại toàn bộ Dự toán & Nhân công lắp đặt!'
+    ws_msld["A3"].font = F_NOTE
+    style_header_row(ws_msld, 5, [
+        "STT", "Mã hiệu", "Tên Vật tư - Thiết bị Điện", "ĐVT", "Khối lượng",
+        "Nguồn (Tồn kho / Mua mới)", "Đơn giá gốc (VNĐ)", "Đơn giá áp dụng (VNĐ)",
+        "Thành tiền thực chi (VNĐ)", "Thành tiền mua mới 100% (VNĐ)"
+    ])
+
+    tb_items = [x for x in bom["electrical"] if x["category"] == "TB"]
+    vl_items = [x for x in bom["electrical"] if x["category"] == "VL"]
+    msld_row_map: Dict[str, int] = {}
+
+    def write_msld_block(start_r: int, sec_label: str, items: List[Dict[str, Any]]) -> Tuple[int, int]:
+        ws_msld.cell(start_r, 1, sec_label).font = F_SEC
+        ws_msld.merge_cells(start_row=start_r, start_column=1, end_row=start_r, end_column=10)
+        for col in range(1, 11):
+            ws_msld.cell(start_r, col).fill = FILL_SEC
+            ws_msld.cell(start_r, col).border = B_ALL
+        r = start_r + 1
+        first_data = r
+        for i, it in enumerate(items, 1):
+            g_row = price_row_map[it["id"]]
+            msld_row_map[it["id"]] = r
+            ws_msld.cell(r, 1, i).alignment = AL_C
+            ws_msld.cell(r, 2, it["code"]).alignment = AL_C
+            ws_msld.cell(r, 3, it["name"]).alignment = AL_L
+            ws_msld.cell(r, 4, it["unit"]).alignment = AL_C
+            c_qty = ws_msld.cell(r, 5, it["qty"])
+            c_qty.font = F_INPUT; c_qty.alignment = AL_R; c_qty.number_format = fmt_qty_fmt(it["qty"])
+            c_src = ws_msld.cell(r, 6, "Tồn kho" if it["is_stock"] else "Mua mới")
+            c_src.font = F_INPUT_B; c_src.fill = FILL_INPUT; c_src.alignment = AL_C
+            c_g = ws_msld.cell(r, 7, f"=Gia_VTTB!E{g_row}")
+            c_g.font = F_LINK; c_g.alignment = AL_R; c_g.number_format = NUM_VND
+            c_app = ws_msld.cell(r, 8, f'=IF(F{r}="Tồn kho",0,G{r})')
+            c_app.font = F_NORM; c_app.alignment = AL_R; c_app.number_format = NUM_VND
+            c_tot = ws_msld.cell(r, 9, f"=ROUND(E{r}*H{r},0)")
+            c_tot.font = F_BOLD; c_tot.alignment = AL_R; c_tot.number_format = NUM_VND
+            c_new = ws_msld.cell(r, 10, f"=ROUND(E{r}*G{r},0)")
+            c_new.font = F_NORM; c_new.alignment = AL_R; c_new.number_format = NUM_VND
+            for col in range(1, 11):
+                ws_msld.cell(r, col).border = B_ALL
+                if col in (1, 2, 3, 4):
+                    ws_msld.cell(r, col).font = F_NORM
+            r += 1
+        last_data = r - 1
+        ws_msld.cell(r, 3, f"Cộng {sec_label}").font = F_BOLD
+        c_sum1 = ws_msld.cell(r, 9, f"=SUM(I{first_data}:I{last_data})" if last_data >= first_data else 0)
+        c_sum2 = ws_msld.cell(r, 10, f"=SUM(J{first_data}:J{last_data})" if last_data >= first_data else 0)
+        c_sum1.number_format = NUM_VND; c_sum2.number_format = NUM_VND
+        c_sum1.alignment = AL_R; c_sum2.alignment = AL_R
+        for col in range(1, 11):
+            ws_msld.cell(r, col).fill = FILL_TOT
+            ws_msld.cell(r, col).font = F_BOLD
+            ws_msld.cell(r, col).border = B_TOT
+        return r, r + 2
+
+    msld_tb_tot_row, next_r = write_msld_block(6, "A. PHẦN THIẾT BỊ ĐIỆN CHÍNH (Đưa sang Sheet TB)", tb_items)
+    msld_vl_tot_row, _ = write_msld_block(next_r, "B. PHẦN VẬT LIỆU ĐIỆN (Đưa sang Sheet XD)", vl_items)
+    setup_sheet(ws_msld, {"A": 6, "B": 17, "C": 46, "D": 8, "E": 11, "F": 16, "G": 16, "H": 16, "I": 18, "J": 18})
+
+    # ==========================================================================
+    # SHEET 13: ctiet mong-tdia (Chi tiết Xây dựng: Cột, Xà mạ kẽm, Móng, Tiếp địa)
+    # ==========================================================================
+    ws_mong["A1"] = "BẢNG CHI TIẾT PHẦN XÂY DỰNG (CỘT BTLT, XÀ MẠ KẼM, MÓNG, TIẾP ĐỊA)"
+    ws_mong["A1"].font = F_TITLE
+    ws_mong["A2"] = "=TDT!$A$4"
+    ws_mong["A2"].font = F_LINK_B
+    style_header_row(ws_mong, 4, [
+        "STT", "Mã hiệu", "Hạng mục Xây dựng", "ĐVT", "Khối lượng",
+        "Nguồn", "Đơn giá gốc (VNĐ)", "Đơn giá áp dụng (VNĐ)",
+        "Thành tiền thực chi (VNĐ)", "Thành tiền mua mới 100% (VNĐ)", "Ghi chú quy cách"
+    ])
+    tlxa_galv_by_code = {arm["code"]: arm["mass_galv_kg"] for arm in CROSSARM_CATALOG.values()}
+    mong_row_map: Dict[str, int] = {}
+    mong_arm_rows: List[int] = []
+    m_r = 5
+    m_first = m_r
+    for i, it in enumerate(bom["civil"], 1):
+        g_row = price_row_map[it["id"]]
+        mong_row_map[it["id"]] = m_r
+        ws_mong.cell(m_r, 1, i).alignment = AL_C
+        ws_mong.cell(m_r, 2, it["code"]).alignment = AL_C
+        ws_mong.cell(m_r, 3, it["name"]).alignment = AL_L
+        ws_mong.cell(m_r, 4, it["unit"]).alignment = AL_C
+        # Link crossarm steel weight directly from TL_xa sheet (supporting multi-set qty e.g. 2x CDGC)
+        if it["unit"] == "Kg" and it["code"] in tlxa_row_map:
+            mong_arm_rows.append(m_r)
+            base_galv = tlxa_galv_by_code.get(it["code"], it["qty"])
+            mult = max(1, int(round(it["qty"] / base_galv))) if base_galv > 0 else 1
+            f_qty = f"=TL_xa!G{tlxa_row_map[it['code']]}*{mult}" if mult > 1 else f"=TL_xa!G{tlxa_row_map[it['code']]}"
+            c_qty = ws_mong.cell(m_r, 5, f_qty)
+            c_qty.font = F_LINK
+        else:
+            if it["unit"] == "Kg":
+                mong_arm_rows.append(m_r)
+            c_qty = ws_mong.cell(m_r, 5, it["qty"])
+            c_qty.font = F_INPUT
+        c_qty.alignment = AL_R; c_qty.number_format = fmt_qty_fmt(it["qty"])
+        c_src = ws_mong.cell(m_r, 6, "Tồn kho" if it["is_stock"] else "Mua mới")
+        c_src.font = F_INPUT_B; c_src.fill = FILL_INPUT; c_src.alignment = AL_C
+        c_g = ws_mong.cell(m_r, 7, f"=Gia_VTTB!E{g_row}")
+        c_g.font = F_LINK; c_g.alignment = AL_R; c_g.number_format = NUM_VND
+        c_app = ws_mong.cell(m_r, 8, f'=IF(F{m_r}="Tồn kho",0,G{m_r})')
+        c_app.font = F_NORM; c_app.alignment = AL_R; c_app.number_format = NUM_VND
+        c_tot = ws_mong.cell(m_r, 9, f"=ROUND(E{m_r}*H{m_r},0)")
+        c_tot.font = F_BOLD; c_tot.alignment = AL_R; c_tot.number_format = NUM_VND
+        c_new = ws_mong.cell(m_r, 10, f"=ROUND(E{m_r}*G{m_r},0)")
+        c_new.font = F_NORM; c_new.alignment = AL_R; c_new.number_format = NUM_VND
+        ws_mong.cell(m_r, 11, it.get("note", "")).alignment = AL_L
+        for col in range(1, 12):
+            ws_mong.cell(m_r, col).border = B_ALL
+            if col in (1, 2, 3, 4, 11):
+                ws_mong.cell(m_r, col).font = F_NORM
+        m_r += 1
+    m_last = m_r - 1
+    mong_tot_row = m_r
+    ws_mong.cell(mong_tot_row, 3, "TỔNG CỘNG VẬT LIỆU PHẦN XÂY DỰNG (Đưa sang Sheet XD)").font = F_BOLD
+    c_ms1 = ws_mong.cell(mong_tot_row, 9, f"=SUM(I{m_first}:I{m_last})" if m_last >= m_first else 0)
+    c_ms2 = ws_mong.cell(mong_tot_row, 10, f"=SUM(J{m_first}:J{m_last})" if m_last >= m_first else 0)
+    c_ms1.number_format = NUM_VND; c_ms2.number_format = NUM_VND
+    c_ms1.alignment = AL_R; c_ms2.alignment = AL_R
+    for col in range(1, 12):
+        ws_mong.cell(mong_tot_row, col).fill = FILL_TOT
+        ws_mong.cell(mong_tot_row, col).font = F_BOLD
+        ws_mong.cell(mong_tot_row, col).border = B_TOT
+    setup_sheet(ws_mong, {"A": 6, "B": 17, "C": 44, "D": 8, "E": 11, "F": 13, "G": 15, "H": 15, "I": 17, "J": 17, "K": 28})
+
+    # ==========================================================================
+    # SHEET 7: Nhan_cong (Bảng Đơn giá Nhân công Xây dựng & Lắp đặt TT37/EVNCPC)
+    # ==========================================================================
+    ws_nc["A1"] = "BẢNG ĐƠN GIÁ NHÂN CÔNG XÂY DỰNG & LẮP ĐẶT ĐIỆN (TT37 / EVNCPC 2026–2027)"
+    ws_nc["A1"].font = F_TITLE
+    ws_nc["A2"] = "=TDT!$A$4"
+    ws_nc["A2"].font = F_LINK_B
+    ws_nc["A3"] = "Ghi chú: Sửa đơn giá nhân công bình quân tại cột F (màu xanh dương) để tự động cập nhật May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> TDT -> PTKTTC."
+    ws_nc["A3"].font = F_NOTE
+    style_header_row(ws_nc, 5, [
+        "STT", "Mã nhân công", "Nhóm nhân công xây dựng & lắp đặt điện", "ĐVT",
+        "Hệ số cấp bậc (HCB)", "Đơn giá NC bình quân (VNĐ/công)", "HCB bình quân", "Đơn giá NC áp dụng (VNĐ/công)"
+    ])
+    nc_row_map: Dict[str, int] = {}
+    nc_r = 6
+    for idx, (code, nc) in enumerate(LABOR_RATES_TT37.items(), 1):
+        nc_row_map[code] = nc_r
+        ws_nc.cell(nc_r, 1, idx).alignment = AL_C
+        ws_nc.cell(nc_r, 2, code).alignment = AL_C
+        ws_nc.cell(nc_r, 3, nc["name"]).alignment = AL_L
+        ws_nc.cell(nc_r, 4, nc["unit"]).alignment = AL_C
+        c_e = ws_nc.cell(nc_r, 5, nc["hcb"]); c_e.font = F_INPUT; c_e.alignment = AL_R; c_e.number_format = "0.00"
+        c_f = ws_nc.cell(nc_r, 6, nc["base_rate"]); c_f.font = F_INPUT_B; c_f.fill = FILL_INPUT; c_f.alignment = AL_R; c_f.number_format = NUM_VND
+        c_g = ws_nc.cell(nc_r, 7, nc["avg_hcb"]); c_g.font = F_INPUT; c_g.alignment = AL_R; c_g.number_format = "0.00"
+        c_h = ws_nc.cell(nc_r, 8, f"=ROUND(E{nc_r}*F{nc_r}/G{nc_r},0)"); c_h.font = F_BOLD; c_h.alignment = AL_R; c_h.number_format = NUM_VND
+        for col in range(1, 9):
+            ws_nc.cell(nc_r, col).border = B_ALL
+            if col in (1, 2, 3, 4):
+                ws_nc.cell(nc_r, col).font = F_NORM
+        nc_r += 1
+    setup_sheet(ws_nc, {"A": 6, "B": 18, "C": 52, "D": 8, "E": 15, "F": 20, "G": 14, "H": 22})
+
+    # ==========================================================================
+    # SHEET 8: May_TC (Bảng Giá Ca Máy Thi Công & Thiết Bị Thí Nghiệm EVNCPC)
+    # ==========================================================================
+    ws_mtc["A1"] = "BẢNG TÍNH GIÁ CA MÁY THI CÔNG & THIẾT BỊ THÍ NGHIỆM (EVNCPC 2026–2027)"
+    ws_mtc["A1"].font = F_TITLE
+    ws_mtc["A2"] = "=TDT!$A$4"
+    ws_mtc["A2"].font = F_LINK_B
+    ws_mtc["A3"] = "Ghi chú: Cột H (Lương thợ lái máy) liên kết trực tiếp từ Sheet Nhan_cong; Cột G & I là nhiên liệu & khấu hao có thể chỉnh sửa."
+    ws_mtc["A3"].font = F_NOTE
+    style_header_row(ws_mtc, 5, [
+        "STT", "Mã máy", "Tên máy thi công & thiết bị thí nghiệm", "ĐVT",
+        "Nguyên giá (VNĐ)", "Số ca/năm", "Nhiên liệu/ca (VNĐ)", "Lương thợ lái/ca (VNĐ)",
+        "Khấu hao + SC + Khác (VNĐ)", "Đơn giá ca máy (VNĐ/ca)"
+    ])
+    mtc_row_map: Dict[str, int] = {}
+    mc_r = 6
+    for idx, (code, mc) in enumerate(MACHINE_RATES_VND.items(), 1):
+        mtc_row_map[code] = mc_r
+        ws_mtc.cell(mc_r, 1, idx).alignment = AL_C
+        ws_mtc.cell(mc_r, 2, code).alignment = AL_C
+        ws_mtc.cell(mc_r, 3, mc["name"]).alignment = AL_L
+        ws_mtc.cell(mc_r, 4, mc["unit"]).alignment = AL_C
+        c_op = ws_mtc.cell(mc_r, 5, mc["orig_price"]); c_op.font = F_INPUT; c_op.alignment = AL_R; c_op.number_format = NUM_VND
+        c_sy = ws_mtc.cell(mc_r, 6, mc["shifts_yr"]); c_sy.font = F_INPUT; c_sy.alignment = AL_C; c_sy.number_format = "#,##0"
+        c_fu = ws_mtc.cell(mc_r, 7, mc["fuel_cost"]); c_fu.font = F_INPUT; c_fu.alignment = AL_R; c_fu.number_format = NUM_VND
+        drv_nc = mc.get("driver_nc")
+        drv_cnt = float(mc.get("driver_cnt", 0.0))
+        if drv_nc and drv_nc in nc_row_map and drv_cnt > 0:
+            c_dr = ws_mtc.cell(mc_r, 8, f"=ROUND({drv_cnt:g}*Nhan_cong!H{nc_row_map[drv_nc]},0)")
+            c_dr.font = F_LINK
+            drv_wage = round(drv_cnt * LABOR_RATES_TT37[drv_nc]["base_rate"])
+        else:
+            c_dr = ws_mtc.cell(mc_r, 8, 0)
+            c_dr.font = F_NORM
+            drv_wage = 0
+        c_dr.alignment = AL_R; c_dr.number_format = NUM_VND
+        dep_other = max(0, round(mc["shift_rate"] - mc["fuel_cost"] - drv_wage))
+        c_do = ws_mtc.cell(mc_r, 9, dep_other); c_do.font = F_INPUT; c_do.alignment = AL_R; c_do.number_format = NUM_VND
+        c_tot = ws_mtc.cell(mc_r, 10, f"=ROUND(G{mc_r}+H{mc_r}+I{mc_r},0)")
+        c_tot.font = F_BOLD; c_tot.fill = FILL_TOT; c_tot.alignment = AL_R; c_tot.number_format = NUM_VND
+        for col in range(1, 11):
+            ws_mtc.cell(mc_r, col).border = B_ALL
+            if col in (1, 2, 3, 4):
+                ws_mtc.cell(mc_r, col).font = F_NORM
+        mc_r += 1
+    setup_sheet(ws_mtc, {"A": 6, "B": 14, "C": 42, "D": 7, "E": 17, "F": 11, "G": 16, "H": 17, "I": 19, "J": 18})
+
+    # ==========================================================================
+    # SHEET 6: Don_gia_LD (Chiết tính Đơn giá Lắp đặt, Xây dựng & Thí nghiệm)
+    # ==========================================================================
+    ws_dgld["A1"] = "BẢNG CHIẾT TÍNH ĐƠN GIÁ LẮP ĐẶT, XÂY DỰNG & THÍ NGHIỆM CHI TIẾT"
+    ws_dgld["A1"].font = F_TITLE
+    ws_dgld["A2"] = "=TDT!$A$4"
+    ws_dgld["A2"].font = F_LINK_B
+    ws_dgld["A3"] = "Ghi chú: Đơn giá Nhân công (G, I) liên kết từ Sheet Nhan_cong; Đơn giá Ca máy (L) liên kết từ Sheet May_TC; Tự động truyền sang DT_LapDat."
+    ws_dgld["A3"].font = F_NOTE
+    style_header_row(ws_dgld, 5, [
+        "STT", "Mã hiệu ĐM", "Tên công tác lắp đặt / xây dựng / thí nghiệm", "ĐVT",
+        "Vật liệu phụ (VNĐ)", "ĐM NC1 (công)", "ĐG NC1 (VNĐ)", "ĐM NC2 (công)", "ĐG NC2 (VNĐ)",
+        "Đơn giá Nhân công (VNĐ)", "ĐM MTC (ca)", "ĐG Ca máy (VNĐ)", "Đơn giá Máy TC (VNĐ)", "Tổng ĐG Trực tiếp (VNĐ)"
+    ])
+    install_tasks = budget_meta.get("install_tasks") or []
+    dgld_row_map: Dict[str, int] = {}
+    dg_r = 6
+    seen_norms = set()
+    for t in install_tasks:
+        nk = t["norm_key"]
+        if nk in seen_norms:
+            continue
+        seen_norms.add(nk)
+        n = INSTALL_NORMS_CATALOG[nk]
+        dgld_row_map[nk] = dg_r
+        ws_dgld.cell(dg_r, 1, len(dgld_row_map)).alignment = AL_C
+        ws_dgld.cell(dg_r, 2, n["code"]).alignment = AL_C
+        ws_dgld.cell(dg_r, 3, n["name"]).alignment = AL_L
+        ws_dgld.cell(dg_r, 4, n["unit"]).alignment = AL_C
+        c_vlp = ws_dgld.cell(dg_r, 5, n["vlp"]); c_vlp.font = F_INPUT; c_vlp.alignment = AL_R; c_vlp.number_format = NUM_VND
+        c_q1 = ws_dgld.cell(dg_r, 6, n["nc1_q"]); c_q1.font = F_INPUT; c_q1.alignment = AL_R; c_q1.number_format = "0.000"
+        if n["nc1"] and n["nc1"] in nc_row_map:
+            c_r1 = ws_dgld.cell(dg_r, 7, f"=Nhan_cong!H{nc_row_map[n['nc1']]}")
+            c_r1.font = F_LINK
+        else:
+            c_r1 = ws_dgld.cell(dg_r, 7, 0); c_r1.font = F_NORM
+        c_r1.alignment = AL_R; c_r1.number_format = NUM_VND
+        c_q2 = ws_dgld.cell(dg_r, 8, n["nc2_q"]); c_q2.font = F_INPUT; c_q2.alignment = AL_R; c_q2.number_format = "0.000"
+        if n["nc2"] and n["nc2"] in nc_row_map:
+            c_r2 = ws_dgld.cell(dg_r, 9, f"=Nhan_cong!H{nc_row_map[n['nc2']]}")
+            c_r2.font = F_LINK
+        else:
+            c_r2 = ws_dgld.cell(dg_r, 9, 0); c_r2.font = F_NORM
+        c_r2.alignment = AL_R; c_r2.number_format = NUM_VND
+        c_nc = ws_dgld.cell(dg_r, 10, f"=ROUND(F{dg_r}*G{dg_r}+H{dg_r}*I{dg_r},0)")
+        c_nc.font = F_BOLD; c_nc.alignment = AL_R; c_nc.number_format = NUM_VND
+        c_qm = ws_dgld.cell(dg_r, 11, n["mtc_q"]); c_qm.font = F_INPUT; c_qm.alignment = AL_R; c_qm.number_format = "0.000"
+        if n["mtc"] and n["mtc"] in mtc_row_map:
+            c_rm = ws_dgld.cell(dg_r, 12, f"=May_TC!J{mtc_row_map[n['mtc']]}")
+            c_rm.font = F_LINK
+        else:
+            c_rm = ws_dgld.cell(dg_r, 12, 0); c_rm.font = F_NORM
+        c_rm.alignment = AL_R; c_rm.number_format = NUM_VND
+        c_mt = ws_dgld.cell(dg_r, 13, f"=ROUND(K{dg_r}*L{dg_r},0)")
+        c_mt.font = F_BOLD; c_mt.alignment = AL_R; c_mt.number_format = NUM_VND
+        c_tt = ws_dgld.cell(dg_r, 14, f"=E{dg_r}+J{dg_r}+M{dg_r}")
+        c_tt.font = F_BOLD; c_tt.fill = FILL_ALT; c_tt.alignment = AL_R; c_tt.number_format = NUM_VND
+        for col in range(1, 15):
+            ws_dgld.cell(dg_r, col).border = B_ALL
+            if col in (1, 2, 3, 4):
+                ws_dgld.cell(dg_r, col).font = F_NORM
+        dg_r += 1
+    setup_sheet(ws_dgld, {
+        "A": 5, "B": 15, "C": 44, "D": 9, "E": 14, "F": 11, "G": 13,
+        "H": 11, "I": 13, "J": 16, "K": 11, "L": 15, "M": 16, "N": 18
+    })
+
+    # ==========================================================================
+    # SHEET 5: DT_LapDat (Dự toán chi tiết Nhân công Lắp đặt, Xây dựng & Máy TC)
+    # ==========================================================================
+    ws_dtld["A1"] = f"BẢNG DỰ TOÁN CHI TIẾT NHÂN CÔNG LẮP ĐẶT, XÂY DỰNG & MÁY THI CÔNG — TBA {elec['mba_kva']}kVA"
+    ws_dtld["A1"].font = F_TITLE
+    ws_dtld["A2"] = "=TDT!$A$4"
+    ws_dtld["A2"].font = F_LINK_B
+    ws_dtld["A3"] = "Ghi chú: Khối lượng liên kết trực tiếp từ MS-LD & ctiet mong-tdia; Đơn giá liên kết từ Don_gia_LD; Tổng cộng từng phần liên kết trực tiếp sang Sheet XD và TB."
+    ws_dtld["A3"].font = F_NOTE
+    style_header_row(ws_dtld, 5, [
+        "STT", "Mã ĐM", "Nội dung công việc lắp đặt / xây dựng / thí nghiệm", "ĐVT",
+        "Khối lượng", "ĐG Vật liệu phụ", "ĐG Nhân công", "ĐG Máy TC",
+        "Thành tiền VLP (VNĐ)", "Thành tiền Nhân công (VNĐ)", "Thành tiền Máy TC (VNĐ)",
+        "Tổng chi phí trực tiếp (VNĐ)", "Tổng ngày công"
+    ])
+
+    section_specs = [
+        ("TT12", "PHẦN I: XÂY DỰNG MÓNG CỘT, MÓNG THANH CHỐNG & TIẾP ĐỊA (ĐM TT12/2021 — Đưa sang XD!A.3)"),
+        ("TT36", "PHẦN II: DỰNG CỘT, LẮP XÀ, SỨ, DÂY, TỦ HẠ THẾ & CÁP LỰC (ĐM TT36 — Đưa sang XD!A.2)"),
+        ("TT05", "PHẦN III: THÍ NGHIỆM VẬT LIỆU ĐIỆN & ĐO ĐIỆN TRỞ TIẾP ĐỊA (ĐM TT05 — Đưa sang XD!A.4)"),
+        ("HOTLINE", "PHẦN IV: THI CÔNG ĐẤU NỐI HOTLINE MANG ĐIỆN 22/35kV (ĐM 203 — Đưa sang XD!A.5)"),
+        ("TB_LD", "PHẦN V: LẮP ĐẶT THIẾT BỊ ĐIỆN CHÍNH — MBA, FCO, CSV, TI (ĐM TT36 — Đưa sang TB!A.2)"),
+        ("TB_TN", "PHẦN VI: THÍ NGHIỆM HIỆU CHỈNH THIẾT BỊ ĐIỆN CHÍNH (ĐM TT05 — Đưa sang TB!B)"),
+    ]
+
+    sec_tot_row: Dict[str, int] = {}
+    dt_r = 6
+    global_task_stt = 1
+    for sec_key, sec_title in section_specs:
+        sec_tasks = [t for t in install_tasks if t["section"] == sec_key]
+        ws_dtld.cell(dt_r, 1, sec_title).font = F_SEC
+        ws_dtld.merge_cells(start_row=dt_r, start_column=1, end_row=dt_r, end_column=13)
+        for col in range(1, 14):
+            ws_dtld.cell(dt_r, col).fill = FILL_SEC
+            ws_dtld.cell(dt_r, col).border = B_ALL
+        dt_r += 1
+        first_r = dt_r
+        if not sec_tasks:
+            ws_dtld.cell(dt_r, 3, "(Không phát sinh hạng mục trong phương án thiết kế hiện tại)").font = F_NOTE
+            for col in range(1, 14):
+                ws_dtld.cell(dt_r, col).border = B_ALL
+            for col in (9, 10, 11, 12, 13):
+                c0 = ws_dtld.cell(dt_r, col, 0)
+                c0.font = F_NORM; c0.alignment = AL_R; c0.number_format = NUM_DEC if col == 13 else NUM_VND
+            dt_r += 1
+        else:
+            for t in sec_tasks:
+                d_row = dgld_row_map[t["norm_key"]]
+                ws_dtld.cell(dt_r, 1, global_task_stt).alignment = AL_C
+                global_task_stt += 1
+                c_cd = ws_dtld.cell(dt_r, 2, f"=Don_gia_LD!B{d_row}"); c_cd.font = F_LINK; c_cd.alignment = AL_C
+                c_nm = ws_dtld.cell(dt_r, 3, f"=Don_gia_LD!C{d_row}"); c_nm.font = F_NORM; c_nm.alignment = AL_L
+                c_un = ws_dtld.cell(dt_r, 4, f"=Don_gia_LD!D{d_row}"); c_un.font = F_NORM; c_un.alignment = AL_C
+
+                # Smart live quantity link to MS-LD or ctiet mong-tdia when applicable
+                ls = t.get("link_source", "input")
+                lr = t.get("link_ref", "")
+                lm = float(t.get("link_mult", 1.0))
+                if ls == "msld" and lr in msld_row_map:
+                    mr = msld_row_map[lr]
+                    if abs(lm - 1.0) < 1e-4:
+                        q_val = f"='MS-LD'!E{mr}"
+                    elif abs(lm - 1.0 / 3.0) < 1e-3:
+                        q_val = f"=ROUND('MS-LD'!E{mr}/3,2)"
+                    else:
+                        q_val = f"=ROUND('MS-LD'!E{mr}*{lm:g},3)"
+                    c_qty = ws_dtld.cell(dt_r, 5, q_val); c_qty.font = F_LINK
+                elif ls == "msld_lv_sum" and "elec_lv_cable" in msld_row_map:
+                    r_ph = msld_row_map["elec_lv_cable"]
+                    if "elec_lv_neutral" in msld_row_map:
+                        r_n = msld_row_map["elec_lv_neutral"]
+                        c_qty = ws_dtld.cell(dt_r, 5, f"='MS-LD'!E{r_ph}+'MS-LD'!E{r_n}")
+                    else:
+                        c_qty = ws_dtld.cell(dt_r, 5, f"='MS-LD'!E{r_ph}")
+                    c_qty.font = F_LINK
+                elif ls == "civil" and lr in mong_row_map:
+                    c_qty = ws_dtld.cell(dt_r, 5, f"='ctiet mong-tdia'!E{mong_row_map[lr]}"); c_qty.font = F_LINK
+                elif ls == "civil_steel_100kg" and mong_arm_rows:
+                    arm_sum = "+".join(f"'ctiet mong-tdia'!E{rr}" for rr in mong_arm_rows)
+                    c_qty = ws_dtld.cell(dt_r, 5, f"=ROUND(({arm_sum})/100,3)"); c_qty.font = F_LINK
+                else:
+                    c_qty = ws_dtld.cell(dt_r, 5, t["qty"]); c_qty.font = F_INPUT
+                c_qty.alignment = AL_R; c_qty.number_format = fmt_qty_fmt(t["qty"])
+
+                c_uv = ws_dtld.cell(dt_r, 6, f"=Don_gia_LD!E{d_row}"); c_uv.font = F_LINK; c_uv.alignment = AL_R; c_uv.number_format = NUM_VND
+                c_un_nc = ws_dtld.cell(dt_r, 7, f"=Don_gia_LD!J{d_row}"); c_un_nc.font = F_LINK; c_un_nc.alignment = AL_R; c_un_nc.number_format = NUM_VND
+                c_um = ws_dtld.cell(dt_r, 8, f"=Don_gia_LD!M{d_row}"); c_um.font = F_LINK; c_um.alignment = AL_R; c_um.number_format = NUM_VND
+
+                c_tv = ws_dtld.cell(dt_r, 9, f"=ROUND(E{dt_r}*F{dt_r},0)"); c_tv.font = F_NORM; c_tv.alignment = AL_R; c_tv.number_format = NUM_VND
+                c_tn = ws_dtld.cell(dt_r, 10, f"=ROUND(E{dt_r}*G{dt_r},0)"); c_tn.font = F_BOLD; c_tn.alignment = AL_R; c_tn.number_format = NUM_VND
+                c_tm = ws_dtld.cell(dt_r, 11, f"=ROUND(E{dt_r}*H{dt_r},0)"); c_tm.font = F_NORM; c_tm.alignment = AL_R; c_tm.number_format = NUM_VND
+                c_td = ws_dtld.cell(dt_r, 12, f"=I{dt_r}+J{dt_r}+K{dt_r}"); c_td.font = F_BOLD; c_td.alignment = AL_R; c_td.number_format = NUM_VND
+                c_md = ws_dtld.cell(dt_r, 13, f"=ROUND(E{dt_r}*(Don_gia_LD!F{d_row}+Don_gia_LD!H{d_row}),2)"); c_md.font = F_NORM; c_md.alignment = AL_R; c_md.number_format = NUM_DEC
+
+                for col in range(1, 14):
+                    ws_dtld.cell(dt_r, col).border = B_ALL
+                    if col == 1:
+                        ws_dtld.cell(dt_r, col).font = F_NORM
+                dt_r += 1
+        last_r = dt_r - 1
+        sec_tot_row[sec_key] = dt_r
+        ws_dtld.cell(dt_r, 3, f"Cộng {sec_title.split(':')[0]}").font = F_BOLD
+        for col in (9, 10, 11, 12, 13):
+            col_ltr = get_column_letter(col)
+            cs = ws_dtld.cell(dt_r, col, f"=SUM({col_ltr}{first_r}:{col_ltr}{last_r})")
+            cs.alignment = AL_R
+            cs.number_format = NUM_DEC if col == 13 else NUM_VND
+        for col in range(1, 14):
+            ws_dtld.cell(dt_r, col).fill = FILL_TOT
+            ws_dtld.cell(dt_r, col).font = F_BOLD
+            ws_dtld.cell(dt_r, col).border = B_TOT
+        dt_r += 1
+
+    # Grand total row at bottom of DT_LapDat
+    dt_grand_r = dt_r + 1
+    ws_dtld.row_dimensions[dt_grand_r].height = 24
+    ws_dtld.cell(dt_grand_r, 3, "TỔNG CỘNG TOÀN BỘ CHI PHÍ TRỰC TIẾP LẮP ĐẶT, XÂY DỰNG & THÍ NGHIỆM").font = F_BOLD
+    for col in (9, 10, 11, 12, 13):
+        col_ltr = get_column_letter(col)
+        expr = "+".join(f"{col_ltr}{sec_tot_row[k]}" for k, _ in section_specs)
+        cg = ws_dtld.cell(dt_grand_r, col, f"={expr}")
+        cg.alignment = AL_R
+        cg.number_format = NUM_DEC if col == 13 else NUM_VND
+    for col in range(1, 14):
+        ws_dtld.cell(dt_grand_r, col).fill = FILL_SEC
+        ws_dtld.cell(dt_grand_r, col).font = F_SEC
+        ws_dtld.cell(dt_grand_r, col).border = B_TOT
+    setup_sheet(ws_dtld, {
+        "A": 5, "B": 15, "C": 66, "D": 11, "E": 11, "F": 14, "G": 14,
+        "H": 14, "I": 16, "J": 17, "K": 16, "L": 18, "M": 13
+    }, fit_one_page=True)
+
+    # ==========================================================================
+    # SHEET 9: Van_Chuyen (Bảng tính Cước Vận chuyển VTTB — TT38 / EVNCPC)
+    # ==========================================================================
+    ws_vc["A1"] = "BẢNG TÍNH CƯỚC VẬN CHUYỂN VẬT TƯ - THIẾT BỊ ĐẾN CHÂN CÔNG TRÌNH (TT38)"
+    ws_vc["A1"].font = F_TITLE
+    ws_vc["A2"] = "=TDT!$A$4"
+    ws_vc["A2"].font = F_LINK_B
+    ws_vc["A3"] = "Ghi chú: Điều chỉnh Cự ly vận chuyển (cột E, km) hoặc đơn giá cước (F, G) để tự động cập nhật Chi phí vận chuyển trên Sheet XD & TB."
+    ws_vc["A3"].font = F_NOTE
+    style_header_row(ws_vc, 5, [
+        "STT", "Nội dung vận chuyển vật tư - thiết bị", "Phương tiện vận chuyển",
+        "Trọng lượng (Tấn)", "Cự ly (km)", "Đơn giá cước (đ/tấn·km)", "Bốc xếp & cẩu hạ (đ/tấn)", "Thành tiền (VNĐ)"
+    ])
+    transport_items = budget_meta.get("transport_items") or []
+    pole_mass_t = struct["pole_spec"]["mass_kg"] / 1000.0
+    g_steel_kg = struct["grounding"].get("steel_kg", 0.0)
+
+    def write_vc_group(start_r: int, label: str, grp: str) -> Tuple[int, int]:
+        ws_vc.cell(start_r, 1, label).font = F_SEC
+        ws_vc.merge_cells(start_row=start_r, start_column=1, end_row=start_r, end_column=8)
+        for col in range(1, 9):
+            ws_vc.cell(start_r, col).fill = FILL_SEC
+            ws_vc.cell(start_r, col).border = B_ALL
+        r = start_r + 1
+        first_r = r
+        items = [x for x in transport_items if x["group"] == grp]
+        if not items:
+            ws_vc.cell(r, 2, "(Không phát sinh)").font = F_NOTE
+            ws_vc.cell(r, 8, 0).number_format = NUM_VND
+            for col in range(1, 9):
+                ws_vc.cell(r, col).border = B_ALL
+            r += 1
+        else:
+            for idx, vc in enumerate(items, 1):
+                ws_vc.cell(r, 1, idx).alignment = AL_C
+                ws_vc.cell(r, 2, vc["name"]).alignment = AL_L
+                ws_vc.cell(r, 3, vc["vehicle"]).alignment = AL_L
+                lk = vc.get("link_kind", "input")
+                if lk == "pole_tons" and "civil_poles" in mong_row_map:
+                    c_t = ws_vc.cell(r, 4, f"=ROUND('ctiet mong-tdia'!E{mong_row_map['civil_poles']}*{pole_mass_t:.4f},3)")
+                    c_t.font = F_LINK
+                elif lk == "steel_tons" and mong_arm_rows:
+                    arm_sum = "+".join(f"'ctiet mong-tdia'!E{rr}" for rr in mong_arm_rows)
+                    extra = f"+{g_steel_kg:.2f}" if g_steel_kg > 0 else ""
+                    c_t = ws_vc.cell(r, 4, f"=ROUND(({arm_sum}{extra})/1000,3)")
+                    c_t.font = F_LINK
+                else:
+                    c_t = ws_vc.cell(r, 4, vc["tons"]); c_t.font = F_INPUT
+                c_t.alignment = AL_R; c_t.number_format = "0.000"
+                c_km = ws_vc.cell(r, 5, vc["km"]); c_km.font = F_INPUT_B; c_km.fill = FILL_INPUT; c_km.alignment = AL_R; c_km.number_format = "0.0"
+                c_rk = ws_vc.cell(r, 6, vc["rate_km"]); c_rk.font = F_INPUT; c_rk.alignment = AL_R; c_rk.number_format = NUM_VND
+                c_lu = ws_vc.cell(r, 7, vc["load_unload"]); c_lu.font = F_INPUT; c_lu.alignment = AL_R; c_lu.number_format = NUM_VND
+                c_tt = ws_vc.cell(r, 8, f"=ROUND(D{r}*E{r}*F{r}+D{r}*G{r},0)")
+                c_tt.font = F_BOLD; c_tt.alignment = AL_R; c_tt.number_format = NUM_VND
+                for col in range(1, 9):
+                    ws_vc.cell(r, col).border = B_ALL
+                    if col in (1, 2, 3):
+                        ws_vc.cell(r, col).font = F_NORM
+                r += 1
+        last_r = r - 1
+        ws_vc.cell(r, 2, f"Cộng {label}").font = F_BOLD
+        ws_vc.merge_cells(start_row=r, start_column=2, end_row=r, end_column=3)
+        c_sum = ws_vc.cell(r, 8, f"=SUM(H{first_r}:H{last_r})")
+        c_sum.alignment = AL_R; c_sum.number_format = NUM_VND
+        for col in range(1, 9):
+            ws_vc.cell(r, col).fill = FILL_TOT
+            ws_vc.cell(r, col).font = F_BOLD
+            ws_vc.cell(r, col).border = B_TOT
+        return r, r + 2
+
+    r_vc_xd, vc_next = write_vc_group(6, "I. VẬN CHUYỂN VẬT LIỆU PHẦN XÂY DỰNG (Đưa sang Sheet XD)", "XD")
+    r_vc_tb, vc_after = write_vc_group(vc_next, "II. VẬN CHUYỂN THIẾT BỊ CHÍNH PHẦN THIẾT BỊ (Đưa sang Sheet TB)", "TB")
+    ws_vc.cell(vc_after, 2, "TỔNG CỘNG CHI PHÍ VẬN CHUYỂN VTTB (I + II)").font = F_SEC
+    ws_vc.merge_cells(start_row=vc_after, start_column=2, end_row=vc_after, end_column=3)
+    c_vc_all = ws_vc.cell(vc_after, 8, f"=H{r_vc_xd}+H{r_vc_tb}")
+    c_vc_all.alignment = AL_R; c_vc_all.number_format = NUM_VND
+    for col in range(1, 9):
+        ws_vc.cell(vc_after, col).fill = FILL_SEC
+        ws_vc.cell(vc_after, col).font = F_SEC
+        ws_vc.cell(vc_after, col).border = B_TOT
+    setup_sheet(ws_vc, {"A": 6, "B": 48, "C": 28, "D": 15, "E": 12, "F": 18, "G": 18, "H": 19})
+
+    # ==========================================================================
+    # HELPER FOR EVNCPC INSTALLATION COST BLOCK (Used on Sheets XD & TB)
+    # 100% LIVE-LINKED to DT_LapDat & Van_Chuyen!
+    # ==========================================================================
+    def write_evn_cost_block(ws, start_r: int, sec_code: str, title: str, vl_val: Any, nc_val: Any, mtc_val: Any, vc_val: Any) -> int:
+        # Returns row index of "Giá trị trước thuế"
+        ws.cell(start_r, 1, sec_code).font = F_SEC
+        ws.cell(start_r, 2, title).font = F_SEC
+        for col in range(1, 7):
+            ws.cell(start_r, col).fill = FILL_SEC
+            ws.cell(start_r, col).border = B_ALL
+        r_tt = start_r + 1
+        r_vl = start_r + 2
+        r_nc = start_r + 3
+        r_mtc = start_r + 4
+        r_gt = start_r + 5
+        r_cpc = start_r + 6
+        r_nt = start_r + 7
+        r_kxd = start_r + 8
+        r_tn = start_r + 9
+        r_vc = start_r + 10
+        r_bt = start_r + 11
+        r_vat = start_r + 12
+        r_at = start_r + 13
+
+        def link_or_inp(v: Any):
+            return F_LINK if (isinstance(v, str) and "!" in v) else F_INPUT
+
+        rows_spec = [
+            (r_tt, "1", "Chi phí trực tiếp", "", "(a) + (b) + (c)", f"=SUM(F{r_vl}:F{r_mtc})", F_BOLD),
+            (r_vl, "a", "Vật liệu phụ", "", "DT_LapDat", vl_val, link_or_inp(vl_val)),
+            (r_nc, "b", "Nhân công", "", "DT_LapDat", nc_val, link_or_inp(nc_val)),
+            (r_mtc, "c", "Máy thi công", "", "DT_LapDat", mtc_val, link_or_inp(mtc_val)),
+            (r_gt, "2", "Chi phí gián tiếp", "", "(a) + (b) + (c)", f"=SUM(F{r_cpc}:F{r_kxd})", F_BOLD),
+            (r_cpc, "a", "Chi phí chung", 0.65, "x (b)", f"=ROUND(D{r_cpc}*F{r_nc},0)", F_NORM),
+            (r_nt, "b", "Chi phí nhà tạm để ở và điều hành thi công", 0.011, "x (1)", f"=ROUND(D{r_nt}*F{r_tt},0)", F_NORM),
+            (r_kxd, "c", "Chi phí một số công việc không XĐ được KL từ TK", 0.02, "x (1)", f"=ROUND(D{r_kxd}*F{r_tt},0)", F_NORM),
+            (r_tn, "3", "Thu nhập chịu thuế tính trước", 0.06, "x [(1) + (2)]", f"=ROUND(D{r_tn}*(F{r_tt}+F{r_gt}),0)", F_NORM),
+            (r_vc, "4", "Chi phí vận chuyển", "", "Van_Chuyen", vc_val, link_or_inp(vc_val)),
+            (r_bt, "5", "Giá trị trước thuế", "", "(1)+(2)+(3)+(4)", f"=F{r_tt}+F{r_gt}+F{r_tn}+F{r_vc}", F_BOLD),
+            (r_vat, "VAT", "Thuế GTGT đầu ra", 0.10, "x (5)", f"=ROUND(D{r_vat}*F{r_bt},0)", F_NORM),
+            (r_at, "", "Giá trị sau thuế", "", "(5) + VAT", f"=F{r_bt}+F{r_vat}", F_BOLD),
+        ]
+        for rr, sym, label, rate, expr, val, fnt in rows_spec:
+            ws.cell(rr, 1, sym).alignment = AL_C
+            ws.cell(rr, 2, label).alignment = AL_L
+            if rate != "":
+                cr = ws.cell(rr, 4, rate)
+                cr.font = F_INPUT; cr.alignment = AL_R; cr.number_format = "0.0%"
+            ws.cell(rr, 5, expr).alignment = AL_C
+            cv = ws.cell(rr, 6, val)
+            cv.font = fnt; cv.alignment = AL_R; cv.number_format = NUM_VND
+            for col in range(1, 7):
+                ws.cell(rr, col).border = B_ALL
+                if col in (1, 2, 3, 5):
+                    ws.cell(rr, col).font = F_BOLD if rr in (r_tt, r_gt, r_bt, r_at) else F_NORM
+                if rr in (r_bt, r_at):
+                    ws.cell(rr, col).fill = FILL_TOT
+        return r_bt
+
+    # ==========================================================================
+    # SHEET 3: XD (Bảng dự toán Chi phí Xây dựng phần TBA — 100% Live Linked!)
+    # ==========================================================================
+    ws_xd["A1"] = f"DỰ TOÁN CHI PHÍ XÂY DỰNG PHẦN TRẠM BIẾN ÁP {elec['mba_kva']}kVA"
+    ws_xd["A1"].font = F_TITLE
+    ws_xd["A2"] = "=TDT!$A$4"
+    ws_xd["A2"].font = F_LINK_B
+    style_header_row(ws_xd, 4, ["Ký hiệu", "Nội dung chi phí", "Ghi chú", "Hệ số / Tỷ lệ", "Diễn giải", "Thành tiền (VNĐ)"])
+
+    ws_xd.cell(6, 1, "A.1").font = F_SEC
+    ws_xd.cell(6, 2, "Chi phí mua sắm vật liệu điện & xây dựng").font = F_SEC
+    ws_xd.cell(6, 5, "MS-LD + Móng/Xà").alignment = AL_C
+    c_xd_buy = ws_xd.cell(6, 6, f"='MS-LD'!I{msld_vl_tot_row}+'ctiet mong-tdia'!I{mong_tot_row}")
+    c_xd_buy.font = F_LINK_B; c_xd_buy.number_format = NUM_VND; c_xd_buy.alignment = AL_R
+    # Also store All-New material sum in G6 for comparison
+    c_xd_buy_new = ws_xd.cell(6, 7, f"='MS-LD'!J{msld_vl_tot_row}+'ctiet mong-tdia'!J{mong_tot_row}")
+    c_xd_buy_new.font = F_LINK; c_xd_buy_new.number_format = NUM_VND
+    ws_xd.cell(4, 7, "PA Mua mới 100%").fill = FILL_NAVY; ws_xd.cell(4, 7).font = F_HEAD; ws_xd.cell(4, 7).alignment = AL_C
+    for col in range(1, 8):
+        ws_xd.cell(6, col).fill = FILL_TOT; ws_xd.cell(6, col).border = B_TOT
+
+    r_xd_tt36_bt = write_evn_cost_block(
+        ws_xd, 8, "A.2", "Chi phí lắp đặt vật liệu theo định mức TT36",
+        f"=DT_LapDat!I{sec_tot_row['TT36']}", f"=DT_LapDat!J{sec_tot_row['TT36']}",
+        f"=DT_LapDat!K{sec_tot_row['TT36']}", f"=Van_Chuyen!H{r_vc_xd}"
+    )
+    r_xd_tt12_bt = write_evn_cost_block(
+        ws_xd, 23, "A.3", "Chi phí lắp đặt & xây dựng theo định mức TT12/2021/TT-BXD",
+        f"=DT_LapDat!I{sec_tot_row['TT12']}", f"=DT_LapDat!J{sec_tot_row['TT12']}",
+        f"=DT_LapDat!K{sec_tot_row['TT12']}", 0
+    )
+    r_xd_tt05_bt = write_evn_cost_block(
+        ws_xd, 38, "A.4", "Chi phí thí nghiệm vật liệu theo TT05",
+        f"=DT_LapDat!I{sec_tot_row['TT05']}", f"=DT_LapDat!J{sec_tot_row['TT05']}",
+        f"=DT_LapDat!K{sec_tot_row['TT05']}", 0
+    )
+    r_xd_hot_bt = write_evn_cost_block(
+        ws_xd, 53, "A.5", "Chi phí thi công đấu nối Hotline (TT39/2020/TT-BCT)",
+        f"=DT_LapDat!I{sec_tot_row['HOTLINE']}", f"=DT_LapDat!J{sec_tot_row['HOTLINE']}",
+        f"=DT_LapDat!K{sec_tot_row['HOTLINE']}", 0
+    )
+    setup_sheet(ws_xd, {"A": 9, "B": 48, "C": 14, "D": 13, "E": 16, "F": 19, "G": 19})
+
+    # ==========================================================================
+    # SHEET 4: TB (Bảng dự toán Chi phí Thiết bị phần TBA — 100% Live Linked!)
+    # ==========================================================================
+    ws_tb["A1"] = f"DỰ TOÁN CHI PHÍ THIẾT BỊ PHẦN TRẠM BIẾN ÁP {elec['mba_kva']}kVA"
+    ws_tb["A1"].font = F_TITLE
+    ws_tb["A2"] = "=TDT!$A$4"
+    ws_tb["A2"].font = F_LINK_B
+    style_header_row(ws_tb, 4, ["Ký hiệu", "Nội dung chi phí", "Ghi chú", "Hệ số / Tỷ lệ", "Diễn giải", "Thành tiền (VNĐ)"])
+    ws_tb.cell(4, 7, "PA Mua mới 100%").fill = FILL_NAVY; ws_tb.cell(4, 7).font = F_HEAD; ws_tb.cell(4, 7).alignment = AL_C
+
+    ws_tb.cell(6, 1, "A.1").font = F_SEC
+    ws_tb.cell(6, 2, "Chi phí mua sắm thiết bị điện chính (MBA, FCO, CSV, Tủ hạ áp, TI)").font = F_SEC
+    ws_tb.cell(6, 5, "MS-LD (Phần A)").alignment = AL_C
+    c_tb_buy = ws_tb.cell(6, 6, f"='MS-LD'!I{msld_tb_tot_row}")
+    c_tb_buy.font = F_LINK_B; c_tb_buy.number_format = NUM_VND; c_tb_buy.alignment = AL_R
+    c_tb_buy_new = ws_tb.cell(6, 7, f"='MS-LD'!J{msld_tb_tot_row}")
+    c_tb_buy_new.font = F_LINK; c_tb_buy_new.number_format = NUM_VND
+    for col in range(1, 8):
+        ws_tb.cell(6, col).fill = FILL_TOT; ws_tb.cell(6, col).border = B_TOT
+
+    r_tb_inst_bt = write_evn_cost_block(
+        ws_tb, 8, "A.2", "Chi phí lắp đặt thiết bị điện (TT36)",
+        f"=DT_LapDat!I{sec_tot_row['TB_LD']}", f"=DT_LapDat!J{sec_tot_row['TB_LD']}",
+        f"=DT_LapDat!K{sec_tot_row['TB_LD']}", f"=Van_Chuyen!H{r_vc_tb}"
+    )
+    r_tb_test_bt = write_evn_cost_block(
+        ws_tb, 23, "B", "Chi phí thí nghiệm, hiệu chỉnh thiết bị điện (TT05)",
+        f"=DT_LapDat!I{sec_tot_row['TB_TN']}", f"=DT_LapDat!J{sec_tot_row['TB_TN']}",
+        f"=DT_LapDat!K{sec_tot_row['TB_TN']}", 0
+    )
+    setup_sheet(ws_tb, {"A": 9, "B": 48, "C": 14, "D": 13, "E": 16, "F": 19, "G": 19})
+
+    # ==========================================================================
+    # SHEET 5: TT12-2021 (Nội suy LIVE định mức tỷ lệ QLDA, BCKTKT, Thẩm tra, Giám sát)
+    # ==========================================================================
+    ws_tt12["A1"] = "TRA CỨU & NỘI SUY ĐỊNH MỨC TỶ LỆ CHI PHÍ (THÔNG TƯ 12/2021/TT-BXD)"
+    ws_tt12["A1"].font = F_TITLE
+    ws_tt12.cell(2, 2, "Tổng chi phí Xây dựng trước thuế (Gxd):").font = F_BOLD
+    c_f2 = ws_tt12.cell(2, 6, "='Tong hop'!F8")
+    c_f2.font = F_LINK_B; c_f2.number_format = NUM_VND; c_f2.alignment = AL_R
+    ws_tt12.cell(2, 7, "đồng")
+    ws_tt12.cell(3, 2, "Tổng chi phí Thiết bị trước thuế (Gtb):").font = F_BOLD
+    c_f3 = ws_tt12.cell(3, 6, "='Tong hop'!F15")
+    c_f3.font = F_LINK_B; c_f3.number_format = NUM_VND; c_f3.alignment = AL_R
+    ws_tt12.cell(3, 7, "đồng")
+
+    def write_tt12_table(r0: int, title: str, ref_formula: str, thresholds: List[float], rates: List[float]):
+        ws_tt12.cell(r0, 1, title).font = F_SEC
+        ws_tt12.cell(r0 + 1, 2, "Mốc chi phí (Tỷ đồng)").font = F_BOLD
+        ws_tt12.cell(r0 + 2, 2, "Định mức tỷ lệ (%)").font = F_BOLD
+        for idx, (th, rt) in enumerate(zip(thresholds, rates)):
+            c1 = ws_tt12.cell(r0 + 1, 3 + idx, th)
+            c2 = ws_tt12.cell(r0 + 2, 3 + idx, rt)
+            c1.font = F_INPUT; c2.font = F_INPUT; c1.alignment = AL_C; c2.alignment = AL_C
+            c1.border = B_ALL; c2.border = B_ALL; c1.fill = FILL_SEC
+        ws_tt12.cell(r0 + 3, 2, "Giá trị tra cứu (Tỷ đồng):").font = F_NORM
+        c_val = ws_tt12.cell(r0 + 3, 4, ref_formula)
+        c_val.font = F_BOLD; c_val.number_format = "0.000"; c_val.alignment = AL_R
+        ws_tt12.cell(r0 + 3, 5, "Tỷ lệ nội suy (%):").font = F_BOLD
+        # Build clean, 100% standard Excel IF linear-interpolation formula (no array CSE needed!)
+        expr = f"{rates[-1]}"
+        for i in range(len(thresholds) - 2, -1, -1):
+            c_x0 = f"{get_column_letter(3 + i)}{r0 + 1}"
+            c_x1 = f"{get_column_letter(4 + i)}{r0 + 1}"
+            c_y0 = f"{get_column_letter(3 + i)}{r0 + 2}"
+            c_y1 = f"{get_column_letter(4 + i)}{r0 + 2}"
+            expr = f"IF(D{r0+3}<={c_x1},{c_y0}-({c_y0}-{c_y1})/({c_x1}-{c_x0})*(D{r0+3}-{c_x0}),{expr})"
+        full_formula = f"=ROUND(IF(D{r0+3}<=C{r0+1},C{r0+2},{expr}),3)"
+        c_res = ws_tt12.cell(r0 + 3, 7, full_formula)
+        c_res.font = F_BOLD; c_res.fill = FILL_TOT; c_res.border = B_TOT; c_res.alignment = AL_C; c_res.number_format = "0.000"
+        return r0 + 3  # Row holding interpolated % in column G
+
+    r_rate_qlda = write_tt12_table(5, "Bảng 1: Định mức Chi phí Quản lý dự án", "=(F2+F3)/1000000000", [10, 20, 50, 100], [3.557, 3.018, 2.694, 2.082])
+    r_rate_bckt = write_tt12_table(11, "Bảng 2: Định mức Chi phí lập Báo cáo KTKT", "=(F2+F3)/1000000000", [1, 3, 7, 15], [6.700, 4.800, 4.300, 3.800])
+    r_rate_tttk = write_tt12_table(17, "Bảng 3: Định mức Chi phí Thẩm tra Thiết kế XD", "=F2/1000000000", [10, 20, 50, 100], [0.290, 0.252, 0.192, 0.146])
+    r_rate_ttdt = write_tt12_table(23, "Bảng 4: Định mức Chi phí Thẩm tra Dự toán XD", "=F2/1000000000", [10, 20, 50, 100], [0.280, 0.242, 0.184, 0.140])
+    r_rate_gs = write_tt12_table(29, "Bảng 5: Định mức Chi phí Giám sát Thi công XD", "=F2/1000000000", [10, 20, 50, 100], [3.285, 2.840, 2.380, 1.980])
+    setup_sheet(ws_tt12, {"A": 6, "B": 38, "C": 12, "D": 12, "E": 18, "F": 18, "G": 14})
+
+    # ==========================================================================
+    # SHEET 6: TV (Bảng tổng hợp Chi phí Tư vấn lập BCKTKT)
+    # ==========================================================================
+    ws_tv["A1"] = "BẢNG TỔNG HỢP CHI PHÍ TƯ VẤN LẬP BÁO CÁO KINH TẾ - KỸ THUẬT"
+    ws_tv["A1"].font = F_TITLE
+    ws_tv["A2"] = "=TDT!$A$4"
+    ws_tv["A2"].font = F_LINK_B
+    style_header_row(ws_tv, 4, ["STT", "Khoản mục chi phí", "Diễn giải cách tính", "Định mức", "Trước thuế (VNĐ)", "Thuế VAT 10%", "Sau thuế (VNĐ)"])
+
+    ws_tv.cell(5, 1, "1").alignment = AL_C
+    ws_tv.cell(5, 2, "Chi phí Xây dựng + Thiết bị trước thuế (Gxd + Gtb)").font = F_NORM
+    ws_tv.cell(5, 3, "Link từ Tổng hợp").alignment = AL_C
+    c_tv_base = ws_tv.cell(5, 5, "='Tong hop'!F8+'Tong hop'!F15")
+    c_tv_base.font = F_LINK_B; c_tv_base.number_format = NUM_VND; c_tv_base.alignment = AL_R
+
+    ws_tv.cell(6, 1, "2").alignment = AL_C
+    ws_tv.cell(6, 2, "Chi phí lập BCKTKT phần Xây dựng mới").font = F_BOLD
+    ws_tv.cell(6, 3, "(Gxd + Gtb) × TL%").alignment = AL_C
+    c_tv_rt = ws_tv.cell(6, 4, f"='TT12-2021'!G{r_rate_bckt}/100")
+    c_tv_rt.font = F_LINK; c_tv_rt.number_format = NUM_PCT; c_tv_rt.alignment = AL_C
+    c_tv_e = ws_tv.cell(6, 5, "=ROUND(E5*D6,0)")
+    c_tv_v = ws_tv.cell(6, 6, "=ROUND(E6*0.1,0)")
+    c_tv_g = ws_tv.cell(6, 7, "=E6+F6")
+    for c in (c_tv_e, c_tv_v, c_tv_g):
+        c.font = F_BOLD; c.number_format = NUM_VND; c.alignment = AL_R
+    for r in (5, 6):
+        for col in range(1, 8):
+            ws_tv.cell(r, col).border = B_ALL
+            if r == 6:
+                ws_tv.cell(r, col).fill = FILL_TOT
+    setup_sheet(ws_tv, {"A": 6, "B": 44, "C": 20, "D": 12, "E": 18, "F": 16, "G": 18})
+
+    # ==========================================================================
+    # SHEET 2: Tong hop (Bảng 2: Tổng hợp Dự toán chi tiết — ALL CROSS-LINKED!)
+    # ==========================================================================
+    ws_th["A1"] = "BẢNG 2: TỔNG HỢP DỰ TOÁN CHI TIẾT CÔNG TRÌNH TRẠM BIẾN ÁP"
+    ws_th["A1"].font = F_TITLE
+    ws_th["A2"] = "=TDT!$A$4"
+    ws_th["A2"].font = F_LINK_B
+    style_header_row(ws_th, 4, [
+        "STT", "KHOẢN MỤC CHI PHÍ", "CÁCH TÍNH / ĐỊNH MỨC", "Tỷ lệ / Hệ số",
+        "ĐVT", "GIÁ TRỊ TRƯỚC THUẾ", "THUẾ VAT (10%)", "GIÁ TRỊ SAU THUẾ", "PA MUA MỚI 100% (SAU THUẾ)"
+    ])
+
+    tv_d = budget_meta["active"]["tv_detail"]
+    kh_d = budget_meta["active"]["khac_detail"]
+
+    th_rows = [
+        # (row, stt, name, desc, rate_formula, unit, f_bt, f_vat, f_at, f_new, style_kind)
+        (6, "0", "CHI PHÍ BỒI THƯỜNG GPMB", "Không phát sinh", "", "đồng", 0, 0, "=F6+G6", 0, "sec"),
+        (8, "I", "CHI PHÍ XÂY DỰNG (PHẦN TBA)", "Tổng hợp từ Sheet XD", "", "đồng", "=SUM(F9:F13)", "=SUM(G9:G13)", "=SUM(H9:H13)", "=SUM(I9:I13)", "sec"),
+        (9, "1.1", "Chi phí mua sắm vật liệu điện & xây dựng", "Link Sheet XD!F6", "", "đồng", "=XD!F6", "=ROUND(F9*0.1,0)", "=F9+G9", "=ROUND(XD!G6*1.1,0)", "link"),
+        (10, "1.2", "Chi phí lắp đặt vật liệu theo TT36", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt36_bt}", "=ROUND(F10*0.1,0)", "=F10+G10", "=H10", "link"),
+        (11, "1.3", "Chi phí lắp đặt & xây dựng theo TT12/2021", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt12_bt}", "=ROUND(F11*0.1,0)", "=F11+G11", "=H11", "link"),
+        (12, "1.4", "Chi phí thí nghiệm vật liệu theo TT05", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt05_bt}", "=ROUND(F12*0.1,0)", "=F12+G12", "=H12", "link"),
+        (13, "1.5", "Chi phí thi công đấu nối Hotline", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_hot_bt}", "=ROUND(F13*0.1,0)", "=F13+G13", "=H13", "link"),
+
+        (15, "II", "CHI PHÍ THIẾT BỊ (PHẦN TBA)", "Tổng hợp từ Sheet TB", "", "đồng", "=SUM(F16:F18)", "=SUM(G16:G18)", "=SUM(H16:H18)", "=SUM(I16:I18)", "sec"),
+        (16, "2.1", "Chi phí mua sắm thiết bị điện chính", "Link Sheet TB!F6", "", "đồng", "=TB!F6", "=ROUND(F16*0.1,0)", "=F16+G16", "=ROUND(TB!G6*1.1,0)", "link"),
+        (17, "2.2", "Chi phí lắp đặt thiết bị", "Link Sheet TB", "", "đồng", f"=TB!F{r_tb_inst_bt}", "=ROUND(F17*0.1,0)", "=F17+G17", "=H17", "link"),
+        (18, "2.3", "Chi phí thí nghiệm, hiệu chỉnh thiết bị", "Link Sheet TB", "", "đồng", f"=TB!F{r_tb_test_bt}", "=ROUND(F18*0.1,0)", "=F18+G18", "=H18", "link"),
+
+        (20, "III", "CHI PHÍ QUẢN LÝ DỰ ÁN", "TT12/2021 × (Gxd+Gtb) × 0,8", f"='TT12-2021'!G{r_rate_qlda}/100", "đồng", "=ROUND(D20*(F8+F15)*0.8,0)", 0, "=F20+G20", "=ROUND(D20*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18))*0.8,0)", "sec"),
+
+        (22, "IV", "CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG", "Tổng chi phí tư vấn", "", "đồng", "=SUM(F23:F28)", "=SUM(G23:G28)", "=SUM(H23:H28)", "=SUM(I23:I28)", "sec"),
+        (23, "4.1", "Chi phí khảo sát địa hình / hiện trạng", "Dự toán khảo sát", "", "đồng", tv_d["ks"], "=ROUND(F23*0.1,0)", "=F23+G23", "=H23", "input"),
+        (24, "4.2", "Chi phí lập Báo cáo Kinh tế - Kỹ thuật", "Link Sheet TV!E6", "", "đồng", "=TV!E6", "=TV!F6", "=TV!G6", "=ROUND((XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18))*TV!D6,0)+ROUND(ROUND((XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18))*TV!D6,0)*0.1,0)", "link"),
+        (25, "4.3", "Chi phí thẩm tra thiết kế xây dựng", "TT12/2021 × Gxd", f"='TT12-2021'!G{r_rate_tttk}/100", "đồng", "=MAX(2000000,ROUND(D25*F8,0))", "=ROUND(F25*0.1,0)", "=F25+G25", "=MAX(2000000,ROUND(D25*(XD!G6+SUM(F10:F13)),0))+ROUND(MAX(2000000,ROUND(D25*(XD!G6+SUM(F10:F13)),0))*0.1,0)", "norm"),
+        (26, "4.4", "Chi phí thẩm tra dự toán xây dựng", "TT12/2021 × Gxd", f"='TT12-2021'!G{r_rate_ttdt}/100", "đồng", "=MAX(2000000,ROUND(D26*F8,0))", "=ROUND(F26*0.1,0)", "=F26+G26", "=MAX(2000000,ROUND(D26*(XD!G6+SUM(F10:F13)),0))+ROUND(MAX(2000000,ROUND(D26*(XD!G6+SUM(F10:F13)),0))*0.1,0)", "norm"),
+        (27, "4.5", "Chi phí lập, đánh giá HSMT & thẩm định KQLCNT", "NĐ 24/2024 (2 gói thầu)", "", "đồng", tv_d["hsmt"], 0, "=F27+G27", "=H27", "input"),
+        (28, "4.6", "Chi phí giám sát thi công xây dựng", "TT12/2021 × Gxd", f"='TT12-2021'!G{r_rate_gs}/100", "đồng", "=ROUND(D28*F8,0)", "=ROUND(F28*0.1,0)", "=F28+G28", "=ROUND(D28*(XD!G6+SUM(F10:F13)),0)+ROUND(ROUND(D28*(XD!G6+SUM(F10:F13)),0)*0.1,0)", "norm"),
+
+        (30, "V", "CHI PHÍ KHÁC", "Tổng chi phí khác", "", "đồng", "=SUM(F31:F34)", "=SUM(G31:G34)", "=SUM(H31:H34)", "=SUM(I31:I34)", "sec"),
+        (31, "5.1", "Chi phí bảo hiểm công trình trong thời gian XD", "0,25% × (Gxd + Gtb)", 0.0025, "đồng", "=ROUND(D31*(F8+F15),0)", "=ROUND(F31*0.1,0)", "=F31+G31", "=ROUND(D31*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0)+ROUND(ROUND(D31*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0)*0.1,0)", "norm"),
+        (32, "5.2", "Chi phí thẩm tra, phê duyệt quyết toán vốn ĐT", "0,40% × (Gxd + Gtb)", 0.004, "đồng", "=MAX(4000000,ROUND(D32*(F8+F15),0))", 0, "=F32+G32", "=MAX(4000000,ROUND(D32*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0))", "norm"),
+        (33, "5.3", "Chi phí kiểm tra, nghiệm thu, đóng điện bàn giao", "1,50% × (Gxd + Gtb)", 0.015, "đồng", "=MAX(8000000,ROUND(D33*(F8+F15),0))", "=ROUND(F33*0.1,0)", "=F33+G33", "=MAX(8000000,ROUND(D33*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0))+ROUND(MAX(8000000,ROUND(D33*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0))*0.1,0)", "norm"),
+        (34, "5.4", "Chi phí lãi vay trong thời gian xây dựng", "3,50% × (Gxd + Gtb)", 0.035, "đồng", "=ROUND(D34*(F8+F15),0)", 0, "=F34+G34", "=ROUND(D34*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0)", "norm"),
+
+        (36, "VI", "CHI PHÍ DỰ PHÒNG (5%)", "5% × (I+II+III+IV+V)", 0.05, "đồng", "=ROUND(D36*(F6+F8+F15+F20+F22+F30),0)", "=ROUND(D36*(G6+G8+G15+G20+G22+G30),0)", "=F36+G36", "=ROUND(D36*(I6+I8+I15+I20+I22+I30),0)", "sec"),
+        (38, "", "TỔNG CỘNG DỰ TOÁN XÂY DỰNG CÔNG TRÌNH", "Tổng mức đầu tư", "", "đồng", "=F6+F8+F15+F20+F22+F30+F36", "=G6+G8+G15+G20+G22+G30+G36", "=F38+G38", "=I6+I8+I15+I20+I22+I30+I36", "tot"),
+    ]
+
+    for rr, stt, name, desc, rate, unit, f_bt, f_vat, f_at, f_new, kind in th_rows:
+        ws_th.cell(rr, 1, stt).alignment = AL_C
+        ws_th.cell(rr, 2, name).alignment = AL_L
+        ws_th.cell(rr, 3, desc).alignment = AL_L
+        if rate != "":
+            cr = ws_th.cell(rr, 4, rate)
+            cr.alignment = AL_R; cr.number_format = NUM_PCT
+            cr.font = F_LINK if isinstance(rate, str) and "!" in rate else F_INPUT
+        ws_th.cell(rr, 5, unit).alignment = AL_C
+        c_f = ws_th.cell(rr, 6, f_bt)
+        c_g = ws_th.cell(rr, 7, f_vat)
+        c_h = ws_th.cell(rr, 8, f_at)
+        c_i = ws_th.cell(rr, 9, f_new)
+        for c in (c_f, c_g, c_h, c_i):
+            c.alignment = AL_R; c.number_format = NUM_VND
+        for col in range(1, 10):
+            cell = ws_th.cell(rr, col)
+            cell.border = B_TOT if kind == "tot" else B_ALL
+            if kind == "sec":
+                cell.fill = FILL_SEC; cell.font = F_SEC
+            elif kind == "tot":
+                cell.fill = FILL_TOT; cell.font = F_BOLD
+            elif kind == "link":
+                cell.font = F_LINK if col in (6, 7, 8, 9) else F_NORM
+            elif kind == "input":
+                cell.font = F_INPUT if col == 6 else F_NORM
+            else:
+                cell.font = F_NORM
+    setup_sheet(ws_th, {"A": 7, "B": 44, "C": 25, "D": 12, "E": 8, "F": 18, "G": 16, "H": 18, "I": 20})
+
+    # ==========================================================================
+    # SHEET 1: TDT (Bảng 1: Tổng hợp Tổng dự toán — Exact EVNCPC Format!)
+    # ==========================================================================
+    ws_tdt["A1"] = inp.get("investor", "TỔNG CÔNG TY ĐIỆN LỰC").upper()
+    ws_tdt["A1"].font = F_SUB
+    ws_tdt["A2"] = inp.get("consultant", "ĐƠN VỊ TƯ VẤN THIẾT KẾ ĐIỆN").upper()
+    ws_tdt["A2"].font = F_NORM
+    ws_tdt["A3"] = "BẢNG 1: TỔNG HỢP TỔNG DỰ TOÁN XÂY DỰNG TRẠM BIẾN ÁP"
+    ws_tdt["A3"].font = F_TITLE
+    ws_tdt["A4"] = proj_title
+    ws_tdt["A4"].font = F_SUB
+    ws_tdt["A5"] = f"Trạm: {inp.get('substation_name', '')} | Công suất: {elec['mba_kva']}kVA - {elec['voltage_label']} | Số hiệu: {inp.get('project_code', '')} | Ngày lập: {datetime.now().strftime('%d/%m/%Y')}"
+    ws_tdt["A5"].font = F_NOTE
+    ws_tdt["E6"] = "Đơn vị tính: đồng"
+    ws_tdt["E6"].font = F_NOTE; ws_tdt["E6"].alignment = AL_R
+
+    style_header_row(ws_tdt, 7, [
+        "STT", "NỘI DUNG KHOẢN MỤC CHI PHÍ", "GIÁ TRỊ TRƯỚC THUẾ", "THUẾ VAT",
+        "GIÁ TRỊ SAU THUẾ (ÁP DỤNG)", "PA MUA MỚI 100% (SAU THUẾ)", "TIẾT KIỆM TẬN DỤNG KHO"
+    ])
+    tdt_links = [
+        (1, "CHI PHÍ BỒI THƯỜNG GPMB", 6),
+        (2, "CHI PHÍ XÂY DỰNG", 8),
+        (3, "CHI PHÍ THIẾT BỊ", 15),
+        (4, "CHI PHÍ QUẢN LÝ DỰ ÁN", 20),
+        (5, "CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG", 22),
+        (6, "CHI PHÍ KHÁC", 30),
+        (7, "CHI PHÍ DỰ PHÒNG", 36),
+    ]
+    for idx, (stt, label, th_r) in enumerate(tdt_links, start=8):
+        ws_tdt.cell(idx, 1, stt).alignment = AL_C
+        ws_tdt.cell(idx, 2, label).alignment = AL_L
+        ws_tdt.cell(idx, 3, f"='Tong hop'!F{th_r}").font = F_LINK
+        ws_tdt.cell(idx, 4, f"='Tong hop'!G{th_r}").font = F_LINK
+        ws_tdt.cell(idx, 5, f"=ROUND(C{idx}+D{idx},0)").font = F_BOLD
+        ws_tdt.cell(idx, 6, f"='Tong hop'!I{th_r}").font = F_LINK
+        ws_tdt.cell(idx, 7, f"=MAX(0,F{idx}-E{idx})").font = F_NORM
+        for col in range(1, 8):
+            cell = ws_tdt.cell(idx, col)
+            cell.border = B_ALL
+            if col >= 3:
+                cell.number_format = NUM_VND; cell.alignment = AL_R
+            elif col in (1, 2):
+                cell.font = F_BOLD if col == 2 else F_NORM
+
+    tot_r = 15
+    ws_tdt.cell(tot_r, 2, "TỔNG CỘNG TỔNG MỨC ĐẦU TƯ (ĐÃ LÀM TRÒN)").font = F_BOLD
+    ws_tdt.cell(tot_r, 3, "=SUM(C8:C14)")
+    ws_tdt.cell(tot_r, 4, "=SUM(D8:D14)")
+    ws_tdt.cell(tot_r, 5, "=SUM(E8:E14)")
+    ws_tdt.cell(tot_r, 6, "=SUM(F8:F14)")
+    ws_tdt.cell(tot_r, 7, "=F15-E15")
+    for col in range(1, 8):
+        cell = ws_tdt.cell(tot_r, col)
+        cell.fill = FILL_TOT; cell.font = F_BOLD; cell.border = B_TOT
+        if col >= 3:
+            cell.number_format = NUM_VND; cell.alignment = AL_R
+
+    ws_tdt.cell(18, 2, "NGƯỜI LẬP DỰ TOÁN").font = F_BOLD; ws_tdt.cell(18, 2).alignment = AL_C
+    ws_tdt.cell(18, 5, "NGƯỜI KIỂM TRA / PHÊ DUYỆT").font = F_BOLD; ws_tdt.cell(18, 5).alignment = AL_C
+    setup_sheet(ws_tdt, {"A": 6, "B": 40, "C": 20, "D": 17, "E": 22, "F": 22, "G": 20})
+
+    # ==========================================================================
+    # SHEET 11: PTKTTC (Phụ tải + Thông số MBA + Phân tích Kinh tế Tài chính LIVE!)
+    # ==========================================================================
+    ws_pt["A1"] = "PHỤ LỤC: TÍNH TOÁN PHỤ TẢI & PHÂN TÍCH KINH TẾ - TÀI CHÍNH (PTKTTC)"
+    ws_pt["A1"].font = F_TITLE
+    ws_pt["A2"] = "=TDT!$A$4"
+    ws_pt["A2"].font = F_LINK_B
+
+    # Block 1: Load Table (Rows 4..)
+    style_header_row(ws_pt, 4, ["STT", "Thiết bị phụ tải", "ĐVT", "Số lượng", "P định mức (kW)", "Tổng P lắp đặt (kW)", "Ghi chú"])
+    lr = 5
+    for row in load_s["rows"]:
+        ws_pt.cell(lr, 1, row["stt"]).alignment = AL_C
+        ws_pt.cell(lr, 2, row["name"]).alignment = AL_L
+        ws_pt.cell(lr, 3, row["unit"]).alignment = AL_C
+        ws_pt.cell(lr, 4, row["qty"]).font = F_INPUT; ws_pt.cell(lr, 4).alignment = AL_R
+        ws_pt.cell(lr, 5, row["p_dm_kw"]).font = F_INPUT; ws_pt.cell(lr, 5).alignment = AL_R
+        ws_pt.cell(lr, 6, f"=D{lr}*E{lr}").font = F_BOLD; ws_pt.cell(lr, 6).alignment = AL_R; ws_pt.cell(lr, 6).number_format = NUM_DEC
+        for col in range(1, 8):
+            ws_pt.cell(lr, col).border = B_ALL
+            if col in (1, 2, 3, 7):
+                ws_pt.cell(lr, col).font = F_NORM
+        lr += 1
+    r_pld = lr
+    ws_pt.cell(r_pld, 2, "Tổng công suất lắp đặt ΣPlđ (kW)").font = F_BOLD
+    ws_pt.cell(r_pld, 6, f"=SUM(F5:F{r_pld-1})" if r_pld > 5 else 0).number_format = NUM_DEC
+    for col in range(1, 8):
+        ws_pt.cell(r_pld, col).fill = FILL_TOT; ws_pt.cell(r_pld, col).font = F_BOLD; ws_pt.cell(r_pld, col).border = B_TOT
+
+    # Block 2: PTKTTC Parameters & Live NPV / IRR / B/C
+    p0 = r_pld + 2
+    ws_pt.cell(p0, 1, "PHÂN TÍCH HIỆU QUẢ KINH TẾ - TÀI CHÍNH (15 NĂM VẬN HÀNH — ĐVT: TRIỆU ĐỒNG)").font = F_SEC
+    params_pt = [
+        (p0 + 1, "Tổng vốn đầu tư trước thuế (Triệu đồng)", "=TDT!C15/1000000", F_LINK_B, "#,##0.00"),
+        (p0 + 2, "Sản lượng điện thương phẩm năm 1 (kWh)", budget_meta["ptkttc"]["base"]["annual_kwh"], F_INPUT, "#,##0"),
+        (p0 + 3, "Giá bán điện bình quân (VNĐ/kWh)", 2150, F_INPUT, "#,##0"),
+        (p0 + 4, "Giá mua điện đầu nguồn (VNĐ/kWh)", 1690, F_INPUT, "#,##0"),
+        (p0 + 5, "Tốc độ tăng trưởng phụ tải hàng năm", 0.028, F_INPUT, "0.0%"),
+        (p0 + 6, "Lãi suất chiết khấu tài chính (WACC)", 0.092, F_INPUT, "0.0%"),
+        (p0 + 7, "Chi phí O&M hàng năm (% VĐT)", 0.02, F_INPUT, "0.0%"),
+    ]
+    for rr, lbl, val, fnt, nfmt in params_pt:
+        ws_pt.cell(rr, 2, lbl).font = F_NORM; ws_pt.cell(rr, 2).border = B_ALL
+        c = ws_pt.cell(rr, 3, val)
+        c.font = fnt; c.number_format = nfmt; c.alignment = AL_R; c.border = B_ALL
+
+    cf_hdr = p0 + 9
+    style_header_row(ws_pt, cf_hdr, ["Năm", "Vốn ĐT (Tr.đ)", "Doanh thu (Tr.đ)", "Mua điện + O&M (Tr.đ)", "Dòng tiền ròng NCF (Tr.đ)", "Dòng tiền tích lũy (Tr.đ)", "Ghi chú"])
+    cf_y0 = cf_hdr + 1
+    ws_pt.cell(cf_y0, 1, 0).alignment = AL_C
+    ws_pt.cell(cf_y0, 2, f"=C{p0+1}").number_format = NUM_DEC
+    ws_pt.cell(cf_y0, 3, 0).number_format = NUM_DEC
+    ws_pt.cell(cf_y0, 4, 0).number_format = NUM_DEC
+    ws_pt.cell(cf_y0, 5, f"=C{cf_y0}-B{cf_y0}-D{cf_y0}").number_format = NUM_DEC
+    ws_pt.cell(cf_y0, 6, f"=E{cf_y0}").number_format = NUM_DEC
+    ws_pt.cell(cf_y0, 7, "Năm đầu tư xây dựng")
+    for col in range(1, 8):
+        ws_pt.cell(cf_y0, col).border = B_ALL; ws_pt.cell(cf_y0, col).font = F_NORM
+
+    for yr in range(1, 16):
+        rr = cf_y0 + yr
+        ws_pt.cell(rr, 1, yr).alignment = AL_C
+        ws_pt.cell(rr, 2, 0).number_format = NUM_DEC
+        ws_pt.cell(rr, 3, f"=$C${p0+2}*((1+$C${p0+5})^(A{rr}-1))*$C${p0+3}/1000000").number_format = NUM_DEC
+        ws_pt.cell(rr, 4, f"=$C${p0+2}*((1+$C${p0+5})^(A{rr}-1))*$C${p0+4}/1000000+$C${p0+1}*$C${p0+7}").number_format = NUM_DEC
+        ws_pt.cell(rr, 5, f"=C{rr}-B{rr}-D{rr}").number_format = NUM_DEC
+        ws_pt.cell(rr, 6, f"=F{rr-1}+E{rr}").number_format = NUM_DEC
+        ws_pt.cell(rr, 7, f'=IF(F{rr}>=0,"Đã hoàn vốn","Đang thu hồi vốn")')
+        for col in range(1, 8):
+            ws_pt.cell(rr, col).border = B_ALL; ws_pt.cell(rr, col).font = F_NORM
+    cf_y15 = cf_y0 + 15
+
+    # Summary KPI box next to PTKTTC params (cols E-F)
+    ws_pt.cell(p0 + 1, 5, "CHỈ TIÊU HIỆU QUẢ DỰ ÁN (TÍNH TỰ ĐỘNG)").font = F_SEC
+    ws_pt.cell(p0 + 2, 5, "Giá trị hiện tại ròng NPV (Triệu đồng):").font = F_BOLD
+    c_npv = ws_pt.cell(p0 + 2, 6, f"=ROUND(NPV(C{p0+6},E{cf_y0+1}:E{cf_y15})+E{cf_y0},2)")
+    c_npv.font = F_BOLD; c_npv.fill = FILL_TOT; c_npv.number_format = "#,##0.00"; c_npv.border = B_TOT
+
+    ws_pt.cell(p0 + 3, 5, "Tỷ suất sinh lợi nội tại IRR (%):").font = F_BOLD
+    c_irr = ws_pt.cell(p0 + 3, 6, f"=IFERROR(IRR(E{cf_y0}:E{cf_y15}),0)")
+    c_irr.font = F_BOLD; c_irr.fill = FILL_TOT; c_irr.number_format = "0.00%"; c_irr.border = B_TOT
+
+    ws_pt.cell(p0 + 4, 5, "Tỷ số Lợi ích / Chi phí (B/C):").font = F_BOLD
+    c_bc = ws_pt.cell(p0 + 4, 6, f"=ROUND(NPV(C{p0+6},C{cf_y0+1}:C{cf_y15})/(B{cf_y0}+NPV(C{p0+6},D{cf_y0+1}:D{cf_y15})),3)")
+    c_bc.font = F_BOLD; c_bc.fill = FILL_TOT; c_bc.number_format = "0.000"; c_bc.border = B_TOT
+
+    ws_pt.cell(p0 + 5, 5, "Đánh giá tính khả thi dự án:").font = F_BOLD
+    c_ok = ws_pt.cell(p0 + 5, 6, f'=IF(AND(F{p0+2}>0,F{p0+4}>=1),"KHẢ THI ĐẦU TƯ","CẦN XEM XÉT LẠI")')
+    c_ok.font = F_LINK_B; c_ok.fill = FILL_SEC; c_ok.alignment = AL_C; c_ok.border = B_TOT
+
+    setup_sheet(ws_pt, {"A": 7, "B": 36, "C": 16, "D": 18, "E": 34, "F": 20, "G": 22})
+
+    wb.calculation.calcMode = "auto"
+    wb.calculation.fullCalcOnLoad = True
+    buf = io.BytesIO()
+    wb.save(buf)
+    return inject_cached_formula_values(wb, buf.getvalue())
+
+
+# ==============================================================================
+# 2. FORMAL VIETNAMESE EVNCPC 2026 BCKTKT REPORT (.DOCX — TEMPLATE-PRESERVING)
+# ==============================================================================
+def export_docx_bytes(result: Dict[str, Any], part: str = "tm1") -> bytes:
+    """Export EVNCPC 2026 BCKTKT Report preserving 100% original Word template formatting with yellow highlights."""
+    from .docx_bcktkt import build_bcktkt_docx_bytes
+    return build_bcktkt_docx_bytes(result, part=part)
+
+
+def _export_dxf_pure_python_r12(result: Dict[str, Any]) -> bytes:
+    """Zero-dependency pure-Python AutoCAD R12 ASCII DXF generator (used seamlessly in browser Pyodide)."""
+    g = result["geometry"]
+    elec = result["electrical"]
+    inp = result["inputs"]
+    above = g["pole_above_m"]
+    buried = g["pole_buried_m"]
+    top_r = g["pole_top_r_m"]
+    bot_r = g["pole_bot_r_m"]
+    stype = g["station_type"]
+
+    layers = [
+        ("COT_BTLT", 7), ("XA_THEP", 4), ("MBA", 2), ("THIET_BI", 1),
+        ("DAY_DAN", 1), ("TU_HA_THE", 5), ("MONG", 6), ("TIEP_DIA", 3),
+        ("KICH_THUOC", 3), ("TEXT", 7), ("KHUNG_TEN", 7),
+    ]
+    ent: List[str] = []
+
+    def add_line(x1, y1, x2, y2, layer="0"):
+        ent.extend(["0", "LINE", "8", layer, "10", f"{x1:.4f}", "20", f"{y1:.4f}", "30", "0.0", "11", f"{x2:.4f}", "21", f"{y2:.4f}", "31", "0.0"])
+
+    def add_poly(pts, layer="0", close=True):
+        for i in range(len(pts) - (0 if close else 1)):
+            p1, p2 = pts[i], pts[(i + 1) % len(pts)]
+            add_line(p1[0], p1[1], p2[0], p2[1], layer)
+
+    def add_rect(x, y, w, h, layer="0"):
+        add_poly([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], layer, close=True)
+
+    def add_circle(cx, cy, r, layer="0"):
+        ent.extend(["0", "CIRCLE", "8", layer, "10", f"{cx:.4f}", "20", f"{cy:.4f}", "30", "0.0", "40", f"{r:.4f}"])
+
+    def add_text(x, y, s, h=0.22, layer="TEXT"):
+        clean = str(s).encode("ascii", "ignore").decode("ascii") or "TBA"
+        ent.extend(["0", "TEXT", "8", layer, "10", f"{x:.4f}", "20", f"{y:.4f}", "30", "0.0", "40", f"{h:.4f}", "1", clean])
+
+    # Ground line
+    add_line(-5.0, 0, 6.0, 0, "TIEP_DIA")
+    add_text(-4.8, 0.12, "GL +/-0.000 MAT DAT TU NHIEN", 0.2, "KICH_THUOC")
+
+    def draw_pole(cx):
+        add_poly([(cx - bot_r, -buried), (cx - top_r, above), (cx + top_r, above), (cx + bot_r, -buried)], "COT_BTLT")
+        add_line(cx, -buried - 0.3, cx, above + 0.3, "KICH_THUOC")
+        add_rect(cx - 0.85, -buried - 0.15, 1.7, 0.55, "MONG")
+
+    if stype in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m"):
+        sp = g["pole_spacing_m"] / 2.0
+        draw_pole(-sp)
+        draw_pole(sp)
+    elif stype != "bet_kiosk":
+        draw_pole(0.0)
+
+    mba_l = g["mba_dims_m"]["l"]
+    mba_h = g["mba_dims_m"]["h"]
+    y_mba = g["elev_mba_m"]
+    mba_x = (g["pole_spacing_m"] / 2.0 + 0.96) if stype in ("treo_2cot_hinh2", "treo_cot_doi_ngang_16m") else (0.92 if stype == "treo_1cot" else 0.0)
+
+    if stype == "bet_kiosk":
+        add_rect(-2.2, -0.5, 4.4, 0.7, "MONG")
+        add_rect(-1.8, 0.2, 3.6, 2.3, "MBA")
+        add_text(-1.4, 1.3, f"TRAM KIOSK {elec['mba_kva']}kVA", 0.26, "TEXT")
+    else:
+        y_la = g["elev_la_m"]
+        y_fco = g["elev_fco_m"]
+        add_rect(mba_x - 1.0, y_la - 0.06, 2.0, 0.12, "XA_THEP")
+        add_rect(mba_x - 0.95, y_fco - 0.06, 1.9, 0.12, "XA_THEP")
+        for ox in (-0.45, 0.0, 0.45):
+            add_rect(mba_x + ox - 0.05, y_la + 0.06, 0.10, 0.38, "THIET_BI")
+            add_line(mba_x + ox, y_fco + 0.06, mba_x + ox + 0.16, y_fco + 0.50, "THIET_BI")
+        add_text(mba_x + 1.3, y_la, f"+{y_la:.2f}m XA CSV ({elec['la_code']})", 0.2, "KICH_THUOC")
+        add_text(mba_x + 1.3, y_fco, f"+{y_fco:.2f}m XA FCO ({elec['fco_code']})", 0.2, "KICH_THUOC")
+        add_rect(mba_x - mba_l / 2, y_mba, mba_l, mba_h, "MBA")
+        for i in range(1, 9):
+            fx = mba_x - mba_l / 2 + (mba_l * i) / 9.0
+            add_line(fx, y_mba + 0.10, fx, y_mba + mba_h - 0.10, "MBA")
+        add_rect(mba_x - mba_l * 0.3, y_mba + mba_h + 0.18, mba_l * 0.55, 0.20, "MBA")
+        add_text(mba_x + mba_l / 2 + 0.3, y_mba + mba_h * 0.5, f"+{y_mba:.2f}m MBA {elec['mba_kva']}kVA ({elec['voltage_label']})", 0.22, "KICH_THUOC")
+        cab_w = g["cabinet_dims_m"]["w"]
+        cab_h = g["cabinet_dims_m"]["h"]
+        y_cab = g["elev_cab_m"]
+        cab_x = (-g["pole_spacing_m"] / 2.0 - 0.65) if stype == "treo_cot_doi_ngang_16m" else mba_x
+        add_rect(cab_x - cab_w / 2, y_cab, cab_w, cab_h, "TU_HA_THE")
+        add_line(cab_x, y_cab, cab_x, y_cab + cab_h, "TU_HA_THE")
+        add_text(cab_x + cab_w / 2 + 0.3, y_cab + cab_h * 0.5, f"+{y_cab:.2f}m TU HA AP AT-{elec['mccb_a']}A", 0.2, "KICH_THUOC")
+
+    # Right side: Single-Line Diagram
+    sx = 11.5
+    add_text(sx - 2.6, above + 0.5, f"SO DO NGUYEN LY TBA {elec['mba_kva']}kVA - {elec['voltage_label']}", 0.28, "TEXT")
+    add_line(sx - 2.6, above - 0.3, sx + 2.6, above - 0.3, "DAY_DAN")
+    add_line(sx, above - 0.3, sx, above - 1.6, "DAY_DAN")
+    add_line(sx, above - 1.0, sx + 1.0, above - 1.0, "THIET_BI")
+    add_rect(sx + 1.0, above - 1.15, 0.65, 0.30, "THIET_BI")
+    add_text(sx + 1.85, above - 1.1, elec["la_code"], 0.2, "TEXT")
+    add_line(sx, above - 1.6, sx - 0.25, above - 2.35, "THIET_BI")
+    add_line(sx, above - 2.35, sx, above - 3.6, "DAY_DAN")
+    add_text(sx + 0.55, above - 2.1, f"{elec['fco_code']} ({elec['fuse_code']})", 0.2, "TEXT")
+    add_circle(sx, above - 4.2, 0.6, "MBA")
+    add_circle(sx, above - 5.1, 0.6, "MBA")
+    add_text(sx + 0.9, above - 4.7, f"MBA {elec['mba_kva']}kVA Dyn11", 0.22, "TEXT")
+    add_line(sx, above - 5.7, sx, above - 8.2, "TU_HA_THE")
+    add_circle(sx, above - 6.3, 0.22, "THIET_BI")
+    add_text(sx + 0.55, above - 6.4, f"03 TI {elec['ti_ratio']} / kWh 3P", 0.2, "TEXT")
+    add_line(sx, above - 7.1, sx - 0.25, above - 7.6, "TU_HA_THE")
+    add_text(sx + 0.55, above - 7.4, f"MCCB AT-{elec['mccb_a']}A", 0.2, "TEXT")
+    add_line(sx - 2.0, above - 8.2, sx + 2.0, above - 8.2, "TU_HA_THE")
+    add_text(sx - 2.0, above - 8.6, f"THANH CAI 0.4kV ({elec['busbar_spec']})", 0.2, "TEXT")
+
+    # Title block
+    add_rect(-5.0, -4.4, 22.0, 1.5, "KHUNG_TEN")
+    add_text(-4.7, -3.45, f"TRAM: {inp.get('substation_name', 'TBA')} | SO HIEU: {inp.get('project_code', '')} | XT: {inp.get('feeder_name', '')}", 0.24, "TEXT")
+    add_text(-4.7, -4.05, f"CONG TRINH: {inp.get('project_name', '')} | SUBSTATIONCAD 3D (EVNCPC)", 0.19, "TEXT")
+
+    out: List[str] = [
+        "0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "0", "ENDSEC",
+        "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", str(len(layers)),
+    ]
+    for lname, col in layers:
+        out.extend(["0", "LAYER", "2", lname, "70", "0", "62", str(col), "6", "CONTINUOUS"])
+    out.extend(["0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"])
+    out.extend(ent)
+    out.extend(["0", "ENDSEC", "0", "EOF"])
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
+# ==============================================================================
+# 3. CRISP AUTOCAD R2010 DRAWING (.DXF) VIA EZDXF (WITH PURE-PYTHON FALLBACK)
+# ==============================================================================
+def export_dxf_bytes(result: Dict[str, Any]) -> bytes:
+    """
+    Generate a crisp AutoCAD R2010 DXF drawing (units: meters) via ezdxf (or pure-Python R12 fallback in Pyodide).
+    """
+    try:
+        import ezdxf
+    except Exception:
+        return _export_dxf_pure_python_r12(result)
+
+    doc = ezdxf.new("R2010", setup=True)
+    msp = doc.modelspace()
+
+    layers = [
+        ("COT_BTLT", 7),
+        ("XA_THEP", 4),
+        ("MBA", 2),
+        ("THIET_BI", 1),
+        ("DAY_DAN", 1),
+        ("TU_HA_THE", 5),
+        ("MONG", 6),
+        ("TIEP_DIA", 3),
+        ("KICH_THUOC", 3),
+        ("HATCH", 8),
+        ("TEXT", 7),
+        ("KHUNG_TEN", 7),
+    ]
+    for lname, col in layers:
+        if lname not in doc.layers:
+            doc.layers.add(lname, color=col)
+
+    g = result["geometry"]
+    elec = result["electrical"]
+    inp = result["inputs"]
+    above = g["pole_above_m"]
+    buried = g["pole_buried_m"]
+    top_r = g["pole_top_r_m"]
+    bot_r = g["pole_bot_r_m"]
+    stype = g["station_type"]
+
+    def rect(x, y, w, h, layer):
+        msp.add_lwpolyline([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], close=True, dxfattribs={"layer": layer})
+
+    def hatch_rect(x, y, w, h, pattern="ANSI31", scale=0.12):
+        ht = msp.add_hatch(color=8, dxfattribs={"layer": "HATCH"})
+        ht.set_pattern_fill(pattern, scale=scale)
+        ht.paths.add_polyline_path([(x, y), (x + w, y), (x + w, y + h), (x, y + h)], is_closed=True)
+
+    def txt(x, y, text, h=0.22, layer="TEXT"):
+        msp.add_text(str(text), height=h, dxfattribs={"layer": layer, "insert": (x, y)})
+
+    # Ground line + soil hatch
+    msp.add_line((-5.0, 0), (6.0, 0), dxfattribs={"layer": "TIEP_DIA"})
+    hatch_rect(-5.0, -0.5, 11.0, 0.5, "ANSI31", 0.16)
+    txt(-4.8, 0.12, "GL +/-0.000 MAT DAT TU NHIEN", 0.2, "KICH_THUOC")
+
+    def draw_pole(cx):
+        msp.add_lwpolyline(
+            [(cx - bot_r, -buried), (cx - top_r, above), (cx + top_r, above), (cx + bot_r, -buried)],
+            close=True, dxfattribs={"layer": "COT_BTLT"}
+        )
+        # Centerline
+        msp.add_line((cx, -buried - 0.3), (cx, above + 0.3), dxfattribs={"layer": "KICH_THUOC", "linetype": "CENTER"})
+        # Foundation block + concrete hatch
+        rect(cx - 0.85, -buried - 0.15, 1.7, 0.55, "MONG")
+        hatch_rect(cx - 0.85, -buried - 0.15, 1.7, 0.55, "AR-CONC", 0.04)
+
+    if stype in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m"):
+        sp = g["pole_spacing_m"] / 2.0
+        draw_pole(-sp)
+        draw_pole(sp)
+    else:
+        draw_pole(0.0)
+
+    # Crossarms + Equipment
+    mba_l = g["mba_dims_m"]["l"]
+    mba_h = g["mba_dims_m"]["h"]
+    y_mba = g["elev_mba_m"]
+    mba_x = (g["pole_spacing_m"] / 2.0 + 0.96) if stype in ("treo_2cot_hinh2", "treo_cot_doi_ngang_16m") else (0.92 if stype == "treo_1cot" else 0.0)
+
+    if stype != "bet_kiosk":
+        y_la = g["elev_la_m"]
+        y_fco = g["elev_fco_m"]
+        rect(mba_x - 1.0, y_la - 0.06, 2.0, 0.12, "XA_THEP")
+        rect(mba_x - 0.95, y_fco - 0.06, 1.9, 0.12, "XA_THEP")
+        for ox in (-0.45, 0.0, 0.45):
+            rect(mba_x + ox - 0.05, y_la + 0.06, 0.10, 0.38, "THIET_BI")
+            msp.add_line((mba_x + ox, y_fco + 0.06), (mba_x + ox + 0.16, y_fco + 0.50), dxfattribs={"layer": "THIET_BI"})
+        txt(mba_x + 1.3, y_la, f"+{y_la:.2f}m XA CSV ({elec['la_code']})", 0.2, "KICH_THUOC")
+        txt(mba_x + 1.3, y_fco, f"+{y_fco:.2f}m XA FCO ({elec['fco_code']})", 0.2, "KICH_THUOC")
+
+    # Detailed MBA with cooling fins + conservator + 3 HV bushings
+    rect(mba_x - mba_l / 2, y_mba, mba_l, mba_h, "MBA")
+    for i in range(1, 9):
+        fx = mba_x - mba_l / 2 + (mba_l * i) / 9.0
+        msp.add_line((fx, y_mba + 0.10), (fx, y_mba + mba_h - 0.10), dxfattribs={"layer": "MBA"})
+    # Conservator cylinder
+    rect(mba_x - mba_l * 0.3, y_mba + mba_h + 0.18, mba_l * 0.55, 0.20, "MBA")
+    for bx in (-mba_l * 0.28, 0.0, mba_l * 0.28):
+        rect(mba_x + bx - 0.04, y_mba + mba_h, 0.08, 0.44, "THIET_BI")
+    txt(mba_x + mba_l / 2 + 0.3, y_mba + mba_h * 0.5, f"+{y_mba:.2f}m MBA {elec['mba_kva']}kVA ({elec['voltage_label']})", 0.22, "KICH_THUOC")
+
+    # TC-MBA Support truss + foundation
+    if stype in ("treo_1cot", "treo_2cot_hinh2", "treo_cot_doi_ngang_16m"):
+        rect(mba_x - 0.36, -0.75, 0.72, y_mba + 0.75, "XA_THEP")
+        for k in range(5):
+            yy0 = 0.15 + k * (y_mba - 0.3) / 5.0
+            yy1 = 0.15 + (k + 1) * (y_mba - 0.3) / 5.0
+            p1 = (mba_x - 0.36, yy0) if k % 2 == 0 else (mba_x + 0.36, yy0)
+            p2 = (mba_x + 0.36, yy1) if k % 2 == 0 else (mba_x - 0.36, yy1)
+            msp.add_line(p1, p2, dxfattribs={"layer": "XA_THEP"})
+        rect(mba_x - 0.55, -0.90, 1.10, 0.90, "MONG")
+        hatch_rect(mba_x - 0.55, -0.90, 1.10, 0.90, "AR-CONC", 0.04)
+
+    # LV Cabinet (opposite side of double pole for 16m transverse pole!)
+    cab_w = g["cabinet_dims_m"]["w"]
+    cab_h = g["cabinet_dims_m"]["h"]
+    y_cab = g["elev_cab_m"]
+    cab_x = (-g["pole_spacing_m"] / 2.0 - 0.65) if stype == "treo_cot_doi_ngang_16m" else mba_x
+    rect(cab_x - cab_w / 2, y_cab, cab_w, cab_h, "TU_HA_THE")
+    msp.add_line((cab_x, y_cab), (cab_x, y_cab + cab_h), dxfattribs={"layer": "TU_HA_THE"})
+    txt(cab_x + cab_w / 2 + 0.3, y_cab + cab_h * 0.5, f"+{y_cab:.2f}m TU HA AP AT-{elec['mccb_a']}A", 0.2, "KICH_THUOC")
+
+    # Right Side: Single-Line Diagram (Đ-03)
+    sx = 11.5
+    txt(sx - 2.6, above + 0.5, f"SO DO NGUYEN LY TBA {elec['mba_kva']}kVA - {elec['voltage_label']}", 0.28, "TEXT")
+    msp.add_line((sx - 2.6, above - 0.3), (sx + 2.6, above - 0.3), dxfattribs={"layer": "DAY_DAN"})
+    msp.add_line((sx, above - 0.3), (sx, above - 1.6), dxfattribs={"layer": "DAY_DAN"})
+    msp.add_line((sx, above - 1.0), (sx + 1.0, above - 1.0), dxfattribs={"layer": "THIET_BI"})
+    rect(sx + 1.0, above - 1.15, 0.65, 0.30, "THIET_BI")
+    txt(sx + 1.85, above - 1.1, elec["la_code"], 0.2, "TEXT")
+    msp.add_line((sx, above - 1.6), (sx - 0.25, above - 2.35), dxfattribs={"layer": "THIET_BI"})
+    msp.add_line((sx, above - 2.35), (sx, above - 3.6), dxfattribs={"layer": "DAY_DAN"})
+    txt(sx + 0.55, above - 2.1, f"{elec['fco_code']} ({elec['fuse_code']})", 0.2, "TEXT")
+    msp.add_circle((sx, above - 4.2), 0.6, dxfattribs={"layer": "MBA"})
+    msp.add_circle((sx, above - 5.1), 0.6, dxfattribs={"layer": "MBA"})
+    txt(sx + 0.9, above - 4.7, f"MBA {elec['mba_kva']}kVA Dyn11", 0.22, "TEXT")
+    msp.add_line((sx, above - 5.7), (sx, above - 8.2), dxfattribs={"layer": "TU_HA_THE"})
+    msp.add_circle((sx, above - 6.3), 0.22, dxfattribs={"layer": "THIET_BI"})
+    txt(sx + 0.55, above - 6.4, f"03 TI {elec['ti_ratio']} / kWh 3P", 0.2, "TEXT")
+    msp.add_line((sx, above - 7.1), (sx - 0.25, above - 7.6), dxfattribs={"layer": "TU_HA_THE"})
+    txt(sx + 0.55, above - 7.4, f"MCCB AT-{elec['mccb_a']}A", 0.2, "TEXT")
+    msp.add_line((sx - 2.0, above - 8.2), (sx + 2.0, above - 8.2), dxfattribs={"layer": "TU_HA_THE"})
+    txt(sx - 2.0, above - 8.6, f"THANH CAI 0.4kV ({elec['busbar_spec']})", 0.2, "TEXT")
+
+    # A3 Title Block
+    rect(-5.0, -4.4, 22.0, 1.5, "KHUNG_TEN")
+    txt(-4.7, -3.45, f"TRAM: {inp.get('substation_name', 'TBA')} | SO HIEU: {inp.get('project_code', '')} | XT: {inp.get('feeder_name', '')} | COT: {inp.get('pole_number', '')}", 0.26, "TEXT")
+    txt(-4.7, -4.05, f"CONG TRINH: {inp.get('project_name', '')} | SUBSTATIONCAD 3D (CHUAN EVNCPC)", 0.20, "TEXT")
+
+    sio = io.StringIO()
+    doc.write(sio)
+    return sio.getvalue().encode("utf-8")
+
+
+# ==============================================================================
+# 4. MULTI-PAGE A3 LANDSCAPE VECTOR CAD BLUEPRINT PACK (.PDF) VIA PYMUPDF
+# ==============================================================================
+def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA") -> bytes:
+    """
+    Convert a list of A3 engineering CAD SVG sheets (Đ-01..Đ-07) into a single
+    publication-grade multi-page A3 Landscape (420×297mm) Vector PDF via PyMuPDF.
+    """
+    import fitz
+
+    out_pdf = fitz.open()
+    a3_w, a3_h = 1190.55, 841.89  # ISO A3 Landscape in points (420 × 297 mm)
+    margin = 14.0
+
+    for svg_str in svg_pages:
+        if not svg_str or "<svg" not in svg_str:
+            continue
+        svg_bytes = svg_str.encode("utf-8")
+        svg_doc = fitz.open(stream=svg_bytes, filetype="svg")
+        single_pdf_bytes = svg_doc.convert_to_pdf()
+        svg_doc.close()
+
+        src_pdf = fitz.open(stream=single_pdf_bytes, filetype="pdf")
+        page = out_pdf.new_page(width=a3_w, height=a3_h)
+        target_rect = fitz.Rect(margin, margin, a3_w - margin, a3_h - margin)
+        page.show_pdf_page(target_rect, src_pdf, 0, keep_proportion=True)
+        src_pdf.close()
+
+    out_pdf.set_metadata({
+        "title": title,
+        "author": "SubstationCAD 3D — EVNCPC",
+        "creator": "SubstationCAD 3D Engineering Studio",
+    })
+    pdf_bytes = out_pdf.tobytes(deflate=True, garbage=3)
+    out_pdf.close()
+    return pdf_bytes
+

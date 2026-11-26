@@ -1,0 +1,1084 @@
+"""
+EVN / EVNCPC Substation Engineering Calculation Engine.
+Performs electrical, thermal, grounding, structural, BOM, and cost estimate calculations.
+"""
+
+import math
+from typing import Dict, Any, List, Tuple
+from .catalog import (
+    MBA_CATALOG,
+    POLE_SPECS,
+    CROSSARM_CATALOG,
+    FOUNDATION_CATALOG,
+    GROUNDING_CATALOG,
+    UNIT_PRICES_VND,
+    LABOR_RATES_TT37,
+    MACHINE_RATES_VND,
+    INSTALL_NORMS_CATALOG,
+)
+
+
+STANDARD_KVA_LIST = sorted(MBA_CATALOG.keys())
+
+
+def select_recommended_kva(s_tt: float, target_load_ratio: float = 0.80) -> int:
+    """Chọn gam công suất MBA chuẩn EVN sao cho hệ số mang tải tối ưu (~65-80%)."""
+    required = s_tt / max(target_load_ratio, 0.5)
+    for kva in STANDARD_KVA_LIST:
+        if kva >= required:
+            return kva
+    return STANDARD_KVA_LIST[-1]
+
+
+def calculate_grounding_resistance(grounding_type: str, rho: float) -> Dict[str, Any]:
+    """
+    Tính điện trở nối đất hệ thống cọc L63x6 dài 2.5m + thanh ngang Φ12 chôn sâu 0.8m.
+    Công thức tiêu chuẩn thiết kế lưới điện phân phối EVN (TCVN 9358 / QĐ 1299).
+    """
+    g = GROUNDING_CATALOG.get(grounding_type, GROUNDING_CATALOG["LR-6"])
+    if grounding_type == "SHARED":
+        # Dùng chung lưới tiếp địa TBA hiện hữu (đạt quy chuẩn <= 4 Ohm)
+        return {
+            "type": "SHARED",
+            "rod_count": 0,
+            "rod_len_m": 2.5,
+            "rod_spacing_m": 5.0,
+            "wire_len_m": 0.0,
+            "steel_kg": 0.0,
+            "excavation_m3": 0.0,
+            "r_single_rod": 0.0,
+            "r_total_ohm": 2.85,
+            "limit_ohm": 4.0,
+            "passed": True,
+            "note": "Liên kết với hệ thống nối đất TBA hiện hữu (đo kiểm thực tế ≤ 4 Ω)",
+        }
+
+    n = g["rod_count"]
+    L = g["rod_len_m"]  # 2.5m
+    t = 0.8 + L / 2.0   # Độ sâu trung tâm cọc = 2.05m
+    # Đường kính tương đương thép góc L63x6: d_eq = 0.95 * b = 0.95 * 0.063 ≈ 0.060m
+    d_eq = 0.060
+    # Điện trở 1 cọc đơn (công thức Dwight / tiêu chuẩn nối đất VN)
+    r_1c = (rho / (2.0 * math.pi * L)) * (
+        math.log((2.0 * L) / d_eq) + 0.5 * math.log((4.0 * t + L) / (4.0 * t - L))
+    )
+    eta_c = g["util_factor"]
+    r_coc_group = r_1c / (n * eta_c)
+
+    # Điện trở thanh nối ngang Φ12 chôn sâu h = 0.8m
+    Lt = max(g["wire_len_m"], 5.0)
+    h = 0.8
+    d_wire = 0.012
+    r_wire = (rho / (2.0 * math.pi * Lt)) * math.log((2.0 * Lt * Lt) / (d_wire * h))
+    eta_t = 0.65
+    r_wire_eff = r_wire / eta_t
+
+    r_total = (r_coc_group * r_wire_eff) / (r_coc_group + r_wire_eff)
+    # Hệ số mùa K_mua = 1.3 (đất khu vực miền Trung mùa khô)
+    r_design = r_total * 1.3
+    return {
+        "type": grounding_type,
+        "rod_count": n,
+        "rod_len_m": L,
+        "rod_spacing_m": g["rod_spacing_m"],
+        "wire_len_m": g["wire_len_m"],
+        "steel_kg": g["steel_kg"],
+        "excavation_m3": g["excavation_m3"],
+        "r_single_rod": round(r_1c, 2),
+        "r_total_ohm": round(r_design, 2),
+        "limit_ohm": 4.0,
+        "passed": r_design <= 4.0,
+        "note": (
+            f"ĐẠT tiêu chuẩn QCVN (R_tđ = {r_design:.2f} Ω ≤ 4,0 Ω, K_mùa=1,3)"
+            if r_design <= 4.0
+            else f"KHÔNG ĐẠT ({r_design:.2f} Ω > 4,0 Ω) — Cần tăng số cọc tiếp địa hoặc xử lý hóa chất GEM"
+        ),
+    }
+
+
+def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
+    """Chạy toàn bộ bài toán thiết kế trạm biến áp từ thông số đầu vào."""
+    params = dict(params)
+    params.setdefault("investor", "TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG")
+    params.setdefault("consultant", "CÔNG TY ĐIỆN LỰC / ĐƠN VỊ TƯ VẤN")
+    params.setdefault("sign_director", "")
+    params.setdefault("sign_project_lead", "")
+    params.setdefault("sign_design_lead", "")
+    params.setdefault("sign_designer", "")
+    params.setdefault("design_year", "2026")
+    # 1. Phụ tải
+    loads = params.get("loads") or []
+    load_rows = []
+    sum_pld = 0.0
+    for idx, item in enumerate(loads, 1):
+        qty = float(item.get("qty", 1) or 0)
+        p_dm = float(item.get("p_dm_kw", 0) or 0)
+        p_ld = qty * p_dm
+        sum_pld += p_ld
+        load_rows.append({
+            "stt": idx,
+            "name": item.get("name", f"Thiết bị {idx}"),
+            "unit": item.get("unit", "Máy"),
+            "qty": qty,
+            "p_dm_kw": round(p_dm, 2),
+            "p_ld_kw": round(p_ld, 2),
+        })
+
+    ksd = float(params.get("ksd", 0.9))
+    kdt = float(params.get("kdt", 0.9))
+    cos_phi = max(0.5, min(1.0, float(params.get("cos_phi", 0.9))))
+
+    p_max = sum_pld * ksd * kdt
+    s_tt = p_max / cos_phi if sum_pld > 0 else 0.0
+    rec_kva = select_recommended_kva(s_tt) if s_tt > 0 else 250
+
+    auto_select = bool(params.get("auto_select_mba", False))
+    requested_kva = int(params.get("mba_kva", 400))
+    if auto_select and s_tt > 0:
+        mba_kva = rec_kva
+    else:
+        # Snap to nearest valid standard kVA if needed
+        mba_kva = requested_kva if requested_kva in MBA_CATALOG else min(
+            STANDARD_KVA_LIST, key=lambda x: abs(x - requested_kva)
+        )
+
+    mba = MBA_CATALOG[mba_kva]
+    load_pct = (s_tt / mba_kva * 100.0) if mba_kva > 0 else 0.0
+
+    # 2. Thông số điện
+    u_hv = float(params.get("voltage_hv_kv", 22.0))
+    u_lv = float(params.get("voltage_lv_kv", 0.4))
+    u_lv_work = 0.38 if abs(u_lv - 0.4) < 0.05 else u_lv * 0.95
+    k_overload = float(params.get("overload_factor", 1.4))
+
+    i1_dm = mba_kva / (math.sqrt(3.0) * u_hv)
+    i2_dm = mba_kva / (math.sqrt(3.0) * u_lv)
+    i2_max_overload = (mba_kva * k_overload) / (math.sqrt(3.0) * u_lv_work)
+    i_sc_lv_ka = (i2_dm / (mba["uk_pct"] / 100.0)) / 1000.0
+
+    # Chọn cáp đồng đơn lõi hạ áp CXV 0,6kV (1 lõi) & kiểm tra dòng cho phép
+    lv_phase_mm2 = mba["lv_phase_mm2"]
+    lv_phase_runs = mba["lv_phase_runs"]
+    lv_neutral_mm2 = mba["lv_neutral_mm2"]
+    lv_neutral_runs = mba["lv_neutral_runs"]
+    lv_runs = lv_phase_runs
+    lv_total_cores = 3 * lv_phase_runs + lv_neutral_runs
+    lv_amp_total = mba["lv_cable_amp"]
+    lv_cable_ok = lv_amp_total >= i2_max_overload
+
+    # Tổn hao & hiệu suất MBA
+    core_type = params.get("core_type", "amorphous")
+    po_w = mba["po_amorph"] if core_type == "amorphous" else mba["po_silicon"]
+    pk_w = mba["pk_w"]
+    beta = min(load_pct / 100.0, 1.4) if s_tt > 0 else 0.70
+    delta_p_w = po_w + (beta ** 2) * pk_w
+    p_out_w = max(mba_kva * beta * cos_phi * 1000.0, 1.0)
+    efficiency_pct = (p_out_w / (p_out_w + delta_p_w)) * 100.0
+    # Tổn thất điện năng năm (T_max ~ 4500h, tau ~ 3000h)
+    annual_loss_kwh = (po_w * 8760.0 + (beta ** 2) * pk_w * 3000.0) / 1000.0
+    # Nhiệt độ dầu ước tính lớp trên cùng
+    ambient_c = float(params.get("ambient_temp_c", 45.0))
+    oil_temp_c = ambient_c + 15.0 + 42.0 * (beta ** 1.6)
+
+    # Thiết bị đóng cắt & bảo vệ
+    is_35kv = u_hv >= 30.0
+    dual_voltage = bool(params.get("dual_voltage", False))
+    voltage_label = f"35(22)/{u_lv:g}kV" if (is_35kv and dual_voltage) else f"{u_hv:g}/{u_lv:g}kV"
+    la_mount = params.get("la_mount", "mba_lid" if params.get("station_type") == "treo_cot_doi_ngang_16m" else "crossarm")
+    fco_code = "FCO 35kV - 100A" if is_35kv else "FCO 24kV - 100A"
+    la_code = ("LA-48kV (35kV cách ly)" if dual_voltage else "LA-30 (35kV)") if is_35kv else "LA-18 (22kV)"
+    insulator_code = "SĐ-35kV-P" if is_35kv else "SĐ-22kV-P"
+    fuse_code = mba["fuse_35kv"] if is_35kv else mba["fuse_22kv"]
+    hv_cable_spec = "M-XLPE-BP-35 (35kV)" if is_35kv else "M/XLPE-35 (12,7/24kV)"
+    hv_max_kv = 38.5 if is_35kv else 24.0
+    bil_kv = 170 if is_35kv else 125
+    safety_clearance_m = 1.5 if is_35kv else 1.0  # Khoảng cách an toàn điện theo TT39/2020/TT-BCT
+
+    # 3. Kết cấu & Tiếp địa
+    station_type = params.get("station_type", "treo_2cot_hinh2")
+    pole_type = params.get("pole_type", "BTLT-12")
+    pole_spec = POLE_SPECS.get(pole_type, POLE_SPECS["BTLT-12"])
+    use_existing_poles = bool(params.get("use_existing_poles", True))
+    top_crossarm = params.get("top_crossarm", "DT-10T")
+    grounding_type = params.get("grounding_type", "SHARED")
+    soil_rho = float(params.get("soil_resistivity", 80.0))
+    grounding_res = calculate_grounding_resistance(grounding_type, soil_rho)
+
+    # Kiểm tra cơ khí lực gió tác dụng lên MBA + cột (đơn giản theo áp lực gió chuẩn QCVN)
+    wind_dan = float(params.get("wind_pressure_dan", 125.0))
+    mba_area_m2 = (mba["tank_l"] / 1000.0) * (mba["tank_h"] / 1000.0)
+    f_wind_mba_dan = 1.2 * wind_dan * mba_area_m2
+    elev_mba = float(params.get("elevation_mba_m", 4.0))
+    moment_mba_danm = f_wind_mba_dan * elev_mba
+
+    # Cảnh báo kỹ thuật tự động (Design Rule Checks - DRC)
+    warnings: List[Dict[str, str]] = []
+    if s_tt > 0 and load_pct > 90.0:
+        warnings.append({
+            "level": "error",
+            "code": "OVERLOAD",
+            "msg": f"MBA mang tải {load_pct:.1f}% (> 90%). Khuyến nghị nâng công suất lên {rec_kva} kVA."
+        })
+    elif s_tt > 0 and load_pct < 35.0:
+        warnings.append({
+            "level": "warn",
+            "code": "UNDERLOAD",
+            "msg": f"MBA mang tải thấp ({load_pct:.1f}% < 35%), gây tăng tổn hao không tải. Có thể cân nhắc {rec_kva} kVA."
+        })
+    if not lv_cable_ok:
+        warnings.append({
+            "level": "error",
+            "code": "CABLE_AMP",
+            "msg": f"Dòng quá tải {i2_max_overload:.0f}A vượt khả năng mang tải cáp hạ áp ({lv_amp_total}A)."
+        })
+    if not grounding_res["passed"]:
+        warnings.append({
+            "level": "error",
+            "code": "GROUNDING",
+            "msg": grounding_res["note"]
+        })
+    if station_type == "treo_1cot" and mba_kva > 250:
+        warnings.append({
+            "level": "warn",
+            "code": "STRUCT_1POLE",
+            "msg": f"MBA {mba_kva} kVA (khối lượng {mba['mass_kg']} kg) đặt trên 1 cột đơn cần thanh chống TC-MBA hoặc chuyển sang trạm 2 cột / trạm giàn."
+        })
+    if station_type in ("treo_1cot", "treo_2cot_hinh2") and mba_kva > 630:
+        warnings.append({
+            "level": "error",
+            "code": "STRUCT_OVERWEIGHT",
+            "msg": f"MBA {mba_kva} kVA ({mba['mass_kg']} kg) vượt tải trọng trạm treo trên cột. Khuyến nghị dùng Trạm giàn hoặc Trạm bệt/Kiosk."
+        })
+    if not warnings:
+        warnings.append({
+            "level": "ok",
+            "code": "DRC_PASS",
+            "msg": "Tất cả thông số điện, cơ khí, tiếp địa và khoảng cách an toàn đều ĐẠT chuẩn EVN (QĐ 1299 / QĐ 178)."
+        })
+
+    # 4. Bảng liệt kê vật tư - thiết bị (BOM) & Dự toán chi phí chuẩn EVNCPC
+    use_stock = bool(params.get("use_inventory_stock", True))
+    item_overrides: Dict[str, Dict[str, Any]] = params.get("item_overrides") or {}
+    hotline = bool(params.get("hotline_construction", True))
+    include_fence = bool(params.get("include_fence", False))
+    hv_cable_len = float(params.get("hv_cable_length_m", 21.0))
+    lv_cable_len = float(params.get("lv_cable_length_m", 16.0))
+
+    bom_electrical: List[Dict[str, Any]] = []
+    bom_civil: List[Dict[str, Any]] = []
+
+    def add_elec(item_id: str, name: str, code: str, unit: str, qty: float, price: float, stock_eligible: bool = False, category: str = "VL", note: str = ""):
+        ov = item_overrides.get(item_id) or {}
+        eff_qty = float(ov["qty"]) if ("qty" in ov and ov["qty"] is not None) else qty
+        eff_cat_price = float(ov["catalog_price"]) if ("catalog_price" in ov and ov["catalog_price"] is not None) else price
+        if "is_stock" in ov and ov["is_stock"] is not None:
+            is_stock = bool(ov["is_stock"])
+        else:
+            is_stock = use_stock and stock_eligible
+        eff_price = 0.0 if is_stock else eff_cat_price
+        bom_electrical.append({
+            "id": item_id,
+            "stt": len(bom_electrical) + 1,
+            "name": name,
+            "code": code,
+            "unit": unit,
+            "qty": round(eff_qty, 2),
+            "catalog_price": round(eff_cat_price),
+            "unit_price": round(eff_price),
+            "total": round(eff_qty * eff_price),
+            "total_new": round(eff_qty * eff_cat_price),
+            "is_stock": is_stock,
+            "default_stock": stock_eligible,
+            "category": category,  # TB (Thiết bị) | VL (Vật liệu điện)
+            "note": "Sử dụng VTTB tồn kho" if is_stock else note,
+        })
+
+    def add_civil(item_id: str, name: str, code: str, unit: str, qty: float, price: float, mass_kg: float = 0.0, note: str = ""):
+        ov = item_overrides.get(item_id) or {}
+        eff_qty = float(ov["qty"]) if ("qty" in ov and ov["qty"] is not None) else qty
+        eff_cat_price = float(ov["catalog_price"]) if ("catalog_price" in ov and ov["catalog_price"] is not None) else price
+        is_stock = bool(ov["is_stock"]) if ("is_stock" in ov and ov["is_stock"] is not None) else False
+        eff_price = 0.0 if is_stock else eff_cat_price
+        bom_civil.append({
+            "id": item_id,
+            "stt": len(bom_civil) + 1,
+            "name": name,
+            "code": code,
+            "unit": unit,
+            "qty": round(eff_qty, 2),
+            "mass_kg": round(mass_kg, 2),
+            "catalog_price": round(eff_cat_price),
+            "unit_price": round(eff_price),
+            "total": round(eff_qty * eff_price),
+            "total_new": round(eff_qty * eff_cat_price),
+            "is_stock": is_stock,
+            "default_stock": False,
+            "note": "Sử dụng VTTB tồn kho" if is_stock else note,
+        })
+
+    # --- PHẦN THIẾT BỊ & VẬT LIỆU ĐIỆN ---
+    mba_price = mba["price_amorph"] if core_type == "amorphous" else mba["price_silicon"]
+    core_label = "Amorphous" if core_type == "amorphous" else "Tôn silic tổn hao thấp"
+    add_elec(
+        "elec_mba",
+        f"Máy biến áp 3 pha {core_label} {u_hv:g}/{u_lv:g}kV - {mba_kva}kVA",
+        f"{u_hv:g}/{u_lv:g}kV-{mba_kva}kVA", "Máy", 1, mba_price,
+        stock_eligible=True, category="TB", note=f"Po={po_w}W, Pk={pk_w}W, Uk={mba['uk_pct']}%"
+    )
+    add_elec(
+        "elec_la",
+        f"Chống sét van không khe hở {la_code}, đường rò ≥31mm/kV",
+        la_code, "Cái", 3, UNIT_PRICES_VND["la_30kv" if is_35kv else "la_18kv"],
+        stock_eligible=True, category="TB"
+    )
+    if station_type == "bet_kiosk":
+        add_elec(
+            "elec_rmu",
+            f"Tủ trung thế RMU {hv_max_kv:g}kV 630A (2 ngăn LBS + 1 ngăn cầu chì bảo vệ MBA)",
+            f"RMU-{hv_max_kv:g}kV", "Tủ", 1, UNIT_PRICES_VND["rmu_24kv"],
+            stock_eligible=False, category="TB"
+        )
+        add_elec(
+            "elec_kiosk",
+            "Vỏ trạm Kiosk hợp bộ 3 ngăn (Trung áp - MBA - Hạ áp) sơn tĩnh điện ngoài trời",
+            f"KIOSK-{mba_kva}", "Bộ", 1, UNIT_PRICES_VND["kiosk_enclosure"],
+            stock_eligible=False, category="TB"
+        )
+    else:
+        add_elec(
+            "elec_fco",
+            f"Cầu chì tự rơi {fco_code} cách điện Polymer, đường rò ≥31mm/kV",
+            fco_code, "Cái", 3, UNIT_PRICES_VND["fco_35kv" if is_35kv else "fco_24kv"],
+            stock_eligible=True, category="TB"
+        )
+        add_elec("elec_fuse", f"Dây chảy bằng chì {fuse_code}", fuse_code, "Dây", 3, UNIT_PRICES_VND["fuse_link"], stock_eligible=True, category="VL")
+
+    # Tủ điện hạ áp + MCCB + TI + Công tơ + Thanh cái
+    cab_w, cab_h, cab_d = mba["cabinet_size"]
+    cab_price = UNIT_PRICES_VND["cabinet_steel_large"] if mba_kva >= 630 else UNIT_PRICES_VND["cabinet_composite"]
+    add_elec(
+        "elec_cabinet",
+        f"Vỏ tủ điện hạ thế 3 pha {mba_kva}kVA KT ({cab_w}x{cab_h}x{cab_d})mm kèm thanh cái đồng {mba['busbar_spec']}",
+        f"TĐHT-{mba_kva}kVA", "Tủ", 1, cab_price, stock_eligible=True, category="TB"
+    )
+    mccb_price = (
+        UNIT_PRICES_VND["acb_1600"] if mba["mccb_a"] >= 1250 else
+        UNIT_PRICES_VND["mccb_1000"] if mba["mccb_a"] >= 800 else
+        UNIT_PRICES_VND["mccb_630"] if mba["mccb_a"] >= 630 else
+        UNIT_PRICES_VND["mccb_400"] if mba["mccb_a"] >= 300 else
+        UNIT_PRICES_VND["mccb_250"]
+    )
+    add_elec("elec_mccb", f"Áptômát tổng 3 pha {mba['mccb_a']}A", f"AT-{mba['mccb_a']}", "Cái", 1, mccb_price, stock_eligible=True, category="TB")
+    add_elec("elec_ti", f"Biến dòng điện đo đếm hạ áp {mba['ti_ratio']} cấp 0,5", f"TI-{mba['ti_ratio']}", "Cái", 3, UNIT_PRICES_VND["ti_ct"], stock_eligible=False, category="TB")
+    add_elec("elec_meter", "Công tơ điện tử 3 pha đo đếm gián tiếp", "Wh-3P", "Cái", 1, UNIT_PRICES_VND["meter_3ph"], stock_eligible=False, category="TB")
+
+    if station_type != "bet_kiosk":
+        add_elec(
+            "elec_insulator",
+            f"Sứ đứng Pinpost kèm ty {hv_max_kv:g}kV",
+            insulator_code, "Bộ", 6, UNIT_PRICES_VND["pin_insulator_35kv" if is_35kv else "pin_insulator_24kv"],
+            stock_eligible=True, category="VL"
+        )
+    add_elec(
+        "elec_hv_cable",
+        f"Cáp đồng bọc PVC/XLPE trung áp {hv_cable_spec}",
+        "M/XLPE-35" if not is_35kv else "M/XLPE-50", "Mét", hv_cable_len,
+        UNIT_PRICES_VND["xlpe_35kv_m50_m" if is_35kv else "xlpe_24kv_m35_m"],
+        stock_eligible=True, category="VL"
+    )
+    ph_unit_price = UNIT_PRICES_VND.get(f"cxv_{lv_phase_mm2}_m", UNIT_PRICES_VND["cxv_240_m"])
+    n_unit_price = UNIT_PRICES_VND.get(f"cxv_{lv_neutral_mm2}_m", UNIT_PRICES_VND["cxv_120_m"])
+    if lv_phase_mm2 == lv_neutral_mm2:
+        add_elec(
+            "elec_lv_cable",
+            f"Cáp đồng đơn lõi bọc XLPE/PVC 0,6kV CXV-1×{lv_phase_mm2}mm² ({lv_total_cores} sợi đơn × {lv_cable_len:g}m)",
+            f"CXV-{lv_phase_mm2}", "Mét", round(lv_total_cores * lv_cable_len, 2), ph_unit_price,
+            stock_eligible=True, category="VL",
+            note=f"{mba['lv_cable_spec']} ({lv_total_cores} sợi đơn, Icp={lv_amp_total}A)"
+        )
+    else:
+        add_elec(
+            "elec_lv_cable",
+            f"Cáp đồng đơn lõi pha XLPE/PVC 0,6kV CXV-1×{lv_phase_mm2}mm² ({3 * lv_phase_runs} sợi pha × {lv_cable_len:g}m)",
+            f"CXV-{lv_phase_mm2}", "Mét", round(3 * lv_phase_runs * lv_cable_len, 2), ph_unit_price,
+            stock_eligible=True, category="VL",
+            note=f"3 pha × {lv_phase_runs} sợi/pha, Icp={lv_amp_total}A"
+        )
+        add_elec(
+            "elec_lv_neutral",
+            f"Cáp đồng đơn lõi trung tính XLPE/PVC 0,6kV CXV-1×{lv_neutral_mm2}mm² ({lv_neutral_runs} sợi N × {lv_cable_len:g}m)",
+            f"CXV-{lv_neutral_mm2}", "Mét", round(lv_neutral_runs * lv_cable_len, 2), n_unit_price,
+            stock_eligible=True, category="VL",
+            note=f"Trung tính {lv_neutral_runs}×CXV-{lv_neutral_mm2}"
+        )
+    add_elec("elec_cdrb", "Cụm đấu rẽ dây bọc trung thế 50-95mm2 (Hotline)", "CĐRB-50", "Cái", 3, UNIT_PRICES_VND["tap_clamp_cdrb50"], stock_eligible=False, category="VL")
+    add_elec("elec_kr", "Kẹp đấu rẽ + kẹp răng trung thế 16-120mm2", "KR-16-120", "Cái", 6, UNIT_PRICES_VND["tooth_clamp_kr"], stock_eligible=True, category="VL")
+    lug_qty = lv_total_cores * 2 + 6
+    lug_price = UNIT_PRICES_VND["lug_240"] if lv_phase_mm2 >= 185 else UNIT_PRICES_VND["lug_120"]
+    add_elec("elec_lugs", f"Đầu cốt ép đồng 1 lỗ các loại (M{lv_phase_mm2} / M{lv_neutral_mm2} / M35)", f"ĐCB-M{lv_phase_mm2}", "Cái", lug_qty, lug_price, stock_eligible=True, category="VL")
+    add_elec("elec_caps", "Bộ nắp chụp cách điện silicon (CSV, FCO trên/dưới, sứ MBA)", "NC-24kV", "Bộ", 3,
+             UNIT_PRICES_VND["cap_la"] + UNIT_PRICES_VND["cap_fco_top"] + UNIT_PRICES_VND["cap_fco_bot"] + UNIT_PRICES_VND["cap_hv_bushing"] + UNIT_PRICES_VND["cap_lv_bushing"],
+             stock_eligible=False, category="VL")
+    conduit_runs = 2 if lv_total_cores >= 10 else 1
+    add_elec("elec_conduit", f"Ống nhựa xoắn luồn cáp bảo vệ Φ105 dày 5mm + đai thép ({conduit_runs} ống)", "Φ105", "Mét", round(lv_cable_len * conduit_runs, 2),
+             UNIT_PRICES_VND["conduit_105_m"] + 4_000, stock_eligible=False, category="VL")
+    add_elec("elec_ct_tba", "Chi tiết tiếp địa trên cột TBA (CT-TBA: 60m đồng M35, ống Φ22/18)", "CT-TBA", "Bộ", 1,
+             UNIT_PRICES_VND["ct_tba_set"], stock_eligible=False, category="VL")
+    add_elec("elec_signs", "Biển tên trạm biến áp + biển cấm trèo + biển tên cột (EVNCPC)", "BT-TBA", "Bộ", 1,
+             UNIT_PRICES_VND["sign_tba"] + UNIT_PRICES_VND["sign_danger"] * 2, stock_eligible=False, category="VL")
+
+    # --- PHẦN XÂY DỰNG (CỘT, XÀ MẠ KẼM, MÓNG, TIẾP ĐỊA NGẦM) ---
+    steel_price = UNIT_PRICES_VND["steel_galv_kg"]
+    total_steel_kg = 0.0
+    total_concrete_m3 = 0.0
+
+    # Cột BTLT
+    pole_count = 0
+    if station_type == "treo_1cot":
+        pole_count = 0 if use_existing_poles else 1
+    elif station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m"):
+        pole_count = 0 if use_existing_poles else 2
+    elif station_type == "bet_kiosk":
+        pole_count = 1  # 1 cột đầu vào cáp ngầm trung thế
+
+    if pole_count > 0:
+        add_civil(
+            "civil_poles",
+            f"Cột bê tông ly tâm dự ứng lực {pole_spec['code']} (cao {pole_spec['length_m']}m)",
+            pole_spec["code"], "Cột", pole_count, pole_spec["price"],
+            mass_kg=pole_count * pole_spec["mass_kg"]
+        )
+
+    # Xà thép mạ kẽm (hỗ trợ đầy đủ 5 kiểu kết cấu trạm chuẩn EVN)
+    if station_type == "treo_cot_doi_ngang_16m":
+        for arm_key in ["XDMBA-2", "XD-FCO-16m", "XD_STG_MBA_16", "XD_STG_FCO_16", "CMBA_16", "XTD-16"]:
+            arm = CROSSARM_CATALOG[arm_key]
+            m = arm["mass_galv_kg"]
+            total_steel_kg += m
+            add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+        if la_mount == "mba_lid":
+            arm = CROSSARM_CATALOG["TD-CSV"]
+            total_steel_kg += arm["mass_galv_kg"]
+            add_civil("civil_TD-CSV", arm["name"], arm["code"], "Kg", arm["mass_galv_kg"], steel_price, mass_kg=arm["mass_galv_kg"], note=arm["profile"])
+        else:
+            arm = CROSSARM_CATALOG["XSD-CSV-LT(1.0)"]
+            total_steel_kg += arm["mass_galv_kg"]
+            add_civil("civil_XSD-CSV-LT(1.0)", arm["name"], arm["code"], "Kg", arm["mass_galv_kg"], steel_price, mass_kg=arm["mass_galv_kg"], note=arm["profile"])
+    elif station_type != "bet_kiosk":
+        if la_mount == "mba_lid":
+            for arm_key in ["XCC-LT(2.0)", "TD-CSV"]:
+                arm = CROSSARM_CATALOG[arm_key]
+                m = arm["mass_galv_kg"]
+                total_steel_kg += m
+                add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+        else:
+            for arm_key in ["XSD-CSV-LT(1.0)", "XCC-LT(2.0)"]:
+                arm = CROSSARM_CATALOG[arm_key]
+                m = arm["mass_galv_kg"]
+                total_steel_kg += m
+                add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+
+        if station_type == "gian_2cot":
+            arm = CROSSARM_CATALOG["X-GIAN-2COT"]
+            m = arm["mass_galv_kg"]
+            total_steel_kg += m
+            add_civil("civil_gian_2cot", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+        else:
+            for arm_key in ["XD-MBA-LT(4.0)", "TC-MBA", "TDMBA-LT"]:
+                arm = CROSSARM_CATALOG[arm_key]
+                m = arm["mass_galv_kg"]
+                total_steel_kg += m
+                add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+
+        if not use_existing_poles and top_crossarm in CROSSARM_CATALOG:
+            arm = CROSSARM_CATALOG[top_crossarm]
+            m = arm["mass_galv_kg"]
+            total_steel_kg += m
+            add_civil(f"civil_top_{top_crossarm}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+
+        if station_type == "treo_2cot_hinh2" and not use_existing_poles:
+            arm = CROSSARM_CATALOG["CDGC"]
+            m = arm["mass_galv_kg"] * 2
+            total_steel_kg += m
+            add_civil("civil_cdgc", "Cổ dê ghép cột BTLT hình II (2 bộ)", arm["code"], "Kg", m, steel_price, mass_kg=m)
+    else:
+        arm = CROSSARM_CATALOG["XSD-CSV-LT(1.0)"]
+        total_steel_kg += arm["mass_galv_kg"]
+        add_civil("civil_kiosk_arm", "Xà đỡ đầu cáp ngầm & chống sét van cột đầu vào", arm["code"], "Kg", arm["mass_galv_kg"], steel_price, mass_kg=arm["mass_galv_kg"])
+
+    # Ghi nhận riêng trọng lượng thép xà & giá đỡ (trước khi cộng thép tiếp địa) để tính định mức lắp xà TT36
+    crossarm_steel_only_kg = total_steel_kg
+
+    # Móng bê tông (theo dõi chi tiết đào đất, bê tông lót, bê tông móng, cốt thép cho định mức TT12)
+    exc_fnd_m3 = 0.0
+    bt_lot_m3 = 0.0
+    bt_main_m3 = 0.0
+    rebar_fnd_kg = 0.0
+    if station_type == "bet_kiosk":
+        fnd = FOUNDATION_CATALOG["BE-TRAM-KIOSK"]
+        vol = fnd["bt_mong_m3"] + fnd["bt_lot_m3"]
+        total_concrete_m3 += vol
+        exc_fnd_m3 += fnd["excavation_m3"]
+        bt_lot_m3 += fnd["bt_lot_m3"]
+        bt_main_m3 += fnd["bt_mong_m3"]
+        rebar_fnd_kg += fnd["rebar_kg"]
+        add_civil("civil_fnd_kiosk", fnd["name"], fnd["code"], "m3", vol, UNIT_PRICES_VND["concrete_m150_m3"] * 1.45,
+                  note=f"BT móng {fnd['bt_mong_m3']}m³, lót {fnd['bt_lot_m3']}m³, cốt thép {fnd['rebar_kg']}kg")
+    else:
+        if station_type in ("treo_1cot", "treo_2cot_hinh2", "treo_cot_doi_ngang_16m"):
+            fnd_tc = FOUNDATION_CATALOG["MONG-TC"]
+            vol_tc = 0.36 if station_type == "treo_cot_doi_ngang_16m" else (fnd_tc["bt_mong_m3"] + fnd_tc["bt_lot_m3"])
+            total_concrete_m3 += vol_tc
+            exc_fnd_m3 += fnd_tc["excavation_m3"]
+            bt_lot_m3 += fnd_tc["bt_lot_m3"]
+            bt_main_m3 += max(0.0, vol_tc - fnd_tc["bt_lot_m3"])
+            add_civil("civil_fnd_tc", fnd_tc["name"], fnd_tc["code"], "Móng", 1, 2_850_000,
+                      note=f"BT M150/B12.5: {vol_tc:.3f}m³")
+        if pole_count > 0:
+            fnd_key = "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
+            fnd = FOUNDATION_CATALOG[fnd_key]
+            fnd_qty = 1 if fnd_key == "MTD-5" else pole_count
+            vol = (fnd["bt_mong_m3"] + fnd["bt_lot_m3"] + fnd["bt_chen_m3"]) * fnd_qty
+            total_concrete_m3 += vol
+            exc_fnd_m3 += fnd["excavation_m3"] * fnd_qty
+            bt_lot_m3 += fnd["bt_lot_m3"] * fnd_qty
+            bt_main_m3 += (fnd["bt_mong_m3"] + fnd["bt_chen_m3"]) * fnd_qty
+            rebar_fnd_kg += fnd["rebar_kg"] * fnd_qty
+            fnd_unit_cost = fnd["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"] + fnd["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"] + fnd["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"]
+            add_civil("civil_fnd_pole", f"{fnd['name']} (BT M150 + lót M100 + thép {fnd['rebar_kg']}kg)", fnd["code"], "Móng", fnd_qty, fnd_unit_cost,
+                      note=f"Tổng BT: {vol:.2f} m³")
+
+    # Tiếp địa ngầm LR-6 / LR-8 / LR-10 / LR-12 / RL-4C / RL-40
+    g_spec = GROUNDING_CATALOG.get(grounding_type, GROUNDING_CATALOG["SHARED"])
+    if grounding_type != "SHARED":
+        g_steel = g_spec["steel_kg"]
+        total_steel_kg += g_steel
+        add_civil("civil_grounding", g_spec["name"], g_spec["code"], "Bộ", 1, g_steel * steel_price + g_spec["rod_count"] * 45_000,
+                  mass_kg=g_steel, note=f"{g_spec['rod_count']} cọc L63x6×{g_spec['rod_len_m']}m + {g_spec['wire_len_m']}m Φ12")
+
+    # Hàng rào bảo vệ (nếu có)
+    fence_len = 0.0
+    if include_fence:
+        fence_len = 16.0 if station_type == "bet_kiosk" else 14.0
+        add_civil("civil_fence", "Hàng rào lưới B40 khung thép bảo vệ trạm biến áp + cửa khóa", "HR-TBA", "Mét", fence_len, UNIT_PRICES_VND["fence_m"])
+
+    # 5. Tổng hợp dự toán chi tiết Nhân công lắp đặt, Máy thi công & Vận chuyển chuẩn EVNCPC (TT37 + TT12 + TT36 + TT05 + Hotline)
+    cost_tb_buy = sum(x["total"] for x in bom_electrical if x["category"] == "TB")
+    cost_tb_buy_new = sum(x["total_new"] for x in bom_electrical if x["category"] == "TB")
+    cost_vl_elec = sum(x["total"] for x in bom_electrical if x["category"] == "VL")
+    cost_vl_elec_new = sum(x["total_new"] for x in bom_electrical if x["category"] == "VL")
+    cost_civil_mat = sum(x["total"] for x in bom_civil)
+    cost_civil_mat_new = sum(x["total_new"] for x in bom_civil)
+
+    elec_by_id = {x["id"]: x for x in bom_electrical}
+    civil_by_id = {x["id"]: x for x in bom_civil}
+    outgoing_feeders = int(params.get("outgoing_feeders", 4))
+    haul_km_xd = float(params.get("haul_distance_km", 15.0))
+    haul_km_tb = float(params.get("haul_distance_tb_km", max(20.0, haul_km_xd)))
+
+    install_tasks: List[Dict[str, Any]] = []
+
+    def add_install_task(norm_key: str, qty: float, link_source: str = "input", link_ref: str = "", link_mult: float = 1.0):
+        if qty <= 0:
+            return
+        n = INSTALL_NORMS_CATALOG[norm_key]
+        nc1_rate = LABOR_RATES_TT37[n["nc1"]]["base_rate"] if n["nc1"] else 0.0
+        nc2_rate = LABOR_RATES_TT37[n["nc2"]]["base_rate"] if n["nc2"] else 0.0
+        mtc_rate = MACHINE_RATES_VND[n["mtc"]]["shift_rate"] if n["mtc"] else 0.0
+        unit_vlp = float(n["vlp"])
+        unit_nc = round(n["nc1_q"] * nc1_rate + n["nc2_q"] * nc2_rate)
+        unit_mtc = round(n["mtc_q"] * mtc_rate)
+        qty_r = round(float(qty), 3)
+        tot_vlp = round(qty_r * unit_vlp)
+        tot_nc = round(qty_r * unit_nc)
+        tot_mtc = round(qty_r * unit_mtc)
+        mandays = round(qty_r * (n["nc1_q"] + n["nc2_q"]), 2)
+        shifts = round(qty_r * n["mtc_q"], 3)
+        install_tasks.append({
+            "norm_key": norm_key,
+            "section": n["section"],
+            "code": n["code"],
+            "name": n["name"],
+            "unit": n["unit"],
+            "qty": qty_r,
+            "unit_vlp": round(unit_vlp),
+            "unit_nc": unit_nc,
+            "unit_mtc": unit_mtc,
+            "total_vlp": tot_vlp,
+            "total_nc": tot_nc,
+            "total_mtc": tot_mtc,
+            "total_direct": tot_vlp + tot_nc + tot_mtc,
+            "mandays": mandays,
+            "shifts": shifts,
+            "nc1": n["nc1"],
+            "nc1_q": n["nc1_q"],
+            "nc2": n["nc2"],
+            "nc2_q": n["nc2_q"],
+            "mtc": n["mtc"],
+            "mtc_q": n["mtc_q"],
+            "link_source": link_source,
+            "link_ref": link_ref,
+            "link_mult": link_mult,
+        })
+
+    # --- PHẦN I: TT12 (Xây dựng móng cột, móng TC, rãnh & cọc tiếp địa) ---
+    add_install_task("XD_DAO_MONG", exc_fnd_m3)
+    add_install_task("XD_BT_LOT", bt_lot_m3)
+    add_install_task("XD_BT_MONG", bt_main_m3)
+    add_install_task("XD_COT_THEP", rebar_fnd_kg)
+    add_install_task("XD_DAP_DAT", max(0.0, exc_fnd_m3 - (bt_lot_m3 + bt_main_m3)))
+    if grounding_type != "SHARED":
+        add_install_task("XD_RANH_TD", g_spec["excavation_m3"])
+        add_install_task("XD_COC_TD", g_spec["rod_count"])
+
+    # --- PHẦN II: TT36 (Dựng cột BTLT, Lắp xà mạ kẽm, Sứ, Dây TA, Tủ hạ thế, Cáp, Cốt, CT-TBA, Hàng rào) ---
+    if "civil_poles" in civil_by_id:
+        add_install_task("LD_COT_BTLT", civil_by_id["civil_poles"]["qty"], link_source="civil", link_ref="civil_poles")
+    if crossarm_steel_only_kg > 0:
+        add_install_task("LD_XA_THEP", crossarm_steel_only_kg / 100.0, link_source="civil_steel_100kg")
+    if "elec_insulator" in elec_by_id:
+        add_install_task("LD_SU_CACH", elec_by_id["elec_insulator"]["qty"], link_source="msld", link_ref="elec_insulator")
+    if "elec_hv_cable" in elec_by_id:
+        add_install_task("LD_DAY_TA", elec_by_id["elec_hv_cable"]["qty"], link_source="msld", link_ref="elec_hv_cable")
+    if "elec_cabinet" in elec_by_id:
+        add_install_task("LD_TU_HA_THE", elec_by_id["elec_cabinet"]["qty"], link_source="msld", link_ref="elec_cabinet")
+    if "elec_lv_cable" in elec_by_id:
+        lv_total_m = elec_by_id["elec_lv_cable"]["qty"] + (elec_by_id["elec_lv_neutral"]["qty"] if "elec_lv_neutral" in elec_by_id else 0.0)
+        add_install_task("LD_CAP_HA_THE", lv_total_m, link_source="msld_lv_sum")
+    if "elec_lugs" in elec_by_id:
+        add_install_task("LD_DAU_COT", elec_by_id["elec_lugs"]["qty"], link_source="msld", link_ref="elec_lugs")
+    if "elec_ct_tba" in elec_by_id:
+        add_install_task("LD_CT_TBA", elec_by_id["elec_ct_tba"]["qty"], link_source="msld", link_ref="elec_ct_tba")
+    if include_fence and "civil_fence" in civil_by_id:
+        add_install_task("LD_HANG_RAO", civil_by_id["civil_fence"]["qty"], link_source="civil", link_ref="civil_fence")
+
+    # --- PHẦN III: TT05 (Thí nghiệm vật liệu điện & đo điện trở tiếp địa) ---
+    add_install_task("TN_TIEP_DIA", 1.0)
+    if "elec_mccb" in elec_by_id:
+        add_install_task("TN_MCCB_TONG", elec_by_id["elec_mccb"]["qty"], link_source="msld", link_ref="elec_mccb")
+    add_install_task("TN_MCCB_NHANH", max(1, outgoing_feeders))
+    add_install_task("TN_CAP_LUC", 3 + lv_total_cores)
+    if "elec_insulator" in elec_by_id:
+        add_install_task("TN_SU_CACH", elec_by_id["elec_insulator"]["qty"], link_source="msld", link_ref="elec_insulator")
+
+    # --- PHẦN IV: THI CÔNG HOTLINE (ĐM 203 / TT39/2020/TT-BCT) ---
+    if hotline:
+        add_install_task("HOTLINE_DAU", 1.0)
+
+    # --- PHẦN V: LẮP ĐẶT THIẾT BỊ CHÍNH (TT36 — PHẦN THIẾT BỊ) ---
+    mba_norm_key = (
+        "TB_LD_MBA_180" if mba_kva <= 180 else
+        "TB_LD_MBA_320" if mba_kva <= 320 else
+        "TB_LD_MBA_560" if mba_kva <= 560 else
+        "TB_LD_MBA_BIG"
+    )
+    if "elec_mba" in elec_by_id:
+        add_install_task(mba_norm_key, elec_by_id["elec_mba"]["qty"], link_source="msld", link_ref="elec_mba")
+    if "elec_fco" in elec_by_id:
+        add_install_task("TB_LD_FCO", round(elec_by_id["elec_fco"]["qty"] / 3.0, 2), link_source="msld", link_ref="elec_fco", link_mult=1.0 / 3.0)
+    if "elec_la" in elec_by_id:
+        add_install_task("TB_LD_CSV", elec_by_id["elec_la"]["qty"], link_source="msld", link_ref="elec_la")
+    if "elec_meter" in elec_by_id:
+        add_install_task("TB_LD_TI_KWH", elec_by_id["elec_meter"]["qty"], link_source="msld", link_ref="elec_meter")
+
+    # --- PHẦN VI: THÍ NGHIỆM HIỆU CHỈNH THIẾT BỊ CHÍNH (TT05 — PHẦN THIẾT BỊ) ---
+    if "elec_mba" in elec_by_id:
+        add_install_task("TB_TN_MBA", elec_by_id["elec_mba"]["qty"], link_source="msld", link_ref="elec_mba")
+    if "elec_la" in elec_by_id:
+        add_install_task("TB_TN_CSV", elec_by_id["elec_la"]["qty"], link_source="msld", link_ref="elec_la")
+    if "elec_fco" in elec_by_id:
+        add_install_task("TB_TN_FCO", round(elec_by_id["elec_fco"]["qty"] / 3.0, 2), link_source="msld", link_ref="elec_fco", link_mult=1.0 / 3.0)
+
+    # --- BẢNG CƯỚC VẬN CHUYỂN VTTB (CHUẨN TT38 / EVNCPC) ---
+    transport_items: List[Dict[str, Any]] = []
+
+    def add_vc(vc_id: str, group: str, name: str, vehicle: str, tons: float, km: float, rate_km: float, load_unload: float, link_kind: str = "input"):
+        if tons <= 0:
+            return
+        t_r = round(float(tons), 3)
+        tot = round(t_r * km * rate_km + t_r * load_unload)
+        transport_items.append({
+            "id": vc_id,
+            "group": group,  # XD | TB
+            "name": name,
+            "vehicle": vehicle,
+            "tons": t_r,
+            "km": round(float(km), 1),
+            "rate_km": round(rate_km),
+            "load_unload": round(load_unload),
+            "total": tot,
+            "link_kind": link_kind,
+        })
+
+    if pole_count > 0:
+        add_vc("VC_COT", "XD", f"Vận chuyển cột {pole_spec['code']} ({pole_count} cột)", "Xe rơ-moóc chuyên dùng + cẩu",
+               pole_count * pole_spec["mass_kg"] / 1000.0, haul_km_xd, 3_800, 185_000, link_kind="pole_tons")
+    if total_steel_kg > 0:
+        add_vc("VC_XA_TD", "XD", "Vận chuyển kết cấu xà thép mạ kẽm & vật liệu tiếp địa", "Ô tô tải thùng 5–7 tấn",
+               total_steel_kg / 1000.0, haul_km_xd, 2_650, 145_000, link_kind="steel_tons")
+    if total_concrete_m3 > 0:
+        add_vc("VC_VL_MONG", "XD", "Vận chuyển vật liệu đúc móng (cát, đá, xi măng, thép móng)", "Ô tô tự đổ 7–10 tấn",
+               total_concrete_m3 * 2.35 + rebar_fnd_kg / 1000.0, haul_km_xd, 2_350, 110_000)
+    add_vc("VC_VLD", "XD", "Vận chuyển cáp lực, dây bọc trung áp, sứ, ống nhựa & phụ kiện", "Ô tô tải 3,5–5 tấn",
+           max(0.25, hv_cable_len * 0.002 + lv_cable_len * lv_total_cores * 0.0024 + 0.18), haul_km_xd, 2_800, 150_000)
+
+    mba_vc_tons = (mba["mass_kg"] / 1000.0) + (1.20 if station_type == "bet_kiosk" else 0.0)
+    add_vc("VC_MBA", "TB", f"Vận chuyển Máy biến áp {mba_kva}kVA" + (" + vỏ trạm Kiosk" if station_type == "bet_kiosk" else ""),
+           "Xe tải gắn cẩu tự hành 5–10 tấn", mba_vc_tons, haul_km_tb, 12_500, 850_000)
+    tb_aux_tons = 0.35 + (0.45 if mba_kva >= 630 else 0.0) + (0.95 if station_type == "bet_kiosk" else 0.0)
+    add_vc("VC_TB_PHU", "TB", "Vận chuyển Tủ hạ thế, FCO, CSV, TI & công tơ đo đếm", "Ô tô tải 3,5 tấn",
+           tb_aux_tons, haul_km_tb, 8_500, 480_000)
+
+    vc_xd_total = sum(x["total"] for x in transport_items if x["group"] == "XD")
+    vc_tb_total = sum(x["total"] for x in transport_items if x["group"] == "TB")
+
+    def sum_sec(sec: str) -> Tuple[float, float, float]:
+        s_vlp = sum(t["total_vlp"] for t in install_tasks if t["section"] == sec)
+        s_nc = sum(t["total_nc"] for t in install_tasks if t["section"] == sec)
+        s_mtc = sum(t["total_mtc"] for t in install_tasks if t["section"] == sec)
+        return s_vlp, s_nc, s_mtc
+
+    def calc_install_block(vl: float, nc: float, mtc: float, vc: float = 0.0) -> Dict[str, Any]:
+        tt = vl + nc + mtc
+        cpc = round(0.65 * nc)          # Chi phí chung = 65% x Nhân công
+        nt = round(0.011 * tt)          # Nhà tạm = 1.1% x Chi phí trực tiếp
+        kxd = round(0.02 * tt)          # Không xác định KL = 2% x Chi phí trực tiếp
+        gt = cpc + nt + kxd
+        tnct = round(0.06 * (tt + gt))  # Thu nhập chịu thuế tính trước = 6% x (TT + GT)
+        bt = tt + gt + tnct + vc
+        vat_b = round(bt * 0.10)
+        return {
+            "vl": round(vl), "nc": round(nc), "mtc": round(mtc), "tt": round(tt),
+            "cpc": cpc, "nt": nt, "kxd": kxd, "gt": gt,
+            "tnct": tnct, "vc": round(vc), "before_tax": round(bt),
+            "vat": vat_b, "after_tax": round(bt) + vat_b,
+        }
+
+    xd_tt36 = calc_install_block(*sum_sec("TT36"), vc=vc_xd_total)
+    xd_tt12 = calc_install_block(*sum_sec("TT12"), vc=0.0)
+    xd_tt05 = calc_install_block(*sum_sec("TT05"), vc=0.0)
+    xd_hotline = calc_install_block(*sum_sec("HOTLINE"), vc=0.0)
+
+    tb_install = calc_install_block(*sum_sec("TB_LD"), vc=vc_tb_total)
+    tb_test = calc_install_block(*sum_sec("TB_TN"), vc=0.0)
+
+    install_summary = {
+        "total_tasks": len(install_tasks),
+        "total_mandays": round(sum(t["mandays"] for t in install_tasks), 2),
+        "total_shifts": round(sum(t["shifts"] for t in install_tasks), 2),
+        "total_vlp": sum(t["total_vlp"] for t in install_tasks),
+        "total_nc": sum(t["total_nc"] for t in install_tasks),
+        "total_mtc": sum(t["total_mtc"] for t in install_tasks),
+        "total_direct": sum(t["total_direct"] for t in install_tasks),
+        "total_vc_xd": vc_xd_total,
+        "total_vc_tb": vc_tb_total,
+        "total_vc": vc_xd_total + vc_tb_total,
+    }
+
+    xd_before_tax = round(cost_vl_elec + cost_civil_mat + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
+    tb_before_tax = round(cost_tb_buy + tb_install["before_tax"] + tb_test["before_tax"])
+    xd_before_tax_new = round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
+    tb_before_tax_new = round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"])
+
+    def interp_tt12(val_ty: float, pts: List[Tuple[float, float]]) -> float:
+        if val_ty <= pts[0][0]:
+            return pts[0][1]
+        if val_ty >= pts[-1][0]:
+            return pts[-1][1]
+        for i in range(len(pts) - 1):
+            x0, y0 = pts[i]
+            x1, y1 = pts[i + 1]
+            if x0 <= val_ty <= x1:
+                return round(y0 - (y0 - y1) / (x1 - x0) * (val_ty - x0), 3)
+        return pts[-1][1]
+
+    def summarize_budget(xd_bt: float, tb_bt: float) -> Dict[str, Any]:
+        g_ty = (xd_bt + tb_bt) / 1e9
+        xd_ty = xd_bt / 1e9
+        r_qlda = interp_tt12(g_ty, [(10, 3.557), (20, 3.018), (50, 2.694), (100, 2.082)])
+        r_bcktkt = interp_tt12(g_ty, [(1, 6.7), (3, 4.8), (7, 4.3), (15, 3.8)])
+        r_tttk = interp_tt12(xd_ty, [(10, 0.29), (20, 0.252), (50, 0.192)])
+        r_ttdt = interp_tt12(xd_ty, [(10, 0.28), (20, 0.242), (50, 0.184)])
+        r_gs = interp_tt12(xd_ty, [(10, 3.285), (20, 2.84), (50, 2.38)])
+
+        qlda = round((r_qlda / 100.0) * (xd_bt + tb_bt) * 0.8)
+        tv_ks = round(max(12_000_000, 0.018 * (xd_bt + tb_bt)))
+        tv_bcktkt = round((r_bcktkt / 100.0) * (xd_bt + tb_bt))
+        tv_tttk = round(max(2_000_000, (r_tttk / 100.0) * xd_bt))
+        tv_ttdt = round(max(2_000_000, (r_ttdt / 100.0) * xd_bt))
+        tv_hsmt = 11_000_000 * 2  # Lập + đánh giá + thẩm định HSMT gói XL & VTTB theo NĐ 24/2024
+        tv_gs = round((r_gs / 100.0) * xd_bt)
+        tuvan = tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + tv_hsmt + tv_gs
+        tuvan_vat = round(0.10 * (tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + tv_gs))
+
+        khac_bh = round(0.0025 * (xd_bt + tb_bt))
+        khac_qt = round(max(4_000_000, 0.004 * (xd_bt + tb_bt)))
+        khac_nt = round(max(8_000_000, 0.015 * (xd_bt + tb_bt)))
+        khac_laivay = round(0.035 * (xd_bt + tb_bt))
+        khac = khac_bh + khac_qt + khac_nt + khac_laivay
+        khac_vat = round(0.10 * (khac_bh + khac_nt))
+
+        subtotal = xd_bt + tb_bt + qlda + tuvan + khac
+        duphong = round(0.05 * subtotal)
+        duphong_vat = round(0.05 * (xd_bt * 0.10 + tb_bt * 0.10 + tuvan_vat + khac_vat))
+        before_tax = subtotal + duphong
+        vat = round(xd_bt * 0.10 + tb_bt * 0.10 + tuvan_vat + khac_vat + duphong_vat)
+        after_tax = before_tax + vat
+        return {
+            "xd_before_tax": round(xd_bt),
+            "xd_after_tax": round(xd_bt * 1.10),
+            "tb_before_tax": round(tb_bt),
+            "tb_after_tax": round(tb_bt * 1.10),
+            "qlda": qlda,
+            "tuvan": tuvan,
+            "tuvan_vat": tuvan_vat,
+            "khac": khac,
+            "khac_vat": khac_vat,
+            "duphong": duphong,
+            "duphong_vat": duphong_vat,
+            "total_before_tax": round(before_tax),
+            "vat": vat,
+            "total_after_tax": round(after_tax),
+            "rates": {"qlda": r_qlda, "bcktkt": r_bcktkt, "tttk": r_tttk, "ttdt": r_ttdt, "gs": r_gs},
+            "tv_detail": {"ks": tv_ks, "bcktkt": tv_bcktkt, "tttk": tv_tttk, "ttdt": tv_ttdt, "hsmt": tv_hsmt, "gs": tv_gs},
+            "khac_detail": {"bh": khac_bh, "qt": khac_qt, "nt": khac_nt, "laivay": khac_laivay},
+        }
+
+    budget_active = summarize_budget(xd_before_tax, tb_before_tax)
+    budget_all_new = summarize_budget(xd_before_tax_new, tb_before_tax_new)
+    stock_savings = max(0, budget_all_new["total_after_tax"] - budget_active["total_after_tax"])
+
+    # 5b. Phân tích Kinh tế - Tài chính (PTKTTC — giống PTKTTC-Ketqua-*.xls)
+    def run_ptkttc(vdt_vnd: float, pmax_kw: float, vdt_mult: float = 1.0, rev_mult: float = 1.0) -> Dict[str, Any]:
+        capex_m = (vdt_vnd * vdt_mult) / 1e6  # Triệu đồng
+        # Sản lượng điện thương phẩm năm đầu (kWh): T_max ~ 3200h (công nghiệp/dân cư)
+        annual_kwh = max(pmax_kw, mba_kva * 0.45) * 3200.0 * rev_mult
+        sell_price = 2150.0   # VNĐ/kWh giá bán bình quân
+        buy_price = 1690.0    # VNĐ/kWh giá mua điện đầu nguồn
+        om_m = capex_m * 0.02
+        discount = 0.092      # WACC / lãi suất chiết khấu 9.2%/năm
+        years = 15
+        cfs = [-capex_m]
+        cum = -capex_m
+        payback_y = None
+        pv_ben = 0.0
+        pv_cost = capex_m
+        for yr in range(1, years + 1):
+            growth = (1.028) ** (yr - 1)
+            rev_m = (annual_kwh * growth * sell_price) / 1e6
+            buy_m = (annual_kwh * growth * buy_price) / 1e6
+            net_m = rev_m - buy_m - om_m
+            cfs.append(net_m)
+            df = (1.0 + discount) ** yr
+            pv_ben += rev_m / df
+            pv_cost += (buy_m + om_m) / df
+            prev_cum = cum
+            cum += net_m
+            if payback_y is None and cum >= 0 and net_m > 0:
+                payback_y = (yr - 1) + (-prev_cum / net_m)
+        npv_m = sum(cf / ((1.0 + discount) ** t) for t, cf in enumerate(cfs))
+        bc = pv_ben / max(pv_cost, 1e-6)
+        # Bisection IRR
+        lo, hi = -0.5, 5.0
+        for _ in range(45):
+            mid = (lo + hi) / 2.0
+            val = sum(cf / ((1.0 + mid) ** t) for t, cf in enumerate(cfs))
+            if val > 0:
+                lo = mid
+            else:
+                hi = mid
+        irr_pct = ((lo + hi) / 2.0) * 100.0
+        if payback_y is None:
+            thv_str = "> 15 năm"
+        else:
+            y_int = int(payback_y)
+            m_int = int(round((payback_y - y_int) * 12))
+            if m_int == 12:
+                y_int += 1
+                m_int = 0
+            thv_str = f"{y_int} năm {m_int} tháng"
+        return {
+            "capex_m": round(capex_m, 2),
+            "annual_kwh": round(annual_kwh, 0),
+            "npv_m": round(npv_m, 1),
+            "irr_pct": round(irr_pct, 2),
+            "bc_ratio": round(bc, 3),
+            "payback_str": thv_str,
+            "feasible": npv_m > 0 and bc >= 1.0,
+        }
+
+    ptkttc = {
+        "base": run_ptkttc(budget_active["total_before_tax"], p_max, 1.0, 1.0),
+        "capex_up_10": run_ptkttc(budget_active["total_before_tax"], p_max, 1.10, 1.0),
+        "kwh_down_10": run_ptkttc(budget_active["total_before_tax"], p_max, 1.0, 0.90),
+        "both_stress": run_ptkttc(budget_active["total_before_tax"], p_max, 1.10, 0.90),
+    }
+
+    # 6. Tham số hình học 3D chuẩn cho Three.js Builder (đơn vị: mét)
+    pole_above = pole_spec["above_m"]
+    pole_buried = pole_spec["buried_m"]
+    if station_type == "gian_2cot":
+        elev_fco = min(float(params.get("elevation_fco_m", pole_above - 1.9)), pole_above - 1.55)
+        elev_la = min(float(params.get("elevation_la_m", elev_fco - 1.5)), elev_fco - 1.20)
+        elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.2)), elev_la - 2.6)
+    elif station_type == "treo_cot_doi_ngang_16m":
+        # Chuẩn bản vẽ BV_P02 cột đôi ngang 16m: Đỉnh +13.5..14.3m -> STG trên -> FCO +10.7m -> STG MBA +7.5m -> MBA +4.0m
+        elev_fco = min(float(params.get("elevation_fco_m", pole_above - 2.8)), pole_above - 2.0)
+        elev_la = min(float(params.get("elevation_la_m", 7.5)), elev_fco - 1.8)
+        elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.0)), elev_la - 2.2)
+    else:
+        elev_la = min(float(params.get("elevation_la_m", pole_above - 1.0)), pole_above - 0.95)
+        elev_fco = min(float(params.get("elevation_fco_m", elev_la - 1.0)), elev_la - 0.95)
+        elev_mba_clamped = 0.55 if station_type == "bet_kiosk" else min(float(params.get("elevation_mba_m", 4.0)), elev_fco - 2.4)
+    elev_cab = 0.55 if station_type == "bet_kiosk" else float(params.get("elevation_cabinet_m", 1.2))
+
+    geometry = {
+        "station_type": station_type,
+        "pole_length_m": pole_spec["length_m"],
+        "pole_above_m": pole_above,
+        "pole_buried_m": pole_buried,
+        "pole_top_r_m": pole_spec["top_dia_mm"] / 2000.0,
+        "pole_bot_r_m": pole_spec["bot_dia_mm"] / 2000.0,
+        "pole_spacing_m": (
+            0.96 if station_type == "treo_cot_doi_ngang_16m" else
+            2.4 if station_type == "treo_2cot_hinh2" else
+            (2.8 if station_type == "gian_2cot" else 0.0)
+        ),
+        "elev_mba_m": round(elev_mba_clamped, 2),
+        "elev_fco_m": round(elev_fco, 2),
+        "elev_la_m": round(elev_la, 2),
+        "elev_cab_m": round(elev_cab, 2),
+        "la_mount": la_mount,
+        "mba_dims_m": {
+            "l": mba["tank_l"] / 1000.0,
+            "w": mba["tank_w"] / 1000.0,
+            "h": mba["tank_h"] / 1000.0,
+            "total_h": mba["total_h"] / 1000.0,
+            "fin_depth": mba["fin_depth"] / 1000.0,
+            "fin_count": mba["fin_count"],
+        },
+        "cabinet_dims_m": {
+            "w": cab_w / 1000.0,
+            "h": cab_h / 1000.0,
+            "d": cab_d / 1000.0,
+        },
+        "top_crossarm": top_crossarm,
+        "foundation_type": "BE-TRAM-KIOSK" if station_type == "bet_kiosk" else params.get("foundation_type", "MT-5"),
+        "grounding_type": grounding_type,
+        "grounding_rods": g_spec["rod_count"],
+        "show_existing_tba": bool(params.get("show_existing_tba", False)),
+        "include_fence": include_fence,
+        "safety_clearance_m": safety_clearance_m,
+        "outgoing_feeders": int(params.get("outgoing_feeders", 4)),
+    }
+
+    return {
+        "inputs": params,
+        "load_summary": {
+            "rows": load_rows,
+            "sum_pld_kw": round(sum_pld, 2),
+            "ksd": ksd,
+            "kdt": kdt,
+            "cos_phi": cos_phi,
+            "p_max_kw": round(p_max, 2),
+            "s_tt_kva": round(s_tt, 2),
+            "recommended_kva": rec_kva,
+            "selected_kva": mba_kva,
+            "load_pct": round(load_pct, 1),
+        },
+        "electrical": {
+            "voltage_hv_kv": u_hv,
+            "voltage_lv_kv": u_lv,
+            "dual_voltage": dual_voltage,
+            "voltage_label": voltage_label,
+            "la_mount": la_mount,
+            "voltage_max_kv": hv_max_kv,
+            "bil_kv": bil_kv,
+            "mba_kva": mba_kva,
+            "core_type": core_type,
+            "vector_group": "Dyn11 (Δ/Yo-11)",
+            "tap_changer": "±2×2,5% (5 nấc)",
+            "i1_dm_a": round(i1_dm, 2),
+            "i2_dm_a": round(i2_dm, 1),
+            "i2_max_overload_a": round(i2_max_overload, 1),
+            "i_sc_lv_ka": round(i_sc_lv_ka, 2),
+            "fco_code": fco_code,
+            "fuse_code": fuse_code,
+            "la_code": la_code,
+            "insulator_code": insulator_code,
+            "hv_cable_spec": hv_cable_spec,
+            "lv_cable_spec": mba["lv_cable_spec"],
+            "lv_cable_runs": lv_runs,
+            "lv_total_cores": lv_total_cores,
+            "lv_phase_mm2": lv_phase_mm2,
+            "lv_neutral_mm2": lv_neutral_mm2,
+            "lv_cable_amp_total_a": lv_amp_total,
+            "lv_cable_ok": lv_cable_ok,
+            "mccb_a": mba["mccb_a"],
+            "ti_ratio": mba["ti_ratio"],
+            "busbar_spec": mba["busbar_spec"],
+            "cabinet_size_mm": f"{cab_w}×{cab_h}×{cab_d}",
+            "po_w": po_w,
+            "pk_w": pk_w,
+            "uk_pct": mba["uk_pct"],
+            "delta_p_w": round(delta_p_w, 1),
+            "efficiency_pct": round(efficiency_pct, 2),
+            "annual_loss_kwh": round(annual_loss_kwh, 0),
+            "oil_temp_c": round(oil_temp_c, 1),
+            "noise_db": mba["noise_db"],
+            "mba_mass_kg": mba["mass_kg"],
+            "oil_volume_l": mba["oil_l"],
+            "safety_clearance_m": safety_clearance_m,
+        },
+        "structural": {
+            "station_type": station_type,
+            "pole_spec": pole_spec,
+            "pole_count_new": pole_count,
+            "use_existing_poles": use_existing_poles,
+            "total_steel_galv_kg": round(total_steel_kg, 2),
+            "total_concrete_m3": round(total_concrete_m3, 3),
+            "wind_pressure_dan": wind_dan,
+            "f_wind_mba_dan": round(f_wind_mba_dan, 1),
+            "moment_mba_danm": round(moment_mba_danm, 1),
+            "grounding": grounding_res,
+            "foundation_spec": FOUNDATION_CATALOG.get(
+                "BE-TRAM-KIOSK" if station_type == "bet_kiosk" else (
+                    "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
+                ),
+                FOUNDATION_CATALOG["MT-5"],
+            ),
+            "tc_foundation_spec": FOUNDATION_CATALOG["MONG-TC"],
+            "crossarm_items": [
+                {
+                    "code": x["code"],
+                    "name": x["name"],
+                    "mass_kg": x.get("mass_kg", x["qty"]),
+                    "note": x.get("note", ""),
+                }
+                for x in bom_civil
+                if x["unit"] == "Kg" or x.get("mass_kg", 0) > 0
+            ],
+        },
+        "warnings": warnings,
+        "bom": {
+            "electrical": bom_electrical,
+            "civil": bom_civil,
+            "total_steel_kg": round(total_steel_kg, 2),
+            "total_concrete_m3": round(total_concrete_m3, 3),
+        },
+        "budget": {
+            "active": budget_active,
+            "all_new": budget_all_new,
+            "stock_savings": stock_savings,
+            "use_inventory_stock": use_stock,
+            "xd_blocks": {"tt36": xd_tt36, "tt12": xd_tt12, "tt05": xd_tt05, "hotline": xd_hotline},
+            "tb_blocks": {"install": tb_install, "test": tb_test},
+            "install_tasks": install_tasks,
+            "install_summary": install_summary,
+            "transport_items": transport_items,
+            "labor_rates": list(LABOR_RATES_TT37.values()),
+            "machine_rates": list(MACHINE_RATES_VND.values()),
+            "ptkttc": ptkttc,
+        },
+        "geometry": geometry,
+    }

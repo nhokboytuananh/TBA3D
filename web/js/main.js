@@ -1,0 +1,1019 @@
+/**
+ * SubstationCAD 3D — Main Application Controller
+ * Connects parametric UI inputs, FastAPI engineering engine, Three.js 3D viewport,
+ * 2D CAD SVG drawings, BOM/Budget tables, and real file importers/exporters.
+ */
+
+import { SubstationScene3D } from './scene3d.js';
+import {
+  apiGetCatalog,
+  apiCalculate,
+  apiExportBinary,
+  apiExportPdfDrawings,
+  apiImportFile,
+} from './apiBridge.js';
+import {
+  renderCoverSheetSVG,
+  renderSingleLineSVG,
+  renderElevationSVG,
+  renderGroundingSVG,
+  renderGroundingWiringSVG,
+  renderCabinetSVG,
+  renderCrossarmDetailSVG,
+  renderFoundationPlanSVG,
+  renderBomSheetSVG,
+} from './drawings2d.js';
+
+const fmtVnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' đ';
+const fmtNum = (n, d = 1) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: d });
+
+let catalogData = null;
+let currentParams = null;
+let currentResult = null;
+let activeSheet2D = 'elev';
+let cadPaperTheme = 'paper'; // 'paper' (nền trắng in A3 AutoCAD) | 'dark'
+let cadZoom = 1.0;
+let scene3d = null;
+let calcTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// --- FORM BINDING ---
+const TEXT_FIELDS = [
+  'substation_name', 'project_name', 'feeder_name', 'pole_number',
+  'project_code', 'location', 'hotline_phone',
+  'investor', 'consultant', 'sign_director', 'sign_project_lead',
+  'sign_design_lead', 'sign_designer', 'design_year',
+];
+const NUM_FIELDS = [
+  'ksd', 'kdt', 'cos_phi', 'overload_factor',
+  'elevation_mba_m', 'elevation_fco_m', 'elevation_la_m', 'elevation_cabinet_m',
+  'outgoing_feeders', 'lv_cable_length_m', 'soil_resistivity', 'wind_pressure_dan',
+];
+const SELECT_FIELDS = [
+  'voltage_hv_kv', 'mba_kva', 'core_type', 'station_type', 'la_mount',
+  'pole_type', 'top_crossarm', 'foundation_type', 'grounding_type',
+];
+const CHECK_FIELDS = [
+  'auto_select_mba', 'dual_voltage', 'use_existing_poles', 'show_existing_tba',
+  'include_fence', 'use_inventory_stock', 'hotline_construction',
+];
+
+function populateForm(params) {
+  currentParams = structuredClone(params);
+  TEXT_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (el) el.value = params[k] ?? '';
+  });
+  NUM_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (el) el.value = params[k] ?? 0;
+  });
+  SELECT_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (el) el.value = String(params[k] ?? '');
+  });
+  CHECK_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (el) el.checked = Boolean(params[k]);
+  });
+  renderLoadEditor(params.loads || []);
+}
+
+function readFormToParams() {
+  const p = structuredClone(currentParams || {});
+  TEXT_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (el) p[k] = el.value;
+  });
+  NUM_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (el) p[k] = parseFloat(el.value) || 0;
+  });
+  SELECT_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (!el) return;
+    if (k === 'voltage_hv_kv') p[k] = parseFloat(el.value);
+    else if (k === 'mba_kva') p[k] = parseInt(el.value, 10);
+    else p[k] = el.value;
+  });
+  CHECK_FIELDS.forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (el) p[k] = el.checked;
+  });
+
+  // Read load rows
+  const rows = [];
+  document.querySelectorAll('#loadTableBody tr').forEach((tr) => {
+    rows.push({
+      name: tr.querySelector('.l-name').value.trim() || 'Phụ tải',
+      unit: tr.dataset.unit || 'Máy',
+      qty: parseFloat(tr.querySelector('.l-qty').value) || 0,
+      p_dm_kw: parseFloat(tr.querySelector('.l-pdm').value) || 0,
+    });
+  });
+  p.loads = rows;
+  currentParams = p;
+  return p;
+}
+
+function renderLoadEditor(loads) {
+  const tbody = document.getElementById('loadTableBody');
+  tbody.innerHTML = '';
+  loads.forEach((item, idx) => {
+    const tr = document.createElement('tr');
+    tr.dataset.unit = item.unit || 'Máy';
+    tr.innerHTML = `
+      <td><input class="l-name" type="text" value="${(item.name || '').replace(/"/g, '&quot;')}" /></td>
+      <td><input class="l-qty" type="number" min="0" step="1" value="${item.qty ?? 1}" /></td>
+      <td><input class="l-pdm" type="number" min="0" step="1" value="${item.p_dm_kw ?? 10}" /></td>
+      <td><button class="del-btn" title="Xóa">×</button></td>
+    `;
+    tr.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', scheduleRecalc));
+    tr.querySelector('.del-btn').addEventListener('click', () => {
+      tr.remove();
+      scheduleRecalc();
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function scheduleRecalc() {
+  clearTimeout(calcTimer);
+  calcTimer = setTimeout(runCalculation, 160);
+}
+
+async function runCalculation() {
+  const params = readFormToParams();
+  try {
+    const result = await apiCalculate(params);
+    applyResult(result);
+  } catch (err) {
+    console.error(err);
+    showToast('Lỗi tính toán: ' + err.message);
+  }
+}
+
+function applyResult(result) {
+  currentResult = result;
+
+  // If auto_select_mba snapped kVA, sync dropdown
+  const kvaSel = document.getElementById('inp_mba_kva');
+  if (kvaSel && result.electrical.mba_kva) {
+    kvaSel.value = String(result.electrical.mba_kva);
+  }
+
+  // Update 3D Scene
+  if (scene3d) scene3d.updateSubstation(result);
+
+  // Update HUD
+  const inp = result.inputs;
+  const elec = result.electrical;
+  const ls = result.load_summary;
+  const st = result.structural;
+  const bg = result.budget;
+
+  const vLabel = elec.voltage_label || `${elec.voltage_hv_kv}/${elec.voltage_lv_kv}kV`;
+  document.getElementById('hudTitle').textContent =
+    `${inp.substation_name} — ${elec.mba_kva}kVA (${vLabel})`;
+  document.getElementById('hudSub').textContent =
+    `XT ${inp.feeder_name} • Cột ${inp.pole_number} (${inp.pole_type}) • Mang tải ${ls.load_pct}% • R_tđ = ${st.grounding.r_total_ohm} Ω`;
+
+  // Right Telemetry Cards
+  document.getElementById('kpiPld').textContent = `${fmtNum(ls.sum_pld_kw)} kW`;
+  document.getElementById('kpiPmax').textContent = `${fmtNum(ls.p_max_kw)} kW`;
+  document.getElementById('kpiStt').textContent = `${fmtNum(ls.s_tt_kva)} kVA`;
+  document.getElementById('kpiMba').textContent = `${elec.mba_kva} kVA (ĐX: ${ls.recommended_kva})`;
+  document.getElementById('kpiLoadPct').textContent = `${ls.load_pct}%`;
+
+  const meter = document.getElementById('loadMeter');
+  meter.style.width = `${Math.min(100, ls.load_pct)}%`;
+  meter.style.background = ls.load_pct > 90 ? '#ef4444' : (ls.load_pct > 75 ? '#f59e0b' : '#22c55e');
+
+  document.getElementById('kpiI1').textContent = `${elec.i1_dm_a} A`;
+  document.getElementById('kpiI2').textContent = `${elec.i2_dm_a} A`;
+  document.getElementById('kpiImax').textContent = `${elec.i2_max_overload_a} A`;
+  document.getElementById('kpiIsc').textContent = `${elec.i_sc_lv_ka} kA`;
+  document.getElementById('kpiFco').textContent = `${elec.fco_code.split(' ')[0]} / ${elec.fuse_code}`;
+  document.getElementById('kpiMccb').textContent = `AT-${elec.mccb_a}A / ${elec.ti_ratio}`;
+  document.getElementById('kpiLvCable').textContent = elec.lv_cable_spec;
+  document.getElementById('kpiLoss').textContent = `${elec.po_w}W / ${elec.pk_w}W`;
+  document.getElementById('kpiEff').textContent = `${elec.efficiency_pct}% / ${elec.oil_temp_c}°C`;
+
+  const gndEl = document.getElementById('kpiGnd');
+  gndEl.textContent = `${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'LỖI'})`;
+  gndEl.style.color = st.grounding.passed ? '#4ade80' : '#f87171';
+
+  document.getElementById('kpiSteel').textContent = `${fmtNum(st.total_steel_galv_kg, 2)} kg`;
+  document.getElementById('kpiConc').textContent = `${fmtNum(st.total_concrete_m3, 3)} m³`;
+  document.getElementById('kpiWind').textContent = `${st.f_wind_mba_dan} daN (${st.moment_mba_danm} daN·m)`;
+  document.getElementById('kpiBudget').textContent = fmtVnd(bg.active.total_after_tax);
+  document.getElementById('kpiSave').textContent = fmtVnd(bg.stock_savings);
+
+  // DRC Alerts
+  const drc = document.getElementById('drcContainer');
+  drc.innerHTML = result.warnings.map((w) => `
+    <div class="alert-item alert-${w.level}">${w.msg}</div>
+  `).join('');
+
+  // Render 2D, BOM, Budget, Spec views
+  render2DSheet();
+  renderBOMView(result);
+  renderBudgetView(result);
+  renderSpecView(result);
+}
+
+function render2DSheet() {
+  if (!currentResult) return;
+  const wrap = document.getElementById('cadSvgWrap');
+  if (activeSheet2D === 'sld') wrap.innerHTML = renderSingleLineSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'elev') wrap.innerHTML = renderElevationSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'gnd_wire') wrap.innerHTML = renderGroundingWiringSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'cab') wrap.innerHTML = renderCabinetSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'arm') wrap.innerHTML = renderCrossarmDetailSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'fnd') wrap.innerHTML = renderFoundationPlanSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'bom') wrap.innerHTML = renderBomSheetSVG(currentResult, cadPaperTheme);
+  else wrap.innerHTML = renderGroundingSVG(currentResult, cadPaperTheme);
+
+  const svg = wrap.querySelector('svg');
+  if (svg) svg.style.transform = `scale(${cadZoom})`;
+}
+
+async function exportDrawingsPdf() {
+  if (!currentResult) return;
+  showToast('Đang kết xuất trọn bộ 9 bản vẽ A3 Vector PDF...');
+  const svgs = [
+    renderCoverSheetSVG(currentResult, 'paper'),
+    renderElevationSVG(currentResult, 'paper'),
+    renderSingleLineSVG(currentResult, 'paper'),
+    renderGroundingSVG(currentResult, 'paper'),
+    renderGroundingWiringSVG(currentResult, 'paper'),
+    renderCabinetSVG(currentResult, 'paper'),
+    renderCrossarmDetailSVG(currentResult, 'paper'),
+    renderFoundationPlanSVG(currentResult, 'paper'),
+    renderBomSheetSVG(currentResult, 'paper'),
+  ];
+  const kva = currentResult.electrical?.mba_kva || 400;
+  const fname = `BoBanVe_TBA_${kva}kVA_A3.pdf`;
+  try {
+    const blob = await apiExportPdfDrawings(
+      svgs,
+      fname,
+      `Ho so Ban ve Thiet ke TBA ${kva}kVA - ${currentResult.inputs?.substation_name || ''}`,
+      showToast
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã xuất trọn bộ 9 tờ bản vẽ A3: ' + fname);
+  } catch (err) {
+    console.error(err);
+    showToast('Lỗi xuất file PDF bản vẽ: ' + (err.message || err));
+  }
+}
+
+function setItemOverride(itemId, patch) {
+  if (!currentParams.item_overrides) currentParams.item_overrides = {};
+  currentParams.item_overrides[itemId] = {
+    ...(currentParams.item_overrides[itemId] || {}),
+    ...patch,
+  };
+  runCalculation();
+}
+
+function renderBOMView(result) {
+  const bom = result.bom;
+  const el = document.getElementById('bomContainer');
+  const sumElec = bom.electrical.reduce((a, b) => a + b.total, 0);
+  const sumElecNew = bom.electrical.reduce((a, b) => a + b.total_new, 0);
+  const sumCivil = bom.civil.reduce((a, b) => a + b.total, 0);
+  const sumCivilNew = bom.civil.reduce((a, b) => a + (b.total_new ?? b.total), 0);
+  const stockCount = [...bom.electrical, ...bom.civil].filter((x) => x.is_stock).length;
+  const totalCount = bom.electrical.length + bom.civil.length;
+
+  const renderRows = (items, isCivil = false) => items.map((x) => `
+    <tr>
+      <td>${x.stt}</td>
+      <td>
+        <strong>${x.name}</strong>
+        ${x.note && !x.is_stock ? `<br><small style="color:#94a3b8">${x.note}</small>` : ''}
+      </td>
+      <td style="color:${isCivil ? '#fbbf24' : '#7dd3fc'};white-space:nowrap">${x.code}</td>
+      <td>${x.unit}</td>
+      <td class="num">
+        <input type="number" class="bom-num-inp bom-qty-inp" data-id="${x.id}" step="any" min="0" value="${x.qty}" style="width:66px" title="Chỉnh sửa khối lượng" />
+      </td>
+      <td class="num">
+        <input type="number" class="bom-num-inp bom-price-inp" data-id="${x.id}" step="1000" min="0" value="${x.catalog_price ?? x.unit_price}" style="width:112px" title="Đơn giá mua mới (VNĐ)" />
+      </td>
+      <td class="num" style="white-space:nowrap">
+        <strong style="color:${x.is_stock ? '#4ade80' : '#e2e8f0'}">${fmtVnd(x.total)}</strong>
+        ${x.is_stock ? `<br><small style="color:#64748b;text-decoration:line-through">${fmtVnd(x.total_new ?? 0)}</small>` : ''}
+      </td>
+      <td style="white-space:nowrap">
+        <label class="bom-stock-wrap" title="Tích chọn nếu sử dụng vật tư tồn kho (đơn giá mua = 0 đ)">
+          <input type="checkbox" class="bom-stock-cb" data-id="${x.id}" ${x.is_stock ? 'checked' : ''} />
+          <span class="badge ${x.is_stock ? 'badge-stock' : 'badge-new'}">${x.is_stock ? 'Tồn kho' : 'Mua mới'}</span>
+        </label>
+      </td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:6px;">BẢNG LIỆT KÊ VẬT TƯ - THIẾT BỊ TRẠM BIẾN ÁP (CHƯƠNG 5)</h2>
+    <p style="color:#94a3b8;margin-bottom:10px;">
+      Chọn trực tiếp từng vật tư <strong style="color:#4ade80">Tồn kho</strong> hay <strong style="color:#7dd3fc">Mua mới</strong>, chỉnh sửa số lượng & đơn giá — Dự toán, VAT và file Excel/Word sẽ tự động cập nhật theo!
+      Đang dùng tồn kho: <strong style="color:#4ade80">${stockCount}/${totalCount} hạng mục</strong> | Tổng thép mạ kẽm: <strong style="color:#fff">${bom.total_steel_kg} kg</strong> | Tổng bê tông: <strong style="color:#fff">${bom.total_concrete_m3} m³</strong>
+    </p>
+
+    <div class="bom-toolbar">
+      <button id="btnBomStockPreset" class="btn btn-sm btn-success">✅ Tồn kho chuẩn EVNCPC</button>
+      <button id="btnBomAllStockElec" class="btn btn-sm">☑️ Tồn kho toàn bộ Phần Điện</button>
+      <button id="btnBomAllNew" class="btn btn-sm btn-primary">🛒 Mua mới 100% (Tất cả)</button>
+      <button id="btnBomResetAll" class="btn btn-sm">↺ Khôi phục SL & Đơn giá mặc định</button>
+    </div>
+
+    <h3 style="color:#fbbf24;font-size:13px;margin:10px 0 4px;">I. PHẦN THIẾT BỊ VÀ VẬT LIỆU ĐIỆN</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>STT</th><th>Vật tư - Thiết bị</th><th>Mã hiệu</th><th>ĐVT</th>
+          <th class="num">Số lượng</th><th class="num">Đơn giá mua mới</th><th class="num">Thành tiền thực chi</th><th>Tồn kho / Mua mới</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${renderRows(bom.electrical, false)}
+        <tr style="background:#172540;font-weight:700">
+          <td colspan="6">TỔNG PHẦN ĐIỆN (Thực chi / Nếu mua mới 100%: ${fmtVnd(sumElecNew)})</td>
+          <td class="num" style="color:#4ade80">${fmtVnd(sumElec)}</td><td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="color:#fbbf24;font-size:13px;margin:18px 0 4px;">II. PHẦN XÂY DỰNG (CỘT BTLT, XÀ MẠ KẼM, MÓNG, TIẾP ĐỊA)</h3>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>STT</th><th>Hạng mục xây dựng</th><th>Mã hiệu</th><th>ĐVT</th>
+          <th class="num">Khối lượng</th><th class="num">Đơn giá mua mới</th><th class="num">Thành tiền thực chi</th><th>Tồn kho / Mua mới</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${renderRows(bom.civil, true)}
+        <tr style="background:#172540;font-weight:700">
+          <td colspan="6">TỔNG PHẦN XÂY DỰNG (Thực chi / Nếu mua mới 100%: ${fmtVnd(sumCivilNew)})</td>
+          <td class="num" style="color:#4ade80">${fmtVnd(sumCivil)}</td><td></td>
+        </tr>
+      </tbody>
+    </table>
+  `;
+
+  // Wire per-item stock toggles
+  el.querySelectorAll('.bom-stock-cb').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      setItemOverride(cb.dataset.id, { is_stock: cb.checked });
+      showToast(cb.checked ? 'Đã chuyển hạng mục sang Tồn kho (0 đ)' : 'Đã chuyển hạng mục sang Mua mới');
+    });
+  });
+
+  // Wire per-item quantity & unit price edits
+  el.querySelectorAll('.bom-qty-inp').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      setItemOverride(inp.dataset.id, { qty: Math.max(0, parseFloat(inp.value) || 0) });
+    });
+  });
+  el.querySelectorAll('.bom-price-inp').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      setItemOverride(inp.dataset.id, { catalog_price: Math.max(0, parseFloat(inp.value) || 0) });
+    });
+  });
+
+  // Quick bulk buttons
+  document.getElementById('btnBomStockPreset').addEventListener('click', () => {
+    currentParams.use_inventory_stock = true;
+    document.getElementById('inp_use_inventory_stock').checked = true;
+    currentParams.item_overrides = {};
+    runCalculation();
+    showToast('Đã áp dụng danh mục tồn kho chuẩn hồ sơ EVNCPC');
+  });
+  document.getElementById('btnBomAllStockElec').addEventListener('click', () => {
+    if (!currentParams.item_overrides) currentParams.item_overrides = {};
+    bom.electrical.forEach((x) => {
+      currentParams.item_overrides[x.id] = { ...(currentParams.item_overrides[x.id] || {}), is_stock: true };
+    });
+    runCalculation();
+    showToast('Đã chọn Tồn kho cho toàn bộ Phần Điện');
+  });
+  document.getElementById('btnBomAllNew').addEventListener('click', () => {
+    currentParams.use_inventory_stock = false;
+    document.getElementById('inp_use_inventory_stock').checked = false;
+    if (!currentParams.item_overrides) currentParams.item_overrides = {};
+    [...bom.electrical, ...bom.civil].forEach((x) => {
+      currentParams.item_overrides[x.id] = { ...(currentParams.item_overrides[x.id] || {}), is_stock: false };
+    });
+    runCalculation();
+    showToast('Đã chuyển toàn bộ VTTB sang Mua mới 100%');
+  });
+  document.getElementById('btnBomResetAll').addEventListener('click', () => {
+    currentParams.item_overrides = {};
+    runCalculation();
+    showToast('Đã khôi phục số lượng & đơn giá chuẩn EVNCPC 2024');
+  });
+}
+
+function renderBudgetView(result) {
+  const a = result.budget.active;
+  const n = result.budget.all_new;
+  const pt = result.budget.ptkttc || {};
+  const rates = a.rates || { qlda: 3.557, bcktkt: 6.7, gs: 3.285 };
+  const el = document.getElementById('budgetContainer');
+
+  const tvVat = a.tuvan_vat ?? Math.round(a.tuvan * 0.08);
+  const tvVatNew = n.tuvan_vat ?? Math.round(n.tuvan * 0.08);
+  const khVat = a.khac_vat ?? Math.round(a.khac * 0.03);
+  const khVatNew = n.khac_vat ?? Math.round(n.khac * 0.03);
+  const dpVat = a.duphong_vat ?? Math.round(a.duphong * 0.06);
+  const dpVatNew = n.duphong_vat ?? Math.round(n.duphong * 0.06);
+
+  const rows = [
+    ['1', 'Chi phí Xây dựng (Vật liệu + Lắp đặt TT36/TT12/TT05 + Hotline)', a.xd_before_tax, a.xd_after_tax - a.xd_before_tax, a.xd_after_tax, n.xd_after_tax],
+    ['2', 'Chi phí Thiết bị (Mua sắm + Lắp đặt + Thí nghiệm)', a.tb_before_tax, a.tb_after_tax - a.tb_before_tax, a.tb_after_tax, n.tb_after_tax],
+    ['3', `Chi phí Quản lý dự án (TT12-2021: ${rates.qlda}% × 0,8)`, a.qlda, 0, a.qlda, n.qlda],
+    ['4', `Chi phí Tư vấn ĐTXD (KS, BCKTKT ${rates.bcktkt}%, Thẩm tra, HSMT, GS ${rates.gs}%)`, a.tuvan, tvVat, a.tuvan + tvVat, n.tuvan + tvVatNew],
+    ['5', 'Chi phí Khác (Bảo hiểm, quyết toán, nghiệm thu đóng điện, lãi vay)', a.khac, khVat, a.khac + khVat, n.khac + khVatNew],
+    ['6', 'Chi phí Dự phòng (5% theo TT12/2021/TT-BXD)', a.duphong, dpVat, a.duphong + dpVat, n.duphong + dpVatNew],
+  ];
+
+  const ptRows = [
+    ['Phương án Cơ sở (Base Case)', pt.base],
+    ['Độ nhạy 1: Vốn đầu tư tăng +10%', pt.capex_up_10],
+    ['Độ nhạy 2: Sản lượng điện giảm -10%', pt.kwh_down_10],
+    ['Độ nhạy 3: VĐT +10% & Sản lượng -10%', pt.both_stress],
+  ].filter((x) => x[1]);
+
+  const installTasks = result.budget.install_tasks || [];
+  const instSum = result.budget.install_summary || {};
+  const transportItems = result.budget.transport_items || [];
+  const secDefs = [
+    ['TT12', 'PHẦN I: XÂY DỰNG MÓNG CỘT, MÓNG THANH CHỐNG & TIẾP ĐỊA (ĐM TT12/2021)'],
+    ['TT36', 'PHẦN II: DỰNG CỘT, LẮP XÀ, SỨ, DÂY, TỦ HẠ THẾ & CÁP LỰC (ĐM TT36)'],
+    ['TT05', 'PHẦN III: THÍ NGHIỆM VẬT LIỆU ĐIỆN & ĐO ĐIỆN TRỞ TIẾP ĐỊA (ĐM TT05)'],
+    ['HOTLINE', 'PHẦN IV: THI CÔNG ĐẤU NỐI HOTLINE MANG ĐIỆN 22/35kV (ĐM 203)'],
+    ['TB_LD', 'PHẦN V: LẮP ĐẶT THIẾT BỊ ĐIỆN CHÍNH — MBA, FCO, CSV, TI (ĐM TT36)'],
+    ['TB_TN', 'PHẦN VI: THÍ NGHIỆM HIỆU CHỈNH THIẾT BỊ ĐIỆN CHÍNH (ĐM TT05)'],
+  ];
+
+  let taskNo = 1;
+  const installTableRows = secDefs.map(([secKey, secTitle]) => {
+    const items = installTasks.filter((t) => t.section === secKey);
+    if (!items.length) return '';
+    const sVlp = items.reduce((acc, t) => acc + t.total_vlp, 0);
+    const sNc = items.reduce((acc, t) => acc + t.total_nc, 0);
+    const sMtc = items.reduce((acc, t) => acc + t.total_mtc, 0);
+    const sDir = items.reduce((acc, t) => acc + t.total_direct, 0);
+    const sMd = items.reduce((acc, t) => acc + t.mandays, 0);
+    return `
+      <tr style="background:#1e293b;color:#38bdf8;font-weight:700">
+        <td colspan="10">${secTitle}</td>
+      </tr>
+      ${items.map((t) => `
+        <tr>
+          <td>${taskNo++}</td>
+          <td><code>${t.code}</code></td>
+          <td>${t.name}</td>
+          <td>${t.unit}</td>
+          <td class="num">${fmtNum(t.qty, 2)}</td>
+          <td class="num" style="color:#fbbf24">${fmtNum(t.mandays, 2)}</td>
+          <td class="num">${fmtVnd(t.total_vlp)}</td>
+          <td class="num" style="color:#4ade80"><strong>${fmtVnd(t.total_nc)}</strong></td>
+          <td class="num">${fmtVnd(t.total_mtc)}</td>
+          <td class="num"><strong>${fmtVnd(t.total_direct)}</strong></td>
+        </tr>
+      `).join('')}
+      <tr style="background:#132038;font-weight:700">
+        <td colspan="5" style="text-align:right;color:#94a3b8">Cộng ${secTitle.split(':')[0]}:</td>
+        <td class="num" style="color:#fbbf24">${fmtNum(sMd, 2)}</td>
+        <td class="num">${fmtVnd(sVlp)}</td>
+        <td class="num" style="color:#4ade80">${fmtVnd(sNc)}</td>
+        <td class="num">${fmtVnd(sMtc)}</td>
+        <td class="num">${fmtVnd(sDir)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  el.innerHTML = `
+    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (CHUẨN TT12/2021/TT-BXD, TT37 & EVNCPC 2026)</h2>
+    <p style="color:#94a3b8;font-size:12px;margin-bottom:12px;">
+      💡 Nhấn nút <strong style="color:#4ade80">📊 Excel</strong> trên thanh công cụ để tải bộ dự toán <strong>16 sheet liên kết công thức sống</strong>
+      (<code>TDT ↔ Tong hop ↔ XD ↔ TB ↔ DT_LapDat ↔ Don_gia_LD ↔ Nhan_cong ↔ May_TC ↔ Van_Chuyen ↔ TT12-2021 ↔ TV ↔ MS-LD ↔ ctiet mong-tdia ↔ TL_xa ↔ Gia_VTTB ↔ PTKTTC</code>) —
+      sửa đơn giá nhân công (TT37), giá ca máy, cự ly vận chuyển, giá VTTB hoặc trạng thái Tồn kho trong Excel sẽ tự động chạy lại toàn bộ 16 bảng dự toán & NPV/IRR!
+    </p>
+    <div class="budget-summary-grid">
+      <div class="big-kpi">
+        <label>Tổng mức đầu tư áp dụng (Sau VAT)</label>
+        <div class="val" style="color:#4ade80">${fmtVnd(a.total_after_tax)}</div>
+        <div class="sub">${result.budget.use_inventory_stock ? 'Đang áp dụng tận dụng VTTB tồn kho' : 'Phương án mua sắm mới 100%'}</div>
+      </div>
+      <div class="big-kpi">
+        <label>Tổng mức đầu tư nếu mua mới 100%</label>
+        <div class="val">${fmtVnd(n.total_after_tax)}</div>
+        <div class="sub" style="color:#94a3b8">Bao gồm MBA, FCO, CSV, Tủ hạ thế, Cáp mới</div>
+      </div>
+      <div class="big-kpi">
+        <label>Giá trị tiết kiệm từ VTTB tồn kho</label>
+        <div class="val" style="color:#fbbf24">${fmtVnd(result.budget.stock_savings)}</div>
+        <div class="sub" style="color:#fde68a">Tổn thất điện năng năm MBA: ${fmtNum(result.electrical.annual_loss_kwh, 0)} kWh/năm</div>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr><th>STT</th><th>Khoản mục chi phí</th><th class="num">Trước thuế</th><th class="num">Thuế VAT</th><th class="num">Sau thuế (Áp dụng)</th><th class="num">PA Mua mới 100%</th></tr>
+      </thead>
+      <tbody>
+        ${rows.map((r) => `
+          <tr>
+            <td>${r[0]}</td>
+            <td>${r[1]}</td>
+            <td class="num">${fmtVnd(r[2])}</td>
+            <td class="num">${fmtVnd(r[3])}</td>
+            <td class="num"><strong>${fmtVnd(r[4])}</strong></td>
+            <td class="num" style="color:#94a3b8">${fmtVnd(r[5])}</td>
+          </tr>
+        `).join('')}
+        <tr style="background:#172540;font-weight:800;font-size:13px">
+          <td></td>
+          <td>TỔNG CỘNG TỔNG DỰ TOÁN</td>
+          <td class="num">${fmtVnd(a.total_before_tax)}</td>
+          <td class="num">${fmtVnd(a.vat)}</td>
+          <td class="num" style="color:#4ade80">${fmtVnd(a.total_after_tax)}</td>
+          <td class="num" style="color:#38bdf8">${fmtVnd(n.total_after_tax)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    ${installTasks.length ? `
+      <h3 style="color:#38bdf8;font-size:14px;margin:22px 0 8px;">BẢNG DỰ TOÁN CHI TIẾT NHÂN CÔNG LẮP ĐẶT, XÂY DỰNG, THÍ NGHIỆM & MÁY THI CÔNG (TT37 / TT12 / TT36 / TT05)</h3>
+      <div class="budget-summary-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px;">
+        <div class="big-kpi">
+          <label>Tổng ngày công lắp đặt & XD</label>
+          <div class="val" style="color:#fbbf24;font-size:18px">${fmtNum(instSum.total_mandays || 0, 2)} công</div>
+          <div class="sub">${instSum.total_tasks || 0} đầu việc định mức EVNCPC</div>
+        </div>
+        <div class="big-kpi">
+          <label>Chi phí Nhân công trực tiếp (NC)</label>
+          <div class="val" style="color:#4ade80;font-size:18px">${fmtVnd(instSum.total_nc || 0)}</div>
+          <div class="sub">Đơn giá TT37 (Nhóm 1–4 & Kỹ sư TN)</div>
+        </div>
+        <div class="big-kpi">
+          <label>Chi phí Máy thi công (MTC)</label>
+          <div class="val" style="color:#38bdf8;font-size:18px">${fmtVnd(instSum.total_mtc || 0)}</div>
+          <div class="sub">Tổng ${fmtNum(instSum.total_shifts || 0, 2)} ca máy + thiết bị TN</div>
+        </div>
+        <div class="big-kpi">
+          <label>Cước vận chuyển VTTB (TT38)</label>
+          <div class="val" style="color:#c084fc;font-size:18px">${fmtVnd(instSum.total_vc || 0)}</div>
+          <div class="sub">XD: ${fmtVnd(instSum.total_vc_xd || 0)} | TB: ${fmtVnd(instSum.total_vc_tb || 0)}</div>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>STT</th>
+            <th>Mã ĐM</th>
+            <th>Nội dung công tác lắp đặt / xây dựng / thí nghiệm</th>
+            <th>ĐVT</th>
+            <th class="num">Khối lượng</th>
+            <th class="num">Ngày công</th>
+            <th class="num">Vật liệu phụ</th>
+            <th class="num">Nhân công (NC)</th>
+            <th class="num">Máy TC (MTC)</th>
+            <th class="num">Tổng trực tiếp</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${installTableRows}
+          <tr style="background:#172540;font-weight:800;font-size:12.5px">
+            <td colspan="5">TỔNG CỘNG CHI PHÍ TRỰC TIẾP LẮP ĐẶT, XÂY DỰNG & THÍ NGHIỆM (CHƯA GỒM GIÁN TIẾP 65% NC + 6% TNCT)</td>
+            <td class="num" style="color:#fbbf24">${fmtNum(instSum.total_mandays || 0, 2)}</td>
+            <td class="num">${fmtVnd(instSum.total_vlp || 0)}</td>
+            <td class="num" style="color:#4ade80">${fmtVnd(instSum.total_nc || 0)}</td>
+            <td class="num" style="color:#38bdf8">${fmtVnd(instSum.total_mtc || 0)}</td>
+            <td class="num" style="color:#4ade80">${fmtVnd(instSum.total_direct || 0)}</td>
+          </tr>
+        </tbody>
+      </table>
+    ` : ''}
+
+    ${transportItems.length ? `
+      <h3 style="color:#c084fc;font-size:13.5px;margin:18px 0 8px;">BẢNG TÍNH CƯỚC VẬN CHUYỂN VẬT TƯ - THIẾT BỊ ĐẾN CHÂN CÔNG TRÌNH (TT38)</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nhóm</th>
+            <th>Nội dung vận chuyển</th>
+            <th>Phương tiện</th>
+            <th class="num">Trọng lượng (Tấn)</th>
+            <th class="num">Cự ly (km)</th>
+            <th class="num">Cước (đ/tấn·km)</th>
+            <th class="num">Bốc xếp (đ/tấn)</th>
+            <th class="num">Thành tiền (VNĐ)</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${transportItems.map((vc) => `
+            <tr>
+              <td><span class="badge ${vc.group === 'TB' ? 'badge-new' : 'badge-stock'}">${vc.group}</span></td>
+              <td>${vc.name}</td>
+              <td style="color:#94a3b8">${vc.vehicle}</td>
+              <td class="num">${fmtNum(vc.tons, 3)}</td>
+              <td class="num">${fmtNum(vc.km, 1)}</td>
+              <td class="num">${fmtVnd(vc.rate_km)}</td>
+              <td class="num">${fmtVnd(vc.load_unload)}</td>
+              <td class="num"><strong>${fmtVnd(vc.total)}</strong></td>
+            </tr>
+          `).join('')}
+          <tr style="background:#172540;font-weight:800">
+            <td colspan="7">TỔNG CỘNG CƯỚC VẬN CHUYỂN VTTB (XD + TB)</td>
+            <td class="num" style="color:#c084fc">${fmtVnd(instSum.total_vc || 0)}</td>
+          </tr>
+        </tbody>
+      </table>
+    ` : ''}
+
+    ${ptRows.length ? `
+      <h3 style="color:#fbbf24;font-size:14px;margin:20px 0 8px;">PHÂN TÍCH HIỆU QUẢ KINH TẾ - TÀI CHÍNH & ĐỘ NHẠY DỰ ÁN (PTKTTC — 15 NĂM, WACC = 9,2%)</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kịch bản phân tích (PTKTTC)</th>
+            <th class="num">Vốn ĐT (Tr.đ)</th>
+            <th class="num">Sản lượng năm 1 (kWh)</th>
+            <th class="num">NPV (Tr.đ)</th>
+            <th class="num">IRR (%)</th>
+            <th class="num">Tỷ số B/C</th>
+            <th class="num">Hoàn vốn (Thv)</th>
+            <th>Đánh giá</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${ptRows.map(([lbl, d], idx) => `
+            <tr style="${idx === 0 ? 'background:#132038;font-weight:700' : ''}">
+              <td>${lbl}</td>
+              <td class="num">${fmtNum(d.capex_m, 2)}</td>
+              <td class="num">${fmtNum(d.annual_kwh, 0)}</td>
+              <td class="num" style="color:${d.npv_m >= 0 ? '#4ade80' : '#f87171'};font-weight:700">${fmtNum(d.npv_m, 1)}</td>
+              <td class="num">${fmtNum(d.irr_pct, 2)}%</td>
+              <td class="num">${fmtNum(d.bc_ratio, 3)}</td>
+              <td class="num">${d.payback_str}</td>
+              <td><span class="badge ${d.feasible ? 'badge-stock' : 'badge-new'}">${d.feasible ? 'KHẢ THI' : 'CẦN XEM XÉT'}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    ` : ''}
+  `;
+}
+
+function renderSpecView(result) {
+  const inp = result.inputs;
+  const ls = result.load_summary;
+  const e = result.electrical;
+  const s = result.structural;
+  const ptBase = result.budget?.ptkttc?.base;
+  const instSum = result.budget?.install_summary || {};
+  const vLabel = e.voltage_label || `${e.voltage_hv_kv}/${e.voltage_lv_kv}kV`;
+  const el = document.getElementById('specContainer');
+
+  el.innerHTML = `
+    <div class="spec-doc">
+      <h2>NỘI DUNG BIÊN CHẾ & THUYẾT MINH BCKTKT (GIỮ NGUYÊN ĐỊNH DẠNG FILE MẪU EVNCPC 2026)</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px 0;padding:10px 12px;background:rgba(250,204,21,0.10);border:1px solid rgba(250,204,21,0.35);border-radius:8px;">
+        <div style="flex:1;min-width:260px;font-size:12.5px;color:#e2e8f0;line-height:1.45;">
+          ✅ <strong>Giữ nguyên 100% bố cục, font, bảng biểu, hình ảnh &amp; công thức của 02 file Word mẫu</strong> (Quyển I.1 — 70 trang &amp; Quyển I.2 — 11 trang).
+          Các thông số TBA đã tính được tự động cập nhật; <mark style="background:#facc15;color:#111;padding:0 4px;border-radius:2px;font-weight:600;">các mục đặc thù thực tế (số quyết định, tuyến đường dây, địa hình/khí hậu, tiến độ, vận chuyển...)</mark> được <strong>bôi vàng sẵn</strong> để bạn kiểm tra và chỉnh sửa ngay trong Word.
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="window._dlDocx('tm1')">📝 Tải TM1 — Giải pháp KT (.docx)</button>
+          <button type="button" class="btn" onclick="window._dlDocx('tm2')">📝 Tải TM2 — TCXD (.docx)</button>
+          <button type="button" class="btn btn-success" onclick="window._dlDocx('zip')">📦 Tải trọn bộ TM1 + TM2 (.zip)</button>
+        </div>
+      </div>
+      <p><strong>Công trình:</strong> ${inp.project_name}</p>
+      <p><strong>Tên trạm:</strong> ${inp.substation_name} | <strong>Số hiệu:</strong> ${inp.project_code} | <strong>Địa điểm:</strong> ${inp.location} | <strong>Năm:</strong> ${inp.design_year || 2026}</p>
+
+      <h3>BIÊN CHẾ HỒ SƠ BÁO CÁO KINH TẾ – KỸ THUẬT (03 TẬP)</h3>
+      <ul>
+        <li><strong>TẬP I: THUYẾT MINH – TỔ CHỨC XÂY DỰNG</strong> (Quyển I.1: Thuyết minh các giải pháp kỹ thuật [11 Chương] &amp; Quyển I.2: Tổ chức xây dựng [7 Chương]).</li>
+        <li><strong>TẬP II: CÁC BẢN VẼ</strong> (Bộ 09 tờ bản vẽ kỹ thuật khổ A3: BV-01 đến BV-09).</li>
+        <li><strong>TẬP III: DỰ TOÁN &amp; PHÂN TÍCH KINH TẾ – TÀI CHÍNH</strong> (Bộ dự toán Excel 16 sheet liên kết công thức sống + PTKTTC).</li>
+      </ul>
+
+      <h3>QUYỂN I.1 — CHƯƠNG 1 &amp; 2: CƠ SỞ PHÁP LÝ 2025–2026, QUY MÔ &amp; DỰ BÁO PHỤ TẢI</h3>
+      <ul>
+        <li>Cơ sở pháp lý cập nhật: Luật Điện lực 61/2024/QH15, Luật Xây dựng 135/2025/QH15, NĐ 206–207–217/2026/NĐ-CP, NĐ 62/2025/NĐ-CP, TT 36–38/2026/TT-BXD, TT 36/2022/TT-BCT, TT 05/2023/TT-BCT, QCVN 26:2025/BCT (TT 51/2025/TT-BCT), QĐ 178/QĐ-HĐTV EVNCPC, TCCS 01:2023/EVN, QĐ 2816/QĐ-EVNCPC (ATĐ).</li>
+        <li>Quy mô xây dựng: 01 TBA <strong>${e.mba_kva} kVA – ${vLabel}</strong> đấu nối tại cột ${inp.pole_number}, xuất tuyến ${inp.feeder_name}.</li>
+        <li>Phụ tải tính toán: <strong>ΣPlđ = ${ls.sum_pld_kw} kW</strong> (Ksd=${ls.ksd}, Kđt=${ls.kdt}, Cosφ=${ls.cos_phi}) → <strong>Pmax = ${ls.p_max_kw} kW</strong>, <strong>Stt = ${ls.s_tt_kva} kVA</strong> → Chọn MBA ${e.mba_kva} kVA (mang tải <strong>${ls.load_pct}%</strong>).</li>
+      </ul>
+
+      <h3>QUYỂN I.1 — CHƯƠNG 3, 4, 5 &amp; 6: GIẢI PHÁP KỸ THUẬT, ĐẶC TÍNH VTTB (QĐ 178)</h3>
+      <ul>
+        <li><strong>Điều kiện tự nhiên (QCVN 02:2022/BXD):</strong> Áp lực gió W₀ = ${s.wind_pressure_dan} daN/m², nhiệt độ thiết kế ${inp.ambient_temp_c || 45}°C, đường rò cách điện ≥ 31 mm/kV.</li>
+        <li><strong>Phía trung áp (${vLabel}):</strong> Cầu chì tự rơi ${e.fco_code} (dây chảy ${e.fuse_code}), chống sét van ${e.la_code} (${e.la_mount === 'mba_lid' ? 'lắp trên nắp MBA qua giá TĐ-CSV L50x50x5' : 'lắp trên xà XSĐ-CSV'}), dây đồng bọc ${e.hv_cable_spec}, đấu nối ${inp.hotline_construction ? 'Hotline bằng cụm đấu rẽ CĐRB-50' : 'cắt điện công tác'}.</li>
+        <li><strong>Phía hạ áp (${e.voltage_lv_kv}kV):</strong> I2đm = ${e.i2_dm_a}A, Imax = ${e.i2_max_overload_a}A, Isc = ${e.i_sc_lv_ka}kA. Cáp đồng đơn lõi CXV 0,6kV: <strong>${e.lv_cable_spec}</strong> (tổng ${e.lv_total_cores || 4} sợi đơn, Icp = ${e.lv_cable_amp_total_a}A). Tủ hạ thế KT (${e.cabinet_size_mm})mm IP55, AT-${e.mccb_a}A, 03 TI ${e.ti_ratio} cấp 0,5, thanh cái đồng ${e.busbar_spec}.</li>
+        <li><strong>Tổn hao MBA (TCCS 01:2023/EVN):</strong> Po = ${e.po_w}W, Pk = ${e.pk_w}W, Uk = ${e.uk_pct}%, độ ồn ≤ ${e.noise_db}dB, hiệu suất = ${e.efficiency_pct}%, tổn thất năm ${fmtNum(e.annual_loss_kwh, 0)} kWh/năm.</li>
+      </ul>
+
+      <h3>QUYỂN I.1 — CHƯƠNG 7, 8, 9, 10 &amp; 11: VTTB, PHỤ LỤC TÍNH TOÁN, BVMT &amp; ĐẤU THẦU</h3>
+      <ul>
+        <li><strong>Kết cấu &amp; Phụ lục Tiếp địa:</strong> Cột ${s.pole_spec.code} (cao ${s.pole_spec.length_m}m), thép mạ kẽm ${s.total_steel_galv_kg} kg, bê tông móng ${s.total_concrete_m3} m³, F_gió = ${s.f_wind_mba_dan} daN. Tiếp địa: <strong>${s.grounding.note}</strong>.</li>
+        <li><strong>Bảo vệ môi trường &amp; Điện từ trường:</strong> Tuân thủ Luật BVMT 72/2020/QH14, NĐ 62/2025/NĐ-CP và TT 05/2021/TT-BCT (E ≤ 5 kV/m).</li>
+        ${ptBase ? `<li><strong>Tổng mức đầu tư &amp; PTKTTC:</strong> TMĐT sau VAT <strong>${fmtVnd(result.budget.active.total_after_tax)}</strong> (Mua mới 100%: ${fmtVnd(result.budget.all_new.total_after_tax)}) | NPV = <strong>${fmtNum(ptBase.npv_m, 1)} Tr.đ</strong> | IRR = <strong>${fmtNum(ptBase.irr_pct, 2)}%</strong> | B/C = <strong>${fmtNum(ptBase.bc_ratio, 3)}</strong> | Thv = <strong>${ptBase.payback_str}</strong> → <strong>${ptBase.feasible ? 'KHẢ THI' : 'CẦN XEM XÉT'}</strong>.</li>` : ''}
+      </ul>
+
+      <h3>QUYỂN I.2 — TỔ CHỨC XÂY DỰNG (7 CHƯƠNG)</h3>
+      <ul>
+        <li><strong>Nhân lực &amp; Tiến độ:</strong> 01 tổ xây lắp (12 người), tổng định mức <strong>${fmtNum(instSum.total_mandays || 0, 2)} công</strong> &amp; <strong>${fmtNum(instSum.total_shifts || 0, 2)} ca máy</strong>, tiến độ hoàn thành trong 03 tuần (21–25 ngày).</li>
+        <li><strong>Kho bãi, Vận chuyển &amp; An toàn điện:</strong> Kho kín 40m² / kho hở 80m² / bãi 100m² (TCXD 50/72); biện pháp đào móng theo cấp đất, dựng cột bằng cẩu 10T và tuân thủ Quy trình ATĐ QĐ 2816/QĐ-EVNCPC.</li>
+      </ul>
+    </div>
+  `;
+}
+
+// --- EXPORTS ---
+async function downloadBackendFile(endpoint, fallbackName) {
+  const params = readFormToParams();
+  showToast('Đang xuất hồ sơ kỹ thuật...');
+  try {
+    const blob = await apiExportBinary(endpoint, params, showToast);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fallbackName;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã tải xuống: ' + fallbackName);
+  } catch (err) {
+    console.error(err);
+    showToast('Lỗi xuất file: ' + (err.message || err));
+  }
+}
+
+// --- INIT ---
+async function initApp() {
+  // Init 3D viewport
+  const canvasHost = document.getElementById('canvas3d');
+  scene3d = new SubstationScene3D(canvasHost, (partInfo) => {
+    const card = document.getElementById('inspectCard');
+    if (!partInfo) {
+      card.classList.remove('show');
+      return;
+    }
+    document.getElementById('insCat').textContent = partInfo.category || 'CHI TIẾT 3D';
+    document.getElementById('insTitle').textContent = partInfo.title || '';
+    document.getElementById('insCode').textContent = partInfo.code || '';
+    document.getElementById('insSpecs').textContent = partInfo.specs || '';
+    card.classList.add('show');
+  });
+
+  // Load EVN catalog & presets (auto-switches to Pyodide WASM on static Netlify deploy)
+  catalogData = await apiGetCatalog();
+
+  const kvaSel = document.getElementById('inp_mba_kva');
+  catalogData.mba_kvas.forEach((k) => {
+    const opt = document.createElement('option');
+    opt.value = String(k);
+    opt.textContent = `${k} kVA`;
+    kvaSel.appendChild(opt);
+  });
+
+  const presetSel = document.getElementById('presetSelect');
+  Object.values(catalogData.presets).forEach((pr) => {
+    const opt = document.createElement('option');
+    opt.value = pr.preset_id;
+    opt.textContent = pr.preset_label;
+    presetSel.appendChild(opt);
+  });
+  presetSel.addEventListener('change', () => {
+    const pr = catalogData.presets[presetSel.value];
+    if (pr) {
+      document.getElementById('inspectCard').classList.remove('show');
+      populateForm(pr);
+      runCalculation();
+      showToast('Đã nạp cấu hình: ' + pr.substation_name);
+    }
+  });
+
+  // Bind input listeners
+  [...TEXT_FIELDS, ...NUM_FIELDS, ...SELECT_FIELDS, ...CHECK_FIELDS].forEach((k) => {
+    const el = document.getElementById(`inp_${k}`);
+    if (!el) return;
+    el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+      if (k === 'use_inventory_stock' && currentParams?.item_overrides) {
+        // Khi người dùng bật/tắt công tắc tổng tồn kho bên trái -> xóa cờ override is_stock lẻ để đồng bộ
+        Object.keys(currentParams.item_overrides).forEach((id) => {
+          delete currentParams.item_overrides[id].is_stock;
+        });
+      }
+      scheduleRecalc();
+    });
+  });
+
+  document.getElementById('btnAddLoad').addEventListener('click', () => {
+    const params = readFormToParams();
+    params.loads.push({ name: 'Động cơ / Phụ tải mới', unit: 'Máy', qty: 1, p_dm_kw: 25 });
+    renderLoadEditor(params.loads);
+    scheduleRecalc();
+  });
+
+  // Navigation Tabs
+  document.querySelectorAll('.nav-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.view-pane').forEach((v) => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'view3d' && scene3d) scene3d.resize();
+      if (btn.dataset.tab === 'view2d') render2DSheet();
+    });
+  });
+
+  // 2D Sub-tabs + Paper Theme + Zoom Controls
+  document.querySelectorAll('[data-sheet]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-sheet]').forEach((b) => b.classList.remove('btn-primary'));
+      btn.classList.add('btn-primary');
+      activeSheet2D = btn.dataset.sheet;
+      render2DSheet();
+    });
+  });
+  document.getElementById('btnCadPaper').addEventListener('click', (e) => {
+    cadPaperTheme = cadPaperTheme === 'paper' ? 'dark' : 'paper';
+    e.target.textContent = cadPaperTheme === 'paper' ? '📄 Nền giấy A3' : '🌌 Nền tối CAD';
+    render2DSheet();
+  });
+  const applyCadZoom = () => {
+    document.getElementById('btnCadZoomReset').textContent = `${Math.round(cadZoom * 100)}%`;
+    const svg = document.querySelector('#cadSvgWrap svg');
+    if (svg) svg.style.transform = `scale(${cadZoom})`;
+  };
+  document.getElementById('btnCadZoomIn').addEventListener('click', () => { cadZoom = Math.min(2.0, +(cadZoom + 0.15).toFixed(2)); applyCadZoom(); });
+  document.getElementById('btnCadZoomOut').addEventListener('click', () => { cadZoom = Math.max(0.6, +(cadZoom - 0.15).toFixed(2)); applyCadZoom(); });
+  document.getElementById('btnCadZoomReset').addEventListener('click', () => { cadZoom = 1.0; applyCadZoom(); });
+
+  // Camera Presets
+  document.querySelectorAll('.cam-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      scene3d.setCameraPreset(btn.dataset.cam);
+      if (btn.dataset.cam === 'subsurface') document.getElementById('togXray').classList.add('on');
+      if (btn.dataset.cam === 'cabinet') document.getElementById('togDoor').classList.add('on');
+    });
+  });
+
+  document.getElementById('btnCloseInspect').addEventListener('click', () => {
+    document.getElementById('inspectCard').classList.remove('show');
+  });
+
+  // 3D Simulation Toggles
+  document.getElementById('togTheme').addEventListener('click', (e) => {
+    const next = scene3d.state.theme === 'day' ? 'studio' : 'day';
+    scene3d.setState({ theme: next });
+    e.target.classList.toggle('on', next === 'studio');
+    e.target.textContent = next === 'studio' ? '🌌 Studio CAD Tối' : '☀️ Nền Ngày / CAD Tối';
+  });
+  document.getElementById('togXray').addEventListener('click', (e) => {
+    const next = !scene3d.state.xray;
+    scene3d.setState({ xray: next });
+    e.target.classList.toggle('on', next);
+  });
+  document.getElementById('togDoor').addEventListener('click', (e) => {
+    const next = !scene3d.state.doorOpen;
+    scene3d.setState({ doorOpen: next });
+    e.target.classList.toggle('on', next);
+  });
+  document.getElementById('togFco').addEventListener('click', (e) => {
+    const next = !scene3d.state.fcoClosed;
+    scene3d.setState({ fcoClosed: next });
+    e.target.classList.toggle('on', next);
+    e.target.classList.toggle('danger-off', !next);
+    e.target.textContent = next ? '⚡ FCO: ĐANG ĐÓNG' : '🔓 FCO: ĐÃ CẮT';
+    showToast(next ? 'Đã đóng cầu chì tự rơi FCO — Có điện xuống MBA' : 'Đã cắt FCO bằng sào cách điện — Ngừng cấp điện MBA');
+  });
+  document.getElementById('togFlow').addEventListener('click', (e) => {
+    const next = !scene3d.state.powerFlow;
+    scene3d.setState({ powerFlow: next });
+    e.target.classList.toggle('on', next);
+  });
+  document.getElementById('togThermal').addEventListener('click', (e) => {
+    const next = !scene3d.state.thermalMode;
+    scene3d.setState({ thermalMode: next });
+    e.target.classList.toggle('on', next);
+  });
+  document.getElementById('togDims').addEventListener('click', (e) => {
+    const next = !scene3d.state.showDimensions;
+    scene3d.setState({ showDimensions: next });
+    e.target.classList.toggle('on', next);
+  });
+  document.getElementById('togSafety').addEventListener('click', (e) => {
+    const next = !scene3d.state.showSafetyZone;
+    scene3d.setState({ showSafetyZone: next });
+    e.target.classList.toggle('on', next);
+  });
+  document.getElementById('togContext').addEventListener('click', (e) => {
+    const next = !scene3d.state.showContext;
+    scene3d.setState({ showContext: next });
+    e.target.classList.toggle('on', next);
+  });
+
+  // File Importer
+  const fileInput = document.getElementById('fileInput');
+  document.getElementById('btnImportFile').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    if (!fileInput.files.length) return;
+    const f = fileInput.files[0];
+    showToast('Đang phân tích file: ' + f.name);
+    try {
+      const data = await apiImportFile(f, showToast);
+      populateForm(data.inputs);
+      applyResult(data);
+      showToast('Nhập dữ liệu thiết kế thành công!');
+    } catch (err) {
+      console.error(err);
+      showToast(err.message || 'Lỗi đọc file');
+    }
+    fileInput.value = '';
+  });
+
+  // Exporters
+  document.getElementById('btnExportExcel').addEventListener('click', () =>
+    downloadBackendFile('/api/export/excel', `DuToan_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.xlsx`)
+  );
+  document.getElementById('btnExportPdfDrawings').addEventListener('click', exportDrawingsPdf);
+  document.getElementById('btnExportPdfDrawings2').addEventListener('click', exportDrawingsPdf);
+  window._dlDocx = (part) => {
+    const kva = currentResult?.electrical?.mba_kva || 400;
+    if (part === 'tm2') {
+      return downloadBackendFile('/api/export/docx?part=tm2', `Thuyet_minh_2-TCXD_TBA_${kva}kVA.docx`);
+    }
+    if (part === 'zip') {
+      return downloadBackendFile('/api/export/docx?part=zip', `HoSo_ThuyetMinh_BCKTKT_TBA_${kva}kVA.zip`);
+    }
+    return downloadBackendFile('/api/export/docx?part=tm1', `Thuyet_minh_1-Giai_phap_ky_thuat_TBA_${kva}kVA.docx`);
+  };
+  document.getElementById('btnExportDocx').addEventListener('click', () => window._dlDocx('tm1'));
+  const btnTcxd = document.getElementById('btnExportDocxTcxd');
+  if (btnTcxd) btnTcxd.addEventListener('click', () => window._dlDocx('tm2'));
+  const doDxf = () =>
+    downloadBackendFile('/api/export/dxf', `BanVe_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.dxf`);
+  document.getElementById('btnExportDxf').addEventListener('click', doDxf);
+  document.getElementById('btnDownloadDxf2').addEventListener('click', doDxf);
+
+  document.getElementById('btnExportGlb').addEventListener('click', () => {
+    scene3d.exportGLB(`TBA_${currentResult?.electrical?.mba_kva || 400}kVA_3D.glb`);
+    showToast('Đã xuất mô hình 3D (.glb) chuẩn công nghiệp!');
+  });
+  document.getElementById('btnCapturePng').addEventListener('click', () => {
+    scene3d.capturePNG(`TBA_${currentResult?.electrical?.mba_kva || 400}kVA_3D.png`);
+    showToast('Đã chụp ảnh góc nhìn 3D!');
+  });
+  document.getElementById('btnSaveJson').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(readFormToParams(), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `DuAn_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã lưu file dự án JSON!');
+  });
+  document.getElementById('btnDownloadSvg').addEventListener('click', () => {
+    const svg = document.querySelector('#cadSvgWrap svg');
+    if (!svg) return;
+    const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BanVe_${activeSheet2D}_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Boot with clean default EVN preset (Trạm treo 1 cột 160kVA)
+  const firstPresetKey = Object.keys(catalogData.presets)[0];
+  presetSel.value = firstPresetKey;
+  populateForm(catalogData.presets[firstPresetKey]);
+  await runCalculation();
+  showToast('Sẵn sàng! Đã tải cấu hình: ' + catalogData.presets[firstPresetKey].substation_name);
+}
+
+initApp();

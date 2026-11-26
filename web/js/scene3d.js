@@ -1,0 +1,387 @@
+/**
+ * SubstationCAD 3D — Three.js Scene Controller
+ * PBR lighting, Sky/Studio themes, OrbitControls, smooth camera presets,
+ * raycast component inspection, X-Ray subsurface view, animated power flow, GLB export.
+ */
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { createMaterialLibrary, buildSubstationAssembly } from './substationBuilder.js';
+
+export class SubstationScene3D {
+  constructor(container, onSelectPart) {
+    this.container = container;
+    this.onSelectPart = onSelectPart;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(44, 1, 0.1, 300);
+    this.camera.position.set(10.5, 7.6, 16.5);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.container.appendChild(this.renderer.domElement);
+
+    // CSS2D Renderer for crisp CAD elevation markers
+    this.labelRenderer = new CSS2DRenderer();
+    this.labelRenderer.domElement.style.position = 'absolute';
+    this.labelRenderer.domElement.style.top = '0';
+    this.labelRenderer.domElement.style.left = '0';
+    this.labelRenderer.domElement.style.pointerEvents = 'none';
+    this.container.appendChild(this.labelRenderer.domElement);
+
+    // Environment reflections for metallic galvanized steel & copper
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.65;
+    pmrem.dispose();
+
+    // Lighting
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.75);
+    this.scene.add(this.hemiLight);
+
+    this.sunLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    this.sunLight.position.set(14, 22, 14);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.camera.near = 1;
+    this.sunLight.shadow.camera.far = 65;
+    const d = 16;
+    this.sunLight.shadow.camera.left = -d;
+    this.sunLight.shadow.camera.right = d;
+    this.sunLight.shadow.camera.top = d;
+    this.sunLight.shadow.camera.bottom = -d;
+    this.sunLight.shadow.bias = -0.0005;
+    this.scene.add(this.sunLight);
+
+    this.fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+    this.fillLight.position.set(-12, 8, -10);
+    this.scene.add(this.fillLight);
+
+    // Realistic Sky dome
+    this.sky = new Sky();
+    this.sky.scale.setScalar(180);
+    const skyUniforms = this.sky.material.uniforms;
+    skyUniforms['turbidity'].value = 3.5;
+    skyUniforms['rayleigh'].value = 1.6;
+    skyUniforms['mieCoefficient'].value = 0.004;
+    skyUniforms['mieDirectionalG'].value = 0.82;
+    const sunPos = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(40));
+    skyUniforms['sunPosition'].value.copy(sunPos);
+    this.scene.add(this.sky);
+
+    // Blueprint grid helper (for CAD Dark Studio mode)
+    this.cadGrid = new THREE.GridHelper(32, 32, 0x38bdf8, 0x1e293b);
+    this.cadGrid.position.y = 0.01;
+    this.cadGrid.visible = false;
+    this.scene.add(this.cadGrid);
+
+    // Controls
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.target.set(0.5, 5.1, 0);
+    this.controls.minDistance = 1.8;
+    this.controls.maxDistance = 46;
+    this.controls.update();
+
+    this.mats = createMaterialLibrary();
+    this.substationGroup = null;
+    this.animRefs = null;
+    this.lastResult = null;
+
+    // Interactive Simulation State
+    this.state = {
+      theme: 'day',          // 'day' | 'studio'
+      xray: false,
+      doorOpen: false,
+      fcoClosed: true,
+      powerFlow: true,
+      thermalMode: false,
+      showDimensions: true,
+      showSafetyZone: false,
+      showContext: true,
+    };
+
+    // Camera transition state
+    this.camAnim = null;
+
+    // Raycaster for click-to-inspect
+    this.raycaster = new THREE.Raycaster();
+    this.pointer = new THREE.Vector2();
+    this.pointerDownPos = { x: 0, y: 0 };
+    this.selectedMeshes = [];
+    this.highlightSaved = new Map();
+
+    this._bindEvents();
+    this.resize();
+    this._startTime = performance.now();
+    this.renderer.setAnimationLoop(() => this._animate());
+  }
+
+  _bindEvents() {
+    this._ro = new ResizeObserver(() => this.resize());
+    this._ro.observe(this.container);
+
+    this.renderer.domElement.addEventListener('pointerdown', (e) => {
+      this.pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    this.renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+      if (dist > 6) return; // Dragging OrbitControls, not a click
+      this._handleClick(e);
+    });
+  }
+
+  _handleClick(e) {
+    if (!this.substationGroup) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+
+    const hits = this.raycaster.intersectObjects(this.substationGroup.children, true);
+    const hit = hits.find((h) => h.object?.userData?.partInfo && h.object.visible);
+
+    this._clearHighlight();
+    if (hit) {
+      const info = hit.object.userData.partInfo;
+      // Highlight clicked mesh softly
+      if (hit.object.material && hit.object.material.emissive) {
+        this.highlightSaved.set(hit.object, hit.object.material.emissive.clone());
+        hit.object.material = hit.object.material.clone();
+        hit.object.material.emissive.setHex(0x38bdf8);
+        hit.object.material.emissiveIntensity = 0.45;
+        this.selectedMeshes.push(hit.object);
+      }
+      if (this.onSelectPart) this.onSelectPart(info);
+    } else {
+      if (this.onSelectPart) this.onSelectPart(null);
+    }
+  }
+
+  _clearHighlight() {
+    this.selectedMeshes.forEach((m) => {
+      if (this.highlightSaved.has(m)) {
+        m.material.emissive.copy(this.highlightSaved.get(m));
+        m.material.emissiveIntensity = 0;
+      }
+    });
+    this.selectedMeshes = [];
+    this.highlightSaved.clear();
+  }
+
+  resize() {
+    const w = Math.max(100, this.container.clientWidth);
+    const h = Math.max(100, this.container.clientHeight);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+    this.labelRenderer.setSize(w, h);
+  }
+
+  updateSubstation(result) {
+    this.lastResult = result;
+    this._clearHighlight();
+
+    // Remove previous labels cleanly
+    if (this.substationGroup) {
+      this.substationGroup.traverse((obj) => {
+        if (obj.isCSS2DObject && obj.element && obj.element.parentNode) {
+          obj.element.parentNode.removeChild(obj.element);
+        }
+        if (obj.geometry) obj.geometry.dispose();
+      });
+      this.scene.remove(this.substationGroup);
+    }
+
+    const built = buildSubstationAssembly(result, this.mats, this.state);
+    this.substationGroup = built.root;
+    this.animRefs = built.animRefs;
+    this.scene.add(this.substationGroup);
+    this._applyXRay();
+  }
+
+  setState(patch) {
+    const needsRebuild =
+      ('thermalMode' in patch && patch.thermalMode !== this.state.thermalMode) ||
+      ('fcoClosed' in patch && patch.fcoClosed !== this.state.fcoClosed);
+
+    Object.assign(this.state, patch);
+
+    if ('theme' in patch) {
+      const isStudio = this.state.theme === 'studio';
+      this.sky.visible = !isStudio;
+      this.cadGrid.visible = isStudio;
+      this.scene.background = isStudio ? new THREE.Color(0x0b1220) : null;
+      this.hemiLight.intensity = isStudio ? 0.95 : 0.75;
+    }
+
+    if (needsRebuild && this.lastResult) {
+      this.updateSubstation(this.lastResult);
+    }
+
+    if (this.animRefs) {
+      this.animRefs.dimensionsGroup.visible = this.state.showDimensions;
+      this.animRefs.safetyGroup.visible = this.state.showSafetyZone;
+      this.animRefs.contextGroup.visible = this.state.showContext;
+      this.animRefs.energyPulses.forEach((p) => { p.visible = this.state.powerFlow; });
+    }
+    this._applyXRay();
+  }
+
+  _applyXRay() {
+    if (!this.substationGroup) return;
+    const ground = this.substationGroup.getObjectByName('groundSurface');
+    const road = this.substationGroup.getObjectByName('roadSurface');
+    const soil = this.substationGroup.getObjectByName('soilCutaway');
+
+    if (ground) {
+      ground.material.transparent = this.state.xray;
+      ground.material.opacity = this.state.xray ? 0.22 : 1.0;
+      ground.material.needsUpdate = true;
+    }
+    if (road) {
+      road.material.transparent = this.state.xray;
+      road.material.opacity = this.state.xray ? 0.25 : 1.0;
+      road.material.needsUpdate = true;
+    }
+    if (soil) {
+      soil.visible = this.state.xray;
+    }
+  }
+
+  setCameraPreset(preset) {
+    const g = this.lastResult?.geometry;
+    const topY = g ? g.pole_above_m : 10;
+    const mbaY = g ? g.elev_mba_m : 4;
+    const hScale = Math.max(1.0, topY / 10.0);
+    const midY = topY * 0.50;
+    const mbaX =
+      g && g.station_type === 'treo_cot_doi_ngang_16m' ? 1.50 :
+      g && g.station_type === 'treo_2cot_hinh2' ? 2.1 :
+      (g && g.station_type === 'treo_1cot' ? 0.9 : 0);
+    const cabX = g && g.station_type === 'treo_cot_doi_ngang_16m' ? -1.10 : mbaX;
+
+    const presets = {
+      iso: { pos: [10.5 * hScale, 6.2 + topY * 0.16, 16.5 * hScale], target: [0.4, midY, 0] },
+      front: { pos: [0.6, midY, 18.2 * hScale], target: [0.6, midY, 0] },
+      side: { pos: [16.5 * hScale, midY, 0.5], target: [0.5, midY, 0] },
+      top: { pos: [0.6, 22.5 * hScale, 0.2], target: [0.6, 2.0, 0] },
+      hv_top: { pos: [4.2, topY - 0.3, 5.8], target: [mbaX * 0.6, topY - 1.4, 0] },
+      mba: { pos: [mbaX + 2.8, mbaY + 1.4, 3.8], target: [mbaX, mbaY + 0.8, 0] },
+      cabinet: { pos: [cabX + (cabX < 0 ? -0.6 : 0.6), (g?.elev_cab_m || 1.2) + 0.75, 2.6], target: [cabX, (g?.elev_cab_m || 1.2) + 0.6, 0.2] },
+      subsurface: { pos: [6.5, 1.8, 9.2], target: [0.4, -1.1, -0.5] },
+    };
+
+    const p = presets[preset] || presets.iso;
+    if (preset === 'subsurface' && !this.state.xray) {
+      this.setState({ xray: true });
+    }
+    if (preset === 'cabinet' && !this.state.doorOpen) {
+      this.setState({ doorOpen: true });
+    }
+
+    this.camAnim = {
+      startPos: this.camera.position.clone(),
+      endPos: new THREE.Vector3(...p.pos),
+      startTarget: this.controls.target.clone(),
+      endTarget: new THREE.Vector3(...p.target),
+      progress: 0,
+    };
+  }
+
+  exportGLB(filename = 'SubstationCAD_3D.glb') {
+    if (!this.substationGroup) return;
+    const exporter = new GLTFExporter();
+    // Temporarily hide CSS2D labels & safety envelopes during export
+    const prevDim = this.animRefs?.dimensionsGroup.visible;
+    const prevSafe = this.animRefs?.safetyGroup.visible;
+    if (this.animRefs) {
+      this.animRefs.dimensionsGroup.visible = false;
+      this.animRefs.safetyGroup.visible = false;
+    }
+    exporter.parse(
+      this.substationGroup,
+      (glb) => {
+        if (this.animRefs) {
+          this.animRefs.dimensionsGroup.visible = prevDim;
+          this.animRefs.safetyGroup.visible = prevSafe;
+        }
+        const blob = new Blob([glb], { type: 'model/gltf-binary' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+      (err) => {
+        console.error('GLB export error:', err);
+        if (this.animRefs) {
+          this.animRefs.dimensionsGroup.visible = prevDim;
+          this.animRefs.safetyGroup.visible = prevSafe;
+        }
+      },
+      { binary: true }
+    );
+  }
+
+  capturePNG(filename = 'SubstationCAD_3D.png') {
+    this.renderer.render(this.scene, this.camera);
+    const dataUrl = this.renderer.domElement.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    a.click();
+  }
+
+  _animate() {
+    const now = performance.now();
+    const elapsed = (now - this._startTime) * 0.001;
+
+    // Smooth camera preset interpolation
+    if (this.camAnim) {
+      this.camAnim.progress = Math.min(1, this.camAnim.progress + 0.055);
+      const t = 1 - Math.pow(1 - this.camAnim.progress, 3); // Ease out cubic
+      this.camera.position.lerpVectors(this.camAnim.startPos, this.camAnim.endPos, t);
+      this.controls.target.lerpVectors(this.camAnim.startTarget, this.camAnim.endTarget, t);
+      if (this.camAnim.progress >= 1) this.camAnim = null;
+    }
+
+    // Smooth cabinet & kiosk door animation
+    if (this.animRefs) {
+      const targetAngle = this.state.doorOpen ? 1.85 : 0;
+      const doors = [...this.animRefs.cabinetDoorPivots, ...this.animRefs.kioskDoorPivots];
+      for (let i = 0; i < doors.length; i += 2) {
+        const left = doors[i];
+        const right = doors[i + 1];
+        if (left) left.rotation.y += (-targetAngle - left.rotation.y) * 0.12;
+        if (right) right.rotation.y += (targetAngle - right.rotation.y) * 0.12;
+      }
+
+      // Power flow pulse beads
+      if (this.state.powerFlow) {
+        this.animRefs.energyPulses.forEach((p) => {
+          p.visible = true;
+          const u = (elapsed * 0.35 + p.userData.offset) % 1;
+          p.userData.curve.getPointAt(u, p.position);
+        });
+      } else {
+        this.animRefs.energyPulses.forEach((p) => { p.visible = false; });
+      }
+    }
+
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    this.labelRenderer.render(this.scene, this.camera);
+  }
+}

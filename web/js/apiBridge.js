@@ -1,0 +1,431 @@
+/**
+ * SubstationCAD 3D — Dual-Mode Engineering API Bridge
+ *   - Local FastAPI Mode (http://127.0.0.1:8765): talks natively to Python FastAPI backend.
+ *   - Static / Netlify Mode (*.netlify.app): runs the EXACT SAME Python EVN engine +
+ *     lossless Word templates right inside the browser via Pyodide WebAssembly, plus
+ *     high-DPI A3 Vector/Canvas PDF via jsPDF and browser PDF parsing via pdf.js!
+ */
+
+const PYODIDE_INDEX = 'https://cdn.jsdelivr.net/pyodide/v0.27.5/full/';
+const JSPDF_CDN = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';
+const PDFJS_CDN = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.min.mjs';
+const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.8.69/build/pdf.worker.min.mjs';
+
+let mode = null; // 'fastapi' | 'pyodide'
+let pyodideInstance = null;
+let pyodideReadyPromise = null;
+const loadedPyFeatures = new Set();
+const fetchedFiles = new Set();
+
+function setOverlayProgress(show, title = '', detail = '') {
+  let el = document.getElementById('pyBootOverlay');
+  if (!show) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pyBootOverlay';
+    el.style.cssText = [
+      'position:fixed;inset:0;z-index:9999;background:rgba(9,14,26,0.88);backdrop-filter:blur(6px);',
+      'display:flex;align-items:center;justify-content:center;color:#e2e8f0;font-family:inherit;',
+    ].join('');
+    el.innerHTML = `
+      <div style="max-width:440px;width:90%;background:#111a2e;border:1px solid #334155;border-radius:14px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.55);text-align:center;">
+        <div style="font-size:28px;margin-bottom:8px;">⚡</div>
+        <div id="pyBootTitle" style="font-size:15px;font-weight:700;color:#38bdf8;margin-bottom:6px;"></div>
+        <div id="pyBootDetail" style="font-size:12.5px;color:#94a3b8;line-height:1.5;"></div>
+      </div>`;
+    document.body.appendChild(el);
+  }
+  const tEl = document.getElementById('pyBootTitle');
+  const dEl = document.getElementById('pyBootDetail');
+  if (tEl) tEl.textContent = title;
+  if (dEl) dEl.textContent = detail;
+}
+
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Không tải được thư viện: ' + src));
+    document.head.appendChild(s);
+  });
+}
+
+async function detectBackendMode() {
+  if (mode) return mode;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 1800);
+    const resp = await fetch('/api/catalog', { signal: ctrl.signal });
+    clearTimeout(t);
+    const ct = (resp.headers.get('content-type') || '').toLowerCase();
+    if (resp.ok && ct.includes('application/json')) {
+      mode = 'fastapi';
+      return mode;
+    }
+  } catch (_) {
+    // Fall through to static Pyodide mode
+  }
+  mode = 'pyodide';
+  return mode;
+}
+
+async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
+  if (fetchedFiles.has(vfsPath)) return;
+  const resp = await fetch(urlPath);
+  if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
+  const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
+  if (dir) {
+    py.FS.mkdirTree(dir);
+  }
+  if (binary) {
+    const buf = new Uint8Array(await resp.arrayBuffer());
+    py.FS.writeFile(vfsPath, buf);
+  } else {
+    const txt = await resp.text();
+    py.FS.writeFile(vfsPath, txt);
+  }
+  fetchedFiles.add(vfsPath);
+}
+
+async function ensurePyodideCore() {
+  if (pyodideInstance) return pyodideInstance;
+  if (!pyodideReadyPromise) {
+    pyodideReadyPromise = (async () => {
+      setOverlayProgress(
+        true,
+        'Đang khởi động lõi tính toán điện EVN (Pyodide WebAssembly)...',
+        'Chạy trực tiếp trên trình duyệt (Netlify Cloud), lần đầu mất khoảng 3–5 giây và được lưu đệm cho các lần sau.'
+      );
+      await loadScriptOnce(PYODIDE_INDEX + 'pyodide.js');
+      const py = await window.loadPyodide({ indexURL: PYODIDE_INDEX });
+      py.FS.mkdirTree('/app/engine');
+      py.FS.mkdirTree('/app/templates');
+
+      await Promise.all([
+        fetchToVfs(py, '/py/engine/__init__.py', '/app/engine/__init__.py'),
+        fetchToVfs(py, '/py/engine/catalog.py', '/app/engine/catalog.py'),
+        fetchToVfs(py, '/py/engine/calculator.py', '/app/engine/calculator.py'),
+      ]);
+
+      await py.runPythonAsync(`
+import sys, json
+if '/app' not in sys.path:
+    sys.path.insert(0, '/app')
+from engine.catalog import (
+    PROJECT_PRESETS, MBA_CATALOG, POLE_SPECS,
+    CROSSARM_CATALOG, FOUNDATION_CATALOG, GROUNDING_CATALOG,
+)
+from engine.calculator import calculate_substation
+
+def _api_catalog_json():
+    return json.dumps({
+        "presets": PROJECT_PRESETS,
+        "mba_kvas": sorted(MBA_CATALOG.keys()),
+        "pole_specs": POLE_SPECS,
+        "crossarms": CROSSARM_CATALOG,
+        "foundations": FOUNDATION_CATALOG,
+        "groundings": GROUNDING_CATALOG,
+    }, ensure_ascii=False)
+
+def _api_calculate_json(params_json):
+    params = json.loads(params_json)
+    return json.dumps(calculate_substation(params), ensure_ascii=False)
+`);
+      pyodideInstance = py;
+      setOverlayProgress(false);
+      return py;
+    })().catch((err) => {
+      setOverlayProgress(false);
+      pyodideReadyPromise = null;
+      throw err;
+    });
+  }
+  return pyodideReadyPromise;
+}
+
+async function ensurePyFeature(feature, onStatus) {
+  const py = await ensurePyodideCore();
+  if (loadedPyFeatures.has(feature)) return py;
+
+  if (feature === 'excel') {
+    onStatus?.('Đang nạp thư viện Excel (openpyxl) lần đầu (~2 giây)...');
+    await py.loadPackage('micropip');
+    await py.runPythonAsync(`import micropip\nawait micropip.install("openpyxl")`);
+    await Promise.all([
+      fetchToVfs(py, '/py/engine/xlsx_cache.py', '/app/engine/xlsx_cache.py'),
+      fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
+    ]);
+  } else if (feature === 'docx') {
+    onStatus?.('Đang nạp thư viện Word (lxml + python-docx) & 02 file mẫu EVNCPC (~3 giây)...');
+    await py.loadPackage(['micropip', 'lxml']);
+    await py.runPythonAsync(`import micropip\nawait micropip.install("python-docx")`);
+    await Promise.all([
+      fetchToVfs(py, '/py/engine/docx_bcktkt.py', '/app/engine/docx_bcktkt.py'),
+      fetchToVfs(py, '/py/engine/xlsx_cache.py', '/app/engine/xlsx_cache.py'),
+      fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
+      fetchToVfs(py, '/py/templates/template_TM1_GiaiPhapKyThuat.docx', '/app/templates/template_TM1_GiaiPhapKyThuat.docx', true),
+      fetchToVfs(py, '/py/templates/template_TM2_TCXD.docx', '/app/templates/template_TM2_TCXD.docx', true),
+    ]);
+  } else if (feature === 'dxf') {
+    await Promise.all([
+      fetchToVfs(py, '/py/engine/xlsx_cache.py', '/app/engine/xlsx_cache.py'),
+      fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
+    ]);
+  } else if (feature === 'parsers') {
+    await fetchToVfs(py, '/py/engine/parsers.py', '/app/engine/parsers.py');
+  } else if (feature === 'xlrd') {
+    onStatus?.('Đang nạp thư viện đọc Excel .xls (xlrd)...');
+    await py.loadPackage('micropip');
+    await py.runPythonAsync(`import micropip\nawait micropip.install("xlrd")`);
+  }
+
+  loadedPyFeatures.add(feature);
+  return py;
+}
+
+// ---------------------------------------------------------------------------
+// Public API used by web/js/main.js
+// ---------------------------------------------------------------------------
+export async function apiGetCatalog() {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch('/api/catalog');
+    if (!resp.ok) throw new Error('Không tải được danh mục EVN');
+    return resp.json();
+  }
+  const py = await ensurePyodideCore();
+  const out = py.globals.get('_api_catalog_json')();
+  return JSON.parse(out);
+}
+
+export async function apiCalculate(params) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!resp.ok) throw new Error('Lỗi tính toán từ backend');
+    return resp.json();
+  }
+  const py = await ensurePyodideCore();
+  const fn = py.globals.get('_api_calculate_json');
+  return JSON.parse(fn(JSON.stringify(params)));
+}
+
+export async function apiExportBinary(endpoint, params, onStatus) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!resp.ok) throw new Error('Lỗi xuất file từ server!');
+    return resp.blob();
+  }
+
+  // Static Netlify Pyodide export
+  let mime = 'application/octet-stream';
+  let pyExpr = '';
+  let part = 'tm1';
+
+  if (endpoint.startsWith('/api/export/excel')) {
+    const py = await ensurePyFeature('excel', onStatus);
+    mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    py.globals.set('_req_params_json', JSON.stringify(params));
+    pyExpr = `
+import json
+from engine.calculator import calculate_substation
+from engine.exporters import export_excel_bytes
+bytes(export_excel_bytes(calculate_substation(json.loads(_req_params_json))))
+`;
+    const pyBytes = await py.runPythonAsync(pyExpr);
+    const jsU8 = new Uint8Array(pyBytes.toJs({ create_proxies: false }));
+    pyBytes.destroy();
+    return new Blob([jsU8], { type: mime });
+  }
+
+  if (endpoint.startsWith('/api/export/docx')) {
+    const url = new URL(endpoint, window.location.origin);
+    part = (url.searchParams.get('part') || 'tm1').toLowerCase();
+    const py = await ensurePyFeature('docx', onStatus);
+    mime = part === 'zip'
+      ? 'application/zip'
+      : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    py.globals.set('_req_params_json', JSON.stringify(params));
+    py.globals.set('_req_docx_part', part);
+    pyExpr = `
+import json
+from engine.calculator import calculate_substation
+from engine.exporters import export_docx_bytes
+bytes(export_docx_bytes(calculate_substation(json.loads(_req_params_json)), part=_req_docx_part))
+`;
+    const pyBytes = await py.runPythonAsync(pyExpr);
+    const jsU8 = new Uint8Array(pyBytes.toJs({ create_proxies: false }));
+    pyBytes.destroy();
+    return new Blob([jsU8], { type: mime });
+  }
+
+  if (endpoint.startsWith('/api/export/dxf')) {
+    const py = await ensurePyFeature('dxf', onStatus);
+    mime = 'application/dxf';
+    py.globals.set('_req_params_json', JSON.stringify(params));
+    pyExpr = `
+import json
+from engine.calculator import calculate_substation
+from engine.exporters import export_dxf_bytes
+bytes(export_dxf_bytes(calculate_substation(json.loads(_req_params_json))))
+`;
+    const pyBytes = await py.runPythonAsync(pyExpr);
+    const jsU8 = new Uint8Array(pyBytes.toJs({ create_proxies: false }));
+    pyBytes.destroy();
+    return new Blob([jsU8], { type: mime });
+  }
+
+  throw new Error('Không hỗ trợ endpoint: ' + endpoint);
+}
+
+async function svgStringToCanvasDataUrl(svgStr, widthPx = 2380, heightPx = 1682) {
+  let cleanSvg = svgStr;
+  if (!/xmlns=/.test(cleanSvg)) {
+    cleanSvg = cleanSvg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  const svgBlob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = (e) => reject(new Error('Lỗi rasterize SVG sang PDF'));
+      im.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = widthPx;
+    canvas.height = heightPx;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, widthPx, heightPx);
+    ctx.drawImage(img, 0, 0, widthPx, heightPx);
+    return canvas.toDataURL('image/jpeg', 0.94);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function apiExportPdfDrawings(svgs, filename, title, onStatus) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch('/api/export/pdf-drawings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ svgs, filename, title }),
+    });
+    if (!resp.ok) throw new Error('Lỗi xuất file PDF bản vẽ!');
+    return resp.blob();
+  }
+
+  onStatus?.('Đang kết xuất 9 tờ bản vẽ A3 (420×297mm) trực tiếp trên trình duyệt...');
+  await loadScriptOnce(JSPDF_CDN);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3', compress: true });
+  pdf.setProperties({ title: title || 'Bo Ban Ve TBA A3', creator: 'SubstationCAD 3D — EVNCPC' });
+
+  const marginMm = 5;
+  const drawW = 420 - marginMm * 2;
+  const drawH = 297 - marginMm * 2;
+
+  for (let i = 0; i < svgs.length; i++) {
+    if (i > 0) pdf.addPage('a3', 'landscape');
+    onStatus?.(`Đang kết xuất trang bản vẽ ${i + 1}/${svgs.length}...`);
+    const dataUrl = await svgStringToCanvasDataUrl(svgs[i]);
+    pdf.addImage(dataUrl, 'JPEG', marginMm, marginMm, drawW, drawH, undefined, 'FAST');
+  }
+  return pdf.output('blob');
+}
+
+export async function apiImportFile(file, onStatus) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch('/api/import-file', { method: 'POST', body: fd });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({ detail: 'Lỗi đọc file' }));
+      throw new Error(err.detail || 'Lỗi đọc file');
+    }
+    return r.json();
+  }
+
+  const name = (file.name || 'file').toLowerCase();
+  const py = await ensurePyFeature('parsers', onStatus);
+
+  if (name.endsWith('.pdf')) {
+    onStatus?.('Đang đọc nội dung PDF bằng pdf.js trên trình duyệt...');
+    const pdfjsLib = await import(PDFJS_CDN);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    const arrBuf = await file.arrayBuffer();
+    const pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(arrBuf) }).promise;
+    const total = pdfDoc.numPages;
+    const extractRange = async (start, end) => {
+      const chunks = [];
+      for (let p = start; p <= end; p++) {
+        const page = await pdfDoc.getPage(p);
+        const tc = await page.getTextContent();
+        chunks.push(tc.items.map((it) => it.str).join(' '));
+      }
+      return chunks.join('\n');
+    };
+    const front = await extractRange(1, Math.min(total, 30));
+    const tail = total > 30 ? await extractRange(Math.max(31, total - 29), total) : '';
+    py.globals.set('_pdf_front', front);
+    py.globals.set('_pdf_tail', tail);
+    py.globals.set('_pdf_name', file.name || 'uploaded.pdf');
+    const outJson = await py.runPythonAsync(`
+import json
+from engine.parsers import parse_pdf_text
+from engine.calculator import calculate_substation
+json.dumps(calculate_substation(parse_pdf_text(_pdf_front, _pdf_tail, _pdf_name)), ensure_ascii=False)
+`);
+    return JSON.parse(outJson);
+  }
+
+  if (name.endsWith('.xlsx')) {
+    await ensurePyFeature('excel', onStatus);
+  } else if (name.endsWith('.xls')) {
+    await ensurePyFeature('xlrd', onStatus);
+  } else if (name.endsWith('.docx')) {
+    await ensurePyFeature('docx', onStatus);
+  } else if (!name.endsWith('.json')) {
+    throw new Error('Chỉ hỗ trợ định dạng .pdf, .xlsx, .xls, .docx hoặc .json');
+  }
+
+  const u8 = new Uint8Array(await file.arrayBuffer());
+  py.globals.set('_upload_bytes', u8);
+  py.globals.set('_upload_name', file.name || 'uploaded');
+  const outJson = await py.runPythonAsync(`
+import json
+from engine.parsers import parse_xlsx_bytes, parse_xls_bytes, parse_docx_bytes, parse_json_bytes
+from engine.calculator import calculate_substation
+
+raw = bytes(_upload_bytes.to_py())
+nm = _upload_name.lower()
+if nm.endswith('.xlsx'):
+    p = parse_xlsx_bytes(raw, _upload_name)
+elif nm.endswith('.xls'):
+    p = parse_xls_bytes(raw, _upload_name)
+elif nm.endswith('.docx'):
+    p = parse_docx_bytes(raw, _upload_name)
+else:
+    p = parse_json_bytes(raw)
+json.dumps(calculate_substation(p), ensure_ascii=False)
+`);
+  return JSON.parse(outJson);
+}

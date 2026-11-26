@@ -1,0 +1,350 @@
+/* SubstationCAD 3D — Industrial Engineering CAD Workspace Styling */
+
+:root {
+  --bg-app: #0b1120;
+  --bg-panel: #111827;
+  --bg-card: #172033;
+  --bg-input: #0f172a;
+  --border: #243247;
+  --border-hi: #38bdf8;
+  --text-main: #e2e8f0;
+  --text-dim: #94a3b8;
+  --accent: #38bdf8;
+  --accent-strong: #0284c7;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --err: #ef4444;
+  --purple: #a855f7;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg-app); color: var(--text-main);
+  font-size: 13px;
+}
+
+/* Top Ribbon */
+.topbar {
+  height: 52px; background: #0d1526; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 14px; gap: 10px; z-index: 30;
+}
+.brand {
+  display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px;
+  white-space: nowrap;
+}
+.brand-badge {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: linear-gradient(135deg, #0284c7, #38bdf8);
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+}
+.brand small { display: block; font-size: 10px; color: var(--text-dim); font-weight: 500; }
+
+.nav-tabs {
+  display: flex; gap: 4px; background: #090f1d; padding: 4px;
+  border-radius: 8px; border: 1px solid var(--border);
+}
+.nav-tab {
+  background: transparent; color: var(--text-dim); border: none;
+  padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;
+  font-size: 12px; transition: all 0.15s; white-space: nowrap;
+}
+.nav-tab:hover { color: #fff; background: #172033; }
+.nav-tab.active { background: var(--accent-strong); color: #fff; }
+
+.topbar-actions { display: flex; align-items: center; gap: 6px; }
+.btn {
+  background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+  padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); color: #fff; background: #1e2d45; }
+.btn-primary { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #0369a1; }
+.btn-success { background: #15803d; border-color: #22c55e; color: #fff; }
+.btn-success:hover { background: #166534; }
+.btn-sm { padding: 4px 8px; font-size: 11px; }
+
+.preset-select {
+  background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border);
+  border-radius: 6px; padding: 6px 8px; font-size: 12px; width: 100%;
+}
+.preset-box {
+  background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 8px; padding: 8px 9px; display: flex; flex-direction: column; gap: 5px;
+}
+.preset-box label { font-size: 11px; color: var(--accent); font-weight: 700; text-transform: uppercase; }
+
+/* Main 3-Column CAD Workspace */
+.workspace {
+  display: grid;
+  grid-template-columns: 300px 1fr 272px;
+  height: calc(100vh - 52px);
+  min-height: 0;
+  width: 100vw;
+  overflow: hidden;
+}
+@media (max-width: 1180px) {
+  .workspace { grid-template-columns: 265px 1fr 240px; }
+}
+
+/* Left & Right Inspector Panels — Guaranteed Smooth Scrollbar! */
+.panel-left {
+  background: var(--bg-panel); border-right: 1px solid var(--border);
+  height: 100%; min-height: 0; overflow-y: scroll; scrollbar-gutter: stable;
+  padding: 10px 10px 56px 10px; display: flex; flex-direction: column; gap: 9px;
+}
+.panel-right {
+  background: var(--bg-panel); border-left: 1px solid var(--border);
+  height: 100%; min-height: 0; overflow-y: auto; scrollbar-gutter: stable;
+  padding: 10px 10px 48px 10px; display: flex; flex-direction: column; gap: 10px;
+}
+.panel-left > *, .panel-right > * {
+  flex-shrink: 0;
+}
+
+details.section {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+  overflow: visible;
+}
+details.section summary {
+  padding: 9px 11px; cursor: pointer; font-weight: 700; font-size: 12px;
+  color: var(--accent); background: rgba(56, 189, 248, 0.06);
+  border-radius: 7px 7px 0 0;
+  user-select: none; list-style: none; display: flex; justify-content: space-between;
+}
+details.section:not([open]) summary { border-radius: 7px; }
+details.section summary::after { content: "▾"; color: var(--text-dim); }
+details.section:not([open]) summary::after { content: "▸"; }
+.section-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+.field { display: flex; flex-direction: column; gap: 3px; }
+.field label { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+.field input[type="text"], .field input[type="number"], .field select {
+  background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border);
+  border-radius: 5px; padding: 6px 8px; font-size: 12px; width: 100%;
+}
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+.check-row {
+  display: flex; align-items: center; gap: 7px; font-size: 12px; cursor: pointer;
+  padding: 2px 0;
+}
+.check-row input { accent-color: var(--accent); width: 14px; height: 14px; }
+
+/* Load Table inside left panel */
+.load-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.load-table th {
+  text-align: left; color: var(--text-dim); padding: 4px 3px; border-bottom: 1px solid var(--border);
+}
+.load-table td { padding: 3px 2px; }
+.load-table input {
+  background: var(--bg-input); color: #fff; border: 1px solid var(--border);
+  border-radius: 4px; padding: 3px 5px; font-size: 11px; width: 100%;
+}
+.del-btn {
+  background: transparent; border: none; color: #f87171; cursor: pointer;
+  font-size: 14px; font-weight: 700; padding: 0 4px;
+}
+
+/* Center Viewport */
+.center-stage {
+  position: relative; background: #090e1a; overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.view-pane { display: none; width: 100%; height: 100%; position: relative; }
+.view-pane.active { display: flex; flex-direction: column; }
+
+#canvas3d {
+  width: 100%; height: 100%; position: relative; overflow: hidden; cursor: grab;
+}
+#canvas3d:active { cursor: grabbing; }
+
+/* 3D Floating Overlays */
+.hud-top-left {
+  position: absolute; top: 12px; left: 12px; z-index: 12;
+  background: rgba(13, 21, 38, 0.84); backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px;
+  padding: 8px 12px; max-width: 340px; pointer-events: none;
+}
+.hud-top-left h3 { font-size: 13px; color: #fff; margin-bottom: 2px; }
+.hud-top-left p { font-size: 11px; color: var(--text-dim); }
+
+.hud-cameras {
+  position: absolute; top: 12px; right: 12px; z-index: 12;
+  display: flex; flex-wrap: wrap; gap: 4px; max-width: 360px; justify-content: flex-end;
+}
+.cam-btn {
+  background: rgba(13, 21, 38, 0.85); color: var(--text-main);
+  border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 6px;
+  padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.cam-btn:hover { border-color: var(--accent); color: #fff; background: rgba(2, 132, 199, 0.55); }
+
+.hud-bottom-bar {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 12;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+  background: rgba(13, 21, 38, 0.88); backdrop-filter: blur(10px);
+  border: 1px solid var(--border); border-radius: 9px; padding: 5px 6px;
+  max-width: 97%;
+}
+.sim-toggle {
+  background: #172033; color: var(--text-dim); border: 1px solid var(--border);
+  border-radius: 5px; padding: 4px 7px; font-size: 10.5px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.sim-toggle:hover { color: #fff; border-color: var(--accent); }
+.sim-toggle.on { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #e0f2fe; }
+.sim-toggle.danger-off { background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fecaca; }
+
+.inspect-card {
+  position: absolute; bottom: 72px; left: 14px; z-index: 14;
+  background: rgba(13, 21, 38, 0.94); border: 1px solid var(--accent);
+  border-radius: 9px; padding: 10px 13px; width: 320px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  display: none;
+}
+.inspect-card.show { display: block; }
+.inspect-cat { font-size: 10px; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.inspect-title { font-size: 13px; font-weight: 700; color: #fff; margin: 3px 0; }
+.inspect-code { display: inline-block; background: #1e293b; color: #fbbf24; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+.inspect-specs { font-size: 11.5px; color: #cbd5e1; line-height: 1.45; }
+
+/* CSS2D Elevation Labels inside 3D scene */
+.dim-label {
+  background: rgba(11, 17, 32, 0.85);
+  border: 1px solid #38bdf8;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+}
+
+/* 2D CAD, BOM, Budget, Spec Views */
+.scroll-view {
+  padding: 16px 20px; overflow-y: auto; flex: 1; background: #0b1120;
+}
+.subtab-bar {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  background: #111827; border-bottom: 1px solid var(--border);
+}
+.cad-svg-wrap {
+  flex: 1; padding: 14px; display: flex; justify-content: center; align-items: flex-start;
+  overflow: auto; background: #0f172a;
+}
+.cad-svg {
+  width: 100%; max-width: 1280px; height: auto; border-radius: 6px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45); transform-origin: top center;
+  transition: transform 0.15s ease;
+}
+
+/* Interactive BOM Table Inputs & Stock Switch */
+.bom-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 9px 12px; margin-bottom: 14px;
+}
+.bom-num-inp {
+  background: var(--bg-input); color: #fff; border: 1px solid var(--border);
+  border-radius: 4px; padding: 3px 6px; font-size: 11.5px; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bom-num-inp:focus { outline: none; border-color: var(--accent); }
+.bom-stock-wrap {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
+}
+.bom-stock-wrap input { accent-color: #22c55e; width: 15px; height: 15px; cursor: pointer; }
+
+/* Scrollbar (High-Visibility CAD Style) */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #0d1526; border-left: 1px solid #1e293b; }
+::-webkit-scrollbar-thumb { background: #3b4f6e; border-radius: 5px; border: 2px solid #0d1526; }
+::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+/* Tables in BOM & Budget */
+.data-table {
+  width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px;
+  background: var(--bg-card); border-radius: 8px; overflow: hidden;
+}
+.data-table th {
+  background: #1b2a44; color: #7dd3fc; text-align: left; padding: 8px 10px;
+  border-bottom: 1px solid var(--border); font-size: 11px; text-transform: uppercase;
+}
+.data-table td {
+  padding: 7px 10px; border-bottom: 1px solid #1d293e; color: var(--text-main);
+}
+.data-table tr:hover td { background: rgba(56, 189, 248, 0.05); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.badge {
+  display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+}
+.badge-stock { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+.badge-new { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+/* Right Telemetry Cards */
+.kpi-card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 11px;
+}
+.kpi-title {
+  font-size: 11px; text-transform: uppercase; color: var(--accent);
+  font-weight: 700; margin-bottom: 7px; letter-spacing: 0.3px;
+}
+.kpi-row {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 3px 0; border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
+  font-size: 12px;
+}
+.kpi-row:last-child { border-bottom: none; }
+.kpi-row span { color: var(--text-dim); }
+.kpi-row strong { color: #fff; font-variant-numeric: tabular-nums; }
+
+.meter-bar {
+  height: 7px; background: #0f172a; border-radius: 4px; overflow: hidden; margin: 5px 0 3px;
+}
+.meter-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+
+.alert-item {
+  padding: 7px 9px; border-radius: 6px; font-size: 11.5px; line-height: 1.4;
+  margin-bottom: 6px; border-left: 3px solid;
+}
+.alert-ok { background: rgba(34, 197, 94, 0.1); border-color: #22c55e; color: #bbf7d0; }
+.alert-warn { background: rgba(245, 158, 11, 0.12); border-color: #f59e0b; color: #fde68a; }
+.alert-error { background: rgba(239, 68, 68, 0.14); border-color: #ef4444; color: #fecaca; }
+
+.budget-summary-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;
+}
+.big-kpi {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px;
+}
+.big-kpi label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; display: block; }
+.big-kpi .val { font-size: 20px; font-weight: 800; color: #38bdf8; margin-top: 4px; }
+.big-kpi .sub { font-size: 11px; color: #4ade80; margin-top: 3px; }
+
+.spec-doc {
+  max-width: 900px; margin: 0 auto; background: #111c33; border: 1px solid var(--border);
+  border-radius: 10px; padding: 24px 30px; line-height: 1.65;
+}
+.spec-doc h2 { color: #38bdf8; font-size: 17px; margin-bottom: 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.spec-doc h3 { color: #fbbf24; font-size: 14px; margin: 16px 0 6px; }
+.spec-doc ul { padding-left: 20px; }
+
+.toast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 999;
+  background: #0f172a; color: #fff; border: 1px solid var(--accent);
+  padding: 10px 15px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.toast.show { opacity: 1; }
