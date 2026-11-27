@@ -11,6 +11,7 @@ import {
   apiCalculate,
   apiExportBinary,
   apiExportPdfDrawings,
+  apiExportLoadProfileDocx,
   apiImportFile,
 } from './apiBridge.js';
 import {
@@ -112,19 +113,20 @@ function readFormToParams() {
   // Read load rows (preserving hourly schedules & per-item % rated power)
   const rows = [];
   const prevLoads = Array.isArray(p.loads) ? p.loads : [];
-  document.querySelectorAll('#loadTableBody tr').forEach((tr, idx) => {
+  document.querySelectorAll('#loadTableBody .load-card').forEach((card, idx) => {
     const prev = prevLoads[idx] || {};
-    const hMainEl = tr.querySelector('.l-hours');
+    const hMainEl = card.querySelector('.l-hours');
     rows.push({
       ...prev,
-      name: tr.querySelector('.l-name').value.trim() || 'Phụ tải',
-      unit: tr.dataset.unit || prev.unit || 'Máy',
-      qty: parseFloat(tr.querySelector('.l-qty').value) || 0,
-      p_dm_kw: parseFloat(tr.querySelector('.l-pdm').value) || 0,
-      hours_main: hMainEl ? hMainEl.value.trim() : (tr.dataset.hoursMain || prev.hours_main || '7-11, 13-17'),
-      hours_trial: tr.dataset.hoursTrial !== undefined ? tr.dataset.hoursTrial : (prev.hours_trial ?? ''),
-      main_pct: tr.dataset.mainPct !== undefined && tr.dataset.mainPct !== '' ? parseFloat(tr.dataset.mainPct) : (prev.main_pct ?? ''),
-      trial_pct: tr.dataset.trialPct !== undefined && tr.dataset.trialPct !== '' ? parseFloat(tr.dataset.trialPct) : (prev.trial_pct ?? ''),
+      name: card.querySelector('.l-name').value.trim() || 'Phụ tải',
+      unit: card.dataset.unit || prev.unit || 'Máy',
+      qty: parseFloat(card.querySelector('.l-qty').value) || 0,
+      p_dm_kw: parseFloat(card.querySelector('.l-pdm').value) || 0,
+      hours_main: hMainEl ? hMainEl.value.trim() : (card.dataset.hoursMain || prev.hours_main || '7-11, 13-17'),
+      hours_trial: card.dataset.hoursTrial !== undefined ? card.dataset.hoursTrial : (prev.hours_trial ?? ''),
+      purpose: card.dataset.purpose || prev.purpose || '',
+      main_pct: card.dataset.mainPct !== undefined && card.dataset.mainPct !== '' ? parseFloat(card.dataset.mainPct) : (prev.main_pct ?? ''),
+      trial_pct: card.dataset.trialPct !== undefined && card.dataset.trialPct !== '' ? parseFloat(card.dataset.trialPct) : (prev.trial_pct ?? ''),
     });
   });
   p.loads = rows;
@@ -133,28 +135,36 @@ function readFormToParams() {
 }
 
 function renderLoadEditor(loads) {
-  const tbody = document.getElementById('loadTableBody');
-  tbody.innerHTML = '';
+  const host = document.getElementById('loadTableBody');
+  host.innerHTML = '';
   loads.forEach((item) => {
-    const tr = document.createElement('tr');
-    tr.dataset.unit = item.unit || 'Máy';
-    tr.dataset.hoursMain = item.hours_main || '7-11, 13-17';
-    tr.dataset.hoursTrial = item.hours_trial ?? '';
-    tr.dataset.mainPct = item.main_pct !== undefined && item.main_pct !== null ? String(item.main_pct) : '';
-    tr.dataset.trialPct = item.trial_pct !== undefined && item.trial_pct !== null ? String(item.trial_pct) : '';
-    tr.innerHTML = `
-      <td><input class="l-name" type="text" value="${(item.name || '').replace(/"/g, '&quot;')}" /></td>
-      <td><input class="l-qty" type="number" min="0" step="1" value="${item.qty ?? 1}" /></td>
-      <td><input class="l-pdm" type="number" min="0" step="0.5" value="${item.p_dm_kw ?? 10}" /></td>
-      <td><input class="l-hours" type="text" value="${(item.hours_main || '7-11, 13-17').replace(/"/g, '&quot;')}" title="Khung giờ chạy SX chính (VD: 6-8, 12-15)" /></td>
-      <td><button class="del-btn" title="Xóa">×</button></td>
+    const card = document.createElement('div');
+    card.className = 'load-card';
+    card.dataset.unit = item.unit || 'Máy';
+    card.dataset.hoursMain = item.hours_main || '7-11, 13-17';
+    card.dataset.hoursTrial = item.hours_trial ?? '';
+    card.dataset.purpose = item.purpose || '';
+    card.dataset.mainPct = item.main_pct !== undefined && item.main_pct !== null ? String(item.main_pct) : '';
+    card.dataset.trialPct = item.trial_pct !== undefined && item.trial_pct !== null ? String(item.trial_pct) : '';
+    const safeName = (item.name || '').replace(/"/g, '&quot;');
+    const safeHours = (item.hours_main || '7-11, 13-17').replace(/"/g, '&quot;');
+    card.innerHTML = `
+      <div class="load-card-top">
+        <input class="l-name" type="text" value="${safeName}" placeholder="Tên thiết bị phụ tải..." title="${safeName}" />
+        <button type="button" class="del-btn" title="Xóa phụ tải này">×</button>
+      </div>
+      <div class="load-card-bot">
+        <label class="load-mini"><span>SL</span><input class="l-qty" type="number" min="0" step="1" value="${item.qty ?? 1}" /></label>
+        <label class="load-mini"><span>P (kW)</span><input class="l-pdm" type="number" min="0" step="0.5" value="${item.p_dm_kw ?? 10}" /></label>
+        <label class="load-mini"><span>Giờ chạy (SX chính)</span><input class="l-hours" type="text" value="${safeHours}" placeholder="VD: 6-8, 12-15" title="Khung giờ vận hành chính (VD: 0-6, 12-15, 22-24)" /></label>
+      </div>
     `;
-    tr.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', scheduleRecalc));
-    tr.querySelector('.del-btn').addEventListener('click', () => {
-      tr.remove();
+    card.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', scheduleRecalc));
+    card.querySelector('.del-btn').addEventListener('click', () => {
+      card.remove();
       scheduleRecalc();
     });
-    tbody.appendChild(tr);
+    host.appendChild(card);
   });
 }
 
@@ -279,6 +289,22 @@ function renderLoadProfileView(result) {
       renderLoadEditor(p.loads);
       runCalculation();
       showToast('Đã áp mẫu phân bố giờ: ' + preset.label);
+    },
+    async onExportWord(svgMain, svgTrial, filename) {
+      showToast('Đang xuất Word Mẫu M-04, Bảng kê thiết bị & Biểu đồ phụ tải 24h...');
+      try {
+        const blob = await apiExportLoadProfileDocx(readFormToParams(), svgMain, svgTrial, showToast);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Đã tải xuống: ' + filename);
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi xuất file Word Biểu đồ phụ tải: ' + (err.message || err));
+      }
     },
     async onExportPdf(svgs, filename, title) {
       showToast('Đang xuất PDF Đồ thị phụ tải (A4 ngang)...');
@@ -840,8 +866,114 @@ async function downloadBackendFile(endpoint, fallbackName) {
   }
 }
 
+function initPanelResizers() {
+  const ws = document.querySelector('.workspace');
+  const leftPanel = document.querySelector('.panel-left');
+  const rightPanel = document.querySelector('.panel-right');
+  const resLeft = document.getElementById('resizerLeft');
+  const resRight = document.getElementById('resizerRight');
+  const btnLeft = document.getElementById('btnToggleLeft');
+  const btnRight = document.getElementById('btnToggleRight');
+  if (!ws || !leftPanel || !rightPanel || !resLeft || !resRight) return;
+
+  const DEFAULT_LEFT = 330;
+  const DEFAULT_RIGHT = 272;
+  let lastLeftW = parseInt(localStorage.getItem('scad_left_w') || String(DEFAULT_LEFT), 10) || DEFAULT_LEFT;
+  let lastRightW = parseInt(localStorage.getItem('scad_right_w') || String(DEFAULT_RIGHT), 10) || DEFAULT_RIGHT;
+  let rafId = null;
+
+  const notifyResize = () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      if (scene3d) scene3d.resize();
+    });
+  };
+
+  const setLeftWidth = (w, save = true) => {
+    const collapsed = w <= 10;
+    const clamped = collapsed ? 0 : Math.max(220, Math.min(680, Math.round(w)));
+    ws.style.setProperty('--left-w', `${clamped}px`);
+    leftPanel.classList.toggle('collapsed', collapsed);
+    if (btnLeft) btnLeft.textContent = collapsed ? '▶' : '◀';
+    if (!collapsed) {
+      lastLeftW = clamped;
+      if (save) localStorage.setItem('scad_left_w', String(clamped));
+    }
+    notifyResize();
+  };
+
+  const setRightWidth = (w, save = true) => {
+    const collapsed = w <= 10;
+    const clamped = collapsed ? 0 : Math.max(200, Math.min(480, Math.round(w)));
+    ws.style.setProperty('--right-w', `${clamped}px`);
+    rightPanel.classList.toggle('collapsed', collapsed);
+    if (btnRight) btnRight.textContent = collapsed ? '◀' : '▶';
+    if (!collapsed) {
+      lastRightW = clamped;
+      if (save) localStorage.setItem('scad_right_w', String(clamped));
+    }
+    notifyResize();
+  };
+
+  // Restore saved widths
+  setLeftWidth(lastLeftW, false);
+  setRightWidth(lastRightW, false);
+
+  const attachDrag = (handle, side) => {
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.resizer-toggle')) return;
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add('dragging');
+      document.body.classList.add('is-resizing');
+
+      const onMove = (ev) => {
+        if (side === 'left') {
+          const newW = ev.clientX;
+          setLeftWidth(newW < 110 ? 0 : newW, true);
+        } else {
+          const newW = window.innerWidth - ev.clientX;
+          setRightWidth(newW < 110 ? 0 : newW, true);
+        }
+      };
+      const onUp = () => {
+        handle.classList.remove('dragging');
+        document.body.classList.remove('is-resizing');
+        handle.removeEventListener('pointermove', onMove);
+        handle.removeEventListener('pointerup', onUp);
+        handle.removeEventListener('pointercancel', onUp);
+      };
+      handle.addEventListener('pointermove', onMove);
+      handle.addEventListener('pointerup', onUp);
+      handle.addEventListener('pointercancel', onUp);
+    });
+
+    handle.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.resizer-toggle')) return;
+      if (side === 'left') {
+        setLeftWidth(leftPanel.classList.contains('collapsed') ? (lastLeftW || DEFAULT_LEFT) : DEFAULT_LEFT, true);
+      } else {
+        setRightWidth(rightPanel.classList.contains('collapsed') ? (lastRightW || DEFAULT_RIGHT) : DEFAULT_RIGHT, true);
+      }
+    });
+  };
+
+  attachDrag(resLeft, 'left');
+  attachDrag(resRight, 'right');
+
+  btnLeft?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setLeftWidth(leftPanel.classList.contains('collapsed') ? (lastLeftW || DEFAULT_LEFT) : 0, false);
+  });
+  btnRight?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setRightWidth(rightPanel.classList.contains('collapsed') ? (lastRightW || DEFAULT_RIGHT) : 0, false);
+  });
+}
+
 // --- INIT ---
 async function initApp() {
+  initPanelResizers();
   // Init 3D viewport
   const canvasHost = document.getElementById('canvas3d');
   scene3d = new SubstationScene3D(canvasHost, (partInfo) => {

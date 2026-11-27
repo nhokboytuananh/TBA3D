@@ -327,9 +327,18 @@ export function renderLoadProfileTab(container, result, callbacks) {
         return `<td class="lp-cell ${on ? (isEditingMain ? 'on-main' : 'on-trial') : ''}" data-r="${rIdx}" data-h="${h}" title="${escXml(r.name)} (${h}:00–${h + 1}:00): ${on ? fmtVnNum(pEff) + ' kW' : 'Nghỉ'}">${on ? '●' : ''}</td>`;
       }).join('');
 
+      const purpose = r.purpose || 'SX';
       return `
         <tr>
           <td class="lp-sticky-name" title="${escXml(r.name)}"><strong>${rIdx + 1}.</strong> ${escXml(r.name)}</td>
+          <td>
+            <select class="lp-purp-sel" data-r="${rIdx}" title="Phân nhóm áp giá theo Mẫu M-04">
+              <option value="SX" ${purpose === 'SX' ? 'selected' : ''}>SX</option>
+              <option value="SH" ${purpose === 'SH' ? 'selected' : ''}>SH</option>
+              <option value="KD" ${purpose === 'KD' ? 'selected' : ''}>KD</option>
+              <option value="KHAC" ${purpose === 'KHAC' ? 'selected' : ''}>Khác</option>
+            </select>
+          </td>
           <td class="num">${r.qty}</td>
           <td class="num">${fmtVnNum(r.p_dm_kw)}</td>
           <td class="num"><input type="number" class="lp-pct-inp" data-r="${rIdx}" min="5" max="120" step="5" value="${pctVal}" title="Hệ số tải % Pđm của thiết bị này" /></td>
@@ -361,9 +370,10 @@ export function renderLoadProfileTab(container, result, callbacks) {
             </label>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="btnExportLoadPdf" class="btn btn-success btn-sm" title="Xuất file PDF khổ A4 ngang (gồm Trang 1: Đồ thị SX Thử & Trang 2: Đồ thị SX Chính giống hệt mẫu EVN)">📄 Xuất PDF Đồ thị (A4)</button>
+            <button type="button" id="btnExportLoadWord" class="btn btn-primary btn-sm" title="Xuất file Word (.docx) chuẩn EVN gồm: Trang 1 Mẫu M-04 Áp giá điện + Trang 2 Bảng kê công suất thiết bị (10 cột) + Trang 3-4 Bản đăng ký Biểu đồ phụ tải ngày đêm SX Chính & SX Thử">📝 Xuất Word Mẫu M-04 &amp; Biểu đồ (.docx)</button>
+            <button type="button" id="btnExportLoadPdf" class="btn btn-success btn-sm" title="Xuất file PDF khổ A4 ngang (gồm Trang 1: Đồ thị SX Thử & Trang 2: Đồ thị SX Chính giống hệt mẫu EVN)">📄 PDF Đồ thị (A4)</button>
             <button type="button" id="btnExportPngTrial" class="btn btn-sm" title="Tải ảnh PNG độ phân giải cao (300 DPI) Đồ thị SX Thử">🖼️ PNG SX Thử</button>
-            <button type="button" id="btnExportPngMain" class="btn btn-primary btn-sm" title="Tải ảnh PNG độ phân giải cao (300 DPI) Đồ thị SX Chính">🖼️ PNG SX Chính</button>
+            <button type="button" id="btnExportPngMain" class="btn btn-sm" title="Tải ảnh PNG độ phân giải cao (300 DPI) Đồ thị SX Chính">🖼️ PNG SX Chính</button>
           </div>
         </div>
 
@@ -484,6 +494,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
             <thead>
               <tr>
                 <th class="lp-sticky-name" style="min-width:170px;">Thiết bị phụ tải</th>
+                <th title="Mục đích sử dụng điện (Mẫu M-04)">Mục đích</th>
                 <th>SL</th>
                 <th>Pđm</th>
                 <th>%ĐM</th>
@@ -495,7 +506,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
             <tbody>
               ${matrixRowsHtml}
               <tr class="lp-total-row">
-                <td class="lp-sticky-name" colspan="5"><strong>TỔNG CÔNG SUẤT GIỜ P(t) (kW)</strong></td>
+                <td class="lp-sticky-name" colspan="6"><strong>TỔNG CÔNG SUẤT GIỜ P(t) (kW)</strong></td>
                 <td style="text-align:center;color:#94a3b8;font-size:10.5px;">Pmax=${fmtVnNum(isEditingMain ? sm.p_max_kw : st.p_max_kw)}</td>
                 ${totalRowCells}
               </tr>
@@ -599,6 +610,22 @@ export function renderLoadProfileTab(container, result, callbacks) {
         callbacks.onUpdateLoadRow(rIdx, isEditingMain ? { main_pct: v } : { trial_pct: v });
       }
     });
+  });
+
+  container.querySelectorAll('.lp-purp-sel').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const rIdx = parseInt(sel.dataset.r, 10);
+      callbacks.onUpdateLoadRow(rIdx, { purpose: sel.value });
+    });
+  });
+
+  // Export Word EVN Registration Pack (Mẫu M-04 + Bảng kê 10 cột + Bản đăng ký Biểu đồ 24h)
+  container.querySelector('#btnExportLoadWord')?.addEventListener('click', () => {
+    callbacks.onExportWord?.(
+      svgMainClean,
+      svgTrialClean,
+      `HoSo_BieuDoPhuTai_M04_TBA_${kva}kVA.docx`
+    );
   });
 
   // Export PDF (A4 Landscape: Page 1 Trial + Page 2 Main — exact EVN sample PDF style!)

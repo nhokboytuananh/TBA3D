@@ -173,6 +173,8 @@ def _summarize_24h_curve(hourly_kw: List[float], working_days: int) -> Dict[str,
     e_peak = sum(hourly_kw[h] for h in peak_slots)
     e_offpeak = sum(hourly_kw[h] for h in offpeak_slots)
     e_normal = e_day - e_peak - e_offpeak
+    p_peak_morning = max(hourly_kw[9], hourly_kw[10], hourly_kw[11]) if len(hourly_kw) >= 12 else 0.0
+    p_peak_evening = max(hourly_kw[17], hourly_kw[18], hourly_kw[19]) if len(hourly_kw) >= 20 else 0.0
     e_month = e_day * max(1, working_days)
     e_year = e_month * 12.0
 
@@ -187,6 +189,8 @@ def _summarize_24h_curve(hourly_kw: List[float], working_days: int) -> Dict[str,
         "p_max_kw": round(p_max, 2),
         "p_avg_kw": round(p_avg, 2),
         "p_min_kw": round(p_min, 2),
+        "p_peak_morning_kw": round(p_peak_morning, 2),
+        "p_peak_evening_kw": round(p_peak_evening, 2),
         "k_dk": round(k_dk, 3),
         "e_day_kwh": round(e_day, 2),
         "e_month_kwh": round(e_month, 0),
@@ -196,6 +200,19 @@ def _summarize_24h_curve(hourly_kw: List[float], working_days: int) -> Dict[str,
         "e_offpeak_kwh": round(e_offpeak, 2),
         "step_points": step_points,
     }
+
+
+def _infer_load_purpose(name: str, explicit: Any = None) -> str:
+    """Classify equipment into EVN Mẫu M-04 tariff categories: SH | SX | KD | KHAC."""
+    val = str(explicit or "").strip().upper()
+    if val in ("SH", "SX", "KD", "KHAC"):
+        return val
+    low = (name or "").lower()
+    if any(k in low for k in ("kinh doanh", "thương mại", "siêu thị", "nhà hàng", "khách sạn", "showroom", "cửa hàng")):
+        return "KD"
+    if any(k in low for k in ("chiếu sáng", "sinh hoạt", "văn phòng", "điều hòa", "bếp ăn", "hộ dân", "nhà văn hóa", "đèn", "máy bơm nước")):
+        return "SH"
+    return "SX"
 
 
 def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
@@ -257,10 +274,15 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             if mask_trial[h]:
                 hourly_trial[h] += p_eff_trial
 
+        hrs_main = sum(mask_main)
+        hrs_trial = sum(mask_trial)
+        purpose = _infer_load_purpose(item.get("name", ""), item.get("purpose"))
+
         load_rows.append({
             "stt": idx,
             "name": item.get("name", f"Thiết bị {idx}"),
             "unit": item.get("unit", "Máy"),
+            "purpose": purpose,
             "qty": qty,
             "p_dm_kw": round(p_dm, 2),
             "p_ld_kw": round(p_ld, 2),
@@ -270,10 +292,14 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "k_trial": round(item_trial_pct / 100.0, 4),
             "hours_main": format_hour_ranges(mask_main),
             "hours_trial": format_hour_ranges(mask_trial),
+            "hours_count_main": hrs_main,
+            "hours_count_trial": hrs_trial,
             "mask_main": mask_main,
             "mask_trial": mask_trial,
             "p_eff_main_kw": p_eff_main,
             "p_eff_trial_kw": p_eff_trial,
+            "e_day_main_kwh": round(p_eff_main * hrs_main, 2),
+            "e_day_trial_kwh": round(p_eff_trial * hrs_trial, 2),
         })
 
     hourly_main = [round(v, 2) for v in hourly_main]

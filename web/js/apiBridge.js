@@ -167,6 +167,7 @@ async function ensurePyFeature(feature, onStatus) {
     await py.runPythonAsync(`import micropip\nawait micropip.install("python-docx")`);
     await Promise.all([
       fetchToVfs(py, '/py/engine/docx_bcktkt.py', '/app/engine/docx_bcktkt.py'),
+      fetchToVfs(py, '/py/engine/docx_load_profile.py', '/app/engine/docx_load_profile.py'),
       fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
       fetchToVfs(py, '/py/templates/template_TM1_GiaiPhapKyThuat.docx', '/app/templates/template_TM1_GiaiPhapKyThuat.docx', true),
       fetchToVfs(py, '/py/templates/template_TM2_TCXD.docx', '/app/templates/template_TM2_TCXD.docx', true),
@@ -367,6 +368,77 @@ export async function apiExportPdfDrawings(svgs, filename, title, onStatus, page
     pdf.addImage(dataUrl, 'JPEG', offX, offY, drawW, drawH, undefined, 'FAST');
   }
   return pdf.output('blob');
+}
+
+async function svgStringToPngDataUrl(svgStr, widthPx = 1800, heightPx = 1052) {
+  let cleanSvg = svgStr;
+  if (!/xmlns=/.test(cleanSvg)) {
+    cleanSvg = cleanSvg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  cleanSvg = cleanSvg.replace(/<svg\b([^>]*)>/, (m, attrs) => {
+    let a = attrs.replace(/\bwidth="[^"]*"/g, '').replace(/\bheight="[^"]*"/g, '');
+    return `<svg${a} width="${widthPx}" height="${heightPx}">`;
+  });
+  const svgBlob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(svgBlob);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error('Lỗi chuyển SVG biểu đồ sang PNG'));
+      im.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = widthPx;
+    canvas.height = heightPx;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, widthPx, heightPx);
+    ctx.drawImage(img, 0, 0, widthPx, heightPx);
+    return canvas.toDataURL('image/png');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function apiExportLoadProfileDocx(params, chartMainSvg, chartTrialSvg, onStatus) {
+  onStatus?.('Đang kết xuất biểu đồ 300 DPI & lập bộ Word Mẫu M-04 + Bảng kê + Biểu đồ phụ tải...');
+  const [mainDataUrl, trialDataUrl] = await Promise.all([
+    chartMainSvg ? svgStringToPngDataUrl(chartMainSvg) : Promise.resolve(''),
+    chartTrialSvg ? svgStringToPngDataUrl(chartTrialSvg) : Promise.resolve(''),
+  ]);
+
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch('/api/export/load-profile-docx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        params,
+        chart_main_png_b64: mainDataUrl,
+        chart_trial_png_b64: trialDataUrl,
+      }),
+    });
+    if (!resp.ok) throw new Error('Lỗi xuất file Word Biểu đồ phụ tải!');
+    return resp.blob();
+  }
+
+  // Static Netlify Pyodide mode
+  const py = await ensurePyFeature('docx', onStatus);
+  py.globals.set('_lp_params_json', JSON.stringify(params));
+  py.globals.set('_lp_main_b64', mainDataUrl);
+  py.globals.set('_lp_trial_b64', trialDataUrl);
+  const pyBytes = await py.runPythonAsync(`
+import json, base64
+from engine.calculator import calculate_substation
+from engine.exporters import export_load_profile_docx_bytes
+png_m = base64.b64decode(_lp_main_b64.split(',')[-1]) if _lp_main_b64 else None
+png_t = base64.b64decode(_lp_trial_b64.split(',')[-1]) if _lp_trial_b64 else None
+bytes(export_load_profile_docx_bytes(calculate_substation(json.loads(_lp_params_json)), chart_main_png=png_m, chart_trial_png=png_t))
+`);
+  const jsU8 = new Uint8Array(pyBytes.toJs({ create_proxies: false }));
+  pyBytes.destroy();
+  return new Blob([jsU8], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
 
 export async function apiImportFile(file, onStatus) {

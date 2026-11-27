@@ -41,6 +41,7 @@ from engine.parsers import (
 from engine.exporters import (
     export_excel_bytes,
     export_docx_bytes,
+    export_load_profile_docx_bytes,
     export_dxf_bytes,
     export_drawings_pdf_bytes,
 )
@@ -126,6 +127,25 @@ def api_export_docx(params: Dict[str, Any], part: str = "tm1"):
         if p == "tm2"
         else f"Thuyet_minh_1-Giai_phap_ky_thuat_TBA_{kva}kVA.docx"
     )
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+@app.post("/api/export/load-profile-docx")
+def api_export_load_profile_docx(payload: Dict[str, Any]):
+    import base64
+    params = payload.get("params") or payload
+    result = calculate_substation(params)
+    kva = result["electrical"]["mba_kva"]
+    b64_main = payload.get("chart_main_png_b64") or ""
+    b64_trial = payload.get("chart_trial_png_b64") or ""
+    png_main = base64.b64decode(b64_main.split(",")[-1]) if b64_main else None
+    png_trial = base64.b64decode(b64_trial.split(",")[-1]) if b64_trial else None
+    content = export_load_profile_docx_bytes(result, chart_main_png=png_main, chart_trial_png=png_trial)
+    fname = f"HoSo_BieuDoPhuTai_M04_TBA_{kva}kVA.docx"
     return Response(
         content=content,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",

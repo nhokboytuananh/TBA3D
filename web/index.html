@@ -134,12 +134,7 @@
             <span style="font-size:11px;color:var(--text-dim);font-weight:700;">Danh sách thiết bị phụ tải</span>
             <button id="btnAddLoad" class="btn btn-sm">+ Thêm phụ tải</button>
           </div>
-          <table class="load-table">
-            <thead>
-              <tr><th>Tên phụ tải</th><th style="width:36px">SL</th><th style="width:48px">P(kW)</th><th style="width:62px" title="Khung giờ vận hành chính (VD: 6-8, 12-15)">Giờ chạy</th><th style="width:18px"></th></tr>
-            </thead>
-            <tbody id="loadTableBody"></tbody>
-          </table>
+          <div id="loadTableBody" class="load-cards"></div>
           <button id="btnOpenLoadProfile" type="button" class="btn btn-sm" style="width:100%;justify-content:center;margin-top:2px;">📈 Phân bố giờ 24h &amp; Xuất đồ thị phụ tải</button>
           <div class="grid-3">
             <div class="field"><label>Ksd</label><input type="number" step="0.05" min="0.2" max="1" id="inp_ksd" /></div>
@@ -276,7 +271,12 @@
       </details>
     </aside>
 
-    <!-- CENTER STAGE (3D / 2D / BOM / BUDGET / SPEC) -->
+    <!-- DRAGGABLE LEFT SPLITTER -->
+    <div id="resizerLeft" class="panel-resizer" title="Kéo trái/phải để thay đổi độ rộng bảng nhập thông số (Nhấn đúp để thu gọn/mở lại)">
+      <button type="button" id="btnToggleLeft" class="resizer-toggle" title="Thu gọn / Mở bảng bên trái">◀</button>
+    </div>
+
+    <!-- CENTER STAGE (3D / 2D / LOAD PROFILE / BOM / BUDGET / SPEC) -->
     <section class="center-stage">
       <!-- TAB 1: 3D STUDIO -->
       <div id="view3d" class="view-pane active">
@@ -364,6 +364,11 @@
         <div id="specContainer" class="scroll-view"></div>
       </div>
     </section>
+
+    <!-- DRAGGABLE RIGHT SPLITTER -->
+    <div id="resizerRight" class="panel-resizer" title="Kéo trái/phải để thay đổi độ rộng bảng kết quả (Nhấn đúp để thu gọn/mở lại)">
+      <button type="button" id="btnToggleRight" class="resizer-toggle" title="Thu gọn / Mở bảng bên phải">▶</button>
+    </div>
 
     <!-- RIGHT TELEMETRY & DRC INSPECTOR -->
     <aside class="panel-right">

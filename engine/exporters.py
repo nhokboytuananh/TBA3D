@@ -1320,6 +1320,16 @@ def export_docx_bytes(result: Dict[str, Any], part: str = "tm1") -> bytes:
     return build_bcktkt_docx_bytes(result, part=part)
 
 
+def export_load_profile_docx_bytes(
+    result: Dict[str, Any],
+    chart_main_png: bytes | None = None,
+    chart_trial_png: bytes | None = None,
+) -> bytes:
+    """Export official EVN Load Registration Word Pack (Mẫu M-04 + Bảng kê thiết bị + Biểu đồ phụ tải 24h)."""
+    from .docx_load_profile import build_load_profile_docx_bytes
+    return build_load_profile_docx_bytes(result, chart_main_png=chart_main_png, chart_trial_png=chart_trial_png)
+
+
 def _export_dxf_pure_python_r12(result: Dict[str, Any]) -> bytes:
     """Zero-dependency pure-Python AutoCAD R12 ASCII DXF generator (used seamlessly in browser Pyodide)."""
     g = result["geometry"]
