@@ -400,6 +400,11 @@ class _WorkbookEvaluator:
                 args = parse_arg_values(allow_ranges=True)
                 return sum(_to_num(a) for a in args if isinstance(a, (int, float, bool)))
 
+            if fn == "AVERAGE":
+                args = parse_arg_values(allow_ranges=True)
+                nums = [_to_num(a) for a in args if isinstance(a, (int, float, bool))]
+                return (sum(nums) / len(nums)) if nums else 0.0
+
             if fn == "ROUND":
                 args = parse_arg_values(allow_ranges=False)
                 return _excel_round(_to_num(args[0]), int(round(_to_num(args[1]))) if len(args) > 1 else 0)

@@ -152,7 +152,8 @@ def api_export_pdf_drawings(payload: Dict[str, Any]):
         raise HTTPException(status_code=400, detail="Không có trang bản vẽ SVG để xuất PDF")
     fname = payload.get("filename") or "BoBanVe_TBA_A3.pdf"
     title = payload.get("title") or "Bo Ban Ve Thiet Ke Tram Bien Ap (EVNCPC)"
-    content = export_drawings_pdf_bytes(svgs, title=title)
+    page_size = payload.get("page_size") or "a3"
+    content = export_drawings_pdf_bytes(svgs, title=title, page_size=page_size)
     return Response(
         content=content,
         media_type="application/pdf",

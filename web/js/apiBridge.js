@@ -167,16 +167,12 @@ async function ensurePyFeature(feature, onStatus) {
     await py.runPythonAsync(`import micropip\nawait micropip.install("python-docx")`);
     await Promise.all([
       fetchToVfs(py, '/py/engine/docx_bcktkt.py', '/app/engine/docx_bcktkt.py'),
-      fetchToVfs(py, '/py/engine/xlsx_cache.py', '/app/engine/xlsx_cache.py'),
       fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
       fetchToVfs(py, '/py/templates/template_TM1_GiaiPhapKyThuat.docx', '/app/templates/template_TM1_GiaiPhapKyThuat.docx', true),
       fetchToVfs(py, '/py/templates/template_TM2_TCXD.docx', '/app/templates/template_TM2_TCXD.docx', true),
     ]);
   } else if (feature === 'dxf') {
-    await Promise.all([
-      fetchToVfs(py, '/py/engine/xlsx_cache.py', '/app/engine/xlsx_cache.py'),
-      fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
-    ]);
+    await fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py');
   } else if (feature === 'parsers') {
     await fetchToVfs(py, '/py/engine/parsers.py', '/app/engine/parsers.py');
   } else if (feature === 'xlrd') {
@@ -185,6 +181,7 @@ async function ensurePyFeature(feature, onStatus) {
     await py.runPythonAsync(`import micropip\nawait micropip.install("xlrd")`);
   }
 
+  await py.runPythonAsync('import importlib; importlib.invalidate_caches()');
   loadedPyFeatures.add(feature);
   return py;
 }
@@ -298,6 +295,11 @@ async function svgStringToCanvasDataUrl(svgStr, widthPx = 2380, heightPx = 1682)
   if (!/xmlns=/.test(cleanSvg)) {
     cleanSvg = cleanSvg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
   }
+  // Ensure explicit pixel dimensions on root <svg> so Image() rasterizes reliably in all browsers
+  cleanSvg = cleanSvg.replace(/<svg\b([^>]*)>/, (m, attrs) => {
+    let a = attrs.replace(/\bwidth="[^"]*"/g, '').replace(/\bheight="[^"]*"/g, '');
+    return `<svg${a} width="${widthPx}" height="${heightPx}">`;
+  });
   const svgBlob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(svgBlob);
   try {
@@ -320,33 +322,49 @@ async function svgStringToCanvasDataUrl(svgStr, widthPx = 2380, heightPx = 1682)
   }
 }
 
-export async function apiExportPdfDrawings(svgs, filename, title, onStatus) {
+export async function apiExportPdfDrawings(svgs, filename, title, onStatus, pageSize = 'a3') {
   const m = await detectBackendMode();
   if (m === 'fastapi') {
     const resp = await fetch('/api/export/pdf-drawings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ svgs, filename, title }),
+      body: JSON.stringify({ svgs, filename, title, page_size: pageSize }),
     });
-    if (!resp.ok) throw new Error('Lỗi xuất file PDF bản vẽ!');
+    if (!resp.ok) throw new Error('Lỗi xuất file PDF!');
     return resp.blob();
   }
 
-  onStatus?.('Đang kết xuất 9 tờ bản vẽ A3 (420×297mm) trực tiếp trên trình duyệt...');
+  const isA4 = String(pageSize || 'a3').toLowerCase() === 'a4';
+  const fmt = isA4 ? 'a4' : 'a3';
+  const pgW = isA4 ? 297 : 420;
+  const pgH = isA4 ? 210 : 297;
+  const marginMm = isA4 ? 8 : 5;
+  const pxW = isA4 ? 2120 : 2380;
+  const pxH = isA4 ? 1240 : 1682;
+
+  onStatus?.(`Đang kết xuất ${svgs.length} trang PDF khổ ${fmt.toUpperCase()} ngang trực tiếp trên trình duyệt...`);
   await loadScriptOnce(JSPDF_CDN);
   const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a3', compress: true });
-  pdf.setProperties({ title: title || 'Bo Ban Ve TBA A3', creator: 'SubstationCAD 3D — EVNCPC' });
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: fmt, compress: true });
+  pdf.setProperties({ title: title || 'Ho so ky thuat TBA', creator: 'SubstationCAD 3D — EVNCPC' });
 
-  const marginMm = 5;
-  const drawW = 420 - marginMm * 2;
-  const drawH = 297 - marginMm * 2;
+  const availW = pgW - marginMm * 2;
+  const availH = pgH - marginMm * 2;
+  const imgRatio = pxW / pxH;
+  let drawW = availW;
+  let drawH = drawW / imgRatio;
+  if (drawH > availH) {
+    drawH = availH;
+    drawW = drawH * imgRatio;
+  }
+  const offX = (pgW - drawW) / 2;
+  const offY = (pgH - drawH) / 2;
 
   for (let i = 0; i < svgs.length; i++) {
-    if (i > 0) pdf.addPage('a3', 'landscape');
-    onStatus?.(`Đang kết xuất trang bản vẽ ${i + 1}/${svgs.length}...`);
-    const dataUrl = await svgStringToCanvasDataUrl(svgs[i]);
-    pdf.addImage(dataUrl, 'JPEG', marginMm, marginMm, drawW, drawH, undefined, 'FAST');
+    if (i > 0) pdf.addPage(fmt, 'landscape');
+    onStatus?.(`Đang kết xuất trang ${i + 1}/${svgs.length}...`);
+    const dataUrl = await svgStringToCanvasDataUrl(svgs[i], pxW, pxH);
+    pdf.addImage(dataUrl, 'JPEG', offX, offY, drawW, drawH, undefined, 'FAST');
   }
   return pdf.output('blob');
 }

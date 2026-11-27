@@ -219,9 +219,11 @@ def parse_pdf_text(front_text: str, tail_text: str = "", filename: str = "upload
 
 def parse_pdf_bytes(data: bytes, filename: str = "uploaded.pdf") -> Dict[str, Any]:
     """Extract substation parameters and load table from an EVN BCKTKT PDF."""
-    if fitz is None:
-        raise RuntimeError("Thiếu thư viện PyMuPDF (fitz) để đọc PDF phía server")
-    doc = fitz.open(stream=data, filetype="pdf")
+    try:
+        import fitz as _fitz
+    except Exception as exc:
+        raise RuntimeError("Thiếu thư viện PyMuPDF (fitz) để đọc PDF phía server") from exc
+    doc = _fitz.open(stream=data, filetype="pdf")
     front_text = "\n".join(doc[i].get_text("text") for i in range(min(len(doc), 30)))
     tail_text = "\n".join(doc[i].get_text("text") for i in range(max(0, len(doc) - 30), len(doc)))
     doc.close()
@@ -230,9 +232,11 @@ def parse_pdf_bytes(data: bytes, filename: str = "uploaded.pdf") -> Dict[str, An
 
 def parse_xlsx_bytes(data: bytes, filename: str = "uploaded.xlsx") -> Dict[str, Any]:
     """Extract substation parameters from an EVNCPC Excel estimate workbook (.xlsx)."""
-    if openpyxl is None:
-        raise RuntimeError("Thiếu thư viện openpyxl để đọc file .xlsx")
-    wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    try:
+        import openpyxl as _openpyxl
+    except Exception as exc:
+        raise RuntimeError("Thiếu thư viện openpyxl để đọc file .xlsx") from exc
+    wb = _openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
     priority_sheets = [
         "TDT", "Tong hop", "TB", "XD", "MS-LD", "Gia VTTB", "Gia_VTTB",
         "TL xa", "TL_xa", "ctiet mong-tdia", "Thong_so_thiet_ke", "Bang_phu_tai",
@@ -261,9 +265,11 @@ def parse_xlsx_bytes(data: bytes, filename: str = "uploaded.xlsx") -> Dict[str, 
 
 def parse_xls_bytes(data: bytes, filename: str = "uploaded.xls") -> Dict[str, Any]:
     """Extract substation / PTKTTC parameters from a legacy Excel 97-2003 (.xls) file via xlrd."""
-    if xlrd is None:
-        raise RuntimeError("Thiếu thư viện xlrd trong .pylibs để đọc file .xls")
-    book = xlrd.open_workbook(file_contents=data)
+    try:
+        import xlrd as _xlrd
+    except Exception as exc:
+        raise RuntimeError("Thiếu thư viện xlrd để đọc file .xls") from exc
+    book = _xlrd.open_workbook(file_contents=data)
     front_chunks: List[str] = []
     all_chunks: List[str] = []
     for s_idx in range(min(book.nsheets, 12)):
@@ -282,9 +288,11 @@ def parse_xls_bytes(data: bytes, filename: str = "uploaded.xls") -> Dict[str, An
 
 def parse_docx_bytes(data: bytes, filename: str = "uploaded.docx") -> Dict[str, Any]:
     """Extract substation design parameters from a Word BCKTKT (.docx) file."""
-    if DocxDocument is None:
-        raise RuntimeError("Thiếu thư viện python-docx để đọc file .docx")
-    doc = DocxDocument(io.BytesIO(data))
+    try:
+        from docx import Document as _DocxDocument
+    except Exception as exc:
+        raise RuntimeError("Thiếu thư viện python-docx để đọc file .docx") from exc
+    doc = _DocxDocument(io.BytesIO(data))
     chunks: List[str] = []
     for p in doc.paragraphs:
         if p.text and p.text.strip():

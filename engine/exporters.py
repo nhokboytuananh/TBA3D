@@ -25,7 +25,6 @@ from .catalog import (
     MACHINE_RATES_VND,
     INSTALL_NORMS_CATALOG,
 )
-from .xlsx_cache import inject_cached_formula_values
 
 
 # ==============================================================================
@@ -46,6 +45,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from openpyxl.utils import get_column_letter
+    from .xlsx_cache import inject_cached_formula_values
 
     wb = openpyxl.Workbook()
     inp = result["inputs"]
@@ -1151,6 +1151,159 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
 
     setup_sheet(ws_pt, {"A": 7, "B": 36, "C": 16, "D": 18, "E": 34, "F": 20, "G": 22})
 
+    # ==========================================================================
+    # SHEET 17: Do_thi_phu_tai (Bảng phân bố phụ tải 24h & Đồ thị bậc thang EVN)
+    # ==========================================================================
+    lp = result.get("load_profile") or {}
+    lp_rows = lp.get("rows") or []
+    lp_cfg = lp.get("cfg") or {}
+    if lp_rows:
+        from openpyxl.chart import ScatterChart, Reference, Series
+
+        ws_lp = wb.create_sheet("Do_thi_phu_tai")
+        ws_lp.views.sheetView[0].showGridLines = True
+        ws_lp["A1"] = "PHÂN BỐ PHỤ TẢI ĐIỆN THEO GIỜ (24H) & ĐỒ THỊ PHỤ TẢI NGÀY ĐIỂN HÌNH"
+        ws_lp["A1"].font = F_TITLE
+        ws_lp["A2"] = f"{proj_title} | Ngày làm việc: {lp_cfg.get('working_days_month', 26)} ngày/tháng"
+        ws_lp["A2"].font = F_SUB
+
+        # Table 1: Hourly distribution (Main production — 80-90% Pđm)
+        ws_lp["A4"] = f"1. BẢNG PHÂN BỐ PHỤ TẢI SẢN XUẤT CHÍNH THỨC THEO GIỜ (kW) — Hệ số tải {lp_cfg.get('main_pct', 85):g}% Pđm"
+        ws_lp["A4"].font = F_SEC
+        hdr_lp = ["STT", "Tên thiết bị phụ tải", "SL", "Pđm (kW)", "HS tải (%)", "Giờ SX chính"] + [f"{h}-{h+1}h" for h in range(24)]
+        style_header_row(ws_lp, 5, hdr_lp)
+
+        r_m0 = 6
+        for idx, item in enumerate(lp_rows):
+            rr = r_m0 + idx
+            ws_lp.cell(rr, 1, idx + 1).alignment = AL_C
+            ws_lp.cell(rr, 2, item["name"]).alignment = AL_L
+            ws_lp.cell(rr, 3, item["qty"]).alignment = AL_R
+            ws_lp.cell(rr, 4, item["p_dm_kw"]).alignment = AL_R
+            c_km = ws_lp.cell(rr, 5, item.get("k_main", 0.85)); c_km.alignment = AL_R; c_km.number_format = NUM_PCT
+            ws_lp.cell(rr, 6, item.get("hours_main", "")).alignment = AL_C
+            mask = item.get("mask_main") or [0] * 24
+            for h in range(24):
+                c = ws_lp.cell(rr, 7 + h, f"=ROUND($C{rr}*$D{rr}*$E{rr},2)" if mask[h] else 0)
+                c.alignment = AL_R
+                c.number_format = "#,##0.##"
+            for col in range(1, 31):
+                cell = ws_lp.cell(rr, col)
+                cell.border = B_ALL
+                cell.font = F_INPUT if col in (3, 4, 5) else F_NORM
+
+        r_m_tot = r_m0 + len(lp_rows)
+        ws_lp.cell(r_m_tot, 2, "TỔNG PHỤ TẢI SẢN XUẤT CHÍNH P(t) (kW)").font = F_BOLD
+        for h in range(24):
+            col_l = get_column_letter(7 + h)
+            c = ws_lp.cell(r_m_tot, 7 + h, f"=ROUND(SUM({col_l}{r_m0}:{col_l}{r_m_tot - 1}),2)")
+            c.font = F_BOLD; c.fill = FILL_TOT; c.alignment = AL_R; c.number_format = "#,##0.##"
+        for col in range(1, 31):
+            ws_lp.cell(r_m_tot, col).border = B_TOT
+            if col < 7:
+                ws_lp.cell(r_m_tot, col).fill = FILL_TOT
+
+        # Table 2: Trial / commissioning production hourly distribution (50-60% Pđm)
+        r_t_title = r_m_tot + 2
+        ws_lp.cell(r_t_title, 1, f"2. BẢNG PHÂN BỐ PHỤ TẢI CHẠY THỬ MÁY / SẢN XUẤT THỬ THEO GIỜ (kW) — Hệ số tải {lp_cfg.get('trial_pct', 55):g}% Pđm").font = F_SEC
+        hdr_tr = ["STT", "Tên thiết bị phụ tải", "SL", "Pđm (kW)", "HS thử (%)", "Giờ SX thử"] + [f"{h}-{h+1}h" for h in range(24)]
+        style_header_row(ws_lp, r_t_title + 1, hdr_tr)
+        r_t0 = r_t_title + 2
+        for idx, item in enumerate(lp_rows):
+            rr = r_t0 + idx
+            ws_lp.cell(rr, 1, idx + 1).alignment = AL_C
+            ws_lp.cell(rr, 2, item["name"]).alignment = AL_L
+            ws_lp.cell(rr, 3, item["qty"]).alignment = AL_R
+            ws_lp.cell(rr, 4, item["p_dm_kw"]).alignment = AL_R
+            c_kt = ws_lp.cell(rr, 5, item.get("k_trial", 0.55)); c_kt.alignment = AL_R; c_kt.number_format = NUM_PCT
+            ws_lp.cell(rr, 6, item.get("hours_trial", "")).alignment = AL_C
+            mask = item.get("mask_trial") or [0] * 24
+            for h in range(24):
+                c = ws_lp.cell(rr, 7 + h, f"=ROUND($C{rr}*$D{rr}*$E{rr},2)" if mask[h] else 0)
+                c.alignment = AL_R
+                c.number_format = "#,##0.##"
+            for col in range(1, 31):
+                cell = ws_lp.cell(rr, col)
+                cell.border = B_ALL
+                cell.font = F_INPUT if col in (3, 4, 5) else F_NORM
+
+        r_t_tot = r_t0 + len(lp_rows)
+        ws_lp.cell(r_t_tot, 2, "TỔNG PHỤ TẢI SẢN XUẤT THỬ P(t) (kW)").font = F_BOLD
+        for h in range(24):
+            col_l = get_column_letter(7 + h)
+            c = ws_lp.cell(r_t_tot, 7 + h, f"=ROUND(SUM({col_l}{r_t0}:{col_l}{r_t_tot - 1}),2)")
+            c.font = F_BOLD; c.fill = FILL_TOT; c.alignment = AL_R; c.number_format = "#,##0.##"
+        for col in range(1, 31):
+            ws_lp.cell(r_t_tot, col).border = B_TOT
+            if col < 7:
+                ws_lp.cell(r_t_tot, col).fill = FILL_TOT
+
+        # KPI summary block
+        r_kpi = r_t_tot + 2
+        ws_lp.cell(r_kpi, 2, "CHỈ TIÊU ĐỒ THỊ PHỤ TẢI NGÀY").font = F_SEC
+        ws_lp.cell(r_kpi, 3, "SX CHÍNH").font = F_SEC; ws_lp.cell(r_kpi, 3).alignment = AL_C
+        ws_lp.cell(r_kpi, 4, "SX THỬ").font = F_SEC; ws_lp.cell(r_kpi, 4).alignment = AL_C
+        ws_lp.cell(r_kpi, 5, "ĐVT").font = F_SEC; ws_lp.cell(r_kpi, 5).alignment = AL_C
+        kpi_defs = [
+            ("Công suất cực đại Pmax", f"=MAX(G{r_m_tot}:AD{r_m_tot})", f"=MAX(G{r_t_tot}:AD{r_t_tot})", "kW"),
+            ("Công suất trung bình Ptb", f"=ROUND(AVERAGE(G{r_m_tot}:AD{r_m_tot}),2)", f"=ROUND(AVERAGE(G{r_t_tot}:AD{r_t_tot}),2)", "kW"),
+            ("Điện năng tiêu thụ 1 ngày", f"=ROUND(SUM(G{r_m_tot}:AD{r_m_tot}),2)", f"=ROUND(SUM(G{r_t_tot}:AD{r_t_tot}),2)", "kWh/ngày"),
+            (f"Sản lượng điện tháng ({lp_cfg.get('working_days_month', 26)} ngày)", f"=ROUND(C{r_kpi+3}*{lp_cfg.get('working_days_month', 26)},0)", f"=ROUND(D{r_kpi+3}*{lp_cfg.get('working_days_month', 26)},0)", "kWh/tháng"),
+        ]
+        for ki, (lbl, fm, ft, unit) in enumerate(kpi_defs, start=1):
+            rr = r_kpi + ki
+            ws_lp.cell(rr, 2, lbl).font = F_BOLD
+            cm = ws_lp.cell(rr, 3, fm); cm.font = F_BOLD; cm.alignment = AL_R; cm.number_format = "#,##0.##"
+            ct = ws_lp.cell(rr, 4, ft); ct.font = F_NORM; ct.alignment = AL_R; ct.number_format = "#,##0.##"
+            ws_lp.cell(rr, 5, unit).alignment = AL_C
+            for col in range(2, 6):
+                ws_lp.cell(rr, col).border = B_ALL
+
+        # Step-chart XY coordinate table (48 rows: exact orthogonal step line for Excel ScatterChart!)
+        r_xy_hdr = r_kpi + 7
+        ws_lp.cell(r_xy_hdr, 1, "Giờ (X)").font = F_SEC
+        ws_lp.cell(r_xy_hdr, 2, "P_SX_Chính (kW)").font = F_SEC
+        ws_lp.cell(r_xy_hdr, 3, "P_SX_Thử (kW)").font = F_SEC
+        for h in range(24):
+            col_l = get_column_letter(7 + h)
+            r1 = r_xy_hdr + 1 + h * 2
+            r2 = r1 + 1
+            ws_lp.cell(r1, 1, h); ws_lp.cell(r1, 2, f"={col_l}{r_m_tot}"); ws_lp.cell(r1, 3, f"={col_l}{r_t_tot}")
+            ws_lp.cell(r2, 1, h + 1); ws_lp.cell(r2, 2, f"={col_l}{r_m_tot}"); ws_lp.cell(r2, 3, f"={col_l}{r_t_tot}")
+        r_xy_end = r_xy_hdr + 48
+
+        def _mk_step_chart(title_txt: str, y_col: int, y_max_hint: float, anchor_cell: str):
+            ch = ScatterChart()
+            ch.scatterStyle = "line"
+            ch.title = title_txt
+            ch.legend = None
+            ch.x_axis.title = "Thời gian (Giờ)"
+            ch.y_axis.title = "KW"
+            ch.x_axis.scaling.min = 0
+            ch.x_axis.scaling.max = 24
+            ch.x_axis.majorUnit = 1
+            ch.y_axis.scaling.min = 0
+            if y_max_hint > 0:
+                ch.y_axis.scaling.max = y_max_hint
+            ch.y_axis.majorUnit = 50
+            ch.width = 22
+            ch.height = 12
+            xvals = Reference(ws_lp, min_col=1, min_row=r_xy_hdr + 1, max_row=r_xy_end)
+            yvals = Reference(ws_lp, min_col=y_col, min_row=r_xy_hdr + 1, max_row=r_xy_end)
+            s = Series(yvals, xvals, title=title_txt)
+            s.graphicalProperties.line.solidFill = "000000"
+            s.graphicalProperties.line.width = 28575  # 2.25pt crisp black EVN line
+            ch.series.append(s)
+            ws_lp.add_chart(ch, anchor_cell)
+
+        _mk_step_chart(lp_cfg.get("title_main", "ĐỒ THỊ PHỤ TẢI SẢN XUẤT CHÍNH"), 2, float(lp_cfg.get("y_max_main") or 0), f"F{r_kpi}")
+        _mk_step_chart(lp_cfg.get("title_trial", "ĐỒ THỊ PHỤ TẢI SẢN XUẤT THỬ"), 3, float(lp_cfg.get("y_max_trial") or 0), f"F{r_kpi + 25}")
+
+        lp_widths = {"A": 6, "B": 32, "C": 10, "D": 11, "E": 12, "F": 16}
+        for h in range(24):
+            lp_widths[get_column_letter(7 + h)] = 7.5
+        setup_sheet(ws_lp, lp_widths)
+
     wb.calculation.calcMode = "auto"
     wb.calculation.fullCalcOnLoad = True
     buf = io.BytesIO()
@@ -1449,18 +1602,22 @@ def export_dxf_bytes(result: Dict[str, Any]) -> bytes:
 
 
 # ==============================================================================
-# 4. MULTI-PAGE A3 LANDSCAPE VECTOR CAD BLUEPRINT PACK (.PDF) VIA PYMUPDF
+# 4. MULTI-PAGE A3 / A4 LANDSCAPE VECTOR CAD BLUEPRINT PACK (.PDF) VIA PYMUPDF
 # ==============================================================================
-def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA") -> bytes:
+def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA", page_size: str = "a3") -> bytes:
     """
-    Convert a list of A3 engineering CAD SVG sheets (Đ-01..Đ-07) into a single
-    publication-grade multi-page A3 Landscape (420×297mm) Vector PDF via PyMuPDF.
+    Convert a list of engineering SVG sheets into a publication-grade multi-page
+    ISO A3 Landscape (420×297mm) or A4 Landscape (297×210mm) Vector PDF via PyMuPDF.
     """
     import fitz
 
     out_pdf = fitz.open()
-    a3_w, a3_h = 1190.55, 841.89  # ISO A3 Landscape in points (420 × 297 mm)
-    margin = 14.0
+    if str(page_size or "a3").lower() == "a4":
+        pg_w, pg_h = 841.89, 595.28  # ISO A4 Landscape in points (297 × 210 mm)
+        margin = 18.0
+    else:
+        pg_w, pg_h = 1190.55, 841.89  # ISO A3 Landscape in points (420 × 297 mm)
+        margin = 14.0
 
     for svg_str in svg_pages:
         if not svg_str or "<svg" not in svg_str:
@@ -1471,8 +1628,8 @@ def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA"
         svg_doc.close()
 
         src_pdf = fitz.open(stream=single_pdf_bytes, filetype="pdf")
-        page = out_pdf.new_page(width=a3_w, height=a3_h)
-        target_rect = fitz.Rect(margin, margin, a3_w - margin, a3_h - margin)
+        page = out_pdf.new_page(width=pg_w, height=pg_h)
+        target_rect = fitz.Rect(margin, margin, pg_w - margin, pg_h - margin)
         page.show_pdf_page(target_rect, src_pdf, 0, keep_proportion=True)
         src_pdf.close()
 

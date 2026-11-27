@@ -348,3 +348,55 @@ details.section:not([open]) summary::after { content: "▸"; }
   transition: opacity 0.25s;
 }
 .toast.show { opacity: 1; }
+
+/* --- 24H LOAD PROFILE & EVN STEP CURVE TAB --- */
+.lp-wrap { display: flex; flex-direction: column; gap: 14px; max-width: 1420px; margin: 0 auto; }
+.lp-toolbar {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+}
+.lp-toolbar-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lp-seg { display: inline-flex; gap: 4px; background: rgba(15, 23, 42, 0.7); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+.lp-cfg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.lp-presets-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 6px; border-top: 1px dashed var(--border); }
+.lp-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.lp-charts-grid { display: grid; gap: 14px; }
+.lp-charts-grid.two-col { grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); }
+.lp-charts-grid.one-col { grid-template-columns: minmax(0, 960px); justify-content: center; }
+.lp-chart-card {
+  background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px;
+  padding: 8px 10px 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.lp-chart-meta {
+  font-size: 11px; color: #334155; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+  padding: 5px 8px; margin-bottom: 6px; border-radius: 6px 6px 0 0; font-weight: 600;
+}
+.lp-matrix-box {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+}
+.lp-matrix-scroll { overflow-x: auto; }
+.lp-matrix-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.lp-matrix-table th, .lp-matrix-table td {
+  border: 1px solid #263552; padding: 4px 5px; text-align: center; white-space: nowrap;
+}
+.lp-matrix-table thead th { background: #13203a; color: #cbd5e1; font-weight: 700; }
+.lp-matrix-table thead th.lp-hr-peak { background: #451a1a; color: #fca5a5; }
+.lp-matrix-table thead th.lp-hr-off { background: #123326; color: #86efac; }
+.lp-matrix-table .lp-sticky-name { text-align: left; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.lp-matrix-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.lp-cell {
+  width: 24px; min-width: 24px; cursor: pointer; user-select: none;
+  background: rgba(15, 23, 42, 0.65); color: transparent; transition: background 0.12s;
+}
+.lp-cell:hover { background: rgba(56, 189, 248, 0.25); }
+.lp-cell.on-main { background: #0284c7; color: #ffffff; font-size: 10px; }
+.lp-cell.on-trial { background: #d97706; color: #ffffff; font-size: 10px; }
+.lp-range-inp, .lp-pct-inp {
+  width: 100%; background: #0b1324; color: #f8fafc; border: 1px solid #334155;
+  border-radius: 4px; padding: 2px 5px; font-size: 11px;
+}
+.lp-pct-inp { width: 48px; text-align: right; }
+.lp-total-row td { background: #0f1d36; font-weight: 700; }
+.lp-tot-hr { font-size: 10px; color: #64748b; }
+.lp-tot-hr.has-val { color: #38bdf8; }
+@media (max-width: 1100px) { .lp-kpi-grid { grid-template-columns: repeat(2, 1fr); } }

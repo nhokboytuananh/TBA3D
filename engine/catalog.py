@@ -502,9 +502,9 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "include_fence": False,
         "outgoing_feeders": 3,
         "loads": [
-            {"name": "Máy tiện & phay CNC", "unit": "Máy", "qty": 3, "p_dm_kw": 22.0},
-            {"name": "Máy hàn công nghiệp", "unit": "Máy", "qty": 4, "p_dm_kw": 12.0},
-            {"name": "Hệ thống chiếu sáng & điều hòa", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 20.0},
+            {"name": "Máy tiện & phay CNC", "unit": "Máy", "qty": 3, "p_dm_kw": 22.0, "hours_main": "7-11, 13-17", "hours_trial": "7-10, 13-16"},
+            {"name": "Máy hàn công nghiệp", "unit": "Máy", "qty": 4, "p_dm_kw": 12.0, "hours_main": "8-11, 14-17", "hours_trial": "8-10, 14-16"},
+            {"name": "Hệ thống chiếu sáng & điều hòa", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 20.0, "hours_main": "0-24", "hours_trial": "6-22"},
         ],
     },
     "tram_treo_2cot_400": {
@@ -549,10 +549,10 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "include_fence": False,
         "outgoing_feeders": 4,
         "loads": [
-            {"name": "Dây chuyền sản xuất chính", "unit": "Dây chuyền", "qty": 2, "p_dm_kw": 75.0},
-            {"name": "Hệ thống máy nén khí", "unit": "Máy", "qty": 2, "p_dm_kw": 30.0},
-            {"name": "Động cơ phụ trợ & băng tải", "unit": "Cụm", "qty": 2, "p_dm_kw": 35.0},
-            {"name": "Chiếu sáng nhà xưởng", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 20.0},
+            {"name": "Dây chuyền sản xuất chính", "unit": "Dây chuyền", "qty": 2, "p_dm_kw": 75.0, "hours_main": "6-9, 12-16", "hours_trial": "6-8, 12-14"},
+            {"name": "Hệ thống máy nén khí", "unit": "Máy", "qty": 2, "p_dm_kw": 30.0, "hours_main": "6-11, 12-17", "hours_trial": "6-9, 12-16"},
+            {"name": "Động cơ phụ trợ & băng tải", "unit": "Cụm", "qty": 2, "p_dm_kw": 35.0, "hours_main": "6-8, 12-15", "hours_trial": "6-8, 12-14"},
+            {"name": "Chiếu sáng nhà xưởng", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 20.0, "hours_main": "0-6, 18-24", "hours_trial": "0-6, 22-24"},
         ],
     },
     "tram_gian_2cot_630": {
@@ -597,10 +597,10 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "include_fence": True,
         "outgoing_feeders": 4,
         "loads": [
-            {"name": "Dây chuyền gia công tự động", "unit": "Dây chuyền", "qty": 2, "p_dm_kw": 110.0},
-            {"name": "Hệ thống lò sấy & hút bụi", "unit": "Hệ thống", "qty": 2, "p_dm_kw": 95.0},
-            {"name": "Máy ép thủy lực công nghiệp", "unit": "Máy", "qty": 3, "p_dm_kw": 45.0},
-            {"name": "Phụ tải chiếu sáng & văn phòng", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 35.0},
+            {"name": "Dây chuyền gia công tự động", "unit": "Dây chuyền", "qty": 2, "p_dm_kw": 110.0, "hours_main": "6-11, 13-17", "hours_trial": "6-9, 13-15"},
+            {"name": "Hệ thống lò sấy & hút bụi", "unit": "Hệ thống", "qty": 2, "p_dm_kw": 95.0, "hours_main": "6-10, 12-16", "hours_trial": "6-8, 12-14"},
+            {"name": "Máy ép thủy lực công nghiệp", "unit": "Máy", "qty": 3, "p_dm_kw": 45.0, "hours_main": "7-11, 13-17", "hours_trial": "7-9, 13-15"},
+            {"name": "Phụ tải chiếu sáng & văn phòng", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 35.0, "hours_main": "0-24", "hours_trial": "0-6, 18-24"},
         ],
     },
     "tram_bet_kiosk_1000": {
@@ -645,10 +645,10 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "include_fence": True,
         "outgoing_feeders": 6,
         "loads": [
-            {"name": "Dây chuyền sản xuất tự động", "unit": "Dây chuyền", "qty": 3, "p_dm_kw": 160.0},
-            {"name": "Hệ thống Chiller làm lạnh nước", "unit": "Cụm", "qty": 2, "p_dm_kw": 110.0},
-            {"name": "Máy nén khí trục vít", "unit": "Máy", "qty": 2, "p_dm_kw": 75.0},
-            {"name": "Hệ thống phụ trợ & chiếu sáng", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 60.0},
+            {"name": "Dây chuyền sản xuất tự động", "unit": "Dây chuyền", "qty": 3, "p_dm_kw": 160.0, "hours_main": "6-14, 14-22", "hours_trial": "6-10, 14-17"},
+            {"name": "Hệ thống Chiller làm lạnh nước", "unit": "Cụm", "qty": 2, "p_dm_kw": 110.0, "hours_main": "6-22", "hours_trial": "6-17"},
+            {"name": "Máy nén khí trục vít", "unit": "Máy", "qty": 2, "p_dm_kw": 75.0, "hours_main": "6-22", "hours_trial": "6-16"},
+            {"name": "Hệ thống phụ trợ & chiếu sáng", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 60.0, "hours_main": "0-24", "hours_trial": "0-24"},
         ],
     },
     "tram_35kv_cotdoi_320": {
@@ -695,9 +695,9 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "include_fence": False,
         "outgoing_feeders": 4,
         "loads": [
-            {"name": "Phụ tải sinh hoạt hộ dân cư", "unit": "Hộ", "qty": 120, "p_dm_kw": 1.8},
-            {"name": "Chiếu sáng công cộng & nhà văn hóa", "unit": "Cụm", "qty": 1, "p_dm_kw": 18.0},
-            {"name": "Xưởng xay xát & sản xuất nông nghiệp", "unit": "Xưởng", "qty": 2, "p_dm_kw": 22.0},
+            {"name": "Phụ tải sinh hoạt hộ dân cư", "unit": "Hộ", "qty": 120, "p_dm_kw": 1.8, "hours_main": "5-8, 11-13, 17-22", "hours_trial": "6-8, 18-21"},
+            {"name": "Chiếu sáng công cộng & nhà văn hóa", "unit": "Cụm", "qty": 1, "p_dm_kw": 18.0, "hours_main": "0-6, 18-24", "hours_trial": "0-6, 18-24"},
+            {"name": "Xưởng xay xát & sản xuất nông nghiệp", "unit": "Xưởng", "qty": 2, "p_dm_kw": 22.0, "hours_main": "7-11, 14-17", "hours_trial": "7-10, 14-16"},
         ],
     },
 }

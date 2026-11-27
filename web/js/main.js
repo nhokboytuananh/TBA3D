@@ -5,6 +5,7 @@
  */
 
 import { SubstationScene3D } from './scene3d.js';
+import { renderLoadProfileTab } from './loadProfile.js';
 import {
   apiGetCatalog,
   apiCalculate,
@@ -108,14 +109,22 @@ function readFormToParams() {
     if (el) p[k] = el.checked;
   });
 
-  // Read load rows
+  // Read load rows (preserving hourly schedules & per-item % rated power)
   const rows = [];
-  document.querySelectorAll('#loadTableBody tr').forEach((tr) => {
+  const prevLoads = Array.isArray(p.loads) ? p.loads : [];
+  document.querySelectorAll('#loadTableBody tr').forEach((tr, idx) => {
+    const prev = prevLoads[idx] || {};
+    const hMainEl = tr.querySelector('.l-hours');
     rows.push({
+      ...prev,
       name: tr.querySelector('.l-name').value.trim() || 'Phụ tải',
-      unit: tr.dataset.unit || 'Máy',
+      unit: tr.dataset.unit || prev.unit || 'Máy',
       qty: parseFloat(tr.querySelector('.l-qty').value) || 0,
       p_dm_kw: parseFloat(tr.querySelector('.l-pdm').value) || 0,
+      hours_main: hMainEl ? hMainEl.value.trim() : (tr.dataset.hoursMain || prev.hours_main || '7-11, 13-17'),
+      hours_trial: tr.dataset.hoursTrial !== undefined ? tr.dataset.hoursTrial : (prev.hours_trial ?? ''),
+      main_pct: tr.dataset.mainPct !== undefined && tr.dataset.mainPct !== '' ? parseFloat(tr.dataset.mainPct) : (prev.main_pct ?? ''),
+      trial_pct: tr.dataset.trialPct !== undefined && tr.dataset.trialPct !== '' ? parseFloat(tr.dataset.trialPct) : (prev.trial_pct ?? ''),
     });
   });
   p.loads = rows;
@@ -126,13 +135,18 @@ function readFormToParams() {
 function renderLoadEditor(loads) {
   const tbody = document.getElementById('loadTableBody');
   tbody.innerHTML = '';
-  loads.forEach((item, idx) => {
+  loads.forEach((item) => {
     const tr = document.createElement('tr');
     tr.dataset.unit = item.unit || 'Máy';
+    tr.dataset.hoursMain = item.hours_main || '7-11, 13-17';
+    tr.dataset.hoursTrial = item.hours_trial ?? '';
+    tr.dataset.mainPct = item.main_pct !== undefined && item.main_pct !== null ? String(item.main_pct) : '';
+    tr.dataset.trialPct = item.trial_pct !== undefined && item.trial_pct !== null ? String(item.trial_pct) : '';
     tr.innerHTML = `
       <td><input class="l-name" type="text" value="${(item.name || '').replace(/"/g, '&quot;')}" /></td>
       <td><input class="l-qty" type="number" min="0" step="1" value="${item.qty ?? 1}" /></td>
-      <td><input class="l-pdm" type="number" min="0" step="1" value="${item.p_dm_kw ?? 10}" /></td>
+      <td><input class="l-pdm" type="number" min="0" step="0.5" value="${item.p_dm_kw ?? 10}" /></td>
+      <td><input class="l-hours" type="text" value="${(item.hours_main || '7-11, 13-17').replace(/"/g, '&quot;')}" title="Khung giờ chạy SX chính (VD: 6-8, 12-15)" /></td>
       <td><button class="del-btn" title="Xóa">×</button></td>
     `;
     tr.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', scheduleRecalc));
@@ -222,11 +236,68 @@ function applyResult(result) {
     <div class="alert-item alert-${w.level}">${w.msg}</div>
   `).join('');
 
-  // Render 2D, BOM, Budget, Spec views
+  // Render 2D, 24h Load Profile, BOM, Budget, Spec views
   render2DSheet();
+  renderLoadProfileView(result);
   renderBOMView(result);
   renderBudgetView(result);
   renderSpecView(result);
+}
+
+function renderLoadProfileView(result) {
+  const el = document.getElementById('loadProfileContainer');
+  if (!el) return;
+  renderLoadProfileTab(el, result, {
+    onUpdateCfg(patch, opts = {}) {
+      const p = readFormToParams();
+      p.load_profile_cfg = { ...(p.load_profile_cfg || {}), ...patch };
+      if (opts.resetPerItemMainPct && Array.isArray(p.loads)) {
+        p.loads = p.loads.map((it) => ({ ...it, main_pct: '' }));
+        renderLoadEditor(p.loads);
+      }
+      if (opts.resetPerItemTrialPct && Array.isArray(p.loads)) {
+        p.loads = p.loads.map((it) => ({ ...it, trial_pct: '' }));
+        renderLoadEditor(p.loads);
+      }
+      currentParams = p;
+      runCalculation();
+    },
+    onUpdateLoadRow(rowIdx, patch) {
+      const p = readFormToParams();
+      if (!p.loads || !p.loads[rowIdx]) return;
+      p.loads[rowIdx] = { ...p.loads[rowIdx], ...patch };
+      currentParams = p;
+      renderLoadEditor(p.loads);
+      runCalculation();
+    },
+    onApplyShiftPreset(preset) {
+      const p = readFormToParams();
+      const out = preset.apply(p.loads || [], p.load_profile_cfg || {});
+      p.loads = out.loads;
+      p.load_profile_cfg = out.cfg;
+      currentParams = p;
+      renderLoadEditor(p.loads);
+      runCalculation();
+      showToast('Đã áp mẫu phân bố giờ: ' + preset.label);
+    },
+    async onExportPdf(svgs, filename, title) {
+      showToast('Đang xuất PDF Đồ thị phụ tải (A4 ngang)...');
+      try {
+        const blob = await apiExportPdfDrawings(svgs, filename, title, showToast, 'a4');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Đã tải xuống: ' + filename);
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi xuất PDF đồ thị: ' + (err.message || err));
+      }
+    },
+    onToast: showToast,
+  });
 }
 
 function render2DSheet() {
@@ -831,9 +902,14 @@ async function initApp() {
 
   document.getElementById('btnAddLoad').addEventListener('click', () => {
     const params = readFormToParams();
-    params.loads.push({ name: 'Động cơ / Phụ tải mới', unit: 'Máy', qty: 1, p_dm_kw: 25 });
+    params.loads.push({ name: 'Động cơ / Phụ tải mới', unit: 'Máy', qty: 1, p_dm_kw: 25, hours_main: '7-11, 13-17', hours_trial: '7-10, 13-16' });
     renderLoadEditor(params.loads);
     scheduleRecalc();
+  });
+
+  document.getElementById('btnOpenLoadProfile')?.addEventListener('click', () => {
+    const tabBtn = document.querySelector('.nav-tab[data-tab="viewLoadProfile"]');
+    if (tabBtn) tabBtn.click();
   });
 
   // Navigation Tabs

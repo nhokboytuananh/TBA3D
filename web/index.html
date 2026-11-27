@@ -28,6 +28,7 @@
     <div class="nav-tabs">
       <button class="nav-tab active" data-tab="view3d">Mô hình 3D</button>
       <button class="nav-tab" data-tab="view2d">Bản vẽ 2D CAD</button>
+      <button class="nav-tab" data-tab="viewLoadProfile">Đồ thị phụ tải</button>
       <button class="nav-tab" data-tab="viewBom">Bảng kê VTTB</button>
       <button class="nav-tab" data-tab="viewBudget">Dự toán & Kinh tế</button>
       <button class="nav-tab" data-tab="viewSpec">Thuyết minh</button>
@@ -135,10 +136,11 @@
           </div>
           <table class="load-table">
             <thead>
-              <tr><th>Tên phụ tải</th><th style="width:42px">SL</th><th style="width:54px">P(kW)</th><th style="width:20px"></th></tr>
+              <tr><th>Tên phụ tải</th><th style="width:36px">SL</th><th style="width:48px">P(kW)</th><th style="width:62px" title="Khung giờ vận hành chính (VD: 6-8, 12-15)">Giờ chạy</th><th style="width:18px"></th></tr>
             </thead>
             <tbody id="loadTableBody"></tbody>
           </table>
+          <button id="btnOpenLoadProfile" type="button" class="btn btn-sm" style="width:100%;justify-content:center;margin-top:2px;">📈 Phân bố giờ 24h &amp; Xuất đồ thị phụ tải</button>
           <div class="grid-3">
             <div class="field"><label>Ksd</label><input type="number" step="0.05" min="0.2" max="1" id="inp_ksd" /></div>
             <div class="field"><label>Kđt</label><input type="number" step="0.05" min="0.2" max="1" id="inp_kdt" /></div>
@@ -340,6 +342,11 @@
           <button id="btnDownloadDxf2" class="btn btn-primary">📐 .DXF</button>
         </div>
         <div id="cadSvgWrap" class="cad-svg-wrap"></div>
+      </div>
+
+      <!-- TAB 2B: 24H LOAD PROFILE & STEP CURVE -->
+      <div id="viewLoadProfile" class="view-pane">
+        <div id="loadProfileContainer" class="scroll-view"></div>
       </div>
 
       <!-- TAB 3: BILL OF MATERIALS -->

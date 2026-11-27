@@ -4,6 +4,7 @@ Performs electrical, thermal, grounding, structural, BOM, and cost estimate calc
 """
 
 import math
+import re
 from typing import Dict, Any, List, Tuple
 from .catalog import (
     MBA_CATALOG,
@@ -96,6 +97,107 @@ def calculate_grounding_resistance(grounding_type: str, rho: float) -> Dict[str,
     }
 
 
+def parse_hour_ranges(spec: Any, default_spec: str = "7-11, 13-17") -> List[int]:
+    """
+    Parse hourly operating schedule into a 24-element 0/1 mask (slot h = interval [h, h+1)).
+    Accepts:
+      - list/tuple of 24 bools/ints
+      - string like "6-8, 12-14", "0-6, 22-24", "22-6" (wrap-around), "0-24"
+    """
+    if isinstance(spec, (list, tuple)) and len(spec) == 24:
+        return [1 if bool(x) else 0 for x in spec]
+    text = str(spec if spec is not None else "").strip()
+    if not text:
+        text = default_spec
+    mask = [0] * 24
+    for part in re.split(r"[,;+]+", text):
+        p = part.strip().lower().replace("h", "").replace(" ", "")
+        if not p:
+            continue
+        m = re.match(r"^(\d{1,2})(?::\d{2})?[\-–~](\d{1,2})(?::\d{2})?$", p)
+        if m:
+            a, b = int(m.group(1)), int(m.group(2))
+            a = max(0, min(24, a))
+            b = max(0, min(24, b))
+            if a == 0 and b == 24:
+                return [1] * 24
+            if a < b:
+                for h in range(a, min(b, 24)):
+                    mask[h] = 1
+            elif a > b:
+                # Overnight wrap-around e.g. 22-6
+                for h in range(a, 24):
+                    mask[h] = 1
+                for h in range(0, min(b, 24)):
+                    mask[h] = 1
+        else:
+            m1 = re.match(r"^(\d{1,2})$", p)
+            if m1:
+                h = int(m1.group(1))
+                if 0 <= h < 24:
+                    mask[h] = 1
+                elif h == 24:
+                    mask[23] = 1
+    return mask
+
+
+def format_hour_ranges(mask: List[int]) -> str:
+    """Convert a 24-element 0/1 mask back into compact human-readable ranges like '0-6, 22-24'."""
+    if not mask or len(mask) != 24:
+        return ""
+    if all(mask):
+        return "0-24"
+    segs: List[str] = []
+    i = 0
+    while i < 24:
+        if mask[i]:
+            start = i
+            while i < 24 and mask[i]:
+                i += 1
+            segs.append(f"{start}-{i}")
+        else:
+            i += 1
+    return ", ".join(segs)
+
+
+def _summarize_24h_curve(hourly_kw: List[float], working_days: int) -> Dict[str, Any]:
+    """Compute EVN load-curve telemetry & tariff-band energy breakdown (Cao điểm / Bình thường / Thấp điểm)."""
+    p_max = max(hourly_kw) if hourly_kw else 0.0
+    p_min = min(hourly_kw) if hourly_kw else 0.0
+    e_day = sum(hourly_kw)
+    p_avg = e_day / 24.0 if hourly_kw else 0.0
+    k_dk = (p_avg / p_max) if p_max > 1e-6 else 0.0
+    # EVN 3-tier TOU hours (TT 16/2014/TT-BCT): Peak 9-11 & 17-20, Off-peak 22-24 & 0-4, Normal remaining
+    peak_slots = {9, 10, 17, 18, 19}
+    offpeak_slots = {0, 1, 2, 3, 22, 23}
+    e_peak = sum(hourly_kw[h] for h in peak_slots)
+    e_offpeak = sum(hourly_kw[h] for h in offpeak_slots)
+    e_normal = e_day - e_peak - e_offpeak
+    e_month = e_day * max(1, working_days)
+    e_year = e_month * 12.0
+
+    # Orthogonal step points for Excel XY ScatterChart & SVG (0..24)
+    step_points: List[List[float]] = []
+    for h, val in enumerate(hourly_kw):
+        v = round(val, 2)
+        step_points.append([h, v])
+        step_points.append([h + 1, v])
+
+    return {
+        "p_max_kw": round(p_max, 2),
+        "p_avg_kw": round(p_avg, 2),
+        "p_min_kw": round(p_min, 2),
+        "k_dk": round(k_dk, 3),
+        "e_day_kwh": round(e_day, 2),
+        "e_month_kwh": round(e_month, 0),
+        "e_year_kwh": round(e_year, 0),
+        "e_peak_kwh": round(e_peak, 2),
+        "e_normal_kwh": round(e_normal, 2),
+        "e_offpeak_kwh": round(e_offpeak, 2),
+        "step_points": step_points,
+    }
+
+
 def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     """Chạy toàn bộ bài toán thiết kế trạm biến áp từ thông số đầu vào."""
     params = dict(params)
@@ -106,15 +208,55 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     params.setdefault("sign_design_lead", "")
     params.setdefault("sign_designer", "")
     params.setdefault("design_year", "2026")
-    # 1. Phụ tải
+    # 1. Phụ tải & Phân bố phụ tải theo giờ (0–24h)
     loads = params.get("loads") or []
+    ksd = float(params.get("ksd", 0.9))
+    kdt = float(params.get("kdt", 0.9))
+    cos_phi = max(0.5, min(1.0, float(params.get("cos_phi", 0.9))))
+
+    lp_cfg = dict(params.get("load_profile_cfg") or {})
+    # EVN standard operating factors vs rated power (P_đm):
+    #   - Main production (Sản xuất chính thức): typically 80-90% rated power (default 85%)
+    #   - Trial / commissioning (Chạy thử máy / SX thử): typically 50-60% rated power (default 55%)
+    main_pct_default = float(lp_cfg.get("main_pct", 85.0) or 85.0)
+    trial_pct_default = float(lp_cfg.get("trial_pct", 55.0) or 55.0)
+    working_days = int(lp_cfg.get("working_days_month", 26) or 26)
+    use_profile_pmax = bool(lp_cfg.get("use_profile_pmax", False))
+    title_main = str(lp_cfg.get("title_main") or "ĐỒ THỊ PHỤ TẢI SẢN XUẤT CHÍNH")
+    title_trial = str(lp_cfg.get("title_trial") or "ĐỒ THỊ PHỤ TẢI SẢN XUẤT THỬ")
+    y_max_main = float(lp_cfg.get("y_max_main", 0) or 0)
+    y_max_trial = float(lp_cfg.get("y_max_trial", 0) or 0)
+
     load_rows = []
     sum_pld = 0.0
+    hourly_main = [0.0] * 24
+    hourly_trial = [0.0] * 24
+
     for idx, item in enumerate(loads, 1):
         qty = float(item.get("qty", 1) or 0)
         p_dm = float(item.get("p_dm_kw", 0) or 0)
         p_ld = qty * p_dm
         sum_pld += p_ld
+
+        # Per-item % of rated power (optional override; defaults to main_pct 80-90% & trial_pct 50-60%)
+        raw_mp = item.get("main_pct")
+        item_main_pct = float(raw_mp) if (raw_mp is not None and str(raw_mp).strip() != "") else main_pct_default
+        raw_tp = item.get("trial_pct")
+        item_trial_pct = float(raw_tp) if (raw_tp is not None and str(raw_tp).strip() != "") else trial_pct_default
+
+        mask_main = parse_hour_ranges(item.get("hours_main"), default_spec="7-11, 13-17")
+        raw_ht = item.get("hours_trial")
+        mask_trial = parse_hour_ranges(raw_ht, default_spec=format_hour_ranges(mask_main)) if (raw_ht is not None and raw_ht != "") else list(mask_main)
+
+        p_eff_main = round(p_ld * (item_main_pct / 100.0), 2)
+        p_eff_trial = round(p_ld * (item_trial_pct / 100.0), 2)
+
+        for h in range(24):
+            if mask_main[h]:
+                hourly_main[h] += p_eff_main
+            if mask_trial[h]:
+                hourly_trial[h] += p_eff_trial
+
         load_rows.append({
             "stt": idx,
             "name": item.get("name", f"Thiết bị {idx}"),
@@ -122,13 +264,43 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "qty": qty,
             "p_dm_kw": round(p_dm, 2),
             "p_ld_kw": round(p_ld, 2),
+            "main_pct": round(item_main_pct, 2),
+            "trial_pct": round(item_trial_pct, 2),
+            "k_main": round(item_main_pct / 100.0, 4),
+            "k_trial": round(item_trial_pct / 100.0, 4),
+            "hours_main": format_hour_ranges(mask_main),
+            "hours_trial": format_hour_ranges(mask_trial),
+            "mask_main": mask_main,
+            "mask_trial": mask_trial,
+            "p_eff_main_kw": p_eff_main,
+            "p_eff_trial_kw": p_eff_trial,
         })
 
-    ksd = float(params.get("ksd", 0.9))
-    kdt = float(params.get("kdt", 0.9))
-    cos_phi = max(0.5, min(1.0, float(params.get("cos_phi", 0.9))))
+    hourly_main = [round(v, 2) for v in hourly_main]
+    hourly_trial = [round(v, 2) for v in hourly_trial]
+    stats_main = _summarize_24h_curve(hourly_main, working_days)
+    stats_trial = _summarize_24h_curve(hourly_trial, working_days)
 
-    p_max = sum_pld * ksd * kdt
+    load_profile = {
+        "cfg": {
+            "title_main": title_main,
+            "title_trial": title_trial,
+            "main_pct": round(main_pct_default, 1),
+            "trial_pct": round(trial_pct_default, 1),
+            "working_days_month": working_days,
+            "y_max_main": y_max_main,
+            "y_max_trial": y_max_trial,
+            "use_profile_pmax": use_profile_pmax,
+        },
+        "main_24h": hourly_main,
+        "trial_24h": hourly_trial,
+        "stats_main": stats_main,
+        "stats_trial": stats_trial,
+        "rows": load_rows,
+    }
+
+    p_max_formula = sum_pld * ksd * kdt
+    p_max = stats_main["p_max_kw"] if (use_profile_pmax and stats_main["p_max_kw"] > 0) else p_max_formula
     s_tt = p_max / cos_phi if sum_pld > 0 else 0.0
     rec_kva = select_recommended_kva(s_tt) if s_tt > 0 else 250
 
@@ -1081,4 +1253,5 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "ptkttc": ptkttc,
         },
         "geometry": geometry,
+        "load_profile": load_profile,
     }

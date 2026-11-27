@@ -425,6 +425,7 @@ def _extract_ctx(result: Dict[str, Any]) -> Dict[str, Any]:
         "struct": struct,
         "bom": bom,
         "budget_all": budget_all,
+        "load_profile": result.get("load_profile") or {},
         "mba_kva": mba_kva,
         "u_hv": u_hv,
         "u_lv": u_lv,
@@ -588,11 +589,15 @@ def _update_tm1_tables(doc: Document, ctx: Dict[str, Any]) -> None:
     if len(tables) > 0 and len(tables[0].rows) >= 3:
         t0 = tables[0]
         p_max_kw = float(load_s.get("p_max_kw", 268))
-        # Estimate average monthly kWh from annual revenue energy (or Pmax * 260h/month)
+        # Prefer calculated 24h load-profile monthly energy if available
+        lp_stats = (ctx.get("load_profile") or {}).get("stats_main") or {}
         pt_base = (ctx["budget_all"].get("ptkttc") or {}).get("base") or {}
-        monthly_kwh = round((pt_base.get("annual_kwh") or (p_max_kw * 3120.0)) / 12.0)
+        if lp_stats.get("e_month_kwh", 0) > 0:
+            monthly_kwh = round(float(lp_stats["e_month_kwh"]))
+        else:
+            monthly_kwh = round((pt_base.get("annual_kwh") or (p_max_kw * 3120.0)) / 12.0)
         _set_cell_text_keep_style(t0.rows[1].cells[3], _fmt_vn(p_max_kw, 1 if p_max_kw % 1 else 0), highlight=False)
-        # Highlight estimated monthly kWh in yellow so user verifies against customer registration form
+        # Highlight monthly kWh in yellow so user verifies against customer registration form
         _set_cell_text_keep_style(t0.rows[2].cells[3], _fmt_vn(monthly_kwh, 0), highlight=True)
 
     # TBL[01]: Bảng phân vùng gió (Ch.3)
