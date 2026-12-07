@@ -154,10 +154,12 @@ def api_export_load_profile_docx(payload: Dict[str, Any]):
 
 
 @app.post("/api/export/dxf")
-def api_export_dxf(params: Dict[str, Any]):
+def api_export_dxf(payload: Dict[str, Any]):
+    params = payload.get("params") if (isinstance(payload, dict) and isinstance(payload.get("params"), dict)) else payload
+    svgs = payload.get("svgs") if isinstance(payload, dict) else None
     result = calculate_substation(params)
-    content = export_dxf_bytes(result)
-    fname = f"BanVe_TBA_{result['electrical']['mba_kva']}kVA.dxf"
+    content = export_dxf_bytes(result, svg_pages=svgs)
+    fname = (payload.get("filename") if isinstance(payload, dict) else None) or f"BanVe_TBA_{result['electrical']['mba_kva']}kVA.dxf"
     return Response(
         content=content,
         media_type="application/dxf",

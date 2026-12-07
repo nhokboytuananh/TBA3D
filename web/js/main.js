@@ -10,6 +10,7 @@ import {
   apiGetCatalog,
   apiCalculate,
   apiExportBinary,
+  apiExportDxfDrawings,
   apiExportPdfDrawings,
   apiExportLoadProfileDocx,
   apiImportFile,
@@ -341,6 +342,37 @@ function render2DSheet() {
 
   const svg = wrap.querySelector('svg');
   if (svg) svg.style.transform = `scale(${cadZoom})`;
+}
+
+async function exportDrawingsDxf() {
+  if (!currentResult) return;
+  showToast('Đang xuất trọn bộ 9 bản vẽ AutoCAD (.dxf) khớp 1:1 với bản vẽ PDF...');
+  const svgs = [
+    renderCoverSheetSVG(currentResult, 'paper'),
+    renderElevationSVG(currentResult, 'paper'),
+    renderSingleLineSVG(currentResult, 'paper'),
+    renderGroundingSVG(currentResult, 'paper'),
+    renderGroundingWiringSVG(currentResult, 'paper'),
+    renderCabinetSVG(currentResult, 'paper'),
+    renderCrossarmDetailSVG(currentResult, 'paper'),
+    renderFoundationPlanSVG(currentResult, 'paper'),
+    renderBomSheetSVG(currentResult, 'paper'),
+  ];
+  const kva = currentResult.electrical?.mba_kva || 400;
+  const fname = `BoBanVe_TBA_${kva}kVA_9To_A3.dxf`;
+  try {
+    const blob = await apiExportDxfDrawings(svgs, readFormToParams(), fname, showToast);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã xuất bản vẽ CAD AutoCAD (.dxf) 9 tờ A3: ' + fname);
+  } catch (err) {
+    console.error(err);
+    showToast('Lỗi xuất file DXF: ' + (err.message || err));
+  }
 }
 
 async function exportDrawingsPdf() {
@@ -1182,10 +1214,8 @@ async function initApp() {
   document.getElementById('btnExportDocx').addEventListener('click', () => window._dlDocx('tm1'));
   const btnTcxd = document.getElementById('btnExportDocxTcxd');
   if (btnTcxd) btnTcxd.addEventListener('click', () => window._dlDocx('tm2'));
-  const doDxf = () =>
-    downloadBackendFile('/api/export/dxf', `BanVe_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.dxf`);
-  document.getElementById('btnExportDxf').addEventListener('click', doDxf);
-  document.getElementById('btnDownloadDxf2').addEventListener('click', doDxf);
+  document.getElementById('btnExportDxf').addEventListener('click', exportDrawingsDxf);
+  document.getElementById('btnDownloadDxf2').addEventListener('click', exportDrawingsDxf);
 
   document.getElementById('btnExportGlb').addEventListener('click', () => {
     scene3d.exportGLB(`TBA_${currentResult?.electrical?.mba_kva || 400}kVA_3D.glb`);

@@ -173,7 +173,10 @@ async function ensurePyFeature(feature, onStatus) {
       fetchToVfs(py, '/py/templates/template_TM2_TCXD.docx', '/app/templates/template_TM2_TCXD.docx', true),
     ]);
   } else if (feature === 'dxf') {
-    await fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py');
+    await Promise.all([
+      fetchToVfs(py, '/py/engine/svg_dxf.py', '/app/engine/svg_dxf.py'),
+      fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
+    ]);
   } else if (feature === 'parsers') {
     await fetchToVfs(py, '/py/engine/parsers.py', '/app/engine/parsers.py');
   } else if (feature === 'xlrd') {
@@ -321,6 +324,33 @@ async function svgStringToCanvasDataUrl(svgStr, widthPx = 2380, heightPx = 1682)
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export async function apiExportDxfDrawings(svgs, params, filename, onStatus) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch('/api/export/dxf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ svgs, params, filename }),
+    });
+    if (!resp.ok) throw new Error('Lỗi xuất file DXF từ server!');
+    return resp.blob();
+  }
+  const py = await ensurePyFeature('dxf', onStatus);
+  onStatus?.(`Đang biên dịch ${svgs.length} bản vẽ CAD A3 sang AutoCAD (.dxf)...`);
+  py.globals.set('_req_params_json', JSON.stringify(params));
+  py.globals.set('_req_svgs_json', JSON.stringify(svgs));
+  const pyExpr = `
+import json
+from engine.calculator import calculate_substation
+from engine.exporters import export_dxf_bytes
+bytes(export_dxf_bytes(calculate_substation(json.loads(_req_params_json)), svg_pages=json.loads(_req_svgs_json)))
+`;
+  const pyBytes = await py.runPythonAsync(pyExpr);
+  const jsU8 = new Uint8Array(pyBytes.toJs({ create_proxies: false }));
+  pyBytes.destroy();
+  return new Blob([jsU8], { type: 'application/dxf' });
 }
 
 export async function apiExportPdfDrawings(svgs, filename, title, onStatus, pageSize = 'a3') {

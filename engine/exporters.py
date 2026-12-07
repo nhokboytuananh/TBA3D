@@ -12,7 +12,7 @@ import os
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any, List, Tuple, Optional
 
 # Ensure Drive-D .pylibs is on sys.path for ezdxf
 _PYLIBS = str(Path(__file__).resolve().parent.parent / ".pylibs")
@@ -25,6 +25,7 @@ from .catalog import (
     MACHINE_RATES_VND,
     INSTALL_NORMS_CATALOG,
 )
+from .svg_dxf import export_drawings_dxf_bytes
 
 
 # ==============================================================================
@@ -1457,10 +1458,14 @@ def _export_dxf_pure_python_r12(result: Dict[str, Any]) -> bytes:
 # ==============================================================================
 # 3. CRISP AUTOCAD R2010 DRAWING (.DXF) VIA EZDXF (WITH PURE-PYTHON FALLBACK)
 # ==============================================================================
-def export_dxf_bytes(result: Dict[str, Any]) -> bytes:
+def export_dxf_bytes(result: Dict[str, Any], svg_pages: Optional[List[str]] = None) -> bytes:
     """
-    Generate a crisp AutoCAD R2010 DXF drawing (units: meters) via ezdxf (or pure-Python R12 fallback in Pyodide).
+    Generate a crisp AutoCAD R2010 DXF drawing matching all 9 A3 sheets (BV-01..BV-09)
+    when `svg_pages` is provided, or fallback elevation+SLD when called standalone.
     """
+    if svg_pages:
+        return export_drawings_dxf_bytes(svg_pages)
+
     try:
         import ezdxf
     except Exception:

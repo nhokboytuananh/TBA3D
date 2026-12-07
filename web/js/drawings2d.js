@@ -351,7 +351,7 @@ export function renderCoverSheetSVG(result, paperTheme = 'paper') {
       <text x="16" y="48">• Máy biến áp: ${elec.mba_kva} kVA - ${esc(vLabel)}, lõi ${elec.core_type === 'amorphous' ? 'Amorphous' : 'tôn silic'}, tổ đấu dây ${esc(elec.vector_group)}.</text>
       <text x="16" y="70">• Thiết bị trung áp: ${esc(elec.fco_code)} (${esc(elec.fuse_code)}), chống sét van ${esc(elec.la_code)}.</text>
       <text x="16" y="92">• Tủ điện hạ thế: KT (${esc(elec.cabinet_size_mm)})mm, AT tổng ${elec.mccb_a}A, 03 TI ${esc(elec.ti_ratio)}, ${inp.outgoing_feeders || 4} lộ ra.</text>
-      <text x="16" y="114">• Kết cấu & Móng: Cột ${esc(inp.pole_type)}, tổng thép mạ kẽm ${st.total_steel_galv_kg} kg, bê tông ${st.total_concrete_m3} m³.</text>
+      <text x="16" y="114">• Kết cấu &amp; Móng: Cột ${esc(inp.pole_type)}, tổng thép mạ kẽm ${st.total_steel_galv_kg} kg, bê tông ${st.total_concrete_m3} m³.</text>
       <text x="16" y="136">• Hệ thống tiếp địa: ${esc(st.grounding.type)} — Điện trở tính toán R_tđ = ${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'LỖI'}).</text>
       <text x="16" y="158">• Quy chuẩn áp dụng: TCCS 01:2023/EVN, QĐ 1299/QĐ-EVN, QĐ 178/QĐ-HĐTV EVNCPC, TT12/2021.</text>
       <text x="16" y="180">• Địa điểm xây dựng: ${esc(inp.location)} | Số hiệu hồ sơ: ${esc(inp.project_code)}.</text>
@@ -664,7 +664,7 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
           const cabTopY = yCab - cabH;
           const dimX = (g.station_type === 'gian_2cot' ? p1X - cabW / 2 - 14 : mbaX + cabW / 2 + 12);
           clrSvg += `<line x1="${dimX}" y1="${yMba}" x2="${dimX}" y2="${cabTopY}" stroke="${dimCol}" stroke-width="1.1" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>`;
-          clrSvg += `<text x="${dimX + 6}" y="${(yMba + cabTopY) / 2 + 3}" fill="${dimCol}" font-size="8.6" font-weight="800">${clr.cab_to_mba_mm}mm (${okCab ? 'ĐẠT' : '<400'})</text>`;
+          clrSvg += `<text x="${dimX + 6}" y="${(yMba + cabTopY) / 2 + 3}" fill="${dimCol}" font-size="8.6" font-weight="800">${clr.cab_to_mba_mm}mm (${okCab ? 'ĐẠT' : '&lt;400'})</text>`;
         }
         if (clr.fco_to_mba_top_mm !== null && clr.fco_to_mba_top_mm !== undefined) {
           const dxFco = (g.station_type === 'gian_2cot' ? cxFront : mbaX) - hvPhaseGapPx;
