@@ -77,7 +77,8 @@ async function detectBackendMode() {
 
 async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
   if (fetchedFiles.has(vfsPath)) return;
-  const resp = await fetch(urlPath);
+  const bust = urlPath.includes('?') ? '&' : '?';
+  const resp = await fetch(`${urlPath}${bust}v=20261207_2`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
   const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
   if (dir) {
@@ -174,6 +175,7 @@ async function ensurePyFeature(feature, onStatus) {
     ]);
   } else if (feature === 'dxf') {
     await Promise.all([
+      fetchToVfs(py, '/py/engine/dxf_r2010_tpl.py', '/app/engine/dxf_r2010_tpl.py'),
       fetchToVfs(py, '/py/engine/svg_dxf.py', '/app/engine/svg_dxf.py'),
       fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
     ]);

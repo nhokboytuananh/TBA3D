@@ -573,7 +573,7 @@ class _DxfSceneCollector:
                 p1 = self.to_cad(*_mat_apply(mat, x + 10.0, y))
                 rot_deg = math.degrees(math.atan2(p1[1] - p0[1], p1[0] - p0[0]))
                 fs_px = _parse_float(style.get("font-size"), 10.0)
-                h_mm = max(1.3, fs_px * self.scale * 0.72)
+                h_mm = max(1.2, fs_px * self.scale * 0.68)
                 anchor = (style.get("text-anchor") or "start").lower()
                 text_layer = "KICH_THUOC" if layer == "KICH_THUOC" else ("TRUNG_AP" if layer == "TRUNG_AP" else ("HA_AP" if layer == "HA_AP" else "TEXT"))
                 self.primitives.append(("TEXT", (clean_text, p0[0], p0[1], h_mm, rot_deg, anchor, text_layer)))
@@ -668,10 +668,11 @@ def _export_via_ezdxf(scenes: List[_DxfSceneCollector]) -> bytes:
                     dxfattribs={"layer": layer, "style": "VN_ARIAL"},
                 ).set_placement((x, y), align=align)
 
-    # Frame all 9 sheets neatly on open
     if scenes:
         xs = [s.ox for s in scenes] + [s.ox + PAGE_W_MM for s in scenes]
         ys = [s.oy for s in scenes] + [s.oy + PAGE_H_MM + 12.0 for s in scenes]
+        doc.header["$INSUNITS"] = 4
+        doc.header["$MEASUREMENT"] = 1
         doc.header["$EXTMIN"] = (min(xs) - 10.0, min(ys) - 10.0, 0.0)
         doc.header["$EXTMAX"] = (max(xs) + 10.0, max(ys) + 10.0, 0.0)
 
@@ -680,16 +681,46 @@ def _export_via_ezdxf(scenes: List[_DxfSceneCollector]) -> bytes:
     return buf.getvalue().encode("utf-8")
 
 
-def _export_pure_python_r12(scenes: List[_DxfSceneCollector]) -> bytes:
-    """Zero-dependency pure-Python AutoCAD R12 DXF generator with Unicode `\\U+XXXX` & diagonal hatches."""
+def _export_pure_python_r2010(scenes: List[_DxfSceneCollector]) -> bytes:
+    """Zero-dependency pure-Python AutoCAD R2010 (AC1024) UTF-8 DXF writer for browser Pyodide."""
+    from .dxf_r2010_tpl import DXF_PREFIX, DXF_SUFFIX, MSP_OWNER, START_HANDLE
+
+    handle = START_HANDLE
     ent: List[str] = []
+
+    def next_h() -> str:
+        nonlocal handle
+        h = f"{handle:X}"
+        handle += 1
+        return h
 
     def add_line(p1: Point2D, p2: Point2D, layer: str):
         ent.extend([
-            "0", "LINE", "8", layer,
+            "0", "LINE",
+            "5", next_h(),
+            "330", MSP_OWNER,
+            "100", "AcDbEntity",
+            "8", layer,
+            "100", "AcDbLine",
             "10", f"{p1[0]:.4f}", "20", f"{p1[1]:.4f}", "30", "0.0",
             "11", f"{p2[0]:.4f}", "21", f"{p2[1]:.4f}", "31", "0.0",
         ])
+
+    def add_poly(pts: List[Point2D], layer: str, closed: bool):
+        if len(pts) < 2:
+            return
+        ent.extend([
+            "0", "LWPOLYLINE",
+            "5", next_h(),
+            "330", MSP_OWNER,
+            "100", "AcDbEntity",
+            "8", layer,
+            "100", "AcDbPolyline",
+            "90", str(len(pts)),
+            "70", "1" if closed else "0",
+        ])
+        for px, py in pts:
+            ent.extend(["10", f"{px:.4f}", "20", f"{py:.4f}"])
 
     for sc in scenes:
         for kind, data in sc.primitives:
@@ -698,13 +729,16 @@ def _export_pure_python_r12(scenes: List[_DxfSceneCollector]) -> bytes:
                 add_line(p1, p2, layer)
             elif kind == "POLY":
                 pts, layer, closed = data
-                n = len(pts) if closed else len(pts) - 1
-                for i in range(n):
-                    add_line(pts[i], pts[(i + 1) % len(pts)], layer)
+                add_poly(pts, layer, closed)
             elif kind == "CIRCLE":
                 cx, cy, r, layer = data
                 ent.extend([
-                    "0", "CIRCLE", "8", layer,
+                    "0", "CIRCLE",
+                    "5", next_h(),
+                    "330", MSP_OWNER,
+                    "100", "AcDbEntity",
+                    "8", layer,
+                    "100", "AcDbCircle",
                     "10", f"{cx:.4f}", "20", f"{cy:.4f}", "30", "0.0",
                     "40", f"{r:.4f}",
                 ])
@@ -716,41 +750,33 @@ def _export_pure_python_r12(scenes: List[_DxfSceneCollector]) -> bytes:
                 txt_val, x, y, h_mm, rot_deg, anchor, layer = data
                 halign = 1 if anchor == "middle" else (2 if anchor == "end" else 0)
                 ent.extend([
-                    "0", "TEXT", "8", layer,
+                    "0", "TEXT",
+                    "5", next_h(),
+                    "330", MSP_OWNER,
+                    "100", "AcDbEntity",
+                    "8", layer,
+                    "100", "AcDbText",
                     "10", f"{x:.4f}", "20", f"{y:.4f}", "30", "0.0",
                     "40", f"{h_mm:.4f}",
-                    "1", _dxf_unicode(txt_val),
+                    "1", txt_val.replace("\n", " "),
                     "50", f"{rot_deg:.2f}",
+                    "7", "VN_ARIAL",
                 ])
                 if halign != 0:
                     ent.extend(["72", str(halign), "11", f"{x:.4f}", "21", f"{y:.4f}", "31", "0.0"])
+                ent.extend(["100", "AcDbText"])
 
-    out: List[str] = [
-        "0", "SECTION", "2", "HEADER",
-        "9", "$ACADVER", "1", "AC1009",
-        "0", "ENDSEC",
-        "0", "SECTION", "2", "TABLES",
-        "0", "TABLE", "2", "LTYPE", "70", "3",
-        "0", "LTYPE", "2", "CONTINUOUS", "70", "0", "3", "Solid line", "72", "65", "73", "0", "40", "0.0",
-        "0", "LTYPE", "2", "DASHED", "70", "0", "3", "Dashed", "72", "65", "73", "2", "40", "4.0", "49", "2.5", "49", "-1.5",
-        "0", "LTYPE", "2", "CENTER", "70", "0", "3", "Center", "72", "65", "73", "4", "40", "8.0", "49", "4.5", "49", "-1.0", "49", "1.5", "49", "-1.0",
-        "0", "ENDTAB",
-        "0", "TABLE", "2", "LAYER", "70", str(len(LAYER_SPECS)),
-    ]
-    for lname, col, ltype in LAYER_SPECS:
-        out.extend(["0", "LAYER", "2", lname, "70", "0", "62", str(col), "6", ltype])
-    out.extend(["0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"])
-    out.extend(ent)
-    out.extend(["0", "ENDSEC", "0", "EOF"])
-    return ("\n".join(out) + "\n").encode("utf-8")
+    prefix = DXF_PREFIX.replace("__HANDSEED__", f"{handle + 16:X}")
+    body = "\n".join(ent) + ("\n" if ent else "")
+    return (prefix + body + DXF_SUFFIX).encode("utf-8")
 
 
 def export_drawings_dxf_bytes(svg_pages: List[str]) -> bytes:
-    """Convert rendered SVG sheets (BV-01 .. BV-09) into an AutoCAD DXF drawing matching the PDF layout 1:1."""
+    """Convert rendered SVG sheets (BV-01 .. BV-09) into an AutoCAD R2010 DXF drawing matching the PDF layout 1:1."""
     scenes = _collect_all_sheets(svg_pages)
     if not scenes:
         raise ValueError("Khong co ban ve SVG hop le de xuat DXF.")
     try:
         return _export_via_ezdxf(scenes)
     except ImportError:
-        return _export_pure_python_r12(scenes)
+        return _export_pure_python_r2010(scenes)
