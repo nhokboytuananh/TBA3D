@@ -57,10 +57,11 @@ const NUM_FIELDS = [
   'ksd', 'kdt', 'cos_phi', 'overload_factor',
   'elevation_mba_m', 'elevation_fco_m', 'elevation_la_m', 'elevation_cabinet_m',
   'outgoing_feeders', 'lv_cable_length_m', 'soil_resistivity', 'wind_pressure_dan',
+  'cabinet_width_mm', 'cabinet_height_mm', 'cabinet_depth_mm',
 ];
 const SELECT_FIELDS = [
   'voltage_hv_kv', 'mba_kva', 'core_type', 'station_type', 'la_mount',
-  'pole_type', 'top_crossarm', 'foundation_type', 'grounding_type',
+  'pole_type', 'top_crossarm', 'foundation_type', 'grounding_type', 'branch_mccb_w_mm',
 ];
 const CHECK_FIELDS = [
   'auto_select_mba', 'dual_voltage', 'use_existing_poles', 'show_existing_tba',
@@ -79,7 +80,7 @@ function populateForm(params) {
   });
   SELECT_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
-    if (el) el.value = String(params[k] ?? '');
+    if (el) el.value = String(params[k] ?? (k === 'branch_mccb_w_mm' ? 0 : ''));
   });
   CHECK_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
@@ -102,7 +103,7 @@ function readFormToParams() {
     const el = document.getElementById(`inp_${k}`);
     if (!el) return;
     if (k === 'voltage_hv_kv') p[k] = parseFloat(el.value);
-    else if (k === 'mba_kva') p[k] = parseInt(el.value, 10);
+    else if (k === 'mba_kva' || k === 'branch_mccb_w_mm') p[k] = parseInt(el.value, 10) || 0;
     else p[k] = el.value;
   });
   CHECK_FIELDS.forEach((k) => {

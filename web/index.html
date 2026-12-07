@@ -227,6 +227,23 @@
             <div class="field"><label>Số lộ xuất tuyến hạ áp</label><input type="number" min="2" max="6" id="inp_outgoing_feeders" /></div>
             <div class="field"><label>Dài 1 tuyến cáp hạ thế (m)</label><input type="number" min="4" max="50" id="inp_lv_cable_length_m" /></div>
           </div>
+          <div class="grid-2">
+            <div class="field"><label>Rộng tủ hạ áp (mm, 0=Tự động)</label><input type="number" step="50" min="0" max="2400" id="inp_cabinet_width_mm" /></div>
+            <div class="field">
+              <label>Cỡ Áptômát nhánh (bề rộng)</label>
+              <select id="inp_branch_mccb_w_mm">
+                <option value="0">Tự động theo I_đm</option>
+                <option value="75">75 mm (63-100A 3P)</option>
+                <option value="90">90 mm (125A 3P)</option>
+                <option value="105">105 mm (160-250A 3P)</option>
+                <option value="140">140 mm (300-630A 3P)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Cao tủ hạ áp (mm, 0=Tự động)</label><input type="number" step="50" min="0" max="2000" id="inp_cabinet_height_mm" /></div>
+            <div class="field"><label>Sâu tủ hạ áp (mm, 0=Tự động)</label><input type="number" step="50" min="0" max="1000" id="inp_cabinet_depth_mm" /></div>
+          </div>
           <label class="check-row"><input type="checkbox" id="inp_use_existing_poles" /> Tận dụng cột BTLT hiện hữu</label>
           <label class="check-row"><input type="checkbox" id="inp_show_existing_tba" /> Hiển thị TBA 400kVA hiện hữu cạnh bên</label>
           <label class="check-row"><input type="checkbox" id="inp_include_fence" /> Lắp đặt hàng rào bảo vệ B40</label>

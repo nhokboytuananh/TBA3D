@@ -981,8 +981,12 @@ function createLVCabinet3D(x, y, z, cabDims, elec, outgoingCount, mats, doorOpen
   leftW.position.set(-w / 2 + wallT / 2, h / 2, 0);
   const rightW = leftW.clone();
   rightW.position.x = w / 2 - wallT / 2;
-  const midDivider = new THREE.Mesh(new THREE.BoxGeometry(0.018, h - 0.08, d - 0.08), mats.cabinetInner);
-  midDivider.position.set(-w * 0.12, h / 2, -0.02);
+  const cabLay = elec?.cabinet_layout || null;
+  const meterBayW = cabLay ? cabLay.metering_bay_w_mm / 1000 : w * 0.36;
+  const wallLeftM = cabLay ? cabLay.left_wall_mm / 1000 : 0.02;
+  const divX = -w / 2 + wallLeftM + meterBayW + 0.0075;
+  const midDivider = new THREE.Mesh(new THREE.BoxGeometry(0.015, h - 0.08, d - 0.08), mats.cabinetInner);
+  midDivider.position.set(divX, h / 2, -0.02);
   g.add(back, topRoof, bottom, leftW, rightW, midDivider);
 
   // Slotted gray PVC cable trunking ducts (Máng nhựa đi dây nhị thứ 40×60)
@@ -1093,24 +1097,30 @@ function createLVCabinet3D(x, y, z, cabDims, elec, outgoingCount, mats, doorOpen
   nBar.position.set(mccbX, h * 0.12, busZ);
   g.add(nBar);
 
-  // Outgoing Branch MCCBs + 3-phase busbar drop wires + outgoing bottom cables!
+  // Outgoing Branch MCCBs at true physical dimensions (mm -> m)!
   const outN = Math.max(2, Math.min(6, outgoingCount));
+  const bwM = cabLay ? cabLay.branch_mccb_w_mm / 1000 : 0.090;
+  const bhM = cabLay ? cabLay.branch_mccb_h_mm / 1000 : 0.145;
+  const marginM = cabLay ? cabLay.branch_side_margin_mm / 1000 : 0.035;
+  const gapM = cabLay ? cabLay.actual_gap_mm / 1000 : 0.030;
+  const distStartX = -w / 2 + wallLeftM + meterBayW + 0.015 + marginM;
   for (let i = 0; i < outN; i++) {
-    const ox = (mccbX - busW * 0.40) + (busW * 0.80 * i) / Math.max(1, outN - 1);
-    const cbY = h * 0.27;
-    const cb = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.13, 0.085), mats.mccbBody);
+    const ox = distStartX + bwM / 2 + i * (bwM + gapM);
+    const cbY = Math.max(0.22, h * 0.25);
+    const cbMat = (!cabLay || cabLay.fits_width || ox + bwM / 2 <= w / 2 - 0.015) ? mats.mccbBody : mats.redCap;
+    const cb = new THREE.Mesh(new THREE.BoxGeometry(bwM, bhM, 0.085), cbMat);
     cb.position.set(ox, cbY, backZ + 0.065);
     g.add(cb);
 
     for (let ph = 0; ph < 3; ph++) {
-      const px = ox + (ph - 1) * 0.020;
-      const dropH = busYs[ph] - (cbY + 0.06);
+      const px = ox + (ph - 1) * (bwM * 0.27);
+      const dropH = busYs[ph] - (cbY + bhM / 2);
       const tap = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, Math.max(0.03, dropH), 6), phaseMats[ph]);
-      tap.position.set(px, cbY + 0.06 + dropH / 2, busZ + 0.008);
+      tap.position.set(px, cbY + bhM / 2 + dropH / 2, busZ + 0.008);
       g.add(tap);
 
-      const outLen = cbY - 0.065;
-      const outWire = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, Math.max(0.05, outLen), 6), phaseMats[ph]);
+      const outLen = cbY - bhM / 2 - 0.02;
+      const outWire = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, Math.max(0.04, outLen), 6), phaseMats[ph]);
       outWire.position.set(px, outLen / 2 + 0.01, backZ + 0.075);
       g.add(outWire);
     }

@@ -215,6 +215,141 @@ def _infer_load_purpose(name: str, explicit: Any = None) -> str:
     return "SX"
 
 
+def _compute_cabinet_layout(
+    mba_kva: int,
+    mccb_a: int,
+    i2_dm: float,
+    cab_w: int,
+    cab_h: int,
+    cab_d: int,
+    out_n: int,
+    branch_w_ov: int = 0,
+) -> Dict[str, Any]:
+    """Compute true 1:1 millimeter internal layout, device sizes & fit checks for 2-bay LV cabinet."""
+    # Physical 3P MCCB frame dimensions (W x H x D mm) per standard EVNCPC/Schneider/Mitsubishi frames
+    if mccb_a <= 125:
+        main_w, main_h, main_d = 90, 155, 86
+    elif mccb_a <= 250:
+        main_w, main_h, main_d = 105, 165, 86
+    elif mccb_a <= 630:
+        main_w, main_h, main_d = 140, 255, 110
+    elif mccb_a <= 1250:
+        main_w, main_h, main_d = 210, 327, 110
+    else:
+        main_w, main_h, main_d = 320, 406, 180
+
+    frame_map = {
+        75: (75, 130, 100),
+        90: (90, 155, 125),
+        105: (105, 165, 250),
+        140: (140, 255, 400),
+    }
+    i_branch_est = (i2_dm / max(1, out_n)) * 1.08
+    if branch_w_ov > 0:
+        if branch_w_ov in frame_map:
+            branch_w, branch_h, branch_a = frame_map[branch_w_ov]
+        else:
+            branch_w = max(54, min(210, branch_w_ov))
+            branch_h = 130 if branch_w <= 80 else (155 if branch_w <= 95 else (165 if branch_w <= 120 else 255))
+            branch_a = 100 if branch_w <= 80 else (125 if branch_w <= 95 else (250 if branch_w <= 120 else 400))
+    else:
+        if i_branch_est <= 85:
+            branch_w, branch_h, branch_a = 75, 130, 100
+        elif i_branch_est <= 115:
+            branch_w, branch_h, branch_a = 90, 155, 125
+        elif i_branch_est <= 255:
+            branch_w, branch_h, branch_a = 105, 165, 250
+        else:
+            branch_w, branch_h, branch_a = 140, 255, 400
+
+    # Structural shell walls & divider allowances (mm)
+    left_wall_mm = 20
+    partition_mm = 15
+    right_wall_mm = 20
+    total_wall_mm = left_wall_mm + partition_mm + right_wall_mm  # 55 mm
+
+    # Metering bay (Left): 3P meter (175mm) + RF modem (90mm) + PVC duct (40mm) + 3xTI (3x90 + gaps) >= 380-400 mm
+    min_meter_bay_mm = 380 if cab_w < 1000 else 400
+    metering_bay_w_mm = max(min_meter_bay_mm, min(450, int(round(cab_w * 0.36 / 10.0) * 10)))
+    dist_bay_w_mm = cab_w - metering_bay_w_mm - total_wall_mm
+
+    side_margin_mm = 35
+    min_gap_mm = 25
+    req_breakers_w = out_n * branch_w + max(0, out_n - 1) * min_gap_mm + 2 * side_margin_mm
+    min_main_req_w = main_w + 2 * 55
+    required_dist_bay_w_mm = max(req_breakers_w, min_main_req_w)
+    overflow_w_mm = required_dist_bay_w_mm - dist_bay_w_mm
+    fits_width = overflow_w_mm <= 0
+
+    recommended_cab_w_mm = max(
+        cab_w,
+        int(math.ceil((metering_bay_w_mm + total_wall_mm + required_dist_bay_w_mm) / 50.0) * 50),
+    )
+    if fits_width:
+        spare_w = dist_bay_w_mm - (out_n * branch_w + 2 * side_margin_mm)
+        actual_gap_mm = round(spare_w / max(1, out_n - 1), 1) if out_n > 1 else round(spare_w, 1)
+    else:
+        actual_gap_mm = float(min_gap_mm)
+
+    # Vertical stack budget inside right distribution bay (mm)
+    top_flange_mm = 20
+    top_duct_bend_mm = 55
+    riser_gap_mm = 75
+    busbar_zone_mm = 180 if mba_kva <= 400 else 175
+    drop_gap_mm = 65
+    bot_gland_mm = 155
+    bot_flange_mm = 20
+    required_h_mm = (
+        top_flange_mm + top_duct_bend_mm + main_h + riser_gap_mm
+        + busbar_zone_mm + drop_gap_mm + branch_h + bot_gland_mm + bot_flange_mm
+    )
+    overflow_h_mm = required_h_mm - cab_h
+    fits_height = overflow_h_mm <= 0
+    recommended_cab_h_mm = max(cab_h, int(math.ceil(required_h_mm / 50.0) * 50))
+
+    return {
+        "cab_w_mm": cab_w,
+        "cab_h_mm": cab_h,
+        "cab_d_mm": cab_d,
+        "left_wall_mm": left_wall_mm,
+        "partition_mm": partition_mm,
+        "right_wall_mm": right_wall_mm,
+        "total_wall_mm": total_wall_mm,
+        "metering_bay_w_mm": metering_bay_w_mm,
+        "dist_bay_w_mm": dist_bay_w_mm,
+        "meter_w_mm": 175,
+        "meter_h_mm": 280,
+        "modem_w_mm": 90,
+        "modem_h_mm": 130,
+        "test_blk_w_mm": 165,
+        "test_blk_h_mm": 65,
+        "ti_dia_mm": 90,
+        "main_mccb_w_mm": main_w,
+        "main_mccb_h_mm": main_h,
+        "main_mccb_d_mm": main_d,
+        "branch_count": out_n,
+        "branch_mccb_a": branch_a,
+        "branch_mccb_w_mm": branch_w,
+        "branch_mccb_h_mm": branch_h,
+        "branch_side_margin_mm": side_margin_mm,
+        "branch_gap_min_mm": min_gap_mm,
+        "actual_gap_mm": actual_gap_mm,
+        "req_breakers_w_mm": req_breakers_w,
+        "required_dist_bay_w_mm": required_dist_bay_w_mm,
+        "overflow_w_mm": overflow_w_mm,
+        "fits_width": fits_width,
+        "recommended_cab_w_mm": recommended_cab_w_mm,
+        "required_h_mm": required_h_mm,
+        "overflow_h_mm": overflow_h_mm,
+        "fits_height": fits_height,
+        "recommended_cab_h_mm": recommended_cab_h_mm,
+        "busbar_zone_mm": busbar_zone_mm,
+        "riser_gap_mm": riser_gap_mm,
+        "drop_gap_mm": drop_gap_mm,
+        "bot_gland_mm": bot_gland_mm,
+    }
+
+
 def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     """Chạy toàn bộ bài toán thiết kế trạm biến áp từ thông số đầu vào."""
     params = dict(params)
@@ -402,6 +537,92 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     soil_rho = float(params.get("soil_resistivity", 80.0))
     grounding_res = calculate_grounding_resistance(grounding_type, soil_rho)
 
+    # Quy cách tủ điện hạ áp & kiểm tra lắp đặt thực tế 1:1 (mm)
+    outgoing_feeders = max(2, min(12, int(params.get("outgoing_feeders", 4))))
+    cab_w_def, cab_h_def, cab_d_def = mba["cabinet_size"]
+    cab_w_ov = int(float(params.get("cabinet_width_mm") or 0))
+    cab_h_ov = int(float(params.get("cabinet_height_mm") or 0))
+    cab_d_ov = int(float(params.get("cabinet_depth_mm") or 0))
+    cab_w = cab_w_ov if cab_w_ov > 0 else cab_w_def
+    cab_h = cab_h_ov if cab_h_ov > 0 else cab_h_def
+    cab_d = cab_d_ov if cab_d_ov > 0 else cab_d_def
+    branch_w_ov = int(float(params.get("branch_mccb_w_mm") or 0))
+    cab_layout = _compute_cabinet_layout(
+        mba_kva, mba["mccb_a"], i2_dm, cab_w, cab_h, cab_d, outgoing_feeders, branch_w_ov
+    )
+
+    # Cao trình & khoảng cách an toàn 3D/2D thực tế
+    pole_above = pole_spec["above_m"]
+    pole_buried = pole_spec["buried_m"]
+    if station_type == "gian_2cot":
+        elev_fco = min(float(params.get("elevation_fco_m", pole_above - 1.9)), pole_above - 1.55)
+        elev_la = min(float(params.get("elevation_la_m", elev_fco - 1.5)), elev_fco - 1.20)
+        elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.2)), elev_la - 2.6)
+    elif station_type == "treo_cot_doi_ngang_16m":
+        elev_fco = min(float(params.get("elevation_fco_m", pole_above - 2.8)), pole_above - 2.0)
+        elev_la = min(float(params.get("elevation_la_m", 7.5)), elev_fco - 1.8)
+        elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.0)), elev_la - 2.2)
+    else:
+        elev_la = min(float(params.get("elevation_la_m", pole_above - 1.0)), pole_above - 0.95)
+        elev_fco = min(float(params.get("elevation_fco_m", elev_la - 1.0)), elev_la - 0.95)
+        elev_mba_clamped = 0.55 if station_type == "bet_kiosk" else min(float(params.get("elevation_mba_m", 4.0)), elev_fco - 2.4)
+    elev_cab = 0.55 if station_type == "bet_kiosk" else float(params.get("elevation_cabinet_m", 1.2))
+    pole_spacing_m = (
+        0.96 if station_type == "treo_cot_doi_ngang_16m" else
+        2.4 if station_type == "treo_2cot_hinh2" else
+        (2.8 if station_type == "gian_2cot" else 0.0)
+    )
+    fnd_key_resolved = (
+        "BE-TRAM-KIOSK" if station_type == "bet_kiosk" else (
+            "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
+        )
+    )
+    fnd_spec_resolved = FOUNDATION_CATALOG.get(fnd_key_resolved, FOUNDATION_CATALOG["MT-5"])
+
+    frac_pole = min(1.0, max(0.0, (pole_above - elev_mba_clamped) / max(0.1, pole_spec["length_m"])))
+    pole_r_at_mba_mm = (pole_spec["top_dia_mm"] / 2.0) + frac_pole * ((pole_spec["bot_dia_mm"] - pole_spec["top_dia_mm"]) / 2.0)
+    if station_type == "treo_1cot":
+        mba_to_pole_mm = round(920.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
+    elif station_type == "treo_2cot_hinh2":
+        mba_to_pole_mm = round(960.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
+    elif station_type == "treo_cot_doi_ngang_16m":
+        mba_to_pole_mm = round(1020.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
+    elif station_type == "gian_2cot":
+        mba_to_pole_mm = round((pole_spacing_m * 1000.0) / 2.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
+    else:
+        mba_to_pole_mm = None
+
+    cab_to_mba_mm = (
+        round((elev_mba_clamped - (elev_cab + cab_h / 1000.0)) * 1000.0)
+        if station_type in ("treo_1cot", "treo_2cot_hinh2", "gian_2cot") else None
+    )
+    fco_to_mba_top_mm = (
+        round((elev_fco - (elev_mba_clamped + mba["total_h"] / 1000.0)) * 1000.0)
+        if station_type != "bet_kiosk" else None
+    )
+    if station_type == "bet_kiosk":
+        pole_to_footing_edge_mm = None
+    elif fnd_key_resolved == "MTD-5":
+        pole_to_footing_edge_mm = round(min(
+            (fnd_spec_resolved["length_mm"] - (pole_spacing_m * 1000.0 + pole_spec["bot_dia_mm"])) / 2.0,
+            (fnd_spec_resolved["width_mm"] - pole_spec["bot_dia_mm"]) / 2.0,
+        ))
+    else:
+        pole_to_footing_edge_mm = round(min(
+            (fnd_spec_resolved["length_mm"] - pole_spec["bot_dia_mm"]) / 2.0,
+            (fnd_spec_resolved["width_mm"] - pole_spec["bot_dia_mm"]) / 2.0,
+        ))
+
+    clearances = {
+        "hv_phase_spacing_mm": 750 if is_35kv else 500,
+        "hv_phase_min_mm": 450 if is_35kv else 320,
+        "fco_to_mba_top_mm": fco_to_mba_top_mm,
+        "cab_to_mba_mm": cab_to_mba_mm,
+        "mba_to_pole_mm": mba_to_pole_mm,
+        "pole_r_at_mba_mm": round(pole_r_at_mba_mm, 1),
+        "pole_to_footing_edge_mm": pole_to_footing_edge_mm,
+    }
+
     # Kiểm tra cơ khí lực gió tác dụng lên MBA + cột (đơn giản theo áp lực gió chuẩn QCVN)
     wind_dan = float(params.get("wind_pressure_dan", 125.0))
     mba_area_m2 = (mba["tank_l"] / 1000.0) * (mba["tank_h"] / 1000.0)
@@ -447,11 +668,48 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "code": "STRUCT_OVERWEIGHT",
             "msg": f"MBA {mba_kva} kVA ({mba['mass_kg']} kg) vượt tải trọng trạm treo trên cột. Khuyến nghị dùng Trạm giàn hoặc Trạm bệt/Kiosk."
         })
+    if not cab_layout["fits_width"]:
+        warnings.append({
+            "level": "error",
+            "code": "CAB_WIDTH_OVERFLOW",
+            "msg": (
+                f"Tủ hạ áp W={cab_w}mm không đủ chỗ lắp {outgoing_feeders} MCCB nhánh ({cab_layout['branch_mccb_w_mm']}mm/cái + khe {cab_layout['branch_gap_min_mm']}mm): "
+                f"Ngăn PP thực có {cab_layout['dist_bay_w_mm']}mm, yêu cầu tối thiểu {cab_layout['required_dist_bay_w_mm']}mm "
+                f"(THIẾU {cab_layout['overflow_w_mm']}mm). Nâng chiều rộng tủ lên ≥ {cab_layout['recommended_cab_w_mm']}mm."
+            ),
+        })
+    if not cab_layout["fits_height"]:
+        warnings.append({
+            "level": "error",
+            "code": "CAB_HEIGHT_OVERFLOW",
+            "msg": (
+                f"Tủ hạ áp H={cab_h}mm thiếu chiều cao lắp AT tổng ({cab_layout['main_mccb_h_mm']}mm) + thanh cái + AT nhánh ({cab_layout['branch_mccb_h_mm']}mm): "
+                f"cần ≥ {cab_layout['required_h_mm']}mm (thiếu {cab_layout['overflow_h_mm']}mm)."
+            ),
+        })
+    if cab_to_mba_mm is not None and cab_to_mba_mm < 400:
+        warnings.append({
+            "level": "error" if cab_to_mba_mm < 200 else "warn",
+            "code": "CAB_MBA_CLASH",
+            "msg": f"Khoảng hở Đỉnh Tủ hạ áp → Đáy MBA chỉ còn {cab_to_mba_mm}mm (< 400mm). Cần hạ cao trình tủ hoặc nâng cao trình MBA.",
+        })
+    if mba_to_pole_mm is not None and mba_to_pole_mm < 70:
+        warnings.append({
+            "level": "error" if mba_to_pole_mm < 0 else "warn",
+            "code": "MBA_POLE_CLASH",
+            "msg": f"Khe hở thân MBA → bề mặt cột BTLT chỉ còn {mba_to_pole_mm}mm (< 70mm). Cần tăng vươn xà đỡ MBA.",
+        })
+    if pole_to_footing_edge_mm is not None and pole_to_footing_edge_mm < 200:
+        warnings.append({
+            "level": "warn",
+            "code": "POLE_FOOTING_COVER",
+            "msg": f"Lớp bê tông bảo vệ từ mép cột đến mép móng chỉ còn {pole_to_footing_edge_mm}mm (< 200mm) với khoảng cách tim cột {pole_spacing_m:.2f}m.",
+        })
     if not warnings:
         warnings.append({
             "level": "ok",
             "code": "DRC_PASS",
-            "msg": "Tất cả thông số điện, cơ khí, tiếp địa và khoảng cách an toàn đều ĐẠT chuẩn EVN (QĐ 1299 / QĐ 178)."
+            "msg": "Tất cả thông số điện, cơ khí, tiếp địa, lắp đặt tủ hạ áp 1:1 và khoảng cách an toàn đều ĐẠT chuẩn EVN (QĐ 1299 / QĐ 178)."
         })
 
     # 4. Bảng liệt kê vật tư - thiết bị (BOM) & Dự toán chi phí chuẩn EVNCPC
@@ -551,8 +809,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         )
         add_elec("elec_fuse", f"Dây chảy bằng chì {fuse_code}", fuse_code, "Dây", 3, UNIT_PRICES_VND["fuse_link"], stock_eligible=True, category="VL")
 
-    # Tủ điện hạ áp + MCCB + TI + Công tơ + Thanh cái
-    cab_w, cab_h, cab_d = mba["cabinet_size"]
+    # Tủ điện hạ áp + MCCB + TI + Công tơ + Thanh cái (dùng cab_w, cab_h, cab_d đã xử lý ở trên)
     cab_price = UNIT_PRICES_VND["cabinet_steel_large"] if mba_kva >= 630 else UNIT_PRICES_VND["cabinet_composite"]
     add_elec(
         "elec_cabinet",
@@ -770,7 +1027,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
 
     elec_by_id = {x["id"]: x for x in bom_electrical}
     civil_by_id = {x["id"]: x for x in bom_civil}
-    outgoing_feeders = int(params.get("outgoing_feeders", 4))
+    # Sử dụng outgoing_feeders đã chuẩn hóa ở bước 3 (dùng cho định mức thí nghiệm & nhân công)
     haul_km_xd = float(params.get("haul_distance_km", 15.0))
     haul_km_tb = float(params.get("haul_distance_tb_km", max(20.0, haul_km_xd)))
 
@@ -1113,23 +1370,6 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     }
 
     # 6. Tham số hình học 3D chuẩn cho Three.js Builder (đơn vị: mét)
-    pole_above = pole_spec["above_m"]
-    pole_buried = pole_spec["buried_m"]
-    if station_type == "gian_2cot":
-        elev_fco = min(float(params.get("elevation_fco_m", pole_above - 1.9)), pole_above - 1.55)
-        elev_la = min(float(params.get("elevation_la_m", elev_fco - 1.5)), elev_fco - 1.20)
-        elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.2)), elev_la - 2.6)
-    elif station_type == "treo_cot_doi_ngang_16m":
-        # Chuẩn bản vẽ BV_P02 cột đôi ngang 16m: Đỉnh +13.5..14.3m -> STG trên -> FCO +10.7m -> STG MBA +7.5m -> MBA +4.0m
-        elev_fco = min(float(params.get("elevation_fco_m", pole_above - 2.8)), pole_above - 2.0)
-        elev_la = min(float(params.get("elevation_la_m", 7.5)), elev_fco - 1.8)
-        elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.0)), elev_la - 2.2)
-    else:
-        elev_la = min(float(params.get("elevation_la_m", pole_above - 1.0)), pole_above - 0.95)
-        elev_fco = min(float(params.get("elevation_fco_m", elev_la - 1.0)), elev_la - 0.95)
-        elev_mba_clamped = 0.55 if station_type == "bet_kiosk" else min(float(params.get("elevation_mba_m", 4.0)), elev_fco - 2.4)
-    elev_cab = 0.55 if station_type == "bet_kiosk" else float(params.get("elevation_cabinet_m", 1.2))
-
     geometry = {
         "station_type": station_type,
         "pole_length_m": pole_spec["length_m"],
@@ -1137,11 +1377,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "pole_buried_m": pole_buried,
         "pole_top_r_m": pole_spec["top_dia_mm"] / 2000.0,
         "pole_bot_r_m": pole_spec["bot_dia_mm"] / 2000.0,
-        "pole_spacing_m": (
-            0.96 if station_type == "treo_cot_doi_ngang_16m" else
-            2.4 if station_type == "treo_2cot_hinh2" else
-            (2.8 if station_type == "gian_2cot" else 0.0)
-        ),
+        "pole_spacing_m": pole_spacing_m,
         "elev_mba_m": round(elev_mba_clamped, 2),
         "elev_fco_m": round(elev_fco, 2),
         "elev_la_m": round(elev_la, 2),
@@ -1167,7 +1403,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "show_existing_tba": bool(params.get("show_existing_tba", False)),
         "include_fence": include_fence,
         "safety_clearance_m": safety_clearance_m,
-        "outgoing_feeders": int(params.get("outgoing_feeders", 4)),
+        "outgoing_feeders": outgoing_feeders,
+        "clearances": clearances,
     }
 
     return {
@@ -1227,6 +1464,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "mba_mass_kg": mba["mass_kg"],
             "oil_volume_l": mba["oil_l"],
             "safety_clearance_m": safety_clearance_m,
+            "cabinet_layout": cab_layout,
+            "clearances": clearances,
         },
         "structural": {
             "station_type": station_type,
@@ -1239,12 +1478,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "f_wind_mba_dan": round(f_wind_mba_dan, 1),
             "moment_mba_danm": round(moment_mba_danm, 1),
             "grounding": grounding_res,
-            "foundation_spec": FOUNDATION_CATALOG.get(
-                "BE-TRAM-KIOSK" if station_type == "bet_kiosk" else (
-                    "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
-                ),
-                FOUNDATION_CATALOG["MT-5"],
-            ),
+            "foundation_spec": fnd_spec_resolved,
+            "clearances": clearances,
             "tc_foundation_spec": FOUNDATION_CATALOG["MONG-TC"],
             "crossarm_items": [
                 {
