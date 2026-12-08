@@ -401,18 +401,18 @@ def _extract_hatch_lines(pts: List[Point2D], kind: str, step_mm: float = 2.6) ->
     xs = [p[0] for p in pts]
     ys = [p[1] for p in pts]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    if (x1 - x0) < 0.4 or (y1 - y0) < 0.4:
+    if (x1 - x0) < step_mm * 0.35 or (y1 - y0) < step_mm * 0.35:
         return []
     lines: List[Tuple[Point2D, Point2D]] = []
     # Check ray-cast polygon containment along scanlines rotated 45 deg
     dx = x1 - x0
     dy = y1 - y0
     if "warn" in kind:
-        sp = max(1.8, min(step_mm, min(dx, dy) * 0.25))
+        sp = max(step_mm * 0.7, min(step_mm * 1.4, min(dx, dy) * 0.25))
     elif "soil" in kind:
-        sp = 3.2
+        sp = step_mm * 1.35
     else:
-        sp = 2.8
+        sp = step_mm
 
     # Exact scanline intersection for diagonal y = x + c (45 deg)
     c_min = (y0 - x1)
@@ -441,16 +441,25 @@ def _extract_hatch_lines(pts: List[Point2D], kind: str, step_mm: float = 2.6) ->
 
 
 class _DxfSceneCollector:
-    """Walks an SVG sheet tree and emits scaled DXF primitives into a target backend."""
+    """Walks an SVG sheet tree and emits true 1:1 millimeter DXF primitives."""
 
-    def __init__(self, ox: float, oy: float, svg_w: float, svg_h: float):
+    def __init__(self, ox: float, oy: float, svg_w: float, svg_h: float, cad_mm_per_px: Optional[float] = None):
         self.ox = ox
         self.oy = oy
         self.svg_w = svg_w
         self.svg_h = svg_h
-        self.scale = 398.0 / max(1.0, svg_w)
-        self.x_pad = (PAGE_W_MM - svg_w * self.scale) * 0.5
-        self.y_pad = (PAGE_H_MM - svg_h * self.scale) * 0.5
+        if cad_mm_per_px and cad_mm_per_px > 0:
+            self.scale = cad_mm_per_px
+            self.frame_w = svg_w * self.scale
+            self.frame_h = svg_h * self.scale
+            self.x_pad = 0.0
+            self.y_pad = 0.0
+        else:
+            self.scale = 4200.0 / max(1.0, svg_w)
+            self.frame_w = 4200.0
+            self.frame_h = 2970.0
+            self.x_pad = 0.0
+            self.y_pad = (self.frame_h - svg_h * self.scale) * 0.5
         self.primitives: List[Tuple[str, Any]] = []
 
     def to_cad(self, sx: float, sy: float) -> Point2D:
@@ -475,13 +484,13 @@ class _DxfSceneCollector:
         ux, uy = dx / seg_len, dy / seg_len
         px, py = (p_from if is_start else p_to)
         if "dimtick" in kind:
-            # 45-deg AutoCAD architectural tick slash
-            sz = 1.15
+            # 45-deg AutoCAD architectural tick slash scaled proportionally to CAD sheet
+            sz = 3.8 * self.scale
             ang = math.atan2(uy, ux) + math.pi / 4.0
             tx, ty = sz * math.cos(ang), sz * math.sin(ang)
             self.primitives.append(("LINE", ((px - tx, py - ty), (px + tx, py + ty), layer)))
         elif "arrow" in kind:
-            sz = 1.6
+            sz = 5.2 * self.scale
             dir_s = 1.0 if is_start else -1.0
             bx, by = px + dir_s * ux * sz, py + dir_s * uy * sz
             nx, ny = -uy * (sz * 0.35), ux * (sz * 0.35)
@@ -553,7 +562,7 @@ class _DxfSceneCollector:
                 c_cad = self.to_cad(*_mat_apply(mat, cx, cy))
                 edge_cad = self.to_cad(*_mat_apply(mat, cx + r, cy))
                 r_cad = math.hypot(edge_cad[0] - c_cad[0], edge_cad[1] - c_cad[1])
-                if r_cad > 0.05:
+                if r_cad > 0.05 * self.scale:
                     self.primitives.append(("CIRCLE", (c_cad[0], c_cad[1], r_cad, layer)))
 
         elif tag == "path":
@@ -584,7 +593,7 @@ class _DxfSceneCollector:
 
 
 def _collect_all_sheets(svg_pages: List[str]) -> List[_DxfSceneCollector]:
-    scenes: List[_DxfSceneCollector] = []
+    parsed: List[Tuple[int, ET.Element, float, float, Optional[float]]] = []
     for idx, svg_raw in enumerate(svg_pages):
         if not svg_raw or "<svg" not in svg_raw:
             continue
@@ -595,20 +604,56 @@ def _collect_all_sheets(svg_pages: List[str]) -> List[_DxfSceneCollector]:
             parts = [float(v) for v in re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)", vb)]
             if len(parts) == 4 and parts[2] > 0 and parts[3] > 0:
                 svg_w, svg_h = parts[2], parts[3]
-        col = idx % 3
-        row = 2 - (idx // 3)
-        ox = col * STEP_X_MM
-        oy = row * STEP_Y_MM
+        raw_mm_px = root.attrib.get("data-cad-mm-per-px")
+        mm_per_px = float(raw_mm_px) if raw_mm_px else None
+        parsed.append((idx, root, svg_w, svg_h, mm_per_px))
 
-        collector = _DxfSceneCollector(ox, oy, svg_w, svg_h)
-        # Outer A3 cut boundary (420 x 297 mm exact)
+    if not parsed:
+        return []
+
+    # Group into Row 1 (Detail/Tables ~3m tall) and Row 2 (Full Site/Foundation 1:1 mm ~10-20m tall)
+    # Preserves 1 DXF unit = 1 mm everywhere so DLI / DIST reads exact millimeter labels!
+    def sheet_dims(item: Tuple[int, ET.Element, float, float, Optional[float]]) -> Tuple[float, float]:
+        _, _, sw, sh, mpx = item
+        if mpx and mpx > 0:
+            return (sw * mpx, sh * mpx)
+        return (4200.0, 2970.0)
+
+    small_items = [it for it in parsed if sheet_dims(it)[1] <= 4500.0]
+    large_items = [it for it in parsed if sheet_dims(it)[1] > 4500.0]
+
+    placed: Dict[int, Tuple[float, float]] = {}
+    cur_x = 0.0
+    row1_max_h = 0.0
+    for it in small_items:
+        idx = it[0]
+        fw, fh = sheet_dims(it)
+        placed[idx] = (cur_x, 0.0)
+        cur_x += fw + 550.0
+        row1_max_h = max(row1_max_h, fh)
+
+    cur_x2 = 0.0
+    row2_y = (row1_max_h + 1800.0) if small_items else 0.0
+    for it in large_items:
+        idx = it[0]
+        fw, _ = sheet_dims(it)
+        placed[idx] = (cur_x2, row2_y)
+        cur_x2 += fw + 1800.0
+
+    scenes: List[_DxfSceneCollector] = []
+    for idx, root, svg_w, svg_h, mm_per_px in parsed:
+        ox, oy = placed[idx]
+        collector = _DxfSceneCollector(ox, oy, svg_w, svg_h, mm_per_px)
+        fw, fh = collector.frame_w, collector.frame_h
         collector.primitives.append((
             "POLY",
-            ([(ox, oy), (ox + PAGE_W_MM, oy), (ox + PAGE_W_MM, oy + PAGE_H_MM), (ox, oy + PAGE_H_MM)], "KHUNG_GIAY_A3", True),
+            ([(ox, oy), (ox + fw, oy), (ox + fw, oy + fh), (ox, oy + fh)], "KHUNG_GIAY_A3", True),
         ))
+        scale_tag = "TY LE CAD 1:1 (DLI = mm thuc te)" if mm_per_px else "KHUNG A3 CHUAN (1:10)"
+        hdr_h = max(45.0, fh * 0.017)
         collector.primitives.append((
             "TEXT",
-            (f"TO {idx + 1:02d} (BV-{idx + 1:02d} — KHO A3 420x297mm)", ox + 4.0, oy + PAGE_H_MM + 4.5, 4.5, 0.0, "start", "KHUNG_GIAY_A3"),
+            (f"TO {idx + 1:02d} (BV-{idx + 1:02d} — {scale_tag})", ox + hdr_h, oy + fh + hdr_h * 0.45, hdr_h, 0.0, "start", "KHUNG_GIAY_A3"),
         ))
         collector.walk(root, _mat_identity(), {})
         scenes.append(collector)
@@ -623,6 +668,14 @@ def _export_via_ezdxf(scenes: List[_DxfSceneCollector]) -> bytes:
     # Register TrueType Arial style for crisp Vietnamese diacritics in AutoCAD
     if "VN_ARIAL" not in doc.styles:
         doc.styles.add("VN_ARIAL", font="arial.ttf")
+
+    for ds in doc.dimstyles:
+        ds.dxf.dimlfac = 1.0
+        ds.dxf.dimdec = 1
+        ds.dxf.dimtzin = 8
+        ds.dxf.dimtxt = 35.0
+        ds.dxf.dimasz = 28.0
+        ds.dxf.dimtxsty = "VN_ARIAL"
 
     for lname, aci, ltype in LAYER_SPECS:
         lt = ltype if ltype in doc.linetypes else "CONTINUOUS"
@@ -646,14 +699,15 @@ def _export_via_ezdxf(scenes: List[_DxfSceneCollector]) -> bytes:
             elif kind == "HATCH":
                 pts, low_fill, hlayer = data
                 ht = msp.add_hatch(color=(1 if "warn" in low_fill else 8), dxfattribs={"layer": hlayer})
+                hscale = max(0.45, sc.scale * 0.35)
                 if "conc" in low_fill:
-                    ht.set_pattern_fill("AR-CONC", scale=0.45)
+                    ht.set_pattern_fill("AR-CONC", scale=hscale)
                 elif "lean" in low_fill:
-                    ht.set_pattern_fill("ANSI37", scale=0.65)
+                    ht.set_pattern_fill("ANSI37", scale=hscale * 1.3)
                 elif "soil" in low_fill:
-                    ht.set_pattern_fill("ANSI31", scale=1.05)
+                    ht.set_pattern_fill("ANSI31", scale=hscale * 1.8)
                 else:
-                    ht.set_pattern_fill("ANSI31", scale=0.65)
+                    ht.set_pattern_fill("ANSI31", scale=hscale * 1.2)
                 ht.paths.add_polyline_path(pts, is_closed=True)
             elif kind == "TEXT":
                 txt_val, x, y, h_mm, rot_deg, anchor, layer = data
@@ -669,12 +723,19 @@ def _export_via_ezdxf(scenes: List[_DxfSceneCollector]) -> bytes:
                 ).set_placement((x, y), align=align)
 
     if scenes:
-        xs = [s.ox for s in scenes] + [s.ox + PAGE_W_MM for s in scenes]
-        ys = [s.oy for s in scenes] + [s.oy + PAGE_H_MM + 12.0 for s in scenes]
+        xs = [s.ox for s in scenes] + [s.ox + s.frame_w for s in scenes]
+        ys = [s.oy for s in scenes] + [s.oy + s.frame_h * 1.04 for s in scenes]
         doc.header["$INSUNITS"] = 4
         doc.header["$MEASUREMENT"] = 1
-        doc.header["$EXTMIN"] = (min(xs) - 10.0, min(ys) - 10.0, 0.0)
-        doc.header["$EXTMAX"] = (max(xs) + 10.0, max(ys) + 10.0, 0.0)
+        doc.header["$DIMSTYLE"] = "Standard"
+        doc.header["$DIMLFAC"] = 1.0
+        doc.header["$DIMDEC"] = 1
+        doc.header["$DIMTZIN"] = 8
+        doc.header["$DIMTXT"] = 35.0
+        doc.header["$DIMASZ"] = 28.0
+        doc.header["$DIMTXSTY"] = "VN_ARIAL"
+        doc.header["$EXTMIN"] = (min(xs) - 250.0, min(ys) - 250.0, 0.0)
+        doc.header["$EXTMAX"] = (max(xs) + 250.0, max(ys) + 250.0, 0.0)
 
     buf = io.StringIO()
     doc.write(buf)
@@ -744,7 +805,7 @@ def _export_pure_python_r2010(scenes: List[_DxfSceneCollector]) -> bytes:
                 ])
             elif kind == "HATCH":
                 pts, low_fill, hlayer = data
-                for h_p1, h_p2 in _extract_hatch_lines(pts, low_fill):
+                for h_p1, h_p2 in _extract_hatch_lines(pts, low_fill, step_mm=max(2.8, 9.0 * sc.scale)):
                     add_line(h_p1, h_p2, hlayer)
             elif kind == "TEXT":
                 txt_val, x, y, h_mm, rot_deg, anchor, layer = data
@@ -766,7 +827,15 @@ def _export_pure_python_r2010(scenes: List[_DxfSceneCollector]) -> bytes:
                     ent.extend(["72", str(halign), "11", f"{x:.4f}", "21", f"{y:.4f}", "31", "0.0"])
                 ent.extend(["100", "AcDbText"])
 
-    prefix = DXF_PREFIX.replace("__HANDSEED__", f"{handle + 16:X}")
+    xs = [s.ox for s in scenes] + [s.ox + s.frame_w for s in scenes]
+    ys = [s.oy for s in scenes] + [s.oy + s.frame_h * 1.04 for s in scenes]
+    prefix = (
+        DXF_PREFIX.replace("__HANDSEED__", f"{handle + 16:X}")
+        .replace("__EXTMIN_X__", f"{(min(xs) - 250.0):.2f}")
+        .replace("__EXTMIN_Y__", f"{(min(ys) - 250.0):.2f}")
+        .replace("__EXTMAX_X__", f"{(max(xs) + 250.0):.2f}")
+        .replace("__EXTMAX_Y__", f"{(max(ys) + 250.0):.2f}")
+    )
     body = "\n".join(ent) + ("\n" if ent else "")
     return (prefix + body + DXF_SUFFIX).encode("utf-8")
 

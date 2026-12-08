@@ -610,7 +610,8 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   const dimChainX = 95;
   const dimChain = `
     <g stroke="${p.dimCyan}" stroke-width="0.9" fill="${p.dimCyan}" font-size="10" font-weight="700">
-      <line x1="${dimChainX}" y1="${poleTopY}" x2="${dimChainX}" y2="${poleBotY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+      <line x1="${dimChainX}" y1="${poleTopY}" x2="${dimChainX}" y2="${gY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+      <line x1="${dimChainX}" y1="${gY}" x2="${dimChainX}" y2="${poleBotY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
       <line x1="${dimChainX - 8}" y1="${poleTopY}" x2="${p1X - 18}" y2="${poleTopY}" stroke-dasharray="3,2" opacity="0.5"/>
       <line x1="${dimChainX - 8}" y1="${gY}" x2="${p1X - 18}" y2="${gY}" stroke-dasharray="3,2" opacity="0.5"/>
       <line x1="${dimChainX - 8}" y1="${poleBotY}" x2="${p1X - 42}" y2="${poleBotY}" stroke-dasharray="3,2" opacity="0.5"/>
@@ -620,7 +621,7 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   `;
 
   return `
-  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-cad-mm-per-px="${(1000 / sc).toFixed(8)}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
     ${cadDefs(p)}
     <rect x="0" y="0" width="${W}" height="${H}" fill="${p.bg}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="2"/>
@@ -928,8 +929,9 @@ export function renderGroundingSVG(result, paperTheme = 'paper') {
     ['10', 'Khối lượng đất đắp đầm chặt', 'K ≥ 0,85', 'm³', f2(excM3), '-', '-'],
   ];
 
+  const gridTotalMm = isRL40 ? 57000 : ((Math.max(4, rodCount) - 1) * spacingM * 1000);
   return `
-  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-cad-mm-per-px="${(gridTotalMm / (planX1 - planX0)).toFixed(8)}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
     ${cadDefs(p)}
     <rect x="0" y="0" width="${W}" height="${H}" fill="${p.bg}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="2"/>
@@ -1490,7 +1492,7 @@ export function renderCabinetSVG(result, paperTheme = 'paper') {
   const distBayLabel = `${lay.dist_bay_w_mm}`;
 
   return `
-  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-cad-mm-per-px="${(1 / sc).toFixed(8)}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
     ${cadDefs(p)}
     <rect x="0" y="0" width="${W}" height="${H}" fill="${p.bg}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="2"/>
@@ -1823,7 +1825,7 @@ export function renderCrossarmDetailSVG(result, paperTheme = 'paper') {
   `;
 
   return `
-  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-cad-mm-per-px="${(1 / sArm).toFixed(8)}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
     ${cadDefs(p)}
     <rect x="0" y="0" width="${W}" height="${H}" fill="${p.bg}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="2"/>
@@ -1908,26 +1910,34 @@ export function renderCrossarmDetailSVG(result, paperTheme = 'paper') {
       <text x="${toArmX(fcoSpec.holesMm[1])}" y="146" fill="${p.hvRed}" font-size="8.2" font-weight="700" text-anchor="middle">3×Lỗ Ø18 bắt FCO (cách nhau 500mm, L=${fcoLenMm}mm)</text>
       ${fcoSegDims}
 
-      <!-- CHI TIẾT 3: Cổ dê ôm cột, Tấm bắt FCO (L=320) & Giá TĐ-CSV (L=350) đúng tương quan kích thước -->
+      <!-- CHI TIẾT 3: Cổ dê ôm cột, Tấm bắt FCO (L=320) & Giá TĐ-CSV (L=350) cùng tỉ lệ sArm để DLI đo đúng 320mm & 350mm! -->
       <g transform="translate(0, 200)">
-        <text x="0" y="8" fill="${p.ink}" font-size="10" font-weight="700">CHI TIẾT ③ — CỔ DÊ (-8×80), TẤM BẮT FCO &amp; THANH ĐỠ CSV (TĐ-CSV L50×50×5):</text>
-        <path d="M18,58 L54,58 A30,30 0 0,1 114,58 L150,58" fill="none" stroke="${p.ink}" stroke-width="3.6"/>
-        <circle cx="32" cy="58" r="3" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
-        <circle cx="136" cy="58" r="3" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
-        <text x="84" y="76" fill="${p.inkMuted}" font-size="8.4" text-anchor="middle">Cổ dê -8×80 (Lỗ Ø20)</text>
-        <!-- Tấm bắt FCO (L=320mm * 0.42 = 134.4px) -->
-        <rect x="192" y="34" width="134.4" height="28" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
-        <circle cx="214" cy="48" r="4" fill="${p.bg}" stroke="${p.ink}"/>
-        <circle cx="304.4" cy="48" r="4" fill="${p.bg}" stroke="${p.ink}"/>
-        ${svgDimH(192, 326.4, 26, '320', p, -4, p.dimCyan, 8.2)}
-        <text x="259" y="78" fill="${p.inkMuted}" font-size="8.4" text-anchor="middle">Tấm bắt FCO -8×80 (L=320)</text>
-        <!-- TĐ-CSV (L=350mm * 0.42 = 147px > 134.4px) -->
-        <rect x="372" y="36" width="147" height="21" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
-        <line x1="372" y1="41" x2="519" y2="41" stroke="${p.inkMid}" stroke-width="0.8"/>
-        <circle cx="385" cy="49" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
-        <circle cx="506" cy="49" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
-        ${svgDimH(372, 519, 26, '350', p, -4, p.dimCyan, 8.2)}
-        <text x="445" y="78" fill="${p.inkMuted}" font-size="8.4" text-anchor="middle">TĐ-CSV L50×50×5 (L=350, 2×Ø20)</text>
+        ${(() => {
+          const wFcoPlate = +(320 * sArm).toFixed(2);
+          const hFcoPlate = +(80 * sArm).toFixed(2);
+          const wTdCsv = +(350 * sArm).toFixed(2);
+          const hTdCsv = +(50 * sArm).toFixed(2);
+          const xPlate = 192;
+          const xTd = Math.max(352, xPlate + wFcoPlate + 38);
+          return `
+            <text x="0" y="8" fill="${p.ink}" font-size="10" font-weight="700">CHI TIẾT ③ — CỔ DÊ (-8×80), TẤM BẮT FCO &amp; THANH ĐỠ CSV (TĐ-CSV L50×50×5):</text>
+            <path d="M18,58 L54,58 A30,30 0 0,1 114,58 L150,58" fill="none" stroke="${p.ink}" stroke-width="3.6"/>
+            <circle cx="32" cy="58" r="3" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
+            <circle cx="136" cy="58" r="3" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
+            <text x="84" y="76" fill="${p.inkMuted}" font-size="8.4" text-anchor="middle">Cổ dê -8×80 (Lỗ Ø20)</text>
+            <rect x="${xPlate}" y="36" width="${wFcoPlate}" height="${Math.max(18, hFcoPlate)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
+            <circle cx="${xPlate + 45 * sArm}" cy="${36 + Math.max(18, hFcoPlate) / 2}" r="3.2" fill="${p.bg}" stroke="${p.ink}"/>
+            <circle cx="${xPlate + wFcoPlate - 45 * sArm}" cy="${36 + Math.max(18, hFcoPlate) / 2}" r="3.2" fill="${p.bg}" stroke="${p.ink}"/>
+            ${svgDimH(xPlate, xPlate + wFcoPlate, 26, '320', p, -4, p.dimCyan, 8.2)}
+            <text x="${xPlate + wFcoPlate / 2}" y="78" fill="${p.inkMuted}" font-size="8.4" text-anchor="middle">Tấm bắt FCO (L=320)</text>
+            <rect x="${xTd}" y="38" width="${wTdCsv}" height="${Math.max(14, hTdCsv)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
+            <line x1="${xTd}" y1="42" x2="${xTd + wTdCsv}" y2="42" stroke="${p.inkMid}" stroke-width="0.8"/>
+            <circle cx="${xTd + 30 * sArm}" cy="${38 + Math.max(14, hTdCsv) * 0.6}" r="3.2" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
+            <circle cx="${xTd + wTdCsv - 30 * sArm}" cy="${38 + Math.max(14, hTdCsv) * 0.6}" r="3.2" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.1"/>
+            ${svgDimH(xTd, xTd + wTdCsv, 26, '350', p, -4, p.dimCyan, 8.2)}
+            <text x="${xTd + wTdCsv / 2}" y="78" fill="${p.inkMuted}" font-size="8.4" text-anchor="middle">TĐ-CSV (L=350, 2×Ø20)</text>
+          `;
+        })()}
       </g>
 
       <!-- Technical Fabrication Notes -->
@@ -2057,15 +2067,15 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
   const clr = st.clearances || g.clearances || {};
   const coverMm = clr.pole_to_footing_edge_mm ?? Math.round((fnd.length_mm - (poleSpMm + poleBotDiaMm)) / 2);
 
-  // Uniform scale for Section 3 (Móng TC-MBA 1100×500 vs 600×600 — preserves exact 2.2:1 or 1:1 shape!)
-  const sTc = 0.112;
+  // Uniform scale for Section 3 (Móng TC-MBA) matched identically to Section 1 & 2 (`sFnd`)!
+  const sTc = sFnd;
   const tcLpx = tcLenMm * sTc;
   const tcWpx = tcWidMm * sTc;
   const tcHpx = 900 * sTc;
   const tcCx = 116;
 
   return `
-  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-cad-mm-per-px="${(1 / sFnd).toFixed(8)}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
     ${cadDefs(p)}
     <rect x="0" y="0" width="${W}" height="${H}" fill="${p.bg}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="2"/>
@@ -2204,8 +2214,8 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
       <rect x="${tcCx - tcLpx / 2}" y="92" width="${tcLpx}" height="${tcHpx}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.6"/>
       <rect x="${tcCx - tcLpx / 2}" y="92" width="${tcLpx}" height="${tcHpx}" fill="url(#concHatch)"/>
       <rect x="${tcCx - tcLpx / 2 - 10}" y="${92 + tcHpx}" width="${tcLpx + 20}" height="11" fill="url(#leanHatch)" stroke="${p.ink}" stroke-width="1.1"/>
-      <line x1="${tcCx - 18}" y1="80" x2="${tcCx - 18}" y2="128" stroke="${p.hvRed}" stroke-width="2"/>
-      <line x1="${tcCx + 18}" y1="80" x2="${tcCx + 18}" y2="128" stroke="${p.hvRed}" stroke-width="2"/>
+      <line x1="${tcCx - tcLpx * 0.18}" y1="80" x2="${tcCx - tcLpx * 0.18}" y2="128" stroke="${p.hvRed}" stroke-width="2"/>
+      <line x1="${tcCx + tcLpx * 0.18}" y1="80" x2="${tcCx + tcLpx * 0.18}" y2="128" stroke="${p.hvRed}" stroke-width="2"/>
       ${svgDimV(34, 92, 92 + tcHpx, '900', p)}
       ${svgDimH(tcCx - tcLpx / 2, tcCx + tcLpx / 2, 92 + tcHpx + 28, `L = ${tcLenMm}`, p, 12)}
 
@@ -2214,18 +2224,20 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
       ${(() => {
         const pyCenter = 312;
         const pTop = pyCenter - tcWpx / 2;
+        const bxOff = tcLpx * 0.20;
+        const byOff = tcWpx * 0.25;
         return `
           <rect x="${tcCx - tcLpx / 2}" y="${pTop}" width="${tcLpx}" height="${tcWpx}" fill="${p.tblAltBg}" stroke="${p.ink}" stroke-width="1.5"/>
           <line x1="${tcCx}" y1="${pTop - 10}" x2="${tcCx}" y2="${pyCenter + tcWpx / 2 + 10}" stroke="${p.hvRed}" stroke-width="0.7" stroke-dasharray="6,3"/>
           <line x1="${tcCx - tcLpx / 2 - 10}" y1="${pyCenter}" x2="${tcCx + tcLpx / 2 + 10}" y2="${pyCenter}" stroke="${p.hvRed}" stroke-width="0.7" stroke-dasharray="6,3"/>
           ${is16m ? `
-            <circle cx="${tcCx}" cy="${pyCenter - 16}" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.5"/>
-            <circle cx="${tcCx}" cy="${pyCenter + 16}" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.5"/>
+            <circle cx="${tcCx}" cy="${pyCenter - byOff}" r="3.4" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.4"/>
+            <circle cx="${tcCx}" cy="${pyCenter + byOff}" r="3.4" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.4"/>
           ` : `
-            <circle cx="${tcCx - 20}" cy="${pyCenter - 14}" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.5"/>
-            <circle cx="${tcCx + 20}" cy="${pyCenter - 14}" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.5"/>
-            <circle cx="${tcCx - 20}" cy="${pyCenter + 14}" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.5"/>
-            <circle cx="${tcCx + 20}" cy="${pyCenter + 14}" r="3.8" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.5"/>
+            <circle cx="${tcCx - bxOff}" cy="${pyCenter - byOff}" r="3.4" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.4"/>
+            <circle cx="${tcCx + bxOff}" cy="${pyCenter - byOff}" r="3.4" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.4"/>
+            <circle cx="${tcCx - bxOff}" cy="${pyCenter + byOff}" r="3.4" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.4"/>
+            <circle cx="${tcCx + bxOff}" cy="${pyCenter + byOff}" r="3.4" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.4"/>
           `}
           ${svgDimH(tcCx - tcLpx / 2, tcCx + tcLpx / 2, pyCenter + tcWpx / 2 + 20, `L = ${tcLenMm}`, p, 12)}
           ${svgDimV(tcCx - tcLpx / 2 - 16, pTop, pyCenter + tcWpx / 2, `B = ${tcWidMm}`, p, -8, p.dimCyan, 8.5)}
