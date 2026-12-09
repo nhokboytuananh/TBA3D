@@ -78,7 +78,7 @@ async function detectBackendMode() {
 async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
   if (fetchedFiles.has(vfsPath)) return;
   const bust = urlPath.includes('?') ? '&' : '?';
-  const resp = await fetch(`${urlPath}${bust}v=20261207_3`, { cache: 'no-store' });
+  const resp = await fetch(`${urlPath}${bust}v=20261209_1`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
   const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
   if (dir) {
@@ -120,6 +120,7 @@ if '/app' not in sys.path:
     sys.path.insert(0, '/app')
 from engine.catalog import (
     PROJECT_PRESETS, MBA_CATALOG, POLE_SPECS,
+    POLE_CAP_CATALOG, APPROACH_WIRE_CATALOG,
     CROSSARM_CATALOG, FOUNDATION_CATALOG, GROUNDING_CATALOG,
 )
 from engine.calculator import calculate_substation
@@ -129,6 +130,8 @@ def _api_catalog_json():
         "presets": PROJECT_PRESETS,
         "mba_kvas": sorted(MBA_CATALOG.keys()),
         "pole_specs": POLE_SPECS,
+        "pole_caps": POLE_CAP_CATALOG,
+        "approach_wires": APPROACH_WIRE_CATALOG,
         "crossarms": CROSSARM_CATALOG,
         "foundations": FOUNDATION_CATALOG,
         "groundings": GROUNDING_CATALOG,

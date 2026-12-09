@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/styles.css?v=20261209_1" />
   <script type="importmap">
   {
     "imports": {
@@ -200,19 +200,82 @@
             <div class="field">
               <label>Loại cột BTLT</label>
               <select id="inp_pole_type">
+                <option value="BTLT-8.5">BTLT 8,5m</option>
+                <option value="BTLT-10">BTLT 10m</option>
                 <option value="BTLT-10.5">BTLT 10,5m</option>
                 <option value="BTLT-12">BTLT 12m</option>
                 <option value="BTLT-14">BTLT 14m</option>
                 <option value="BTLT-16">BTLT 16m</option>
+                <option value="BTLT-18">BTLT 18m</option>
+                <option value="BTLT-20">BTLT 20m</option>
               </select>
             </div>
             <div class="field">
-              <label>Xà đỉnh đường dây</label>
-              <select id="inp_top_crossarm">
-                <option value="DT-10T">Xà đỡ thẳng ĐT-10T</option>
-                <option value="NG">Xà hãm neo góc NG</option>
-                <option value="XTG-2LTN">Xà tam giác đôi XTG-2LTN</option>
-              </select>
+              <label>Cao cột riêng (m, 0=Theo loại)</label>
+              <input type="number" step="0.5" min="0" max="24" id="inp_pole_custom_length_m" title="Nhập chiều cao cột tùy ý (m); để 0 nếu dùng chiều cao chuẩn theo loại cột BTLT" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Xà đỉnh đường dây</label>
+            <select id="inp_top_crossarm">
+              <option value="DT-10T">Xà đỡ thẳng ĐT-10T</option>
+              <option value="NG">Xà hãm neo góc NG</option>
+              <option value="XTG-2LTN">Xà tam giác đôi XTG-2LTN</option>
+            </select>
+          </div>
+          <div class="sub-box">
+            <label class="check-row"><input type="checkbox" id="inp_pole_cap_enabled" /> Lắp chụp đầu cột nối dài ngọn (khi trụ thấp)</label>
+            <div id="poleCapOptions" class="grid-2 hidden">
+              <div class="field">
+                <label>Chọn cỡ cao chụp (m)</label>
+                <div style="display:flex;gap:4px;">
+                  <select id="inp_pole_cap_preset" style="flex:1;min-width:0;">
+                    <option value="0.8">0,8 m</option>
+                    <option value="1.0">1,0 m</option>
+                    <option value="1.5" selected>1,5 m</option>
+                    <option value="2.0">2,0 m</option>
+                    <option value="2.5">2,5 m</option>
+                    <option value="3.0">3,0 m</option>
+                    <option value="4.0">4,0 m</option>
+                    <option value="custom">Tùy chỉnh</option>
+                  </select>
+                  <input type="number" step="0.1" min="0.4" max="5.0" id="inp_pole_cap_height_m" style="width:58px;flex-shrink:0;" title="Chiều cao nối dài chụp đầu cột (m)" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Kết cấu chụp đầu cột</label>
+                <select id="inp_pole_cap_type">
+                  <option value="pipe_d219">Ống thép Ø219 mạ kẽm</option>
+                  <option value="truss_u120">Thép hình 2×U120</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="sub-box">
+            <label class="check-row"><input type="checkbox" id="inp_has_approach_span" /> Kéo dây từ trụ gần nhất → TBA (dựng trụ mới)</label>
+            <div id="approachSpanOptions" class="hidden" style="display:flex;flex-direction:column;gap:6px;">
+              <div class="grid-2">
+                <div class="field">
+                  <label>Khoảng vượt đến TBA (m)</label>
+                  <input type="number" step="1" min="3" max="500" id="inp_approach_span_m" />
+                </div>
+                <div class="field">
+                  <label>Cột trung gian (cột)</label>
+                  <input type="number" step="1" min="0" max="10" id="inp_approach_intermediate_poles" />
+                </div>
+              </div>
+              <div class="field">
+                <label>Dây dẫn nhánh rẽ trung áp (3 pha)</label>
+                <select id="inp_approach_wire_type">
+                  <option value="M-XLPE-35">Đồng bọc XLPE 24kV M/XLPE-35</option>
+                  <option value="M-XLPE-50">Đồng bọc XLPE 24/35kV M/XLPE-50</option>
+                  <option value="M-XLPE-70">Đồng bọc XLPE 24/35kV M/XLPE-70</option>
+                  <option value="ACSR-35">Dây nhôm trần ACSR-35/6.2</option>
+                  <option value="ACSR-50">Dây nhôm trần ACSR-50/8</option>
+                  <option value="ACSR-70">Dây nhôm trần ACSR-70/11</option>
+                </select>
+              </div>
+              <label class="check-row"><input type="checkbox" id="inp_approach_tap_crossarm" /> Lắp xà néo nhánh rẽ (XNNR) tại trụ gần nhất</label>
             </div>
           </div>
           <div class="grid-2">
@@ -430,6 +493,6 @@
   </main>
 
   <div id="toast" class="toast"></div>
-  <script type="module" src="/js/main.js?v=20261207_3"></script>
+  <script type="module" src="/js/main.js?v=20261209_1"></script>
 </body>
 </html>

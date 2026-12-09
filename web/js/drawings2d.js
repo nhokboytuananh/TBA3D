@@ -377,12 +377,16 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   const vLabel = elec.voltage_label || `${elec.voltage_hv_kv}/${elec.voltage_lv_kv}kV`;
   const isLidLa = (g.la_mount || 'crossarm') === 'mba_lid';
 
+  const hasCap = Boolean(g.pole_cap_enabled && (g.pole_cap_height_m || 0) > 0);
+  const poleAboveBaseM = g.pole_above_base_m ?? g.pole_above_m;
+  const poleBaseTopY = toY(poleAboveBaseM);
   const poleTopY = toY(g.pole_above_m);
   const poleBotY = toY(-g.pole_buried_m);
   const yLa = toY(g.elev_la_m);
   const yFco = toY(g.elev_fco_m);
   const yMba = toY(g.elev_mba_m);
   const yCab = toY(g.elev_cab_m);
+  const poleLabelCode = g.pole_code || inp.pole_type;
 
   const mbaW = g.mba_dims_m.l * sc;
   const mbaD = g.mba_dims_m.w * sc;
@@ -413,15 +417,26 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   const fndBlockH = Math.max(16, 0.45 * sc);
   const hvPhaseGapPx = Math.max(16, ((clr.hv_phase_spacing_mm || 500) / 1000) * sc);
 
-  const drawPole = (px, drawSingleFnd = true) => `
-    <polygon points="${px - poleTopR},${poleTopY} ${px + poleTopR},${poleTopY} ${px + poleBotR},${poleBotY} ${px - poleBotR},${poleBotY}" fill="${p.poleFill}" stroke="${p.ink}" stroke-width="1.4"/>
-    <line x1="${px}" y1="${poleTopY - 12}" x2="${px}" y2="${poleBotY + 14}" stroke="${p.hvRed}" stroke-width="0.6" stroke-dasharray="10,3,2,3" opacity="0.6"/>
-    ${drawSingleFnd ? `
-      <rect x="${px - Math.min(34, poleFndW / 2)}" y="${poleBotY - fndBlockH + 2}" width="${Math.min(68, poleFndW)}" height="${fndBlockH}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.2"/>
-      <rect x="${px - Math.min(34, poleFndW / 2)}" y="${poleBotY - fndBlockH + 2}" width="${Math.min(68, poleFndW)}" height="${fndBlockH}" fill="url(#concHatch)"/>
-      <rect x="${px - Math.min(34, poleFndW / 2) - 4}" y="${poleBotY + 2}" width="${Math.min(76, poleFndW + 8)}" height="6" fill="url(#leanHatch)" stroke="${p.inkMid}" stroke-width="0.9"/>
-    ` : ''}
-  `;
+  const drawPole = (px, drawSingleFnd = true) => {
+    const baseRatio = (poleBotY - poleBaseTopY) / Math.max(1, poleBotY - poleTopY);
+    const sleeveHpx = Math.max(8, (g.pole_cap_sleeve_m || 0.55) * sc);
+    const capW = Math.max(poleTopR + 1.5, ((g.pole_cap_dia_m || 0.219) * sc) / 2);
+    return `
+      <polygon points="${px - poleTopR},${poleBaseTopY} ${px + poleTopR},${poleBaseTopY} ${px + poleBotR},${poleBotY} ${px - poleBotR},${poleBotY}" fill="${p.poleFill}" stroke="${p.ink}" stroke-width="1.4"/>
+      ${hasCap ? `
+        <rect x="${px - capW * 1.15}" y="${poleBaseTopY}" width="${capW * 2.3}" height="${sleeveHpx}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.2"/>
+        <rect x="${px - capW}" y="${poleTopY}" width="${capW * 2}" height="${Math.max(4, poleBaseTopY - poleTopY)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.4"/>
+        <line x1="${px - capW * 1.25}" y1="${poleBaseTopY}" x2="${px + capW * 1.25}" y2="${poleBaseTopY}" stroke="${p.hvRed}" stroke-width="1.4"/>
+        <line x1="${px - capW * 1.25}" y1="${poleTopY}" x2="${px + capW * 1.25}" y2="${poleTopY}" stroke="${p.ink}" stroke-width="1.6"/>
+      ` : ''}
+      <line x1="${px}" y1="${poleTopY - 12}" x2="${px}" y2="${poleBotY + 14}" stroke="${p.hvRed}" stroke-width="0.6" stroke-dasharray="10,3,2,3" opacity="0.6"/>
+      ${drawSingleFnd ? `
+        <rect x="${px - Math.min(34, poleFndW / 2)}" y="${poleBotY - fndBlockH + 2}" width="${Math.min(68, poleFndW)}" height="${fndBlockH}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.2"/>
+        <rect x="${px - Math.min(34, poleFndW / 2)}" y="${poleBotY - fndBlockH + 2}" width="${Math.min(68, poleFndW)}" height="${fndBlockH}" fill="url(#concHatch)"/>
+        <rect x="${px - Math.min(34, poleFndW / 2) - 4}" y="${poleBotY + 2}" width="${Math.min(76, poleFndW + 8)}" height="6" fill="url(#leanHatch)" stroke="${p.inkMid}" stroke-width="0.9"/>
+      ` : ''}
+    `;
+  };
 
   let frontEquipSvg = '';
   let sideEquipSvg = '';
@@ -590,7 +605,12 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   `;
 
   const rawElevs = [
-    { y: poleTopY, txt: `+${g.pole_above_m.toFixed(2)}m Đỉnh cột ${inp.pole_type}`, col: p.dimCyan },
+    ...(hasCap ? [
+      { y: poleTopY, txt: `+${g.pole_above_m.toFixed(2)}m Đỉnh chụp đầu cột (+${g.pole_cap_height_m.toFixed(2)}m)`, col: p.dimCyan },
+      { y: poleBaseTopY, txt: `+${poleAboveBaseM.toFixed(2)}m Đỉnh BTLT (${poleLabelCode})`, col: p.inkMid },
+    ] : [
+      { y: poleTopY, txt: `+${g.pole_above_m.toFixed(2)}m Đỉnh cột ${poleLabelCode}`, col: p.dimCyan },
+    ]),
     ...(g.station_type !== 'bet_kiosk' ? [
       { y: yLa, txt: isLidLa ? `+${g.elev_la_m.toFixed(2)}m Xà sứ trung gian` : `+${g.elev_la_m.toFixed(2)}m Xà CSV (${elec.la_code})`, col: p.warnAmber },
       { y: yFco, txt: `+${g.elev_fco_m.toFixed(2)}m Xà FCO (${elec.fco_code})`, col: p.hvRed },
@@ -608,15 +628,31 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   }).join('');
 
   const dimChainX = 95;
+  const outerDimX = dimChainX - 24;
   const dimChain = `
     <g stroke="${p.dimCyan}" stroke-width="0.9" fill="${p.dimCyan}" font-size="10" font-weight="700">
-      <line x1="${dimChainX}" y1="${poleTopY}" x2="${dimChainX}" y2="${gY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
-      <line x1="${dimChainX}" y1="${gY}" x2="${dimChainX}" y2="${poleBotY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
-      <line x1="${dimChainX - 8}" y1="${poleTopY}" x2="${p1X - 18}" y2="${poleTopY}" stroke-dasharray="3,2" opacity="0.5"/>
-      <line x1="${dimChainX - 8}" y1="${gY}" x2="${p1X - 18}" y2="${gY}" stroke-dasharray="3,2" opacity="0.5"/>
-      <line x1="${dimChainX - 8}" y1="${poleBotY}" x2="${p1X - 42}" y2="${poleBotY}" stroke-dasharray="3,2" opacity="0.5"/>
-      <text x="${dimChainX - 8}" y="${(poleTopY + gY) / 2}" text-anchor="middle" transform="rotate(-90 ${dimChainX - 8} ${(poleTopY + gY) / 2})">H nổi = ${(g.pole_above_m * 1000).toFixed(0)} mm</text>
-      <text x="${dimChainX - 8}" y="${(gY + poleBotY) / 2}" text-anchor="middle" transform="rotate(-90 ${dimChainX - 8} ${(gY + poleBotY) / 2})">Chôn ${(g.pole_buried_m * 1000).toFixed(0)}</text>
+      ${hasCap ? `
+        <line x1="${dimChainX}" y1="${poleTopY}" x2="${dimChainX}" y2="${poleBaseTopY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+        <line x1="${dimChainX}" y1="${poleBaseTopY}" x2="${dimChainX}" y2="${gY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+        <line x1="${dimChainX}" y1="${gY}" x2="${dimChainX}" y2="${poleBotY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+        <line x1="${outerDimX}" y1="${poleTopY}" x2="${outerDimX}" y2="${gY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+        <line x1="${outerDimX - 6}" y1="${poleTopY}" x2="${p1X - 18}" y2="${poleTopY}" stroke-dasharray="3,2" opacity="0.5"/>
+        <line x1="${dimChainX - 6}" y1="${poleBaseTopY}" x2="${p1X - 14}" y2="${poleBaseTopY}" stroke-dasharray="3,2" opacity="0.5"/>
+        <line x1="${outerDimX - 6}" y1="${gY}" x2="${p1X - 18}" y2="${gY}" stroke-dasharray="3,2" opacity="0.5"/>
+        <line x1="${dimChainX - 6}" y1="${poleBotY}" x2="${p1X - 42}" y2="${poleBotY}" stroke-dasharray="3,2" opacity="0.5"/>
+        <text x="${dimChainX + 9}" y="${(poleTopY + poleBaseTopY) / 2 + 3}" text-anchor="start" font-size="8.6">Chụp ${(g.pole_cap_height_m * 1000).toFixed(0)} mm</text>
+        <text x="${dimChainX - 7}" y="${(poleBaseTopY + gY) / 2}" text-anchor="middle" transform="rotate(-90 ${dimChainX - 7} ${(poleBaseTopY + gY) / 2})">BTLT ${(poleAboveBaseM * 1000).toFixed(0)}</text>
+        <text x="${outerDimX - 8}" y="${(poleTopY + gY) / 2}" text-anchor="middle" transform="rotate(-90 ${outerDimX - 8} ${(poleTopY + gY) / 2})">Σ H nổi = ${(g.pole_above_m * 1000).toFixed(0)} mm</text>
+        <text x="${dimChainX - 7}" y="${(gY + poleBotY) / 2}" text-anchor="middle" transform="rotate(-90 ${dimChainX - 7} ${(gY + poleBotY) / 2})">Chôn ${(g.pole_buried_m * 1000).toFixed(0)}</text>
+      ` : `
+        <line x1="${dimChainX}" y1="${poleTopY}" x2="${dimChainX}" y2="${gY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+        <line x1="${dimChainX}" y1="${gY}" x2="${dimChainX}" y2="${poleBotY}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+        <line x1="${dimChainX - 8}" y1="${poleTopY}" x2="${p1X - 18}" y2="${poleTopY}" stroke-dasharray="3,2" opacity="0.5"/>
+        <line x1="${dimChainX - 8}" y1="${gY}" x2="${p1X - 18}" y2="${gY}" stroke-dasharray="3,2" opacity="0.5"/>
+        <line x1="${dimChainX - 8}" y1="${poleBotY}" x2="${p1X - 42}" y2="${poleBotY}" stroke-dasharray="3,2" opacity="0.5"/>
+        <text x="${dimChainX - 8}" y="${(poleTopY + gY) / 2}" text-anchor="middle" transform="rotate(-90 ${dimChainX - 8} ${(poleTopY + gY) / 2})">H nổi = ${(g.pole_above_m * 1000).toFixed(0)} mm</text>
+        <text x="${dimChainX - 8}" y="${(gY + poleBotY) / 2}" text-anchor="middle" transform="rotate(-90 ${dimChainX - 8} ${(gY + poleBotY) / 2})">Chôn ${(g.pole_buried_m * 1000).toFixed(0)}</text>
+      `}
     </g>
   `;
 
@@ -685,11 +721,22 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
     ${elevSvg}
     ${sideEquipSvg}
 
-    <g transform="translate(32, 728)" font-size="9.5" fill="${p.inkMid}">
+    ${g.has_approach_span ? `
+      <g>
+        <line x1="90" y1="${poleTopY - 22}" x2="${p1X - 24}" y2="${poleTopY - 22}" stroke="${p.warnAmber}" stroke-width="2" stroke-dasharray="6,2"/>
+        <rect x="${p1X - 38}" y="${poleTopY - 27}" width="24" height="10" fill="${p.bg}" stroke="${p.warnAmber}" stroke-width="1.3"/>
+        <line x1="102" y1="${poleTopY - 22}" x2="112" y2="${poleTopY - 27}" stroke="${p.warnAmber}" stroke-width="1.2"/>
+        <line x1="102" y1="${poleTopY - 22}" x2="112" y2="${poleTopY - 17}" stroke="${p.warnAmber}" stroke-width="1.2"/>
+        <rect x="92" y="${poleTopY - 48}" width="256" height="18" rx="3" fill="${p.bg}" stroke="${p.warnAmber}" stroke-width="0.9"/>
+        <text x="98" y="${poleTopY - 35}" fill="${p.warnAmber}" font-size="8.6" font-weight="800">← Từ trụ gần nhất (L=${g.approach_span_m}m): 3×${esc(g.approach_wire_code)} (${g.approach_wire_total_m}m)</text>
+      </g>
+    ` : ''}
+
+    <g transform="translate(32, 722)" font-size="9.2" fill="${p.inkMid}">
       <text x="0" y="0" fill="${p.ink}" font-weight="700">GHI CHÚ KỸ THUẬT (TCCS 01:2023/EVN & QĐ 178/QĐ-HĐTV):</text>
-      <text x="0" y="16">- Toàn bộ kết cấu xà thép hình mạ kẽm nhúng nóng dày ≥ 80µm theo TCVN 5408-2007. Tổng KL thép: ${result.structural.total_steel_galv_kg} kg.</text>
-      <text x="0" y="31">- Các đầu cực trung áp MBA, FCO, CSV bọc nắp chụp cách điện silicon. Khoảng cách an toàn điện ≥ ${elec.safety_clearance_m}m.</text>
-      <text x="0" y="46">- Cáp lộ tổng hạ thế (đơn lõi CXV 0,6kV): ${esc(elec.lv_cable_spec)} luồn ống nhựa xoắn Φ105 bảo vệ đi sau tủ điện hạ áp.</text>
+      <text x="0" y="15">- Toàn bộ kết cấu xà thép hình mạ kẽm nhúng nóng dày ≥ 80µm theo TCVN 5408-2007. Tổng KL thép: ${result.structural.total_steel_galv_kg} kg${hasCap ? ` (gồm chụp đầu cột +${g.pole_cap_height_m}m)` : ''}.</text>
+      <text x="0" y="29">- Các đầu cực trung áp MBA, FCO, CSV bọc nắp chụp cách điện silicon. Khoảng cách an toàn điện ≥ ${elec.safety_clearance_m}m.</text>
+      <text x="0" y="43">- Cáp lộ tổng hạ thế: ${esc(elec.lv_cable_spec)} luồn Φ105.${g.has_approach_span ? ` Nhánh rẽ từ trụ gần nhất L=${g.approach_span_m}m: 3×${esc(g.approach_wire_code)} (${g.approach_wire_total_m}m), 06 chuỗi néo${g.approach_intermediate_poles > 0 ? `, +${g.approach_intermediate_poles} cột TG` : ''}.` : ''}</text>
     </g>
 
     ${cadTitleBlock(inp, `MẶT ĐỨNG - BỐ TRÍ TBA ${elec.mba_kva}kVA (${vLabel})`, 'BV-02', '1:50', p, W, H)}
@@ -728,11 +775,11 @@ export function renderSingleLineSVG(result, paperTheme = 'paper') {
     <rect x="16" y="16" width="${W - 32}" height="${H - 32}" fill="none" stroke="${p.frame}" stroke-width="0.8"/>
 
     <text x="40" y="54" fill="${p.ink}" font-size="14" font-weight="800">BẢNG LIỆT KÊ THIẾT BỊ SƠ ĐỒ NGUYÊN LÝ (BV-03)</text>
-    <g font-size="11.5" fill="${p.ink}">
-      <rect x="38" y="68" width="445" height="30" fill="${p.tblHeadBg}" stroke="${p.frame}"/>
-      <text x="48" y="88" font-weight="700">STT</text>
-      <text x="86" y="88" font-weight="700">HẠNG MỤC THIẾT BỊ</text>
-      <text x="292" y="88" font-weight="700">QUY CÁCH / THÔNG SỐ</text>
+    <g font-size="11" fill="${p.ink}">
+      <rect x="38" y="68" width="445" height="28" fill="${p.tblHeadBg}" stroke="${p.frame}"/>
+      <text x="48" y="87" font-weight="700">STT</text>
+      <text x="86" y="87" font-weight="700">HẠNG MỤC THIẾT BỊ</text>
+      <text x="292" y="87" font-weight="700">QUY CÁCH / THÔNG SỐ</text>
       ${[
         ['01', 'Máy biến áp 3 pha', `${elec.mba_kva}kVA — ${vLabel}`],
         ['02', 'Cầu chì tự rơi', `${elec.fco_code} (${elec.fuse_code})`],
@@ -746,16 +793,23 @@ export function renderSingleLineSVG(result, paperTheme = 'paper') {
         ['10', 'Thanh cái đồng 0,4kV', `${elec.busbar_spec} (Vàng-Xanh-Đỏ-Đen)`],
         ['11', 'Dòng định mức I1 / I2', `${elec.i1_dm_a}A / ${elec.i2_dm_a}A (Imax=${elec.i2_max_overload_a}A)`],
         ['12', 'Tổn hao QĐ 178', `Po=${elec.po_w}W | Pk=${elec.pk_w}W | Uk=${elec.uk_pct}%`],
-      ].map((r, idx) => `
-        <rect x="38" y="${98 + idx * 30}" width="445" height="30" fill="${idx % 2 ? p.tblAltBg : p.bg}" stroke="${p.inkMuted}" stroke-width="0.6"/>
-        <text x="52" y="${117 + idx * 30}" fill="${p.inkMuted}">${r[0]}</text>
-        <text x="86" y="${117 + idx * 30}" font-weight="600">${esc(r[1])}</text>
-        <text x="292" y="${117 + idx * 30}" fill="${p.lvBlue}" font-weight="700">${esc(r[2])}</text>
-      `).join('')}
+        ...(result.structural?.approach_span?.enabled ? [
+          ['13', 'Nhánh rẽ từ trụ gần nhất', `L=${result.structural.approach_span.span_m}m • 3×${result.structural.approach_span.wire_code} (${result.structural.approach_span.wire_total_m}m)`],
+          ['14', 'Chuỗi néo & Xà rẽ nhánh', `06 chuỗi néo CĐN • ${result.structural.approach_span.tap_crossarm ? '01 xà XNNR' : 'Kẹp ĐR'}`],
+        ] : []),
+      ].map((r, idx) => {
+        const rowH = result.structural?.approach_span?.enabled ? 28 : 30;
+        return `
+          <rect x="38" y="${96 + idx * rowH}" width="445" height="${rowH}" fill="${idx % 2 ? p.tblAltBg : p.bg}" stroke="${p.inkMuted}" stroke-width="0.6"/>
+          <text x="52" y="${96 + idx * rowH + rowH * 0.65}" fill="${p.inkMuted}">${r[0]}</text>
+          <text x="86" y="${96 + idx * rowH + rowH * 0.65}" font-weight="600">${esc(r[1])}</text>
+          <text x="292" y="${96 + idx * rowH + rowH * 0.65}" fill="${p.lvBlue}" font-weight="700">${esc(r[2])}</text>
+        `;
+      }).join('')}
     </g>
 
     <line x1="560" y1="82" x2="860" y2="82" stroke="${p.hvRed}" stroke-width="4.2"/>
-    <text x="710" y="64" fill="${p.hvRed}" font-size="14" font-weight="800" text-anchor="middle">ĐƯỜNG DÂY TRUNG ÁP ${esc(vLabel)} — XT ${esc(inp.feeder_name)}</text>
+    <text x="710" y="64" fill="${p.hvRed}" font-size="13.5" font-weight="800" text-anchor="middle">${result.structural?.approach_span?.enabled ? `TỪ TRỤ GẦN NHẤT (L=${result.structural.approach_span.span_m}m) — 3×${esc(result.structural.approach_span.wire_code)}` : `ĐƯỜNG DÂY TRUNG ÁP ${esc(vLabel)} — XT ${esc(inp.feeder_name)}`}</text>
     <circle cx="700" cy="82" r="5" fill="${p.hvRed}"/>
     <line x1="700" y1="82" x2="700" y2="180" stroke="${p.hvRed}" stroke-width="2.5"/>
 
@@ -2001,9 +2055,9 @@ export function renderCrossarmDetailSVG(result, paperTheme = 'paper') {
 
       <!-- Compact Table of All Steel Assemblies from Active BOM -->
       <text x="0" y="496" fill="${p.dimCyan}" font-size="10.5" font-weight="800">DANH MỤC HẠNG MỤC THÉP HÌNH TRONG BẢNG DỰ TOÁN HIỆN TẠI:</text>
-      <rect x="0" y="504" width="632" height="92" fill="${p.tblAltBg}" stroke="${p.inkMuted}" stroke-width="0.9"/>
-      ${(st.crossarm_items || []).slice(0, 5).map((ci, k) => `
-        <text x="10" y="${522 + k * 17}" fill="${p.ink}" font-size="9.2">• [${esc(ci.code)}] ${esc(ci.name.slice(0, 58))} — <tspan fill="${p.lvBlue}" font-weight="700">${ci.mass_kg} kg</tspan></text>
+      <rect x="0" y="504" width="632" height="114" fill="${p.tblAltBg}" stroke="${p.inkMuted}" stroke-width="0.9"/>
+      ${(st.crossarm_items || []).slice(0, 8).map((ci, k) => `
+        <text x="10" y="${519 + k * 13.5}" fill="${p.ink}" font-size="8.6">• [${esc(ci.code)}] ${esc(ci.name.slice(0, 56))} — <tspan fill="${p.lvBlue}" font-weight="700">${ci.mass_kg} kg</tspan></text>
       `).join('')}
     </g>
 
@@ -2322,17 +2376,19 @@ export function renderBomSheetSVG(result, paperTheme = 'paper') {
   const W = 1320, H = 840;
   const vLabel = elec.voltage_label || `${elec.voltage_hv_kv}/${elec.voltage_lv_kv}kV`;
 
-  const elecRows = (bom.electrical || []).slice(0, 18);
-  const civilRows = (bom.civil || []).slice(0, 14);
+  const elecRows = bom.electrical || [];
+  const civilRows = bom.civil || [];
   const fmtVnd = (v) => Math.round(Number(v) || 0).toLocaleString('vi-VN');
 
   const drawBomTable = (x0, y0, width, title, rows) => {
-    const rowH = 27;
+    const rowH = Math.min(27, Math.max(19, Math.floor(542 / Math.max(1, rows.length))));
+    const fs = rowH < 23 ? 8.0 : 8.8;
+    const tyOff = Math.round(rowH * 0.65);
     const c1 = 28, c3 = 98, c4 = 38, c5 = 46, c6 = 56;
     const c2 = width - (c1 + c3 + c4 + c5 + c6); // Exact sum == width (ZERO overflow!)
     const xC1 = c1, xC2 = c1 + c2, xC3 = xC2 + c3, xC4 = xC3 + c4, xC5 = xC4 + c5;
     return `
-      <g transform="translate(${x0}, ${y0})" font-size="8.8" fill="${p.ink}">
+      <g transform="translate(${x0}, ${y0})" font-size="${fs}" fill="${p.ink}">
         <rect x="0" y="0" width="${width}" height="26" fill="${p.tblHeadBg}" stroke="${p.frame}" stroke-width="1.2"/>
         <text x="${width / 2}" y="17" font-size="10.8" font-weight="800" text-anchor="middle">${esc(title)}</text>
         <rect x="0" y="26" width="${width}" height="26" fill="${p.tblHeadBg}" stroke="${p.frame}" stroke-width="1"/>
@@ -2353,12 +2409,12 @@ export function renderBomSheetSVG(result, paperTheme = 'paper') {
             <line x1="${xC3}" y1="${ry}" x2="${xC3}" y2="${ry + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>
             <line x1="${xC4}" y1="${ry}" x2="${xC4}" y2="${ry + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>
             <line x1="${xC5}" y1="${ry}" x2="${xC5}" y2="${ry + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>
-            <text x="${c1 / 2}" y="${ry + 17}" text-anchor="middle">${idx + 1}</text>
-            <text x="${xC1 + 5}" y="${ry + 17}" font-weight="600">${esc(nm)}</text>
-            <text x="${xC2 + c3 / 2}" y="${ry + 17}" fill="${p.lvBlue}" font-weight="700" font-size="8.2" text-anchor="middle">${esc(cd)}</text>
-            <text x="${xC3 + c4 / 2}" y="${ry + 17}" text-anchor="middle">${esc(it.unit)}</text>
-            <text x="${xC5 - 5}" y="${ry + 17}" font-weight="700" text-anchor="end">${it.qty}</text>
-            <text x="${xC5 + c6 / 2}" y="${ry + 17}" fill="${it.is_stock ? p.gndGreen : p.inkMid}" font-weight="700" font-size="8.2" text-anchor="middle">${it.is_stock ? 'Tồn kho' : 'Mua mới'}</text>
+            <text x="${c1 / 2}" y="${ry + tyOff}" text-anchor="middle">${idx + 1}</text>
+            <text x="${xC1 + 5}" y="${ry + tyOff}" font-weight="600">${esc(nm)}</text>
+            <text x="${xC2 + c3 / 2}" y="${ry + tyOff}" fill="${p.lvBlue}" font-weight="700" font-size="8.0" text-anchor="middle">${esc(cd)}</text>
+            <text x="${xC3 + c4 / 2}" y="${ry + tyOff}" text-anchor="middle">${esc(it.unit)}</text>
+            <text x="${xC5 - 5}" y="${ry + tyOff}" font-weight="700" text-anchor="end">${it.qty}</text>
+            <text x="${xC5 + c6 / 2}" y="${ry + tyOff}" fill="${it.is_stock ? p.gndGreen : p.inkMid}" font-weight="700" font-size="8.0" text-anchor="middle">${it.is_stock ? 'Tồn kho' : 'Mua mới'}</text>
           `;
         }).join('')}
       </g>

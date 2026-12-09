@@ -284,17 +284,78 @@ function createRibbedInsulator(height, radius, sheds, mat, topCapMat = null) {
   return g;
 }
 
-function createBTLTPole(x, z, aboveM, buriedM, topR, botR, mats, labelInfo) {
+function createPoleCap3D(x, z, aboveBaseM, capInfo, topR, mats) {
   const g = new THREE.Group();
-  const totalH = aboveM + buriedM;
+  const extH = capInfo.height_m || 1.5;
+  const sleeveH = capInfo.sleeve_m || 0.55;
+  const capR = Math.max(topR + 0.012, (capInfo.dia_m || 0.219) / 2);
+
+  // Đoạn ống thép lồng ôm đầu cột BTLT + 2 cổ dê siết bu-lông
+  const sleeve = new THREE.Mesh(
+    new THREE.CylinderGeometry(capR + 0.008, capR + 0.010, sleeveH, 16),
+    mats.galvSteel
+  );
+  sleeve.position.set(x, aboveBaseM - sleeveH / 2 + 0.04, z);
+  g.add(sleeve);
+
+  for (const bandOff of [-sleeveH + 0.12, -0.06]) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(capR * 2.35, 0.055, 0.07), mats.darkSteel);
+    band.position.set(x, aboveBaseM + bandOff, z);
+    g.add(band);
+  }
+
+  // Bản bích chuyển tiếp tại đỉnh BTLT
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(capR * 1.25, capR * 1.25, 0.04, 16), mats.galvSteel);
+  flange.position.set(x, aboveBaseM + 0.03, z);
+  g.add(flange);
+
+  if (capInfo.type === 'truss_u120') {
+    for (const sx of [-0.09, 0.09]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.055, extH, 0.12), mats.galvSteel);
+      leg.position.set(x + sx, aboveBaseM + extH / 2 + 0.03, z);
+      g.add(leg);
+    }
+    const tiers = Math.max(2, Math.round(extH / 0.55));
+    for (let i = 0; i < tiers; i++) {
+      const by = aboveBaseM + 0.06 + (i + 0.5) * (extH / tiers);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.04), mats.galvSteel);
+      brace.position.set(x, by, z);
+      brace.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.65;
+      g.add(brace);
+    }
+  } else {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(capR * 0.92, capR, extH, 16), mats.galvSteel);
+    pipe.position.set(x, aboveBaseM + extH / 2 + 0.03, z);
+    g.add(pipe);
+  }
+
+  const topPlate = new THREE.Mesh(new THREE.CylinderGeometry(capR * 1.15, capR * 1.15, 0.04, 16), mats.galvSteel);
+  topPlate.position.set(x, aboveBaseM + extH + 0.02, z);
+  g.add(topPlate);
+
+  return tagPart(g, {
+    title: 'Chụp đầu cột thép mạ kẽm nối dài ngọn cột',
+    code: `${capInfo.type === 'truss_u120' ? 'CĐC-U120' : 'CĐC-D219'}-${extH}m`,
+    specs: `Nối cao thêm +${extH.toFixed(2)}m | Đoạn lồng ôm đỉnh cột ${sleeveH}m + mặt bích siết bu-lông M18`,
+    category: 'Nâng cao trình đầu cột BTLT',
+  });
+}
+
+function createBTLTPole(x, z, aboveBaseM, buriedM, topR, botR, mats, labelInfo, capInfo = null) {
+  const g = new THREE.Group();
+  const totalH = aboveBaseM + buriedM;
   const shaft = new THREE.Mesh(new THREE.CylinderGeometry(topR, botR, totalH, 20), mats.concrete);
-  shaft.position.set(x, (aboveM - buriedM) / 2, z);
+  shaft.position.set(x, (aboveBaseM - buriedM) / 2, z);
   g.add(shaft);
 
-  // Pole top galvanized weather cap
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.04, topR * 1.04, 0.05, 20), mats.galvSteel);
-  cap.position.set(x, aboveM + 0.02, z);
-  g.add(cap);
+  // Pole top galvanized weather cap (or full extension hood if enabled)
+  if (capInfo && capInfo.enabled && capInfo.height_m > 0) {
+    g.add(createPoleCap3D(x, z, aboveBaseM, capInfo, topR, mats));
+  } else {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(topR * 1.04, topR * 1.04, 0.05, 20), mats.galvSteel);
+    cap.position.set(x, aboveBaseM + 0.02, z);
+    g.add(cap);
+  }
 
   return tagPart(g, labelInfo);
 }
@@ -1372,13 +1433,15 @@ function createElevationMarker(x, y, z, text, colorHex = '#38bdf8') {
   return obj;
 }
 
-function createSiteEnvironment(includeFence, stype, mats) {
+function createSiteEnvironment(includeFence, stype, mats, wideForApproach = false) {
   const g = new THREE.Group();
+  const siteW = wideForApproach ? 72 : 44;
+  const siteD = wideForApproach ? 48 : 34;
 
   // Ground yard plane (can turn semi-transparent in X-Ray mode)
-  const yard = new THREE.Mesh(new THREE.PlaneGeometry(44, 34), mats.yard);
+  const yard = new THREE.Mesh(new THREE.PlaneGeometry(siteW, siteD), mats.yard);
   yard.rotation.x = -Math.PI / 2;
-  yard.position.set(0, 0, -2);
+  yard.position.set(wideForApproach ? -8 : 0, 0, -4);
   yard.receiveShadow = true;
   yard.name = 'groundSurface';
   g.add(yard);
@@ -1390,24 +1453,26 @@ function createSiteEnvironment(includeFence, stype, mats) {
   soilBox.visible = false;
   g.add(soilBox);
 
-  // Asphalt industrial road in front (Đường Nguyễn Trường Tộ — KCN Quảng Phú)
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(44, 6.2), mats.asphalt);
+  // Asphalt industrial road in front (Đường giao thông)
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(siteW, 6.2), mats.asphalt);
   road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.015, 6.2);
+  road.position.set(wideForApproach ? -8 : 0, 0.015, 6.2);
   road.receiveShadow = true;
   road.name = 'roadSurface';
   g.add(road);
 
   // Dashed white road centerline
-  for (let rx = -18; rx <= 18; rx += 3.6) {
+  const roadMinX = wideForApproach ? -38 : -18;
+  const roadMaxX = wideForApproach ? 24 : 18;
+  for (let rx = roadMinX; rx <= roadMaxX; rx += 3.6) {
     const dash = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.14), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
     dash.rotation.x = -Math.PI / 2;
     dash.position.set(rx, 0.025, 6.2);
     g.add(dash);
   }
   // Concrete road curb
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(44, 0.14, 0.22), mats.concrete);
-  curb.position.set(0, 0.07, 3.05);
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(siteW, 0.14, 0.22), mats.concrete);
+  curb.position.set(wideForApproach ? -8 : 0, 0.07, 3.05);
   g.add(curb);
 
   // Factory perimeter wall behind substation (Tường rào Nhà máy Nhựa Đại Tân)
@@ -1487,7 +1552,17 @@ export function buildSubstationAssembly(result, mats, options = {}) {
   };
 
   // 1. Site Environment
-  const siteEnv = createSiteEnvironment(g.include_fence, stype, mats);
+  const poleAboveBase = g.pole_above_base_m ?? g.pole_above_m;
+  const capOpts = g.pole_cap_enabled
+    ? {
+        enabled: true,
+        type: g.pole_cap_type || 'pipe_d219',
+        height_m: g.pole_cap_height_m || 1.5,
+        sleeve_m: g.pole_cap_sleeve_m || 0.55,
+        dia_m: g.pole_cap_dia_m || 0.219,
+      }
+    : null;
+  const siteEnv = createSiteEnvironment(g.include_fence, stype, mats, Boolean(g.has_approach_span));
   siteEnv.visible = showContext;
   animRefs.contextGroup = siteEnv;
   root.add(siteEnv);
@@ -1518,16 +1593,16 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     const phaseXs = [mbaX - 0.44, mbaX + 0.02, mbaX + 0.48];
 
     // 2 Cột BTLT
-    root.add(createBTLTPole(leftPoleX, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+    root.add(createBTLTPole(leftPoleX, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT trái (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Cao ${g.pole_length_m}m (nổi ${g.pole_above_m}m, chôn ${g.pole_buried_m}m) | ĐK ngọn ${Math.round(g.pole_top_r_m * 2000)}mm`,
+      specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m = ${g.pole_above_m}m` : ''}, chôn ${g.pole_buried_m}m) | ĐK ngọn ${Math.round(g.pole_top_r_m * 2000)}mm`,
       category: 'Kết cấu cột BTLT',
-    }));
-    root.add(createBTLTPole(rightPoleX, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+    }, capOpts));
+    root.add(createBTLTPole(rightPoleX, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT chính lắp MBA mới (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Vị trí cột ${inp.pole_number} — XT ${inp.feeder_name} | Cao ${g.pole_length_m}m`,
+      specs: `Vị trí cột ${inp.pole_number} — XT ${inp.feeder_name} | Cao ${g.pole_length_m}m${capOpts ? ` + Chụp ${capOpts.height_m}m` : ''}`,
       category: 'Kết cấu cột BTLT',
-    }));
+    }, capOpts));
 
     // Móng cột
     if (g.foundation_type === 'MTD-5') {
@@ -1626,16 +1701,16 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     const phaseXs = [mbaX - 0.44, mbaX, mbaX + 0.44];
 
     // 2 Cột BTLT-16 đứng sát nhau (960mm tâm-tâm) trên móng đôi MTD-5
-    root.add(createBTLTPole(poleX1, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+    root.add(createBTLTPole(poleX1, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT đôi ngang trái (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Cao ${g.pole_length_m}m (nổi ${g.pole_above_m}m, chôn ${g.pole_buried_m}m) | Khoảng cách tâm ${Math.round(sp * 1000)}mm`,
+      specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m` : ''}, chôn ${g.pole_buried_m}m) | Khoảng cách tâm ${Math.round(sp * 1000)}mm`,
       category: 'Kết cấu cột đôi 16m',
-    }));
-    root.add(createBTLTPole(poleX2, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+    }, capOpts));
+    root.add(createBTLTPole(poleX2, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT đôi ngang phải (${inp.pole_type})`, code: inp.pole_type,
       specs: `Vị trí cột ${inp.pole_number} — XT ${inp.feeder_name} | Móng đôi MTD-5`,
       category: 'Kết cấu cột đôi 16m',
-    }));
+    }, capOpts));
     root.add(createPoleFoundation(0, 0, g.foundation_type === 'MT-5' ? 'MT-5' : 'MTD-5', g.pole_buried_m, mats));
 
     // Cổ dê thép ghép 2 cột dọc thân
@@ -1712,11 +1787,11 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     mbaX = 0.92;
     const phaseXs = [mbaX - 0.44, mbaX + 0.02, mbaX + 0.48];
 
-    root.add(createBTLTPole(0, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+    root.add(createBTLTPole(0, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT đơn (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Cao ${g.pole_length_m}m (nổi ${g.pole_above_m}m, chôn ${g.pole_buried_m}m)`,
+      specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m = ${g.pole_above_m}m` : ''}, chôn ${g.pole_buried_m}m)`,
       category: 'Kết cấu cột BTLT',
-    }));
+    }, capOpts));
     root.add(createPoleFoundation(0, 0, 'MT-5', g.pole_buried_m, mats));
 
     const topC = createTopLineCrossarm(0, g.pole_above_m - 0.15, 0, g.top_crossarm, elec.voltage_hv_kv, mats, true);
@@ -1763,14 +1838,14 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     const phaseXs = [-0.78, 0.0, 0.78];
     const spanW = sp + 0.55;
 
-    root.add(createBTLTPole(lx, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+    root.add(createBTLTPole(lx, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT trạm giàn trái (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Cao ${g.pole_length_m}m | Khoảng cách 2 cột ${sp}m`, category: 'Kết cấu cột BTLT',
-    }));
-    root.add(createBTLTPole(rx, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+      specs: `Cao ${g.pole_length_m}m${capOpts ? ` + chụp ${capOpts.height_m}m` : ''} | Khoảng cách 2 cột ${sp}m`, category: 'Kết cấu cột BTLT',
+    }, capOpts));
+    root.add(createBTLTPole(rx, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT trạm giàn phải (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Cao ${g.pole_length_m}m | Khoảng cách 2 cột ${sp}m`, category: 'Kết cấu cột BTLT',
-    }));
+      specs: `Cao ${g.pole_length_m}m${capOpts ? ` + chụp ${capOpts.height_m}m` : ''} | Khoảng cách 2 cột ${sp}m`, category: 'Kết cấu cột BTLT',
+    }, capOpts));
     if (g.foundation_type === 'MTD-5') {
       root.add(createPoleFoundation(0, 0, 'MTD-5', g.pole_buried_m, mats));
     } else {
@@ -1841,11 +1916,11 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     mainPoleX = -3.8;
     mbaX = 0.2;
     const kioskPhaseXs = [mainPoleX - 0.50, mainPoleX, mainPoleX + 0.50];
-    root.add(createBTLTPole(mainPoleX, 0, g.pole_above_m, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+    root.add(createBTLTPole(mainPoleX, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột đầu cáp ngầm trung thế (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Chuyển tiếp đường dây trên không ${elec.voltage_hv_kv}kV xuống cáp ngầm vào ngăn RMU`,
+      specs: `Chuyển tiếp đường dây trên không ${elec.voltage_hv_kv}kV${capOpts ? ` + Chụp ${capOpts.height_m}m` : ''} xuống cáp ngầm vào ngăn RMU`,
       category: 'Cột đấu nối cáp ngầm',
-    }));
+    }, capOpts));
     root.add(createPoleFoundation(mainPoleX, 0, 'MT-5', g.pole_buried_m, mats));
     const topC = createTopLineCrossarm(mainPoleX, g.pole_above_m - 0.15, 0, g.top_crossarm, elec.voltage_hv_kv, mats, true);
     root.add(topC.group);
@@ -1897,14 +1972,144 @@ export function buildSubstationAssembly(result, mats, options = {}) {
   // 4. Biển báo EVNCPC trên cột
   root.add(createSignageSet(mainPoleX, 0, inp, mats));
 
-  // 5. ĐẤU DÂY TRUNG ÁP THỰC TẾ — TÁCH PHA HOÀN TOÀN, KHÔNG BAO GIỜ CHỒNG CHÉO!
+  // 5. ĐẤU DÂY TRUNG ÁP THỰC TẾ — HỖ TRỢ NHÁNH RẼ TỪ TRỤ ĐIỆN GẦN NHẤT (DỰNG TRỤ MỚI) HOẶC ĐI THẲNG TRÊN TUYẾN!
+  const buildNearestPoleBranch3D = (tbaTargetPts, anchorX, anchorZ, alongZDir) => {
+    // alongZDir = true: Trạm giàn 2 cột (trụ gần nhất đặt ở -Z); false: các trạm còn lại (trụ gần nhất đặt ở -X)
+    const spanReal = g.approach_span_m || 25.0;
+    const spanVis = THREE.MathUtils.clamp(spanReal, 7.5, 19.0);
+    const exX = alongZDir ? anchorX : (anchorX - spanVis);
+    const exZ = alongZDir ? (anchorZ - spanVis) : anchorZ;
+    const exTopY = Math.max(g.pole_above_m, poleAboveBase) + 0.35;
+    const is35 = elec.voltage_hv_kv >= 30;
+    const wireMat = g.approach_wire_insulated ? mats.hvCable : mats.bareAlu;
+    const wireRad = g.approach_wire_insulated ? 0.016 : 0.014;
+
+    // 5a. Trụ điện hiện hữu gần nhất + móng + xà đường dây hiện hữu vuông góc hướng nhánh rẽ
+    root.add(createBTLTPole(exX, exZ, exTopY, g.pole_buried_m, 0.095, 0.175, mats, {
+      title: `Trụ điện hiện hữu gần nhất (Điểm đấu nối nhánh rẽ)`,
+      code: `TRỤ-NR (L=${spanReal}m)`,
+      specs: `Khoảng vượt đến TBA: ${spanReal}m | Dây dẫn: 3×${g.approach_wire_code} (${g.approach_wire_total_m}m)`,
+      category: 'Đấu nối từ trụ gần nhất',
+    }));
+    const trunkCross = createTopLineCrossarm(exX, exTopY - 0.15, exZ, 'NG', elec.voltage_hv_kv, mats, !alongZDir);
+    root.add(trunkCross.group);
+    trunkCross.wirePoints.forEach((wp) => {
+      const pA = alongZDir ? new THREE.Vector3(exX - 10, wp.y + 0.15, wp.z) : new THREE.Vector3(wp.x, wp.y + 0.15, exZ - 10);
+      const pB = alongZDir ? new THREE.Vector3(exX + 10, wp.y + 0.15, wp.z) : new THREE.Vector3(wp.x, wp.y + 0.15, exZ + 10);
+      root.add(createCatenaryTube(pA, wp, 0.32, 0.013, mats.bareAlu).mesh);
+      root.add(createCatenaryTube(wp, pB, 0.32, 0.013, mats.bareAlu).mesh);
+    });
+
+    // Xà néo nhánh rẽ tại trụ gần nhất (nếu có) & 03 chuỗi cách điện néo
+    const branchY = Math.min(g.pole_above_m - 0.15, exTopY - 0.65);
+    if (g.approach_tap_crossarm) {
+      const armGeo = alongZDir ? new THREE.BoxGeometry(1.75, 0.08, 0.14) : new THREE.BoxGeometry(0.14, 0.08, 1.75);
+      const branchArm = new THREE.Mesh(armGeo, mats.galvSteel);
+      branchArm.position.set(exX, branchY, exZ);
+      root.add(tagPart(branchArm, {
+        title: 'Xà thép mạ kẽm néo nhánh rẽ (XNNR)',
+        code: 'XNNR-24/35',
+        specs: '2×L70x70x7 L=1660mm + cổ dê ôm trụ điện gần nhất',
+        category: 'Đấu nối từ trụ gần nhất',
+      }));
+    }
+
+    // Cột trung gian dọc khoảng vượt (nếu có)
+    const nInter = g.approach_intermediate_poles || 0;
+    const interPtsList = [];
+    for (let k = 1; k <= nInter; k++) {
+      const t = k / (nInter + 1);
+      const ix = THREE.MathUtils.lerp(exX, anchorX, t);
+      const iz = THREE.MathUtils.lerp(exZ, anchorZ, t);
+      root.add(createBTLTPole(ix, iz, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
+        title: `Cột BTLT trung gian #${k}`,
+        code: g.pole_code || inp.pole_type,
+        specs: `Cột đỡ trung gian khoảng vượt ${spanReal}m`,
+        category: 'Đấu nối từ trụ gần nhất',
+      }));
+      root.add(createPoleFoundation(ix, iz, 'MT-5', g.pole_buried_m, mats));
+      const interCross = createTopLineCrossarm(ix, poleAboveBase - 0.15, iz, 'DT-10T', elec.voltage_hv_kv, mats, !alongZDir);
+      root.add(interCross.group);
+      interPtsList.push(interCross.wirePoints);
+    }
+
+    // Dựng chuỗi sứ néo ở 2 đầu + căng dây 3 pha từng chặng
+    const addDeadEnd = (pt, towardsPositiveAxis, axisZ) => {
+      const ins = createRibbedInsulator(is35 ? 0.56 : 0.42, 0.068, is35 ? 7 : 5, mats.polymer);
+      if (axisZ) ins.rotation.x = towardsPositiveAxis ? Math.PI / 2 : -Math.PI / 2;
+      else ins.rotation.z = towardsPositiveAxis ? -Math.PI / 2 : Math.PI / 2;
+      ins.position.copy(pt);
+      root.add(tagPart(ins, {
+        title: `Chuỗi cách điện néo Polymer ${is35 ? 35 : 24}kV`,
+        code: `CĐN-${is35 ? 35 : 24}kV`,
+        specs: '06 chuỗi néo (2 đầu khoảng vượt × 3 pha) + khóa néo dây',
+        category: 'Đấu nối từ trụ gần nhất',
+      }));
+      const len = is35 ? 0.56 : 0.42;
+      return new THREE.Vector3(
+        pt.x + (axisZ ? 0 : (towardsPositiveAxis ? len : -len)),
+        pt.y,
+        pt.z + (axisZ ? (towardsPositiveAxis ? len : -len) : 0)
+      );
+    };
+
+    tbaTargetPts.forEach((tp, idx) => {
+      const startBase = alongZDir
+        ? new THREE.Vector3(tp.x, branchY + 0.06, exZ + 0.08)
+        : new THREE.Vector3(exX + 0.08, branchY + 0.06, tp.z);
+      const deStartTip = addDeadEnd(startBase, true, alongZDir);
+      const endBase = new THREE.Vector3(tp.x, tp.y - 0.08, tp.z);
+      const deEndTip = addDeadEnd(endBase, false, alongZDir);
+
+      // Cò lèo từ chuỗi néo trụ gần nhất lên ĐZ hiện hữu
+      if (trunkCross.wirePoints[idx]) {
+        const tapW = trunkCross.wirePoints[idx];
+        const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), mats.redCap);
+        clamp.position.copy(tapW);
+        root.add(clamp);
+        root.add(createSmoothCable([tapW.clone(), startBase.clone(), deStartTip.clone()], 0.013, wireMat).mesh);
+      }
+
+      // Kéo dây qua các cột trung gian (nếu có) đến đầu chuỗi néo TBA
+      const ptsChain = [deStartTip];
+      interPtsList.forEach((wps) => { if (wps[idx]) ptsChain.push(wps[idx].clone()); });
+      ptsChain.push(deEndTip);
+      for (let s = 0; s < ptsChain.length - 1; s++) {
+        const seg = createCatenaryTube(ptsChain[s], ptsChain[s + 1], Math.min(0.65, 0.25 + spanVis * 0.025), wireRad, wireMat);
+        root.add(seg.mesh);
+        animRefs.energyCurves.push(seg.curve);
+      }
+      // Lèo nhẹ từ chuỗi néo TBA lên đỉnh sứ đứng trạm
+      root.add(createSmoothCable([deEndTip.clone(), new THREE.Vector3(tp.x, tp.y + 0.14, tp.z), tp.clone()], 0.013, mats.hvCable).mesh);
+    });
+
+    // Nhãn khoảng vượt 3D trực quan
+    const midBannerPos = new THREE.Vector3((exX + anchorX) / 2, Math.max(exTopY, g.pole_above_m) + 0.85, (exZ + anchorZ) / 2);
+    const guide = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(exX, Math.max(exTopY, g.pole_above_m) + 0.55, exZ),
+        new THREE.Vector3(anchorX, Math.max(exTopY, g.pole_above_m) + 0.55, anchorZ),
+      ]),
+      new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.75 })
+    );
+    animRefs.dimensionsGroup.add(
+      guide,
+      createElevationMarker(midBannerPos.x, midBannerPos.y, midBannerPos.z, `Nhánh rẽ từ trụ gần nhất: L=${spanReal}m | 3×${g.approach_wire_code} (${g.approach_wire_total_m}m)`, '#f59e0b')
+    );
+  };
+
   if (stype === 'gian_2cot' && gianTopPoints.length === 3) {
     // Trạm giàn 2 cột: Đường dây 22kV tới từ phía sau (-Z -> 0) vuông góc mặt trạm, thả thẳng qua FCO -> LA -> MBA!
+    if (g.has_approach_span) {
+      buildNearestPoleBranch3D(gianTopPoints, 0, 0, true);
+    }
     gianTopPoints.forEach((tp, idx) => {
-      const pFar = new THREE.Vector3(tp.x, tp.y + 0.45, -16.0);
-      const lineIn = createCatenaryTube(pFar, tp, 0.45, 0.014, mats.bareAlu);
-      root.add(lineIn.mesh);
-      animRefs.energyCurves.push(lineIn.curve);
+      if (!g.has_approach_span) {
+        const pFar = new THREE.Vector3(tp.x, tp.y + 0.45, -16.0);
+        const lineIn = createCatenaryTube(pFar, tp, 0.45, 0.014, mats.bareAlu);
+        root.add(lineIn.mesh);
+        animRefs.energyCurves.push(lineIn.curve);
+      }
 
       // 1) Đỉnh sứ -> Đầu trên FCO (thẳng hàng dọc pha X!)
       const topToFco = createSmoothCable([
@@ -1941,20 +2146,32 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       }
     });
   } else if (stype === 'treo_cot_doi_ngang_16m' && topWirePoints.length >= 3) {
-    // Trạm treo cột đôi ngang 16m — 35(22)/0,4kV: Đường dây chạy dọc X, thả thẳng từng pha qua XD_STG_FCO_16 -> FCO -> XD_STG_MBA_16 -> MBA (+ TĐ-CSV trên nắp máy!)
+    // Trạm treo cột đôi ngang 16m — 35(22)/0,4kV: Đường dây chạy dọc X hoặc đấu nhánh rẽ từ trụ gần nhất
     const lineSpan = 16;
+    if (g.has_approach_span) {
+      buildNearestPoleBranch3D(topWirePoints, topWirePoints[0].x, 0, false);
+    }
     topWirePoints.forEach((pMid, idx) => {
-      const pLeft = new THREE.Vector3(-lineSpan, pMid.y + 0.18, pMid.z);
-      const pRight = new THREE.Vector3(lineSpan, pMid.y + 0.18, pMid.z);
-      const c1 = createCatenaryTube(pLeft, pMid, 0.48, 0.014, mats.bareAlu);
-      const c2 = createCatenaryTube(pMid, pRight, 0.48, 0.014, mats.bareAlu);
-      root.add(c1.mesh, c2.mesh);
-      animRefs.energyCurves.push(c1.curve);
+      let c2Curve = null;
+      if (!g.has_approach_span) {
+        const pLeft = new THREE.Vector3(-lineSpan, pMid.y + 0.18, pMid.z);
+        const pRight = new THREE.Vector3(lineSpan, pMid.y + 0.18, pMid.z);
+        const c1 = createCatenaryTube(pLeft, pMid, 0.48, 0.014, mats.bareAlu);
+        const c2 = createCatenaryTube(pMid, pRight, 0.48, 0.014, mats.bareAlu);
+        root.add(c1.mesh, c2.mesh);
+        animRefs.energyCurves.push(c1.curve);
+        c2Curve = c2.curve;
+      }
 
       if (upperPinPoints[idx] && fcoTopPoints[idx] && fcoBotPoints[idx] && midPinPoints[idx] && hvTargetPoints[idx]) {
         const phaseX = upperPinPoints[idx].x;
-        const tSpan = THREE.MathUtils.clamp((phaseX - pMid.x) / (pRight.x - pMid.x), 0.01, 0.5);
-        const tapPt = c2.curve.getPoint(tSpan);
+        let tapPt;
+        if (c2Curve) {
+          const tSpan = THREE.MathUtils.clamp((phaseX - pMid.x) / (lineSpan - pMid.x), 0.01, 0.5);
+          tapPt = c2Curve.getPoint(tSpan);
+        } else {
+          tapPt = pMid.clone();
+        }
 
         const tapClamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), mats.redCap);
         tapClamp.position.copy(tapPt);
@@ -1996,23 +2213,34 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       }
     });
   } else if (topWirePoints.length >= 3) {
-    // Trạm treo 1 cột / 2 cột hình II / Kiosk: Đường dây 22kV chạy SONG SONG dọc trục X qua 3 sứ đặt dọc Z
+    // Trạm treo 1 cột / 2 cột hình II / Kiosk: Đường dây đi thẳng qua hoặc đấu nhánh rẽ từ trụ gần nhất
     const lineSpan = 16;
+    if (g.has_approach_span) {
+      buildNearestPoleBranch3D(topWirePoints, topWirePoints[0].x, 0, false);
+    }
     topWirePoints.forEach((pMid, idx) => {
-      const pLeft = new THREE.Vector3(-lineSpan, pMid.y + 0.18, pMid.z);
-      const pRight = new THREE.Vector3(lineSpan, pMid.y + 0.18, pMid.z);
-
-      const c1 = createCatenaryTube(pLeft, pMid, 0.48, 0.014, mats.bareAlu);
-      const c2 = createCatenaryTube(pMid, pRight, 0.48, 0.014, mats.bareAlu);
-      root.add(c1.mesh, c2.mesh);
-      animRefs.energyCurves.push(c1.curve);
+      let c2Curve = null;
+      if (!g.has_approach_span) {
+        const pLeft = new THREE.Vector3(-lineSpan, pMid.y + 0.18, pMid.z);
+        const pRight = new THREE.Vector3(lineSpan, pMid.y + 0.18, pMid.z);
+        const c1 = createCatenaryTube(pLeft, pMid, 0.48, 0.014, mats.bareAlu);
+        const c2 = createCatenaryTube(pMid, pRight, 0.48, 0.014, mats.bareAlu);
+        root.add(c1.mesh, c2.mesh);
+        animRefs.energyCurves.push(c1.curve);
+        c2Curve = c2.curve;
+      }
 
       // Đấu rẽ Hotline từ đúng tọa độ X của từng pha trên đường dây -> Sứ đứng/LA -> FCO -> Sứ MBA
       if (stype !== 'bet_kiosk' && laTopPoints[idx] && fcoTopPoints[idx] && fcoBotPoints[idx] && hvTargetPoints[idx]) {
         const phaseX = laTopPoints[idx].x;
         // Điểm kẹp Hotline CĐRB-50 nằm chính xác trên dây trung áp pha i tại x = phaseX!
-        const tSpan = THREE.MathUtils.clamp((phaseX - pMid.x) / (pRight.x - pMid.x), 0.01, 0.5);
-        const tapPt = c2.curve.getPoint(tSpan);
+        let tapPt;
+        if (c2Curve) {
+          const tSpan = THREE.MathUtils.clamp((phaseX - pMid.x) / (lineSpan - pMid.x), 0.01, 0.5);
+          tapPt = c2Curve.getPoint(tSpan);
+        } else {
+          tapPt = pMid.clone();
+        }
 
         const tapClamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), mats.redCap);
         tapClamp.position.copy(tapPt);
@@ -2135,7 +2363,12 @@ export function buildSubstationAssembly(result, mats, options = {}) {
   const dimX = mbaX + g.mba_dims_m.l / 2 + 1.05;
   const laDispY = Math.abs(g.pole_above_m - g.elev_la_m) < 0.65 ? g.elev_la_m - 0.55 : g.elev_la_m;
   const elevList = [
-    { y: g.pole_above_m + 0.25, label: `+${g.pole_above_m.toFixed(2)}m Đỉnh cột ${inp.pole_type}`, col: '#38bdf8' },
+    ...(capOpts ? [
+      { y: poleAboveBase, label: `+${poleAboveBase.toFixed(2)}m Đỉnh BTLT (${g.pole_code || inp.pole_type})`, col: '#94a3b8' },
+      { y: g.pole_above_m + 0.25, label: `+${g.pole_above_m.toFixed(2)}m Đỉnh chụp đầu cột (+${capOpts.height_m.toFixed(2)}m)`, col: '#38bdf8' },
+    ] : [
+      { y: g.pole_above_m + 0.25, label: `+${g.pole_above_m.toFixed(2)}m Đỉnh cột ${g.pole_code || inp.pole_type}`, col: '#38bdf8' },
+    ]),
     ...(stype !== 'bet_kiosk' ? [
       { y: laDispY, label: laMount === 'mba_lid' ? `+${g.elev_la_m.toFixed(2)}m Xà sứ trung gian (${stype === 'treo_cot_doi_ngang_16m' ? 'XD_STG_MBA_16' : 'XSĐ'})` : `+${g.elev_la_m.toFixed(2)}m XSĐ-CSV (${elec.la_code})`, col: '#f59e0b' },
       { y: g.elev_fco_m, label: `+${g.elev_fco_m.toFixed(2)}m XCC (${elec.fco_code})`, col: '#f97316' },

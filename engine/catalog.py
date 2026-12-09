@@ -141,6 +141,14 @@ MBA_CATALOG: Dict[int, Dict[str, Any]] = {
 
 # Quy cách cột BTLT ly tâm chuẩn TCVN 5847:2016 (đường kính ngọn & gốc, độ chôn sâu)
 POLE_SPECS: Dict[str, Dict[str, Any]] = {
+    "BTLT-8.5": {
+        "code": "BTLT-8.5", "length_m": 8.5, "buried_m": 1.6, "above_m": 6.9,
+        "top_dia_mm": 190, "bot_dia_mm": 304, "mass_kg": 840, "price": 6_250_000,
+    },
+    "BTLT-10": {
+        "code": "BTLT-10", "length_m": 10.0, "buried_m": 1.7, "above_m": 8.3,
+        "top_dia_mm": 190, "bot_dia_mm": 323, "mass_kg": 990, "price": 7_400_000,
+    },
     "BTLT-10.5": {
         "code": "BTLT-10.5", "length_m": 10.5, "buried_m": 1.8, "above_m": 8.7,
         "top_dia_mm": 190, "bot_dia_mm": 330, "mass_kg": 1050, "price": 7_850_000,
@@ -156,6 +164,80 @@ POLE_SPECS: Dict[str, Dict[str, Any]] = {
     "BTLT-16": {
         "code": "BTLT-16", "length_m": 16.0, "buried_m": 2.5, "above_m": 13.5,
         "top_dia_mm": 210, "bot_dia_mm": 423, "mass_kg": 2150, "price": 16_800_000,
+    },
+    "BTLT-18": {
+        "code": "BTLT-18", "length_m": 18.0, "buried_m": 2.7, "above_m": 15.3,
+        "top_dia_mm": 210, "bot_dia_mm": 450, "mass_kg": 2580, "price": 20_400_000,
+    },
+    "BTLT-20": {
+        "code": "BTLT-20", "length_m": 20.0, "buried_m": 3.0, "above_m": 17.0,
+        "top_dia_mm": 230, "bot_dia_mm": 496, "mass_kg": 3120, "price": 25_800_000,
+    },
+}
+
+# Quy cách Chụp đầu cột thép mạ kẽm nối dài đầu cột (khi trụ BTLT hiện hữu/tiêu chuẩn hơi thấp)
+POLE_CAP_CATALOG: Dict[str, Dict[str, Any]] = {
+    "pipe_d219": {
+        "code": "CĐC-D219",
+        "name": "Chụp đầu cột ống thép mạ kẽm Ø219×6mm + mặt bích & cổ dê ôm ngọn cột",
+        "dia_mm": 219,
+        "sleeve_m": 0.55,
+        "steel_kg_per_m": 33.3,
+        "base_clamp_kg": 16.5,
+    },
+    "truss_u120": {
+        "code": "CĐC-U120",
+        "name": "Chụp đầu cột thép hình ghép 2×U120 + thanh giằng L63×6 mạ kẽm nhúng nóng",
+        "dia_mm": 240,
+        "sleeve_m": 0.55,
+        "steel_kg_per_m": 28.4,
+        "base_clamp_kg": 15.0,
+    },
+}
+
+# Chủng loại dây dẫn trên không nhánh rẽ từ trụ điện hiện hữu gần nhất đến TBA
+APPROACH_WIRE_CATALOG: Dict[str, Dict[str, Any]] = {
+    "M-XLPE-35": {
+        "code": "M/XLPE-35",
+        "name": "Dây đồng bọc cách điện XLPE trung áp 24kV M/XLPE-35",
+        "price_m": 102_091,
+        "mass_kg_m": 0.45,
+        "insulated": True,
+    },
+    "M-XLPE-50": {
+        "code": "M/XLPE-50",
+        "name": "Dây đồng bọc cách điện XLPE trung áp 24/35kV M/XLPE-50",
+        "price_m": 142_000,
+        "mass_kg_m": 0.62,
+        "insulated": True,
+    },
+    "M-XLPE-70": {
+        "code": "M/XLPE-70",
+        "name": "Dây đồng bọc cách điện XLPE trung áp 24/35kV M/XLPE-70",
+        "price_m": 192_000,
+        "mass_kg_m": 0.84,
+        "insulated": True,
+    },
+    "ACSR-35": {
+        "code": "ACSR-35/6.2",
+        "name": "Dây nhôm lõi thép trần ACSR-35/6.2",
+        "price_m": 28_500,
+        "mass_kg_m": 0.134,
+        "insulated": False,
+    },
+    "ACSR-50": {
+        "code": "ACSR-50/8",
+        "name": "Dây nhôm lõi thép trần ACSR-50/8",
+        "price_m": 38_500,
+        "mass_kg_m": 0.195,
+        "insulated": False,
+    },
+    "ACSR-70": {
+        "code": "ACSR-70/11",
+        "name": "Dây nhôm lõi thép trần ACSR-70/11",
+        "price_m": 52_000,
+        "mass_kg_m": 0.275,
+        "insulated": False,
     },
 }
 
@@ -249,6 +331,11 @@ CROSSARM_CATALOG: Dict[str, Dict[str, Any]] = {
         "code": "TĐ-CSV", "profile": "3×L50x50x5 (350mm) + bu lông M16",
         "mass_raw_kg": 4.06, "mass_galv_kg": 4.22,
     },
+    "XA-NEO-NR": {
+        "name": "Xà thép mạ kẽm néo nhánh rẽ tại trụ điện gần nhất",
+        "code": "XNNR-24/35", "profile": "2×L70x70x7 (L=1660mm) + thanh chống + 2 cổ dê",
+        "mass_raw_kg": 43.85, "mass_galv_kg": 45.60, "length_mm": 1660,
+    },
 }
 
 # Quy cách móng cột (từ bản vẽ Mong-MT5.pdf, Mong-MTD5.pdf)
@@ -331,6 +418,8 @@ UNIT_PRICES_VND: Dict[str, float] = {
     "fuse_link": 24_700,
     "pin_insulator_24kv": 249_600,
     "pin_insulator_35kv": 420_000,
+    "tension_insulator_24kv": 685_000,
+    "tension_insulator_35kv": 980_000,
     "xlpe_24kv_m35_m": 102_091,
     "xlpe_35kv_m50_m": 165_000,
     # Cáp đồng đơn lõi bọc XLPE/PVC 0,6kV (CXV 1 lõi — đơn giá thực tế EVNCPC 1-Du-Toan-Tu-Thon-2026)
@@ -426,6 +515,8 @@ INSTALL_NORMS_CATALOG: Dict[str, Dict[str, Any]] = {
     "LD_COT_BTLT":   {"section": "TT36", "code": "3.02.20.641",    "name": "Dựng cột bê tông ly tâm DƯL (BTLT 10,5–16m) bằng cần trục", "unit": "cột", "vlp": 29_500,  "nc1": "NCXD-N04-TT37", "nc1_q": 1.89,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M102.0105", "mtc_q": 0.12},
     "LD_XA_THEP":    {"section": "TT36", "code": "3.06.15.001",    "name": "Lắp dựng kết cấu xà đỡ MBA, xà FCO, CSV, STG, TC-MBA, giá tủ", "unit": "100kg", "vlp": 11_500, "nc1": "NCXD-N04-TT37", "nc1_q": 0.72,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.1705", "mtc_q": 0.15},
     "LD_SU_CACH":    {"section": "TT36", "code": "3.04.80.001",    "name": "Lắp đặt sứ đứng Pinpost / Polymer trung áp 24–35kV", "unit": "bộ",  "vlp": 4_200,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.24,  "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
+    "LD_CHUOI_NEO":  {"section": "TT36", "code": "3.04.85.002",    "name": "Lắp đặt chuỗi cách điện néo Polymer 24–35kV kèm khóa néo dây", "unit": "chuỗi", "vlp": 14_500, "nc1": "NCXD-N04-TT37", "nc1_q": 0.48,  "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
+    "LD_DAY_NHANH":  {"section": "TT36", "code": "3.10.22.011",    "name": "Rải, lấy độ võng & hãm néo dây dẫn nhánh rẽ từ trụ gần nhất đến TBA", "unit": "m dây", "vlp": 3_200, "nc1": "NCXD-N04-TT37", "nc1_q": 0.055, "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
     "LD_DAY_TA":     {"section": "TT36", "code": "3.15.45.001",    "name": "Rải, căng, đấu lèo dây đồng bọc trung áp XLPE 24–35kV", "unit": "m",   "vlp": 2_800,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.085, "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
     "LD_TU_HA_THE":  {"section": "TT36", "code": "3.62.95.421",    "name": "Lắp đặt tủ điện phân phối hạ thế 3 pha trọn bộ + đấu dây nhị thứ", "unit": "tủ",  "vlp": 119_369, "nc1": "NCXD-N04-TT37", "nc1_q": 7.92,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M102.0103", "mtc_q": 0.06},
     "LD_CAP_HA_THE": {"section": "TT36", "code": "T4.4103",        "name": "Rải, luồn ống bảo vệ Φ105 & đấu nối cáp đồng đơn lõi CXV 0,6kV lộ tổng", "unit": "m",   "vlp": 495,     "nc1": "NCXD-N04-TT37", "nc1_q": 0.110, "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.1705", "mtc_q": 0.015},
@@ -439,6 +530,7 @@ INSTALL_NORMS_CATALOG: Dict[str, Dict[str, Any]] = {
     "TN_MCCB_NHANH": {"section": "TT05", "code": "EB.102040/05",   "name": "Thí nghiệm Áptômát nhánh xuất tuyến 100A–300A", "unit": "cái", "vlp": 3_849,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.28,  "nc2": "KS-TT37", "nc2_q": 0.44, "mtc": "M203.0025", "mtc_q": 0.12},
     "TN_CAP_LUC":    {"section": "TT05", "code": "EB.111010/05",   "name": "Thí nghiệm cáp lực hạ thế & dây bọc trung áp", "unit": "sợi", "vlp": 24_000,  "nc1": "NCXD-N04-TT37", "nc1_q": 0.25,  "nc2": "KS-TT37", "nc2_q": 0.36, "mtc": "M203.0007", "mtc_q": 0.14},
     "TN_SU_CACH":    {"section": "TT05", "code": "EB.71010/05",    "name": "Thí nghiệm cách điện đứng 24–35kV (tại phòng TN)", "unit": "cái", "vlp": 10_448,  "nc1": "NCXD-N04-TT37", "nc1_q": 0.015, "nc2": "KS-TT37", "nc2_q": 0.02, "mtc": "M203.0025", "mtc_q": 0.04},
+    "TN_CHUOI_NEO":  {"section": "TT05", "code": "EB.71020/05",    "name": "Thí nghiệm chuỗi cách điện néo trung áp 24–35kV", "unit": "chuỗi", "vlp": 12_800, "nc1": "NCXD-N04-TT37", "nc1_q": 0.035, "nc2": "KS-TT37", "nc2_q": 0.045, "mtc": "M203.0025", "mtc_q": 0.05},
 
     # --- PHẦN IV: THI CÔNG ĐẤU NỐI HOTLINE (ĐM 203 / TT39/2020/TT-BCT) ---
     "HOTLINE_DAU":   {"section": "HOTLINE", "code": "16.04.001/203", "name": "Lắp cụm đấu rẽ & cò lèo đường dây 3 pha mang điện (Hotline)", "unit": "bộ 3P", "vlp": 404_960, "nc1": "NCXD-N04-TT37", "nc1_q": 4.69,  "nc2": None,      "nc2_q": 0.0,  "mtc": "MHOTLINE",  "mtc_q": 0.816},
@@ -698,6 +790,61 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
             {"name": "Phụ tải sinh hoạt hộ dân cư", "unit": "Hộ", "qty": 120, "p_dm_kw": 1.8, "hours_main": "5-8, 11-13, 17-22", "hours_trial": "6-8, 18-21"},
             {"name": "Chiếu sáng công cộng & nhà văn hóa", "unit": "Cụm", "qty": 1, "p_dm_kw": 18.0, "hours_main": "0-6, 18-24", "hours_trial": "0-6, 18-24"},
             {"name": "Xưởng xay xát & sản xuất nông nghiệp", "unit": "Xưởng", "qty": 2, "p_dm_kw": 22.0, "hours_main": "7-11, 14-17", "hours_trial": "7-10, 14-16"},
+        ],
+    },
+    "tram_dung_tru_moi_nhanh_re_250": {
+        "preset_id": "tram_dung_tru_moi_nhanh_re_250",
+        "preset_label": "Dựng trụ mới đấu nối từ trụ gần nhất (30m) + Chụp đầu cột 2m — 250kVA",
+        "project_name": "Xây dựng mới TBA 250kVA-22/0,4kV (dựng trụ mới + kéo nhánh rẽ từ trụ gần nhất)",
+        "substation_name": "TBA DỰNG TRỤ MỚI 250KVA",
+        "project_code": "TK-06",
+        "investor": "Tổng công ty Điện lực Miền Trung",
+        "consultant": "Công ty Điện lực / Tư vấn Thiết kế",
+        "feeder_name": "475XT",
+        "pole_number": "42/5",
+        "hotline_phone": "19001909",
+        "location": "Khu vực mở rộng sản xuất",
+        "station_type": "treo_1cot",
+        "voltage_hv_kv": 22.0,
+        "voltage_lv_kv": 0.4,
+        "mba_kva": 250,
+        "auto_select_mba": False,
+        "core_type": "amorphous",
+        "pole_type": "BTLT-10.5",
+        "pole_cap_enabled": True,
+        "pole_cap_height_m": 2.0,
+        "pole_cap_type": "pipe_d219",
+        "use_existing_poles": False,
+        "show_existing_tba": False,
+        "has_approach_span": True,
+        "approach_span_m": 30.0,
+        "approach_wire_type": "M-XLPE-50",
+        "approach_intermediate_poles": 0,
+        "approach_tap_crossarm": True,
+        "top_crossarm": "NG",
+        "foundation_type": "MT-5",
+        "grounding_type": "LR-6",
+        "soil_resistivity": 65.0,
+        "elevation_mba_m": 4.2,
+        "elevation_fco_m": 8.2,
+        "elevation_la_m": 9.3,
+        "elevation_cabinet_m": 1.3,
+        "lv_cable_length_m": 8.0,
+        "hv_cable_length_m": 18.0,
+        "overload_factor": 1.4,
+        "ksd": 0.85,
+        "kdt": 0.85,
+        "cos_phi": 0.9,
+        "wind_pressure_dan": 125.0,
+        "ambient_temp_c": 45.0,
+        "use_inventory_stock": False,
+        "hotline_construction": True,
+        "include_fence": False,
+        "outgoing_feeders": 4,
+        "loads": [
+            {"name": "Dây chuyền chế biến sản xuất", "unit": "Dây chuyền", "qty": 2, "p_dm_kw": 55.0, "hours_main": "7-11, 13-17", "hours_trial": "7-10, 13-16"},
+            {"name": "Hệ thống máy nén & bơm cấp liệu", "unit": "Cụm", "qty": 2, "p_dm_kw": 28.0, "hours_main": "7-11, 13-17", "hours_trial": "7-10, 13-16"},
+            {"name": "Chiếu sáng & sinh hoạt xưởng", "unit": "Hệ thống", "qty": 1, "p_dm_kw": 18.0, "hours_main": "0-24", "hours_trial": "6-22"},
         ],
     },
 }

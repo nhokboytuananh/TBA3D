@@ -73,18 +73,30 @@ def _station_type_short(stype: str) -> str:
     }.get(stype, "Treo trên cột BTLT ngoài trời")
 
 
-def _station_type_build(stype: str, pole_spec: Dict[str, Any], include_fence: bool) -> str:
+def _station_type_build(
+    stype: str,
+    pole_spec: Dict[str, Any],
+    include_fence: bool,
+    pole_cap: Optional[Dict[str, Any]] = None,
+    approach: Optional[Dict[str, Any]] = None,
+) -> str:
     fence = "có tường rào bảo vệ" if include_fence else "không tường rào bảo vệ"
     p_len = pole_spec.get("length_m", 14)
     p_code = pole_spec.get("code", f"BTLT {p_len:g}m")
+    cap_txt = ""
+    if pole_cap and pole_cap.get("enabled"):
+        cap_txt = f" (lắp chụp đầu cột nối cao +{pole_cap.get('height_m', 1.5):g}m)"
+    app_txt = ""
+    if approach and approach.get("enabled"):
+        app_txt = f", đấu nối nhánh rẽ từ trụ gần nhất L={approach.get('span_m', 25):g}m ({approach.get('wire_code', 'M/XLPE-50')})"
     mapping = {
-        "treo_1cot": f"treo trên 01 cột đơn {p_code} cao {p_len:g}m xây dựng mới ngoài trời, {fence}",
-        "treo_2cot_hinh2": f"treo trên cột 2BTLT hình II ({p_code}) cao {p_len:g}m xây dựng mới ngoài trời, {fence}",
-        "treo_cot_doi_ngang_16m": f"treo trên cột đôi ngang ({p_code}) cao {p_len:g}m xây dựng mới ngoài trời, {fence}",
-        "gian_2cot": f"trạm giàn trên 02 cột {p_code} cao {p_len:g}m có sàn thao tác ngoài trời, {fence}",
-        "bet_kiosk": f"trạm biến áp hợp bộ Kiosk đặt trên bệ móng BTCT ngoài trời, {fence}",
+        "treo_1cot": f"treo trên 01 cột đơn {p_code} cao {p_len:g}m{cap_txt} xây dựng mới ngoài trời, {fence}{app_txt}",
+        "treo_2cot_hinh2": f"treo trên cột 2BTLT hình II ({p_code}) cao {p_len:g}m{cap_txt} xây dựng mới ngoài trời, {fence}{app_txt}",
+        "treo_cot_doi_ngang_16m": f"treo trên cột đôi ngang ({p_code}) cao {p_len:g}m{cap_txt} xây dựng mới ngoài trời, {fence}{app_txt}",
+        "gian_2cot": f"trạm giàn trên 02 cột {p_code} cao {p_len:g}m{cap_txt} có sàn thao tác ngoài trời, {fence}{app_txt}",
+        "bet_kiosk": f"trạm biến áp hợp bộ Kiosk đặt trên bệ móng BTCT ngoài trời, {fence}{app_txt}",
     }
-    return mapping.get(stype, f"treo trên cột {p_code} cao {p_len:g}m ngoài trời, {fence}")
+    return mapping.get(stype, f"treo trên cột {p_code} cao {p_len:g}m{cap_txt} ngoài trời, {fence}{app_txt}")
 
 
 # ---------------------------------------------------------------------------
@@ -509,7 +521,7 @@ def _apply_common_tba_replacements(doc: Document, ctx: Dict[str, Any]) -> None:
         ),
         (
             r"treo trên cột 2BTLT hình II cao 14m xây dựng mới ngoài trời,\s*không tường rào bảo vệ",
-            _station_type_build(ctx["stype"], ctx["pole_spec"], ctx["include_fence"]),
+            _station_type_build(ctx["stype"], ctx["pole_spec"], ctx["include_fence"], ctx["struct"].get("pole_cap"), ctx["struct"].get("approach_span")),
             True,
         ),
         # HV protection & drop cable in TBA chapter

@@ -56,18 +56,37 @@ const TEXT_FIELDS = [
 ];
 const NUM_FIELDS = [
   'ksd', 'kdt', 'cos_phi', 'overload_factor',
+  'pole_custom_length_m', 'pole_cap_height_m', 'approach_span_m', 'approach_intermediate_poles',
   'elevation_mba_m', 'elevation_fco_m', 'elevation_la_m', 'elevation_cabinet_m',
   'outgoing_feeders', 'lv_cable_length_m', 'soil_resistivity', 'wind_pressure_dan',
   'cabinet_width_mm', 'cabinet_height_mm', 'cabinet_depth_mm',
 ];
 const SELECT_FIELDS = [
   'voltage_hv_kv', 'mba_kva', 'core_type', 'station_type', 'la_mount',
-  'pole_type', 'top_crossarm', 'foundation_type', 'grounding_type', 'branch_mccb_w_mm',
+  'pole_type', 'pole_cap_type', 'approach_wire_type', 'top_crossarm', 'foundation_type', 'grounding_type', 'branch_mccb_w_mm',
 ];
 const CHECK_FIELDS = [
-  'auto_select_mba', 'dual_voltage', 'use_existing_poles', 'show_existing_tba',
-  'include_fence', 'use_inventory_stock', 'hotline_construction',
+  'auto_select_mba', 'dual_voltage', 'use_existing_poles', 'pole_cap_enabled',
+  'has_approach_span', 'approach_tap_crossarm',
+  'show_existing_tba', 'include_fence', 'use_inventory_stock', 'hotline_construction',
 ];
+
+function syncConditionalSubBoxes() {
+  const capChk = document.getElementById('inp_pole_cap_enabled');
+  const capBox = document.getElementById('poleCapOptions');
+  const capH = document.getElementById('inp_pole_cap_height_m');
+  const capPreset = document.getElementById('inp_pole_cap_preset');
+  if (capChk && capBox) capBox.classList.toggle('hidden', !capChk.checked);
+  if (capH && capPreset) {
+    const val = parseFloat(capH.value);
+    const std = ['0.8', '1.0', '1.5', '2.0', '2.5', '3.0', '4.0'];
+    const match = std.find((s) => Math.abs(parseFloat(s) - val) < 0.01);
+    capPreset.value = match || 'custom';
+  }
+  const appChk = document.getElementById('inp_has_approach_span');
+  const appBox = document.getElementById('approachSpanOptions');
+  if (appChk && appBox) appBox.classList.toggle('hidden', !appChk.checked);
+}
 
 function populateForm(params) {
   currentParams = structuredClone(params);
@@ -81,12 +100,22 @@ function populateForm(params) {
   });
   SELECT_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
-    if (el) el.value = String(params[k] ?? (k === 'branch_mccb_w_mm' ? 0 : ''));
+    if (!el) return;
+    const defVal = k === 'branch_mccb_w_mm' ? '0' : (k === 'pole_cap_type' ? 'pipe_d219' : (k === 'approach_wire_type' ? 'M-XLPE-50' : ''));
+    el.value = String(params[k] ?? defVal);
   });
   CHECK_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
-    if (el) el.checked = Boolean(params[k]);
+    if (el) {
+      const defChk = (k === 'approach_tap_crossarm' && params[k] === undefined) ? true : Boolean(params[k]);
+      el.checked = defChk;
+    }
   });
+  const capHInp = document.getElementById('inp_pole_cap_height_m');
+  if (capHInp && (!params.pole_cap_height_m || Number(params.pole_cap_height_m) <= 0)) capHInp.value = '1.5';
+  const appSpanInp = document.getElementById('inp_approach_span_m');
+  if (appSpanInp && (!params.approach_span_m || Number(params.approach_span_m) <= 0)) appSpanInp.value = '25';
+  syncConditionalSubBoxes();
   renderLoadEditor(params.loads || []);
 }
 
@@ -208,8 +237,10 @@ function applyResult(result) {
   const vLabel = elec.voltage_label || `${elec.voltage_hv_kv}/${elec.voltage_lv_kv}kV`;
   document.getElementById('hudTitle').textContent =
     `${inp.substation_name} — ${elec.mba_kva}kVA (${vLabel})`;
+  const capInfoTxt = st.pole_cap?.enabled ? ` + Chụp +${st.pole_cap.height_m}m` : '';
+  const appInfoTxt = st.approach_span?.enabled ? ` • Nhánh rẽ ${st.approach_span.span_m}m` : '';
   document.getElementById('hudSub').textContent =
-    `XT ${inp.feeder_name} • Cột ${inp.pole_number} (${inp.pole_type}) • Mang tải ${ls.load_pct}% • R_tđ = ${st.grounding.r_total_ohm} Ω`;
+    `XT ${inp.feeder_name} • Cột ${inp.pole_number} (${st.pole_spec?.code || inp.pole_type}${capInfoTxt})${appInfoTxt} • Mang tải ${ls.load_pct}% • R_tđ = ${st.grounding.r_total_ohm} Ω`;
 
   // Right Telemetry Cards
   document.getElementById('kpiPld').textContent = `${fmtNum(ls.sum_pld_kw)} kW`;
@@ -859,14 +890,14 @@ function renderSpecView(result) {
       <h3>QUYỂN I.1 — CHƯƠNG 3, 4, 5 &amp; 6: GIẢI PHÁP KỸ THUẬT, ĐẶC TÍNH VTTB (QĐ 178)</h3>
       <ul>
         <li><strong>Điều kiện tự nhiên (QCVN 02:2022/BXD):</strong> Áp lực gió W₀ = ${s.wind_pressure_dan} daN/m², nhiệt độ thiết kế ${inp.ambient_temp_c || 45}°C, đường rò cách điện ≥ 31 mm/kV.</li>
-        <li><strong>Phía trung áp (${vLabel}):</strong> Cầu chì tự rơi ${e.fco_code} (dây chảy ${e.fuse_code}), chống sét van ${e.la_code} (${e.la_mount === 'mba_lid' ? 'lắp trên nắp MBA qua giá TĐ-CSV L50x50x5' : 'lắp trên xà XSĐ-CSV'}), dây đồng bọc ${e.hv_cable_spec}, đấu nối ${inp.hotline_construction ? 'Hotline bằng cụm đấu rẽ CĐRB-50' : 'cắt điện công tác'}.</li>
+        <li><strong>Phía trung áp (${vLabel}):</strong> Cầu chì tự rơi ${e.fco_code} (dây chảy ${e.fuse_code}), chống sét van ${e.la_code} (${e.la_mount === 'mba_lid' ? 'lắp trên nắp MBA qua giá TĐ-CSV L50x50x5' : 'lắp trên xà XSĐ-CSV'}), dây đồng bọc ${e.hv_cable_spec}, đấu nối ${inp.hotline_construction ? 'Hotline bằng cụm đấu rẽ CĐRB-50' : 'cắt điện công tác'}${s.approach_span?.enabled ? ` từ trụ gần nhất dài <strong>${s.approach_span.span_m}m</strong> (3×${s.approach_span.wire_code} = ${s.approach_span.wire_total_m}m, 06 chuỗi néo)` : ''}.</li>
         <li><strong>Phía hạ áp (${e.voltage_lv_kv}kV):</strong> I2đm = ${e.i2_dm_a}A, Imax = ${e.i2_max_overload_a}A, Isc = ${e.i_sc_lv_ka}kA. Cáp đồng đơn lõi CXV 0,6kV: <strong>${e.lv_cable_spec}</strong> (tổng ${e.lv_total_cores || 4} sợi đơn, Icp = ${e.lv_cable_amp_total_a}A). Tủ hạ thế KT (${e.cabinet_size_mm})mm IP55, AT-${e.mccb_a}A, 03 TI ${e.ti_ratio} cấp 0,5, thanh cái đồng ${e.busbar_spec}.</li>
         <li><strong>Tổn hao MBA (TCCS 01:2023/EVN):</strong> Po = ${e.po_w}W, Pk = ${e.pk_w}W, Uk = ${e.uk_pct}%, độ ồn ≤ ${e.noise_db}dB, hiệu suất = ${e.efficiency_pct}%, tổn thất năm ${fmtNum(e.annual_loss_kwh, 0)} kWh/năm.</li>
       </ul>
 
       <h3>QUYỂN I.1 — CHƯƠNG 7, 8, 9, 10 &amp; 11: VTTB, PHỤ LỤC TÍNH TOÁN, BVMT &amp; ĐẤU THẦU</h3>
       <ul>
-        <li><strong>Kết cấu &amp; Phụ lục Tiếp địa:</strong> Cột ${s.pole_spec.code} (cao ${s.pole_spec.length_m}m), thép mạ kẽm ${s.total_steel_galv_kg} kg, bê tông móng ${s.total_concrete_m3} m³, F_gió = ${s.f_wind_mba_dan} daN. Tiếp địa: <strong>${s.grounding.note}</strong>.</li>
+        <li><strong>Kết cấu &amp; Phụ lục Tiếp địa:</strong> Cột ${s.pole_spec.code} (cao ${s.pole_spec.length_m}m${s.pole_cap?.enabled ? ` + chụp đầu cột +${s.pole_cap.height_m}m` : ''}), thép mạ kẽm ${s.total_steel_galv_kg} kg, bê tông móng ${s.total_concrete_m3} m³, F_gió = ${s.f_wind_mba_dan} daN. Tiếp địa: <strong>${s.grounding.note}</strong>.</li>
         <li><strong>Bảo vệ môi trường &amp; Điện từ trường:</strong> Tuân thủ Luật BVMT 72/2020/QH14, NĐ 62/2025/NĐ-CP và TT 05/2021/TT-BCT (E ≤ 5 kV/m).</li>
         ${ptBase ? `<li><strong>Tổng mức đầu tư &amp; PTKTTC:</strong> TMĐT sau VAT <strong>${fmtVnd(result.budget.active.total_after_tax)}</strong> (Mua mới 100%: ${fmtVnd(result.budget.all_new.total_after_tax)}) | NPV = <strong>${fmtNum(ptBase.npv_m, 1)} Tr.đ</strong> | IRR = <strong>${fmtNum(ptBase.irr_pct, 2)}%</strong> | B/C = <strong>${fmtNum(ptBase.bc_ratio, 3)}</strong> | Thv = <strong>${ptBase.payback_str}</strong> → <strong>${ptBase.feasible ? 'KHẢ THI' : 'CẦN XEM XÉT'}</strong>.</li>` : ''}
       </ul>
@@ -1061,9 +1092,24 @@ async function initApp() {
           delete currentParams.item_overrides[id].is_stock;
         });
       }
+      if (k === 'pole_cap_enabled' || k === 'has_approach_span' || k === 'pole_cap_height_m') {
+        syncConditionalSubBoxes();
+      }
       scheduleRecalc();
     });
   });
+  const capPresetEl = document.getElementById('inp_pole_cap_preset');
+  const capHeightEl = document.getElementById('inp_pole_cap_height_m');
+  if (capPresetEl && capHeightEl) {
+    capPresetEl.addEventListener('change', () => {
+      if (capPresetEl.value !== 'custom') {
+        capHeightEl.value = capPresetEl.value;
+        scheduleRecalc();
+      } else {
+        capHeightEl.focus();
+      }
+    });
+  }
 
   document.getElementById('btnAddLoad').addEventListener('click', () => {
     const params = readFormToParams();

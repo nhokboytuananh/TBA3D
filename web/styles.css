@@ -208,6 +208,16 @@ details.section:not([open]) summary::after { content: "▸"; }
   padding: 2px 0;
 }
 .check-row input { accent-color: var(--accent); width: 14px; height: 14px; }
+.sub-box {
+  background: rgba(11, 17, 32, 0.52);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 7px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sub-box .hidden { display: none !important; }
 
 /* Load Equipment Cards inside left panel (2-line layout — zero clipped text!) */
 .load-cards { display: flex; flex-direction: column; gap: 6px; }

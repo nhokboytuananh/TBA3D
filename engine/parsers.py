@@ -109,7 +109,7 @@ def _extract_params_from_text(front_text: str, full_text: str, filename: str, so
         params["pole_number"] = m_pole_num.group(1).strip(".,;:")
 
     # Pole height
-    m_btlt = re.search(r"BTLT[\-\s]*(10[,\.]5|12|14|16)", full_text, re.IGNORECASE)
+    m_btlt = re.search(r"BTLT[\-\s]*(8[,\.]5|10[,\.]5|10|12|14|16|18|20)", full_text, re.IGNORECASE)
     if m_btlt:
         h = m_btlt.group(1).replace(",", ".")
         params["pole_type"] = f"BTLT-{h}"
@@ -175,9 +175,16 @@ def _extract_params_from_text(front_text: str, full_text: str, filename: str, so
         if m_lr:
             params["grounding_type"] = f"LR-{m_lr.group(1)}"
 
-    # Hotline & inventory stock
+    # Hotline, inventory stock, pole cap & approach span
     params["hotline_construction"] = bool(re.search(r"hotline", full_text, re.IGNORECASE))
     params["use_inventory_stock"] = bool(re.search(r"vật\s*tư\s*tồn\s*kho|tận\s*dụng\s*vttb\s*tồn\s*kho", full_text, re.IGNORECASE))
+    if re.search(r"chụp\s*đầu\s*cột|nối\s*dài\s*(đầu|ngọn)\s*cột", full_text, re.IGNORECASE):
+        params["pole_cap_enabled"] = True
+        m_cap = re.search(r"chụp\s*đầu\s*cột[^0-9]{0,20}(\d+(?:[,\.]\d+)?)\s*m", full_text, re.IGNORECASE)
+        if m_cap:
+            params["pole_cap_height_m"] = float(m_cap.group(1).replace(",", "."))
+    if re.search(r"trụ\s*(điện\s*)?gần\s*nhất|nhánh\s*rẽ\s*trung\s*áp", full_text, re.IGNORECASE):
+        params["has_approach_span"] = True
 
     # Scale default loads reasonably when kVA was detected but no load table parsed
     target_pld = round(params["mba_kva"] * 0.72 / max(0.5, params["ksd"] * params["kdt"]), 0)

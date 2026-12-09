@@ -567,6 +567,12 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                     c_qty.font = F_LINK
                 elif ls == "civil" and lr in mong_row_map:
                     c_qty = ws_dtld.cell(dt_r, 5, f"='ctiet mong-tdia'!E{mong_row_map[lr]}"); c_qty.font = F_LINK
+                elif ls == "civil_poles_sum":
+                    pole_refs = [f"'ctiet mong-tdia'!E{mong_row_map[k]}" for k in ("civil_poles", "civil_approach_poles") if k in mong_row_map]
+                    if pole_refs:
+                        c_qty = ws_dtld.cell(dt_r, 5, "=" + "+".join(pole_refs)); c_qty.font = F_LINK
+                    else:
+                        c_qty = ws_dtld.cell(dt_r, 5, t["qty"]); c_qty.font = F_INPUT
                 elif ls == "civil_steel_100kg" and mong_arm_rows:
                     arm_sum = "+".join(f"'ctiet mong-tdia'!E{rr}" for rr in mong_arm_rows)
                     c_qty = ws_dtld.cell(dt_r, 5, f"=ROUND(({arm_sum})/100,3)"); c_qty.font = F_LINK
@@ -660,9 +666,14 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                 ws_vc.cell(r, 2, vc["name"]).alignment = AL_L
                 ws_vc.cell(r, 3, vc["vehicle"]).alignment = AL_L
                 lk = vc.get("link_kind", "input")
-                if lk == "pole_tons" and "civil_poles" in mong_row_map:
-                    c_t = ws_vc.cell(r, 4, f"=ROUND('ctiet mong-tdia'!E{mong_row_map['civil_poles']}*{pole_mass_t:.4f},3)")
-                    c_t.font = F_LINK
+                if lk == "pole_tons":
+                    pole_refs = [f"'ctiet mong-tdia'!E{mong_row_map[k]}" for k in ("civil_poles", "civil_approach_poles") if k in mong_row_map]
+                    if pole_refs:
+                        sum_e = "+".join(pole_refs)
+                        c_t = ws_vc.cell(r, 4, f"=ROUND(({sum_e})*{pole_mass_t:.4f},3)")
+                        c_t.font = F_LINK
+                    else:
+                        c_t = ws_vc.cell(r, 4, vc["tons"]); c_t.font = F_INPUT
                 elif lk == "steel_tons" and mong_arm_rows:
                     arm_sum = "+".join(f"'ctiet mong-tdia'!E{rr}" for rr in mong_arm_rows)
                     extra = f"+{g_steel_kg:.2f}" if g_steel_kg > 0 else ""

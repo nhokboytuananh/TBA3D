@@ -9,6 +9,8 @@ from typing import Dict, Any, List, Tuple
 from .catalog import (
     MBA_CATALOG,
     POLE_SPECS,
+    POLE_CAP_CATALOG,
+    APPROACH_WIRE_CATALOG,
     CROSSARM_CATALOG,
     FOUNDATION_CATALOG,
     GROUNDING_CATALOG,
@@ -530,7 +532,43 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     # 3. Kết cấu & Tiếp địa
     station_type = params.get("station_type", "treo_2cot_hinh2")
     pole_type = params.get("pole_type", "BTLT-12")
-    pole_spec = POLE_SPECS.get(pole_type, POLE_SPECS["BTLT-12"])
+    base_pole_spec = POLE_SPECS.get(pole_type, POLE_SPECS["BTLT-12"])
+    pole_custom_len = float(params.get("pole_custom_length_m") or 0.0)
+    if 6.0 <= pole_custom_len <= 24.0:
+        buried_c = round(max(1.5, min(3.2, pole_custom_len * 0.165)), 2)
+        above_c = round(pole_custom_len - buried_c, 2)
+        top_d = 210 if pole_custom_len >= 16.0 else 190
+        bot_d = round(top_d + pole_custom_len * 13.3)
+        pole_spec = {
+            "code": f"BTLT-{pole_custom_len:g}",
+            "length_m": round(pole_custom_len, 2),
+            "buried_m": buried_c,
+            "above_m": above_c,
+            "top_dia_mm": top_d,
+            "bot_dia_mm": bot_d,
+            "mass_kg": round(pole_custom_len * 112.0),
+            "price": round(pole_custom_len * 820_000),
+        }
+    else:
+        pole_spec = dict(base_pole_spec)
+
+    # Chụp đầu cột (dùng khi trụ BTLT hơi thấp cần nâng cao đỉnh đỡ dây/FCO/LA)
+    pole_cap_enabled = bool(params.get("pole_cap_enabled", False))
+    pole_cap_type = params.get("pole_cap_type", "pipe_d219")
+    cap_spec = POLE_CAP_CATALOG.get(pole_cap_type, POLE_CAP_CATALOG["pipe_d219"])
+    pole_cap_height_m = round(max(0.4, min(5.0, float(params.get("pole_cap_height_m") or 1.5))), 2) if pole_cap_enabled else 0.0
+
+    # Đấu nối dây từ trụ điện hiện hữu gần nhất đến TBA (trường hợp dựng trụ mới)
+    has_approach_span = bool(params.get("has_approach_span", False))
+    approach_span_m = round(max(3.0, min(500.0, float(params.get("approach_span_m") or 25.0))), 1) if has_approach_span else 0.0
+    default_app_wire = "M-XLPE-50"
+    approach_wire_type = params.get("approach_wire_type") or default_app_wire
+    if approach_wire_type not in APPROACH_WIRE_CATALOG:
+        approach_wire_type = default_app_wire
+    approach_wire_spec = APPROACH_WIRE_CATALOG[approach_wire_type]
+    approach_intermediate_poles = max(0, min(10, int(params.get("approach_intermediate_poles") or 0))) if has_approach_span else 0
+    approach_tap_crossarm = bool(params.get("approach_tap_crossarm", True)) if has_approach_span else False
+
     use_existing_poles = bool(params.get("use_existing_poles", True))
     top_crossarm = params.get("top_crossarm", "DT-10T")
     grounding_type = params.get("grounding_type", "SHARED")
@@ -551,8 +589,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         mba_kva, mba["mccb_a"], i2_dm, cab_w, cab_h, cab_d, outgoing_feeders, branch_w_ov
     )
 
-    # Cao trình & khoảng cách an toàn 3D/2D thực tế
-    pole_above = pole_spec["above_m"]
+    # Cao trình & khoảng cách an toàn 3D/2D thực tế (cộng thêm chiều cao chụp đầu cột nếu có)
+    pole_above_base = pole_spec["above_m"]
+    pole_above = round(pole_above_base + pole_cap_height_m, 2)
     pole_buried = pole_spec["buried_m"]
     if station_type == "gian_2cot":
         elev_fco = min(float(params.get("elevation_fco_m", pole_above - 1.9)), pole_above - 1.55)
@@ -705,6 +744,30 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "code": "POLE_FOOTING_COVER",
             "msg": f"Lớp bê tông bảo vệ từ mép cột đến mép móng chỉ còn {pole_to_footing_edge_mm}mm (< 200mm) với khoảng cách tim cột {pole_spacing_m:.2f}m.",
         })
+    req_pole_above_m = 12.2 if station_type == "treo_cot_doi_ngang_16m" else (11.0 if is_35kv else 9.4)
+    if station_type != "bet_kiosk" and pole_above < req_pole_above_m:
+        warnings.append({
+            "level": "warn",
+            "code": "LOW_POLE_HEIGHT",
+            "msg": (
+                f"Cột {pole_spec['code']} (nổi {pole_above_base:.2f}m"
+                + (f" + chụp {pole_cap_height_m:.2f}m = {pole_above:.2f}m" if pole_cap_enabled else "")
+                + f") hơi thấp so với mức khuyến nghị ≥ {req_pole_above_m:.1f}m cho TBA {u_hv:g}kV. "
+                "Nên chọn cột cao hơn hoặc bật 'Lắp chụp đầu cột' nối dài ngọn."
+            ),
+        })
+    if fco_to_mba_top_mm is not None and fco_to_mba_top_mm < 900:
+        warnings.append({
+            "level": "warn",
+            "code": "LOW_FCO_MBA_CLEARANCE",
+            "msg": f"Khoảng hở từ đáy FCO đến đỉnh sứ MBA chỉ còn {fco_to_mba_top_mm}mm (< 900mm) do trụ thấp. Khuyến nghị lắp chụp đầu cột để nâng FCO/LA.",
+        })
+    if has_approach_span and approach_span_m > 75.0 and approach_intermediate_poles == 0:
+        warnings.append({
+            "level": "warn",
+            "code": "LONG_APPROACH_SPAN",
+            "msg": f"Khoảng vượt từ trụ gần nhất đến TBA là {approach_span_m:g}m (> 75m) chưa bố trí cột trung gian — nên thêm ≥ 1 cột BTLT trung gian để đảm bảo độ võng dây.",
+        })
     if not warnings:
         warnings.append({
             "level": "ok",
@@ -827,13 +890,40 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     add_elec("elec_ti", f"Biến dòng điện đo đếm hạ áp {mba['ti_ratio']} cấp 0,5", f"TI-{mba['ti_ratio']}", "Cái", 3, UNIT_PRICES_VND["ti_ct"], stock_eligible=False, category="TB")
     add_elec("elec_meter", "Công tơ điện tử 3 pha đo đếm gián tiếp", "Wh-3P", "Cái", 1, UNIT_PRICES_VND["meter_3ph"], stock_eligible=False, category="TB")
 
-    if station_type != "bet_kiosk":
+    if station_type != "bet_kiosk" or (has_approach_span and approach_intermediate_poles > 0):
+        ins_qty = (6 if station_type != "bet_kiosk" else 0) + (3 * approach_intermediate_poles)
         add_elec(
             "elec_insulator",
-            f"Sứ đứng Pinpost kèm ty {hv_max_kv:g}kV",
-            insulator_code, "Bộ", 6, UNIT_PRICES_VND["pin_insulator_35kv" if is_35kv else "pin_insulator_24kv"],
+            f"Sứ đứng Pinpost kèm ty {hv_max_kv:g}kV" + (f" (gồm {approach_intermediate_poles} cột trung gian)" if approach_intermediate_poles > 0 else ""),
+            insulator_code, "Bộ", ins_qty, UNIT_PRICES_VND["pin_insulator_35kv" if is_35kv else "pin_insulator_24kv"],
             stock_eligible=True, category="VL"
         )
+    if has_approach_span:
+        single_phase_wire_m = round(approach_span_m * 1.04 + 3.0 + approach_intermediate_poles * 1.2, 1)
+        approach_wire_total_m = round(3.0 * single_phase_wire_m, 1)
+        add_elec(
+            "elec_approach_wire",
+            f"{approach_wire_spec['name']} từ trụ gần nhất → TBA (L={approach_span_m:g}m × 3 pha)",
+            approach_wire_spec["code"], "Mét", approach_wire_total_m, approach_wire_spec["price_m"],
+            stock_eligible=True, category="VL",
+            note=f"3 pha × {single_phase_wire_m}m (kể cả độ võng 4% & lèo đấu nối)"
+        )
+        add_elec(
+            "elec_tension_insulator",
+            f"Chuỗi cách điện néo Polymer {hv_max_kv:g}kV kèm móc treo & khóa néo dây (2 đầu khoảng vượt)",
+            f"CĐN-{hv_max_kv:g}kV", "Chuỗi", 6,
+            UNIT_PRICES_VND["tension_insulator_35kv" if is_35kv else "tension_insulator_24kv"],
+            stock_eligible=True, category="VL",
+            note="3 chuỗi tại trụ gần nhất + 3 chuỗi tại cột TBA"
+        )
+        add_elec(
+            "elec_approach_clamp",
+            "Kẹp đấu rẽ nhánh trung thế & bọc cách điện tại trụ hiện hữu gần nhất",
+            "KĐR-NR", "Cái", 3, UNIT_PRICES_VND["tap_clamp_kdrb35"],
+            stock_eligible=False, category="VL"
+        )
+    else:
+        approach_wire_total_m = 0.0
     add_elec(
         "elec_hv_cable",
         f"Cáp đồng bọc PVC/XLPE trung áp {hv_cable_spec}",
@@ -903,6 +993,33 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             pole_spec["code"], "Cột", pole_count, pole_spec["price"],
             mass_kg=pole_count * pole_spec["mass_kg"]
         )
+    if has_approach_span and approach_intermediate_poles > 0:
+        add_civil(
+            "civil_approach_poles",
+            f"Cột BTLT trung gian nhánh rẽ từ trụ gần nhất ({pole_spec['code']})",
+            pole_spec["code"], "Cột", approach_intermediate_poles, pole_spec["price"],
+            mass_kg=approach_intermediate_poles * pole_spec["mass_kg"],
+            note=f"Bổ sung cho khoảng vượt L={approach_span_m:g}m"
+        )
+
+    # Chụp đầu cột thép mạ kẽm nối dài ngọn (khi trụ BTLT thấp)
+    pole_cap_count = 0
+    pole_cap_mass_kg = 0.0
+    if pole_cap_enabled and pole_cap_height_m > 0:
+        pole_cap_count = 2 if station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") else 1
+        cap_each_kg = round(
+            (cap_spec["base_clamp_kg"] + (pole_cap_height_m + cap_spec["sleeve_m"]) * cap_spec["steel_kg_per_m"]) * 1.04,
+            2,
+        )
+        pole_cap_mass_kg = round(cap_each_kg * pole_cap_count, 2)
+        total_steel_kg += pole_cap_mass_kg
+        add_civil(
+            "civil_pole_cap",
+            f"{cap_spec['name']} (nối cao +{pole_cap_height_m:g}m × {pole_cap_count} cột)",
+            f"{cap_spec['code']}-{pole_cap_height_m:g}M", "Kg", pole_cap_mass_kg, steel_price,
+            mass_kg=pole_cap_mass_kg,
+            note=f"{pole_cap_count} bộ chụp ({cap_each_kg} kg/bộ, đoạn lồng {cap_spec['sleeve_m']}m + nối {pole_cap_height_m:g}m)"
+        )
 
     # Xà thép mạ kẽm (hỗ trợ đầy đủ 5 kiểu kết cấu trạm chuẩn EVN)
     if station_type == "treo_cot_doi_ngang_16m":
@@ -961,6 +1078,18 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         total_steel_kg += arm["mass_galv_kg"]
         add_civil("civil_kiosk_arm", "Xà đỡ đầu cáp ngầm & chống sét van cột đầu vào", arm["code"], "Kg", arm["mass_galv_kg"], steel_price, mass_kg=arm["mass_galv_kg"])
 
+    # Xà néo nhánh rẽ tại trụ điện hiện hữu gần nhất & xà cột trung gian (nếu có)
+    if has_approach_span and approach_tap_crossarm:
+        arm = CROSSARM_CATALOG["XA-NEO-NR"]
+        m = arm["mass_galv_kg"]
+        total_steel_kg += m
+        add_civil("civil_approach_arm", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+    if has_approach_span and approach_intermediate_poles > 0:
+        arm = CROSSARM_CATALOG["DT-10T"]
+        m = round(arm["mass_galv_kg"] * approach_intermediate_poles, 2)
+        total_steel_kg += m
+        add_civil("civil_approach_inter_arm", f"Xà đỡ thẳng ĐT-10T cột trung gian ({approach_intermediate_poles} bộ)", arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+
     # Ghi nhận riêng trọng lượng thép xà & giá đỡ (trước khi cộng thép tiếp địa) để tính định mức lắp xà TT36
     crossarm_steel_only_kg = total_steel_kg
 
@@ -989,19 +1118,32 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             bt_main_m3 += max(0.0, vol_tc - fnd_tc["bt_lot_m3"])
             add_civil("civil_fnd_tc", fnd_tc["name"], fnd_tc["code"], "Móng", 1, 2_850_000,
                       note=f"BT M150/B12.5: {vol_tc:.3f}m³")
-        if pole_count > 0:
-            fnd_key = "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
+        extra_poles = approach_intermediate_poles if has_approach_span else 0
+        if pole_count + extra_poles > 0:
+            fnd_key = "MTD-5" if (pole_count > 0 and station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
             fnd = FOUNDATION_CATALOG[fnd_key]
-            fnd_qty = 1 if fnd_key == "MTD-5" else pole_count
+            fnd_qty = (1 if (pole_count > 0 and fnd_key == "MTD-5") else pole_count)
             vol = (fnd["bt_mong_m3"] + fnd["bt_lot_m3"] + fnd["bt_chen_m3"]) * fnd_qty
             total_concrete_m3 += vol
             exc_fnd_m3 += fnd["excavation_m3"] * fnd_qty
             bt_lot_m3 += fnd["bt_lot_m3"] * fnd_qty
             bt_main_m3 += (fnd["bt_mong_m3"] + fnd["bt_chen_m3"]) * fnd_qty
             rebar_fnd_kg += fnd["rebar_kg"] * fnd_qty
-            fnd_unit_cost = fnd["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"] + fnd["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"] + fnd["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"]
-            add_civil("civil_fnd_pole", f"{fnd['name']} (BT M150 + lót M100 + thép {fnd['rebar_kg']}kg)", fnd["code"], "Móng", fnd_qty, fnd_unit_cost,
-                      note=f"Tổng BT: {vol:.2f} m³")
+            if fnd_qty > 0:
+                fnd_unit_cost = fnd["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"] + fnd["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"] + fnd["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"]
+                add_civil("civil_fnd_pole", f"{fnd['name']} (BT M150 + lót M100 + thép {fnd['rebar_kg']}kg)", fnd["code"], "Móng", fnd_qty, fnd_unit_cost,
+                          note=f"Tổng BT: {vol:.2f} m³")
+            if extra_poles > 0:
+                fnd_i = FOUNDATION_CATALOG["MT-5"]
+                vol_i = (fnd_i["bt_mong_m3"] + fnd_i["bt_lot_m3"] + fnd_i["bt_chen_m3"]) * extra_poles
+                total_concrete_m3 += vol_i
+                exc_fnd_m3 += fnd_i["excavation_m3"] * extra_poles
+                bt_lot_m3 += fnd_i["bt_lot_m3"] * extra_poles
+                bt_main_m3 += (fnd_i["bt_mong_m3"] + fnd_i["bt_chen_m3"]) * extra_poles
+                rebar_fnd_kg += fnd_i["rebar_kg"] * extra_poles
+                fnd_i_cost = fnd_i["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"] + fnd_i["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"] + fnd_i["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"]
+                add_civil("civil_approach_fnd", f"Móng cột trung gian nhánh rẽ MT-5 ({extra_poles} móng)", "MT-5", "Móng", extra_poles, fnd_i_cost,
+                          note=f"Tổng BT: {vol_i:.2f} m³")
 
     # Tiếp địa ngầm LR-6 / LR-8 / LR-10 / LR-12 / RL-4C / RL-40
     g_spec = GROUNDING_CATALOG.get(grounding_type, GROUNDING_CATALOG["SHARED"])
@@ -1087,12 +1229,19 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         add_install_task("XD_COC_TD", g_spec["rod_count"])
 
     # --- PHẦN II: TT36 (Dựng cột BTLT, Lắp xà mạ kẽm, Sứ, Dây TA, Tủ hạ thế, Cáp, Cốt, CT-TBA, Hàng rào) ---
-    if "civil_poles" in civil_by_id:
-        add_install_task("LD_COT_BTLT", civil_by_id["civil_poles"]["qty"], link_source="civil", link_ref="civil_poles")
+    total_new_poles = (civil_by_id["civil_poles"]["qty"] if "civil_poles" in civil_by_id else 0) + (
+        civil_by_id["civil_approach_poles"]["qty"] if "civil_approach_poles" in civil_by_id else 0
+    )
+    if total_new_poles > 0:
+        add_install_task("LD_COT_BTLT", total_new_poles, link_source="civil_poles_sum")
     if crossarm_steel_only_kg > 0:
         add_install_task("LD_XA_THEP", crossarm_steel_only_kg / 100.0, link_source="civil_steel_100kg")
     if "elec_insulator" in elec_by_id:
         add_install_task("LD_SU_CACH", elec_by_id["elec_insulator"]["qty"], link_source="msld", link_ref="elec_insulator")
+    if "elec_tension_insulator" in elec_by_id:
+        add_install_task("LD_CHUOI_NEO", elec_by_id["elec_tension_insulator"]["qty"], link_source="msld", link_ref="elec_tension_insulator")
+    if "elec_approach_wire" in elec_by_id:
+        add_install_task("LD_DAY_NHANH", elec_by_id["elec_approach_wire"]["qty"], link_source="msld", link_ref="elec_approach_wire")
     if "elec_hv_cable" in elec_by_id:
         add_install_task("LD_DAY_TA", elec_by_id["elec_hv_cable"]["qty"], link_source="msld", link_ref="elec_hv_cable")
     if "elec_cabinet" in elec_by_id:
@@ -1115,6 +1264,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     add_install_task("TN_CAP_LUC", 3 + lv_total_cores)
     if "elec_insulator" in elec_by_id:
         add_install_task("TN_SU_CACH", elec_by_id["elec_insulator"]["qty"], link_source="msld", link_ref="elec_insulator")
+    if "elec_tension_insulator" in elec_by_id:
+        add_install_task("TN_CHUOI_NEO", elec_by_id["elec_tension_insulator"]["qty"], link_source="msld", link_ref="elec_tension_insulator")
 
     # --- PHẦN IV: THI CÔNG HOTLINE (ĐM 203 / TT39/2020/TT-BCT) ---
     if hotline:
@@ -1165,17 +1316,19 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "link_kind": link_kind,
         })
 
-    if pole_count > 0:
-        add_vc("VC_COT", "XD", f"Vận chuyển cột {pole_spec['code']} ({pole_count} cột)", "Xe rơ-moóc chuyên dùng + cẩu",
-               pole_count * pole_spec["mass_kg"] / 1000.0, haul_km_xd, 3_800, 185_000, link_kind="pole_tons")
+    total_pole_vc_cnt = pole_count + (approach_intermediate_poles if has_approach_span else 0)
+    if total_pole_vc_cnt > 0:
+        add_vc("VC_COT", "XD", f"Vận chuyển cột {pole_spec['code']} ({total_pole_vc_cnt} cột)", "Xe rơ-moóc chuyên dùng + cẩu",
+               total_pole_vc_cnt * pole_spec["mass_kg"] / 1000.0, haul_km_xd, 3_800, 185_000, link_kind="pole_tons")
     if total_steel_kg > 0:
         add_vc("VC_XA_TD", "XD", "Vận chuyển kết cấu xà thép mạ kẽm & vật liệu tiếp địa", "Ô tô tải thùng 5–7 tấn",
                total_steel_kg / 1000.0, haul_km_xd, 2_650, 145_000, link_kind="steel_tons")
     if total_concrete_m3 > 0:
         add_vc("VC_VL_MONG", "XD", "Vận chuyển vật liệu đúc móng (cát, đá, xi măng, thép móng)", "Ô tô tự đổ 7–10 tấn",
                total_concrete_m3 * 2.35 + rebar_fnd_kg / 1000.0, haul_km_xd, 2_350, 110_000)
-    add_vc("VC_VLD", "XD", "Vận chuyển cáp lực, dây bọc trung áp, sứ, ống nhựa & phụ kiện", "Ô tô tải 3,5–5 tấn",
-           max(0.25, hv_cable_len * 0.002 + lv_cable_len * lv_total_cores * 0.0024 + 0.18), haul_km_xd, 2_800, 150_000)
+    app_wire_tons = (approach_wire_total_m * approach_wire_spec["mass_kg_m"] / 1000.0) if has_approach_span else 0.0
+    add_vc("VC_VLD", "XD", "Vận chuyển cáp lực, dây bọc/trần trung áp, sứ, chuỗi néo & phụ kiện", "Ô tô tải 3,5–5 tấn",
+           max(0.25, hv_cable_len * 0.002 + lv_cable_len * lv_total_cores * 0.0024 + app_wire_tons + (0.04 if has_approach_span else 0.0) + 0.18), haul_km_xd, 2_800, 150_000)
 
     mba_vc_tons = (mba["mass_kg"] / 1000.0) + (1.20 if station_type == "bet_kiosk" else 0.0)
     add_vc("VC_MBA", "TB", f"Vận chuyển Máy biến áp {mba_kva}kVA" + (" + vỏ trạm Kiosk" if station_type == "bet_kiosk" else ""),
@@ -1372,12 +1525,27 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     # 6. Tham số hình học 3D chuẩn cho Three.js Builder (đơn vị: mét)
     geometry = {
         "station_type": station_type,
+        "pole_code": pole_spec["code"],
         "pole_length_m": pole_spec["length_m"],
+        "pole_above_base_m": pole_above_base,
         "pole_above_m": pole_above,
         "pole_buried_m": pole_buried,
         "pole_top_r_m": pole_spec["top_dia_mm"] / 2000.0,
         "pole_bot_r_m": pole_spec["bot_dia_mm"] / 2000.0,
         "pole_spacing_m": pole_spacing_m,
+        "pole_cap_enabled": pole_cap_enabled,
+        "pole_cap_type": pole_cap_type,
+        "pole_cap_height_m": pole_cap_height_m,
+        "pole_cap_sleeve_m": cap_spec["sleeve_m"] if pole_cap_enabled else 0.0,
+        "pole_cap_dia_m": cap_spec["dia_mm"] / 1000.0,
+        "has_approach_span": has_approach_span,
+        "approach_span_m": approach_span_m,
+        "approach_wire_type": approach_wire_type,
+        "approach_wire_code": approach_wire_spec["code"],
+        "approach_wire_insulated": approach_wire_spec["insulated"],
+        "approach_wire_total_m": approach_wire_total_m,
+        "approach_intermediate_poles": approach_intermediate_poles,
+        "approach_tap_crossarm": approach_tap_crossarm,
         "elev_mba_m": round(elev_mba_clamped, 2),
         "elev_fco_m": round(elev_fco, 2),
         "elev_la_m": round(elev_la, 2),
@@ -1472,6 +1640,26 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "pole_spec": pole_spec,
             "pole_count_new": pole_count,
             "use_existing_poles": use_existing_poles,
+            "pole_cap": {
+                "enabled": pole_cap_enabled,
+                "type": pole_cap_type,
+                "code": f"{cap_spec['code']}-{pole_cap_height_m:g}m" if pole_cap_enabled else "",
+                "name": cap_spec["name"],
+                "height_m": pole_cap_height_m,
+                "count": pole_cap_count,
+                "mass_total_kg": pole_cap_mass_kg,
+            },
+            "approach_span": {
+                "enabled": has_approach_span,
+                "span_m": approach_span_m,
+                "wire_type": approach_wire_type,
+                "wire_code": approach_wire_spec["code"],
+                "wire_name": approach_wire_spec["name"],
+                "wire_total_m": approach_wire_total_m,
+                "tension_strings": 6 if has_approach_span else 0,
+                "intermediate_poles": approach_intermediate_poles,
+                "tap_crossarm": approach_tap_crossarm,
+            },
             "total_steel_galv_kg": round(total_steel_kg, 2),
             "total_concrete_m3": round(total_concrete_m3, 3),
             "wind_pressure_dan": wind_dan,
