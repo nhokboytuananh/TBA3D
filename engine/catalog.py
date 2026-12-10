@@ -6,7 +6,20 @@ Grounded directly in real design documents from:
 - Hồ sơ BCKTKT: Cấp điện cho dây chuyền mở rộng Công ty TNHH Nhựa Nguyên Đại Tân - KCN Quảng Phú 2024
 """
 
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Dict, Any, List
+
+
+def excel_round(val: float, ndigits: int = 0):
+    """Round half away from zero identically to Excel's ROUND() function."""
+    d = Decimal(str(float(val)))
+    if ndigits >= 0:
+        q = Decimal("1") if ndigits == 0 else Decimal("1").scaleb(-ndigits)
+        res = d.quantize(q, rounding=ROUND_HALF_UP)
+        return int(res) if ndigits == 0 else float(res)
+    factor = Decimal("1").scaleb(-ndigits)
+    res = (d / factor).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * factor
+    return int(res)
 
 # Gam công suất MBA chuẩn EVN / EVNCPC (kVA)
 # Bao gồm kích thước hình học thực tế (mm), tổn hao theo QĐ 178/QĐ-HĐTV, khối lượng, đơn giá EVNCPC 2024
@@ -251,7 +264,7 @@ CROSSARM_CATALOG: Dict[str, Dict[str, Any]] = {
     "XCC-LT(2.0)": {
         "name": "Xà cầu chì TBA 3 pha trên cột ly tâm đơn",
         "code": "XCC-LT(2.0)", "profile": "L80x8 (L=1430mm) + tấm bắt CC",
-        "mass_raw_kg": 28.67, "mass_galv_kg": 29.81, "length_mm": 1430,
+        "mass_raw_kg": 28.67, "mass_galv_kg": 29.82, "length_mm": 1430,
     },
     "XD-MBA-LT(4.0)": {
         "name": "Xà đỡ máy biến áp 3 pha trên cột ly tâm đơn",
@@ -277,7 +290,7 @@ CROSSARM_CATALOG: Dict[str, Dict[str, Any]] = {
     "NG": {
         "name": "Xà néo góc cột BTLT (hãm neo đường dây 22kV)",
         "code": "NG", "profile": "2×L80x8 (L=1800mm) + thanh giằng",
-        "mass_raw_kg": 65.80, "mass_galv_kg": 68.50, "length_mm": 1800,
+        "mass_raw_kg": 65.80, "mass_galv_kg": 68.43, "length_mm": 1800,
     },
     "XTG-2LTN": {
         "name": "Xà néo tam giác đôi cột BTLT",
@@ -292,13 +305,13 @@ CROSSARM_CATALOG: Dict[str, Dict[str, Any]] = {
     "X-GIAN-2COT": {
         "name": "Hệ dầm đỡ MBA + sàn thao tác trạm giàn 2 cột",
         "code": "XĐ-GIAN-2C", "profile": "2×U160 + dầm sàn I120 + lan can D34",
-        "mass_raw_kg": 345.0, "mass_galv_kg": 362.0, "length_mm": 3200,
+        "mass_raw_kg": 345.0, "mass_galv_kg": 358.8, "length_mm": 3200,
     },
     # Cấu kiện trạm treo trên cột đôi ngang BTLT 16m (trích chính xác từ tập bản vẽ chuẩn 2026)
     "XDMBA-2": {
         "name": "Xà đỡ MBA cột đôi ngang (kèm thanh chống U160x68x5 dài 4m)",
         "code": "XĐMBA-2", "profile": "2×U160x68x5 (2350mm) + chống đứng U160 (4000mm)",
-        "mass_raw_kg": 185.91, "mass_galv_kg": 193.34, "length_mm": 2350,
+        "mass_raw_kg": 185.91, "mass_galv_kg": 193.35, "length_mm": 2350,
         "concrete_b125_m3": 0.36, "lean_b35_m3": 0.05,
     },
     "XD-FCO-16m": {
@@ -314,7 +327,7 @@ CROSSARM_CATALOG: Dict[str, Dict[str, Any]] = {
     "XD_STG_FCO_16": {
         "name": "Xà đỡ sứ trung gian tầng trên cột 16m",
         "code": "XD_STG_FCO_16", "profile": "L70x70x7 (1850mm) + 3 tấm ốp sứ",
-        "mass_raw_kg": 17.76, "mass_galv_kg": 18.68, "length_mm": 1850,
+        "mass_raw_kg": 17.76, "mass_galv_kg": 18.47, "length_mm": 1850,
     },
     "CMBA_16": {
         "name": "Cụm treo giữ chống lật MBA cột đôi 16m",
@@ -324,7 +337,7 @@ CROSSARM_CATALOG: Dict[str, Dict[str, Any]] = {
     "XTD-16": {
         "name": "Xà đỡ tủ điện hạ thế cột đôi 16m",
         "code": "XTD-16", "profile": "2×L70x70x7 (800mm) + 2×L70x70x7 (480mm)",
-        "mass_raw_kg": 22.62, "mass_galv_kg": 23.53,
+        "mass_raw_kg": 22.62, "mass_galv_kg": 23.52,
     },
     "TD-CSV": {
         "name": "Thanh đỡ chống sét van gắn trên nắp MBA",
@@ -371,36 +384,57 @@ GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
     "SHARED": {
         "code": "Dùng chung", "name": "Dùng chung lưới tiếp địa TBA hiện hữu (chỉ lắp CT-TBA trên cột)",
         "rod_count": 0, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 0,
+        "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
+        "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
+        "aux_desc": "", "aux_steel_kg": 0.0,
         "steel_kg": 0.0, "excavation_m3": 0.0, "util_factor": 1.0,
     },
     "LR-6": {
         "code": "LR-6", "name": "Hệ thống tiếp địa 6 cọc L63x6 dài 2,5m (LR-6)",
         "rod_count": 6, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 25.0,
+        "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
+        "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
+        "aux_desc": "", "aux_steel_kg": 0.0,
         "steel_kg": 111.48, "excavation_m3": 8.80, "util_factor": 0.72,
     },
     "LR-8": {
         "code": "LR-8", "name": "Hệ thống tiếp địa 8 cọc L63x6 dài 2,5m (LR-8)",
         "rod_count": 8, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 35.0,
+        "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
+        "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.888, "wire_galv_factor": 1.0,
+        "aux_desc": "", "aux_steel_kg": 0.0,
         "steel_kg": 150.06, "excavation_m3": 11.35, "util_factor": 0.67,
     },
     "LR-10": {
         "code": "LR-10", "name": "Hệ thống tiếp địa 10 cọc L63x6 dài 2,5m (LR-10)",
         "rod_count": 10, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 45.0,
-        "steel_kg": 152.07, "excavation_m3": 14.87, "util_factor": 0.63,
+        "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
+        "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
+        "aux_desc": "", "aux_steel_kg": 0.0,
+        "steel_kg": 188.77, "excavation_m3": 14.87, "util_factor": 0.63,
     },
     "LR-12": {
         "code": "LR-12", "name": "Hệ thống tiếp địa 12 cọc L63x6 dài 2,5m (LR-12)",
         "rod_count": 12, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 55.0,
-        "steel_kg": 179.59, "excavation_m3": 23.23, "util_factor": 0.59,
+        "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
+        "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
+        "aux_desc": "", "aux_steel_kg": 0.0,
+        "steel_kg": 227.41, "excavation_m3": 23.23, "util_factor": 0.59,
     },
     "RL-4C": {
         "code": "RL-4C", "name": "Hệ thống tiếp địa lặp lại 4 cọc L63x6 dài 2,0m (RL-4C)",
         "rod_count": 4, "rod_len_m": 2.0, "rod_spacing_m": 4.0, "wire_len_m": 15.0,
+        "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.0,
+        "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.888, "wire_galv_factor": 1.0,
+        "aux_desc": "", "aux_steel_kg": 0.0,
         "steel_kg": 59.08, "excavation_m3": 5.20, "util_factor": 0.78,
     },
     "RL-40": {
         "code": "RL-40", "name": "Hệ thống tiếp địa vùng núi đá 40 cọc L63x6×2m (2 hàng × 20 cọc, dài 57m)",
         "rod_count": 40, "rod_len_m": 2.0, "rod_spacing_m": 3.0, "wire_len_m": 134.0,
+        "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.0,
+        "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.888, "wire_galv_factor": 1.0,
+        "aux_desc": "Bản mã nối góc 2 hàng cọc, kẹp cực & bu-lông M12", "aux_steel_kg": 9.73,
         "steel_kg": 586.32, "excavation_m3": 42.88, "util_factor": 0.58,
     },
 }

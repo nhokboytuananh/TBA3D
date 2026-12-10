@@ -103,14 +103,14 @@ export function renderLoadCurveSVG(hourlyKw, title, opts = {}) {
     const yy = yOf(yv).toFixed(2);
     const stroke = yv === 0 ? '#bfbfbf' : '#d9d9d9';
     hGridLines.push(`<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="${stroke}" stroke-width="1"/>`);
-    hGridLines.push(`<text x="${padL - 12}" y="${(Number(yy) + 5).toFixed(2)}" text-anchor="end" font-family="'Times New Roman', Times, serif" font-size="16" fill="#000000">${fmtVnInt(yv)}</text>`);
+    hGridLines.push(`<text x="${padL - 12}" y="${(Number(yy) + 6).toFixed(2)}" text-anchor="end" font-family="'Times New Roman', Times, serif" font-size="19" fill="#000000">${fmtVnInt(yv)}</text>`);
   }
 
   const vGridLines = [];
   for (let hr = 0; hr <= 24; hr++) {
     const xx = xOf(hr).toFixed(2);
     vGridLines.push(`<line x1="${xx}" y1="${padT}" x2="${xx}" y2="${padT + plotH}" stroke="#d9d9d9" stroke-width="1"/>`);
-    vGridLines.push(`<text x="${xx}" y="${padT + plotH + 26}" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="16" fill="#000000">${hr}</text>`);
+    vGridLines.push(`<text x="${xx}" y="${padT + plotH + 28}" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="18.5" fill="#000000">${hr}</text>`);
   }
 
   // Optional subtle shading of EVN Peak Tariff hours (9-11h, 17-20h) if showPeakBand=true
@@ -145,19 +145,19 @@ export function renderLoadCurveSVG(hourlyKw, title, opts = {}) {
     }
 
     // Small white halo behind text so gridlines never cut through digits
-    const fSize = span === 1 && (prevHigher || nextHigher) && txt.length >= 5 ? 14 : 16;
+    const fSize = span === 1 && (prevHigher || nextHigher) && txt.length >= 5 ? 16 : 18.5;
     labelsSvg.push(
       `<text x="${midX.toFixed(2)}" y="${labelY.toFixed(2)}" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="${fSize}" font-weight="400" fill="#000000" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">${escXml(txt)}</text>`
     );
   });
 
   const subtitle = opts.subtitle
-    ? `<text x="${W / 2}" y="66" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="13.5" font-style="italic" fill="#475569">${escXml(opts.subtitle)}</text>`
+    ? `<text x="${W / 2}" y="68" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="15.5" font-style="italic" fill="#334155">${escXml(opts.subtitle)}</text>`
     : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="background:#ffffff;display:block;width:100%;height:auto;">
   <rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="#ffffff" stroke="#d4d4d8" stroke-width="1.5"/>
-  <text x="${W / 2}" y="44" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="22" font-weight="400" letter-spacing="0.4" fill="#000000">${escXml(title)}</text>
+  <text x="${W / 2}" y="42" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="24" font-weight="600" letter-spacing="0.4" fill="#000000">${escXml(title)}</text>
   ${subtitle}
   <g>
     ${peakBands}
@@ -169,8 +169,8 @@ export function renderLoadCurveSVG(hourlyKw, title, opts = {}) {
   <g>
     ${labelsSvg.join('\n    ')}
   </g>
-  <text x="34" y="${padT + plotH / 2}" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="17" fill="#000000" transform="rotate(-90 34 ${padT + plotH / 2})">KW</text>
-  <text x="${padL + plotW / 2}" y="${H - 22}" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="17" fill="#000000">Thời gian (Giờ)</text>
+  <text x="32" y="${padT + plotH / 2}" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="19.5" font-weight="600" fill="#000000" transform="rotate(-90 32 ${padT + plotH / 2})">KW</text>
+  <text x="${padL + plotW / 2}" y="${H - 18}" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-size="19.5" font-weight="600" fill="#000000">Thời gian (Giờ)</text>
 </svg>`;
 }
 

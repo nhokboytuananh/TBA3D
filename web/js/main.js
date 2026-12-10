@@ -1094,9 +1094,9 @@ function renderBudgetView(result) {
   el.innerHTML = `
     <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (CHUẨN TT12/2021/TT-BXD, TT37 & EVNCPC 2026)</h2>
     <p style="color:#94a3b8;font-size:12px;margin-bottom:12px;">
-      💡 Nhấn nút <strong style="color:#4ade80">📊 Excel</strong> trên thanh công cụ để tải bộ dự toán <strong>16 sheet liên kết công thức sống</strong>
-      (<code>TDT ↔ Tong hop ↔ XD ↔ TB ↔ DT_LapDat ↔ Don_gia_LD ↔ Nhan_cong ↔ May_TC ↔ Van_Chuyen ↔ TT12-2021 ↔ TV ↔ MS-LD ↔ ctiet mong-tdia ↔ TL_xa ↔ Gia_VTTB ↔ PTKTTC</code>) —
-      sửa đơn giá nhân công (TT37), giá ca máy, cự ly vận chuyển, giá VTTB hoặc trạng thái Tồn kho trong Excel sẽ tự động chạy lại toàn bộ 16 bảng dự toán & NPV/IRR!
+      💡 Nhấn nút <strong style="color:#4ade80">📊 Excel</strong> trên thanh công cụ để tải bộ dự toán <strong>17 sheet liên kết công thức sống</strong>
+      (<code>TDT ↔ Tong hop ↔ XD ↔ TB ↔ DT_LapDat ↔ Don_gia_LD ↔ Nhan_cong ↔ May_TC ↔ Van_Chuyen ↔ TT12-2021 ↔ TV ↔ MS-LD ↔ ctiet mong-tdia ↔ TL_xa ↔ Gia_VTTB ↔ PTKTTC ↔ Do_thi_phu_tai</code>) —
+      sửa đơn giá nhân công (TT37), giá ca máy, cự ly vận chuyển, giá VTTB hoặc trạng thái Tồn kho trong Excel sẽ tự động chạy lại toàn bộ 17 bảng dự toán & NPV/IRR!
     </p>
     <div class="budget-summary-grid">
       <div class="big-kpi">
@@ -1424,7 +1424,7 @@ function renderSpecView(result) {
       <ul>
         <li><strong>TẬP I: THUYẾT MINH – TỔ CHỨC XÂY DỰNG</strong> (Quyển I.1: Thuyết minh các giải pháp kỹ thuật [11 Chương] &amp; Quyển I.2: Tổ chức xây dựng [7 Chương]).</li>
         <li><strong>TẬP II: CÁC BẢN VẼ</strong> (Bộ 09 tờ bản vẽ kỹ thuật khổ A3: BV-01 đến BV-09).</li>
-        <li><strong>TẬP III: DỰ TOÁN &amp; PHÂN TÍCH KINH TẾ – TÀI CHÍNH</strong> (Bộ dự toán Excel 16 sheet liên kết công thức sống + PTKTTC).</li>
+        <li><strong>TẬP III: DỰ TOÁN &amp; PHÂN TÍCH KINH TẾ – TÀI CHÍNH</strong> (Bộ dự toán Excel 17 sheet liên kết công thức sống + PTKTTC).</li>
       </ul>
 
       <h3>QUYỂN I.1 — CHƯƠNG 1 &amp; 2: CƠ SỞ PHÁP LÝ 2025–2026, QUY MÔ &amp; DỰ BÁO PHỤ TẢI</h3>
@@ -1612,6 +1612,11 @@ async function initApp() {
   });
 
   const presetSel = document.getElementById('presetSelect');
+  const presetHintEl = document.getElementById('presetFullHint');
+  const updatePresetHint = (key) => {
+    const pr = catalogData.presets[key];
+    if (presetHintEl && pr) presetHintEl.textContent = pr.preset_label;
+  };
   Object.values(catalogData.presets).forEach((pr) => {
     const opt = document.createElement('option');
     opt.value = pr.preset_id;
@@ -1625,6 +1630,7 @@ async function initApp() {
     activePresetKey = key;
     presetSel.value = key;
     presetSel.title = pr.preset_label;
+    updatePresetHint(key);
     document.getElementById('inspectCard').classList.remove('show');
     populateForm(pr);
     savedCheckpointSnap = JSON.stringify(readFormToParams());
@@ -2137,6 +2143,7 @@ async function initApp() {
     activePresetKey = key;
     presetSel.value = key;
     presetSel.title = catalogData.presets[key].preset_label;
+    updatePresetHint(key);
     populateForm(restoredDraft.params);
     savedCheckpointSnap = restoredDraft.explicitSaved ? JSON.stringify(readFormToParams()) : JSON.stringify(catalogData.presets[key]);
     await runCalculation();
@@ -2150,6 +2157,7 @@ async function initApp() {
     activePresetKey = firstPresetKey;
     presetSel.value = firstPresetKey;
     presetSel.title = catalogData.presets[firstPresetKey].preset_label;
+    updatePresetHint(firstPresetKey);
     populateForm(catalogData.presets[firstPresetKey]);
     savedCheckpointSnap = JSON.stringify(readFormToParams());
     await runCalculation();

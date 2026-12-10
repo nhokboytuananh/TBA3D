@@ -78,7 +78,7 @@ async function detectBackendMode() {
 async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
   if (fetchedFiles.has(vfsPath)) return;
   const bust = urlPath.includes('?') ? '&' : '?';
-  const resp = await fetch(`${urlPath}${bust}v=20261210_5`, { cache: 'no-store' });
+  const resp = await fetch(`${urlPath}${bust}v=20261210_6`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
   const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
   if (dir) {

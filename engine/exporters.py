@@ -21,23 +21,26 @@ if os.path.isdir(_PYLIBS) and _PYLIBS not in sys.path:
 
 from .catalog import (
     CROSSARM_CATALOG,
+    GROUNDING_CATALOG,
+    POLE_CAP_CATALOG,
     LABOR_RATES_TT37,
     MACHINE_RATES_VND,
     INSTALL_NORMS_CATALOG,
+    excel_round,
 )
 from .svg_dxf import export_drawings_dxf_bytes
 
 
 # ==============================================================================
-# 1. 16-SHEET LIVE CROSS-SHEET-LINKED EVNCPC EXCEL ESTIMATE WORKBOOK (.XLSX)
+# 1. 17-SHEET LIVE CROSS-SHEET-LINKED EVNCPC EXCEL ESTIMATE WORKBOOK (.XLSX)
 # ==============================================================================
 def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     """
-    Create an authentic 16-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
+    Create an authentic 17-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
     EVERY labor rate (Nhan_cong), machine shift rate (May_TC), unit price breakdown (Don_gia_LD),
     itemized installation & civil estimate (DT_LapDat), transport freight (Van_Chuyen),
     indirect cost/tax (XD, TB), TT12-2021 interpolation, BOM line, steel weight,
-    and financial NPV/IRR is driven by LIVE Excel formulas across all 16 sheets.
+    and financial NPV/IRR is driven by LIVE Excel formulas across all 17 sheets.
     Color convention (Financial/Engineering standard):
       - Blue (#0000FF): Editable hardcoded inputs (unit prices, labor base rates, haul km, quantities)
       - Black (#000000): Same-sheet formulas
@@ -121,7 +124,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             cell.alignment = AL_C
             cell.border = B_ALL
 
-    # Create all 16 sheets in authentic EVNCPC 2026-2027 tab order
+    # Create all 17 sheets in authentic EVNCPC 2026-2027 tab order
     ws_tdt = wb.active
     ws_tdt.title = "TDT"
     ws_th = wb.create_sheet("Tong hop")
@@ -176,39 +179,220 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     setup_sheet(ws_gia, {"A": 6, "B": 18, "C": 52, "D": 8, "E": 18, "F": 16, "G": 32})
 
     # ==========================================================================
-    # SHEET 9: TL_xa (Trọng lượng cấu kiện thép hình mạ kẽm nhúng nóng)
+    # SHEET 9: TL_xa (Trọng lượng cấu kiện thép & Tiếp địa mạ kẽm nhúng nóng)
     # ==========================================================================
-    ws_tlxa["A1"] = "BẢNG TÍNH TRỌNG LƯỢNG CẤU KIỆN THÉP MẠ KẼM NHÚNG NÓNG"
+    ws_tlxa["A1"] = "BẢNG TÍNH TRỌNG LƯỢNG CẤU KIỆN THÉP & HỆ TIẾP ĐỊA MẠ KẼM NHÚNG NÓNG"
     ws_tlxa["A1"].font = F_TITLE
     ws_tlxa["A2"] = "=TDT!$A$4"
     ws_tlxa["A2"].font = F_LINK_B
-    style_header_row(ws_tlxa, 4, ["STT", "Tên cấu kiện xà / giá đỡ", "Mã hiệu", "ĐVT", "KL chưa mạ (kg)", "Cắt vát đột lỗ (kg)", "KL sau mạ kẽm (kg)", "Quy cách thép"])
+    style_header_row(ws_tlxa, 4, [
+        "STT", "Tên cấu kiện xà / giá đỡ / tiếp địa", "Mã hiệu", "ĐVT",
+        "KL chưa mạ (kg)", "Cắt vát đột lỗ (kg)", "KL sau mạ kẽm (kg)",
+        "Quy cách / Công thức chi tiết", "SL bộ dùng", "KL áp dụng TBA (kg)"
+    ])
+
+    tlxa_galv_by_code = {arm["code"]: arm["mass_galv_kg"] for arm in CROSSARM_CATALOG.values()}
+    used_arm_mult: Dict[str, int] = {}
+    for it in bom["civil"]:
+        if it["unit"] == "Kg" and it["code"] in tlxa_galv_by_code:
+            base_galv = tlxa_galv_by_code[it["code"]]
+            mult = max(1, int(excel_round(it["qty"] / base_galv, 0))) if base_galv > 0 else 1
+            used_arm_mult[it["code"]] = used_arm_mult.get(it["code"], 0) + mult
 
     tlxa_row_map: Dict[str, int] = {}
     tx_r = 5
+    tx_first_cross = tx_r
     for idx, (k, arm) in enumerate(CROSSARM_CATALOG.items(), 1):
         raw = arm["mass_raw_kg"]
-        galv = arm["mass_galv_kg"]
-        cut_loss = round(max(0.1, raw * 0.015), 2)
+        cut_loss = excel_round(max(0.1, raw * 0.015), 2)
+        u_mult = used_arm_mult.get(arm["code"], 0)
         ws_tlxa.cell(tx_r, 1, idx).alignment = AL_C
         ws_tlxa.cell(tx_r, 2, arm["name"]).alignment = AL_L
         ws_tlxa.cell(tx_r, 3, arm["code"]).alignment = AL_C
         ws_tlxa.cell(tx_r, 4, "Kg").alignment = AL_C
-        c_raw = ws_tlxa.cell(tx_r, 5, round(raw + cut_loss, 2))
+        c_raw = ws_tlxa.cell(tx_r, 5, excel_round(raw + cut_loss, 2))
         c_raw.font = F_INPUT; c_raw.number_format = NUM_DEC; c_raw.alignment = AL_R
         c_cut = ws_tlxa.cell(tx_r, 6, cut_loss)
         c_cut.font = F_INPUT; c_cut.number_format = NUM_DEC; c_cut.alignment = AL_R
-        # Công thức giống sheet TL xa của file EVNCPC 2026: KL sau mạ = (KL thô - cắt vát) * hệ số mạ kẽm 1.04
+        # KL sau mạ = (KL thô - cắt vát) * hệ số mạ kẽm 1.04
         c_galv = ws_tlxa.cell(tx_r, 7, f"=ROUND((E{tx_r}-F{tx_r})*1.04,2)")
         c_galv.font = F_BOLD; c_galv.number_format = NUM_DEC; c_galv.alignment = AL_R
         ws_tlxa.cell(tx_r, 8, arm.get("profile", "")).alignment = AL_L
-        for col in range(1, 9):
+        c_mult = ws_tlxa.cell(tx_r, 9, u_mult)
+        c_mult.number_format = '0;-0;"-"'
+        c_mult.alignment = AL_C
+        c_mult.font = F_INPUT_B if u_mult > 0 else F_NORM
+        if u_mult > 0:
+            c_mult.fill = FILL_INPUT
+        c_used = ws_tlxa.cell(tx_r, 10, f"=ROUND(G{tx_r}*I{tx_r},2)")
+        c_used.font = F_BOLD if u_mult > 0 else F_NORM
+        c_used.number_format = NUM_DEC; c_used.alignment = AL_R
+        for col in range(1, 11):
             ws_tlxa.cell(tx_r, col).border = B_ALL
-            if col not in (5, 6, 7):
-                ws_tlxa.cell(tx_r, col).font = F_NORM
+            if col not in (5, 6, 7, 9, 10):
+                ws_tlxa.cell(tx_r, col).font = F_BOLD if (col == 2 and u_mult > 0) else F_NORM
         tlxa_row_map[arm["code"]] = tx_r
         tx_r += 1
-    setup_sheet(ws_tlxa, {"A": 6, "B": 44, "C": 18, "D": 8, "E": 15, "F": 15, "G": 17, "H": 38})
+    tx_last_cat = tx_r - 1
+
+    # Chụp đầu cột nối dài ngọn (nếu được bật)
+    r_tl_cap: Optional[int] = None
+    pole_cap_info = struct.get("pole_cap") or {}
+    if pole_cap_info.get("enabled") and pole_cap_info.get("count", 0) > 0:
+        cap_type = pole_cap_info.get("type", "pipe_d219")
+        cap_cat = POLE_CAP_CATALOG.get(cap_type, POLE_CAP_CATALOG["pipe_d219"])
+        cap_h = float(pole_cap_info.get("height_m", 1.5))
+        cap_cnt = int(pole_cap_info.get("count", 1))
+        r_tl_cap = tx_r
+        ws_tlxa.cell(tx_r, 1, "B1").alignment = AL_C
+        ws_tlxa.cell(tx_r, 2, f"{cap_cat['name']} (nối cao +{cap_h:g}m)").alignment = AL_L
+        ws_tlxa.cell(tx_r, 3, f"{cap_cat['code']}-{cap_h:g}M").alignment = AL_C
+        ws_tlxa.cell(tx_r, 4, "Kg").alignment = AL_C
+        c_cap_raw = ws_tlxa.cell(tx_r, 5, f"={cap_cat['base_clamp_kg']}+({cap_h}+{cap_cat['sleeve_m']})*{cap_cat['steel_kg_per_m']}")
+        c_cap_raw.font = F_NORM; c_cap_raw.number_format = NUM_DEC; c_cap_raw.alignment = AL_R
+        c_cap_cut = ws_tlxa.cell(tx_r, 6, 0)
+        c_cap_cut.font = F_INPUT; c_cap_cut.number_format = NUM_DEC; c_cap_cut.alignment = AL_R
+        c_cap_galv = ws_tlxa.cell(tx_r, 7, f"=ROUND((E{tx_r}-F{tx_r})*1.04,2)")
+        c_cap_galv.font = F_BOLD; c_cap_galv.number_format = NUM_DEC; c_cap_galv.alignment = AL_R
+        ws_tlxa.cell(tx_r, 8, f"Bản mã {cap_cat['base_clamp_kg']}kg + ({cap_h:g}+{cap_cat['sleeve_m']}m lồng)×{cap_cat['steel_kg_per_m']}kg/m × 1.04").alignment = AL_L
+        c_cap_m = ws_tlxa.cell(tx_r, 9, cap_cnt)
+        c_cap_m.font = F_INPUT_B; c_cap_m.fill = FILL_INPUT; c_cap_m.alignment = AL_C; c_cap_m.number_format = "0"
+        c_cap_u = ws_tlxa.cell(tx_r, 10, f"=ROUND(G{tx_r}*I{tx_r},2)")
+        c_cap_u.font = F_BOLD; c_cap_u.number_format = NUM_DEC; c_cap_u.alignment = AL_R
+        for col in range(1, 11):
+            ws_tlxa.cell(tx_r, col).border = B_ALL
+            if col in (1, 2, 3, 4, 8):
+                ws_tlxa.cell(tx_r, col).font = F_BOLD if col == 2 else F_NORM
+        tx_r += 1
+    tx_last_cross = tx_r - 1
+
+    # Cộng I: Xà thép, giá đỡ & chụp đầu cột
+    r_tl_cross_tot = tx_r
+    ws_tlxa.cell(r_tl_cross_tot, 2, "CỘNG PHẦN I: THÉP HÌNH XÀ, GIÁ ĐỠ & CHỤP ĐẦU CỘT ÁP DỤNG").font = F_BOLD
+    c_ctot = ws_tlxa.cell(r_tl_cross_tot, 10, f"=ROUND(SUM(J{tx_first_cross}:J{tx_last_cross}),2)")
+    c_ctot.number_format = NUM_DEC; c_ctot.alignment = AL_R
+    for col in range(1, 11):
+        ws_tlxa.cell(r_tl_cross_tot, col).fill = FILL_TOT
+        ws_tlxa.cell(r_tl_cross_tot, col).border = B_TOT
+        if col != 10:
+            ws_tlxa.cell(r_tl_cross_tot, col).font = F_BOLD
+
+    # PHẦN II: Tính khối lượng thép hệ tiếp địa bằng CÔNG THỨC (không gõ cứng)
+    tx_r = r_tl_cross_tot + 2
+    g_info = struct.get("grounding") or {}
+    g_code = g_info.get("type", "LR-6")
+    g_spec = GROUNDING_CATALOG.get(g_code, GROUNDING_CATALOG["SHARED"])
+    g_active = 1 if (g_code != "SHARED" and (g_spec["rod_count"] > 0 or g_spec["wire_len_m"] > 0)) else 0
+    ws_tlxa.cell(tx_r, 1, "II").alignment = AL_C
+    ws_tlxa.cell(tx_r, 2, f"PHẦN II: TÍNH THÉP MẠ KẼM HỆ TIẾP ĐỊA ({g_spec['code']}) BẰNG CÔNG THỨC").font = F_SEC
+    ws_tlxa.merge_cells(start_row=tx_r, start_column=2, end_row=tx_r, end_column=10)
+    for col in range(1, 11):
+        ws_tlxa.cell(tx_r, col).fill = FILL_SEC; ws_tlxa.cell(tx_r, col).border = B_ALL
+        if col == 1:
+            ws_tlxa.cell(tx_r, col).font = F_SEC
+    tx_r += 1
+    r_gnd_first = tx_r
+    rod_cnt = g_spec["rod_count"]
+    rod_len = g_spec["rod_len_m"]
+    rod_kg_m = g_spec.get("rod_kg_m", 5.72)
+    rod_galv = g_spec.get("rod_galv_factor", 1.04)
+    ws_tlxa.cell(tx_r, 1, "TĐ1").alignment = AL_C
+    ws_tlxa.cell(tx_r, 2, f"Cọc tiếp địa thép góc {g_spec.get('rod_profile', 'L63x63x6')} (L={rod_len:g}m × {rod_cnt} cọc)").alignment = AL_L
+    ws_tlxa.cell(tx_r, 3, "COC-L63x6").alignment = AL_C
+    ws_tlxa.cell(tx_r, 4, "Kg").alignment = AL_C
+    c_gr_e = ws_tlxa.cell(tx_r, 5, f"=ROUND({rod_cnt}*{rod_len}*{rod_kg_m},2)")
+    c_gr_e.font = F_NORM; c_gr_e.number_format = NUM_DEC; c_gr_e.alignment = AL_R
+    c_gr_f = ws_tlxa.cell(tx_r, 6, 0)
+    c_gr_f.font = F_INPUT; c_gr_f.number_format = NUM_DEC; c_gr_f.alignment = AL_R
+    c_gr_g = ws_tlxa.cell(tx_r, 7, f"=ROUND((E{tx_r}-F{tx_r})*{rod_galv},2)")
+    c_gr_g.font = F_BOLD; c_gr_g.number_format = NUM_DEC; c_gr_g.alignment = AL_R
+    ws_tlxa.cell(tx_r, 8, f"{rod_cnt} cọc × {rod_len:g}m × {rod_kg_m:g} kg/m (hệ số mạ {rod_galv:g})").alignment = AL_L
+    c_gr_i = ws_tlxa.cell(tx_r, 9, g_active if rod_cnt > 0 else 0)
+    c_gr_i.font = F_INPUT_B if g_active else F_NORM; c_gr_i.fill = FILL_INPUT if g_active else PatternFill(); c_gr_i.alignment = AL_C; c_gr_i.number_format = '0;-0;"-"'
+    c_gr_j = ws_tlxa.cell(tx_r, 10, f"=ROUND(G{tx_r}*I{tx_r},2)")
+    c_gr_j.font = F_BOLD; c_gr_j.number_format = NUM_DEC; c_gr_j.alignment = AL_R
+    for col in range(1, 11):
+        ws_tlxa.cell(tx_r, col).border = B_ALL
+        if col in (1, 2, 3, 4, 8):
+            ws_tlxa.cell(tx_r, col).font = F_NORM
+    tx_r += 1
+
+    wire_len = g_spec["wire_len_m"]
+    wire_kg_m = g_spec.get("wire_kg_m", 0.89)
+    wire_galv = g_spec.get("wire_galv_factor", 1.0)
+    ws_tlxa.cell(tx_r, 1, "TĐ2").alignment = AL_C
+    ws_tlxa.cell(tx_r, 2, f"Dây nối tiếp địa {g_spec.get('wire_profile', 'Thép tròn Φ12 mạ kẽm')} ({wire_len:g}m)").alignment = AL_L
+    ws_tlxa.cell(tx_r, 3, "THEP-D12").alignment = AL_C
+    ws_tlxa.cell(tx_r, 4, "Kg").alignment = AL_C
+    c_gw_e = ws_tlxa.cell(tx_r, 5, f"=ROUND({wire_len}*{wire_kg_m},2)")
+    c_gw_e.font = F_NORM; c_gw_e.number_format = NUM_DEC; c_gw_e.alignment = AL_R
+    c_gw_f = ws_tlxa.cell(tx_r, 6, 0)
+    c_gw_f.font = F_INPUT; c_gw_f.number_format = NUM_DEC; c_gw_f.alignment = AL_R
+    c_gw_g = ws_tlxa.cell(tx_r, 7, f"=ROUND((E{tx_r}-F{tx_r})*{wire_galv},2)")
+    c_gw_g.font = F_BOLD; c_gw_g.number_format = NUM_DEC; c_gw_g.alignment = AL_R
+    ws_tlxa.cell(tx_r, 8, f"{wire_len:g}m × {wire_kg_m:g} kg/m (hệ số mạ {wire_galv:g})").alignment = AL_L
+    c_gw_i = ws_tlxa.cell(tx_r, 9, g_active if wire_len > 0 else 0)
+    c_gw_i.font = F_INPUT_B if g_active else F_NORM; c_gw_i.fill = FILL_INPUT if g_active else PatternFill(); c_gw_i.alignment = AL_C; c_gw_i.number_format = '0;-0;"-"'
+    c_gw_j = ws_tlxa.cell(tx_r, 10, f"=ROUND(G{tx_r}*I{tx_r},2)")
+    c_gw_j.font = F_BOLD; c_gw_j.number_format = NUM_DEC; c_gw_j.alignment = AL_R
+    for col in range(1, 11):
+        ws_tlxa.cell(tx_r, col).border = B_ALL
+        if col in (1, 2, 3, 4, 8):
+            ws_tlxa.cell(tx_r, col).font = F_NORM
+    tx_r += 1
+
+    aux_kg = excel_round(g_spec.get("aux_steel_kg", 0.0), 2)
+    if aux_kg > 0:
+        ws_tlxa.cell(tx_r, 1, "TĐ3").alignment = AL_C
+        ws_tlxa.cell(tx_r, 2, g_spec.get("aux_desc") or "Phụ kiện nối góc & bu-lông tiếp địa mạ kẽm").alignment = AL_L
+        ws_tlxa.cell(tx_r, 3, "PK-TD").alignment = AL_C
+        ws_tlxa.cell(tx_r, 4, "Kg").alignment = AL_C
+        c_ga_e = ws_tlxa.cell(tx_r, 5, aux_kg)
+        c_ga_e.font = F_INPUT; c_ga_e.number_format = NUM_DEC; c_ga_e.alignment = AL_R
+        c_ga_f = ws_tlxa.cell(tx_r, 6, 0)
+        c_ga_f.font = F_INPUT; c_ga_f.number_format = NUM_DEC; c_ga_f.alignment = AL_R
+        c_ga_g = ws_tlxa.cell(tx_r, 7, f"=ROUND(E{tx_r}-F{tx_r},2)")
+        c_ga_g.font = F_BOLD; c_ga_g.number_format = NUM_DEC; c_ga_g.alignment = AL_R
+        ws_tlxa.cell(tx_r, 8, "Tấm nối, kẹp cực & bu-lông M12").alignment = AL_L
+        c_ga_i = ws_tlxa.cell(tx_r, 9, g_active)
+        c_ga_i.font = F_INPUT_B; c_ga_i.fill = FILL_INPUT; c_ga_i.alignment = AL_C; c_ga_i.number_format = "0"
+        c_ga_j = ws_tlxa.cell(tx_r, 10, f"=ROUND(G{tx_r}*I{tx_r},2)")
+        c_ga_j.font = F_BOLD; c_ga_j.number_format = NUM_DEC; c_ga_j.alignment = AL_R
+        for col in range(1, 11):
+            ws_tlxa.cell(tx_r, col).border = B_ALL
+            if col in (1, 2, 3, 4, 8):
+                ws_tlxa.cell(tx_r, col).font = F_NORM
+        tx_r += 1
+    r_gnd_last = tx_r - 1
+
+    r_tl_gnd_tot = tx_r
+    ws_tlxa.cell(r_tl_gnd_tot, 2, f"CỘNG PHẦN II: THÉP MẠ KẼM HỆ TIẾP ĐỊA ({g_spec['code']})").font = F_BOLD
+    c_gtot = ws_tlxa.cell(r_tl_gnd_tot, 10, f"=ROUND(SUM(J{r_gnd_first}:J{r_gnd_last}),2)")
+    c_gtot.number_format = NUM_DEC; c_gtot.alignment = AL_R
+    for col in range(1, 11):
+        ws_tlxa.cell(r_tl_gnd_tot, col).fill = FILL_TOT
+        ws_tlxa.cell(r_tl_gnd_tot, col).border = B_TOT
+        if col != 10:
+            ws_tlxa.cell(r_tl_gnd_tot, col).font = F_BOLD
+    tx_r += 1
+
+    r_tl_grand = tx_r
+    ws_tlxa.cell(r_tl_grand, 2, "TỔNG CỘNG KHỐI LƯỢNG THÉP MẠ KẼM TOÀN TRẠM (PHẦN I + PHẦN II)").font = F_BOLD
+    c_grtot = ws_tlxa.cell(r_tl_grand, 10, f"=ROUND(J{r_tl_cross_tot}+J{r_tl_gnd_tot},2)")
+    c_grtot.number_format = NUM_DEC; c_grtot.alignment = AL_R
+    for col in range(1, 11):
+        ws_tlxa.cell(r_tl_grand, col).fill = FILL_TOT
+        ws_tlxa.cell(r_tl_grand, col).border = B_TOT
+        ws_tlxa.cell(r_tl_grand, col).font = F_BOLD
+    tx_r += 1
+
+    ws_tlxa.cell(tx_r, 2, "Tham chiếu (không gộp mạ kẽm): Cốt thép móng cột CB300 & Tổng 18 mẫu xà thư viện").font = F_NOTE
+    c_rb = ws_tlxa.cell(tx_r, 10, excel_round(struct.get("rebar_fnd_kg", 0.0), 2))
+    c_rb.font = F_NOTE; c_rb.number_format = NUM_DEC; c_rb.alignment = AL_R
+    c_ref_cat = ws_tlxa.cell(tx_r, 7, f"=ROUND(SUM(G{tx_first_cross}:G{tx_last_cat}),2)")
+    c_ref_cat.font = F_NOTE; c_ref_cat.number_format = NUM_DEC; c_ref_cat.alignment = AL_R
+    ws_tlxa.cell(tx_r, 8, "Cột G: Tổng 18 mẫu thư viện (chỉ tham khảo) | Cột J: Thép móng CB300").font = F_NOTE
+    setup_sheet(ws_tlxa, {"A": 6, "B": 44, "C": 16, "D": 7, "E": 14, "F": 15, "G": 16, "H": 40, "I": 12, "J": 18})
 
     # ==========================================================================
     # SHEET 12: MS-LD (Chi tiết Mua sắm & Lắp đặt Thiết bị & Vật liệu Điện)
@@ -305,9 +489,13 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         if it["unit"] == "Kg" and it["code"] in tlxa_row_map:
             mong_arm_rows.append(m_r)
             base_galv = tlxa_galv_by_code.get(it["code"], it["qty"])
-            mult = max(1, int(round(it["qty"] / base_galv))) if base_galv > 0 else 1
-            f_qty = f"=TL_xa!G{tlxa_row_map[it['code']]}*{mult}" if mult > 1 else f"=TL_xa!G{tlxa_row_map[it['code']]}"
+            mult = max(1, int(excel_round(it["qty"] / base_galv, 0))) if base_galv > 0 else 1
+            f_qty = f"=ROUND(TL_xa!G{tlxa_row_map[it['code']]}*{mult},2)" if mult > 1 else f"=TL_xa!G{tlxa_row_map[it['code']]}"
             c_qty = ws_mong.cell(m_r, 5, f_qty)
+            c_qty.font = F_LINK
+        elif it["id"] == "civil_pole_cap" and r_tl_cap is not None:
+            mong_arm_rows.append(m_r)
+            c_qty = ws_mong.cell(m_r, 5, f"=TL_xa!J{r_tl_cap}")
             c_qty.font = F_LINK
         else:
             if it["unit"] == "Kg":
@@ -342,7 +530,82 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         ws_mong.cell(mong_tot_row, col).fill = FILL_TOT
         ws_mong.cell(mong_tot_row, col).font = F_BOLD
         ws_mong.cell(mong_tot_row, col).border = B_TOT
-    setup_sheet(ws_mong, {"A": 6, "B": 17, "C": 44, "D": 8, "E": 11, "F": 13, "G": 15, "H": 15, "I": 17, "J": 17, "K": 28})
+
+    # Bảng tổng hợp kiểm chứng khối lượng thép toàn trạm ngay dưới ctiet mong-tdia (không gõ cứng!)
+    sr = mong_tot_row + 2
+    ws_mong.cell(sr, 2, "TỔNG HỢP KHỐI LƯỢNG THÉP MẠ KẼM TOÀN TRẠM (LIÊN KẾT CÔNG THỨC 100%)").font = F_SEC
+    ws_mong.merge_cells(start_row=sr, start_column=2, end_row=sr, end_column=11)
+    for col in range(1, 12):
+        ws_mong.cell(sr, col).fill = FILL_SEC; ws_mong.cell(sr, col).border = B_ALL
+    sr += 1
+    style_header_row(ws_mong, sr, [
+        "STT", "Mã", "Thành phần khối lượng thép", "ĐVT",
+        "KL bảng tính (kg)", "Nguồn kiểm chứng", "KL sheet TL_xa (kg)", "Chênh lệch (kg)", "", "", "Ghi chú công thức"
+    ])
+    sr += 1
+    r_mong_cross = sr
+    arm_sum_expr = "+".join(f"E{rr}" for rr in mong_arm_rows) if mong_arm_rows else "0"
+    ws_mong.cell(sr, 1, "1").alignment = AL_C
+    ws_mong.cell(sr, 2, "XA-GD").alignment = AL_C
+    ws_mong.cell(sr, 3, "Thép kết cấu xà, giá đỡ & chụp đầu cột mạ kẽm (tổng các dòng ĐVT=Kg)").alignment = AL_L
+    ws_mong.cell(sr, 4, "Kg").alignment = AL_C
+    c_mc1 = ws_mong.cell(sr, 5, f"=ROUND({arm_sum_expr},2)")
+    c_mc1.font = F_BOLD; c_mc1.number_format = NUM_DEC; c_mc1.alignment = AL_R
+    ws_mong.cell(sr, 6, "TL_xa (Phần I)").alignment = AL_C
+    c_mc2 = ws_mong.cell(sr, 7, f"=TL_xa!J{r_tl_cross_tot}")
+    c_mc2.font = F_LINK; c_mc2.number_format = NUM_DEC; c_mc2.alignment = AL_R
+    c_mc3 = ws_mong.cell(sr, 8, f"=ROUND(E{sr}-G{sr},2)")
+    c_mc3.font = F_BOLD; c_mc3.number_format = NUM_DEC; c_mc3.alignment = AL_R
+    ws_mong.cell(sr, 11, "Dùng cho ĐM lắp đặt xà TT36 (DT_LapDat)").alignment = AL_L
+    for col in range(1, 12):
+        ws_mong.cell(sr, col).border = B_ALL
+        if col in (1, 2, 3, 4, 6, 11):
+            ws_mong.cell(sr, col).font = F_NORM
+
+    sr += 1
+    r_mong_gnd = sr
+    ws_mong.cell(sr, 1, "2").alignment = AL_C
+    ws_mong.cell(sr, 2, g_spec["code"]).alignment = AL_C
+    ws_mong.cell(sr, 3, f"Thép mạ kẽm hệ tiếp địa {g_spec['code']} (cọc + dây Φ12 tính ở TL_xa)").alignment = AL_L
+    ws_mong.cell(sr, 4, "Kg").alignment = AL_C
+    c_mg1 = ws_mong.cell(sr, 5, f"=TL_xa!J{r_tl_gnd_tot}")
+    c_mg1.font = F_LINK_B; c_mg1.number_format = NUM_DEC; c_mg1.alignment = AL_R
+    ws_mong.cell(sr, 6, "TL_xa (Phần II)").alignment = AL_C
+    c_mg2 = ws_mong.cell(sr, 7, f"=TL_xa!J{r_tl_gnd_tot}")
+    c_mg2.font = F_LINK; c_mg2.number_format = NUM_DEC; c_mg2.alignment = AL_R
+    c_mg3 = ws_mong.cell(sr, 8, f"=ROUND(E{sr}-G{sr},2)")
+    c_mg3.font = F_BOLD; c_mg3.number_format = NUM_DEC; c_mg3.alignment = AL_R
+    ws_mong.cell(sr, 11, f"Công thức: {g_spec['rod_count']}×{g_spec['rod_len_m']:g}m×{g_spec.get('rod_kg_m', 5.72)}×{g_spec.get('rod_galv_factor', 1.04)} + {g_spec['wire_len_m']:g}m×{g_spec.get('wire_kg_m', 0.89)}").alignment = AL_L
+    for col in range(1, 12):
+        ws_mong.cell(sr, col).border = B_ALL
+        if col in (1, 2, 3, 4, 6, 11):
+            ws_mong.cell(sr, col).font = F_NORM
+
+    sr += 1
+    r_mong_steel_tot = sr
+    ws_mong.cell(sr, 1, "∑").alignment = AL_C
+    ws_mong.cell(sr, 2, "THÉP MK").alignment = AL_C
+    ws_mong.cell(sr, 3, "TỔNG THÉP MẠ KẼM TOÀN TRẠM (1 + 2 → Link Van_Chuyen)").alignment = AL_L
+    ws_mong.cell(sr, 4, "Kg").alignment = AL_C
+    c_mt1 = ws_mong.cell(sr, 5, f"=ROUND(E{r_mong_cross}+E{r_mong_gnd},2)")
+    c_mt1.number_format = NUM_DEC; c_mt1.alignment = AL_R
+    ws_mong.cell(sr, 6, "Khớp TL_xa 100%").alignment = AL_C
+    c_mt2 = ws_mong.cell(sr, 7, f"=TL_xa!J{r_tl_grand}")
+    c_mt2.number_format = NUM_DEC; c_mt2.alignment = AL_R
+    c_mt3 = ws_mong.cell(sr, 8, f"=ROUND(E{sr}-G{sr},2)")
+    c_mt3.number_format = NUM_DEC; c_mt3.alignment = AL_R
+    ws_mong.cell(sr, 11, "Chia 1000 sang tấn ở Sheet Van_Chuyen").alignment = AL_L
+    for col in range(1, 12):
+        ws_mong.cell(sr, col).fill = FILL_TOT
+        ws_mong.cell(sr, col).font = F_BOLD
+        ws_mong.cell(sr, col).border = B_TOT
+
+    sr += 1
+    ws_mong.cell(sr, 3, "Tham chiếu: Cốt thép móng bê tông cột CB300 (không gộp thép mạ kẽm)").font = F_NOTE
+    c_mr = ws_mong.cell(sr, 5, excel_round(struct.get("rebar_fnd_kg", 0.0), 2))
+    c_mr.font = F_NOTE; c_mr.number_format = NUM_DEC; c_mr.alignment = AL_R
+    ws_mong.cell(sr, 4, "Kg").alignment = AL_C
+    setup_sheet(ws_mong, {"A": 6, "B": 17, "C": 44, "D": 8, "E": 13, "F": 15, "G": 16, "H": 15, "I": 17, "J": 17, "K": 36})
 
     # ==========================================================================
     # SHEET 7: Nhan_cong (Bảng Đơn giá Nhân công Xây dựng & Lắp đặt TT37/EVNCPC)
@@ -674,10 +937,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                         c_t.font = F_LINK
                     else:
                         c_t = ws_vc.cell(r, 4, vc["tons"]); c_t.font = F_INPUT
-                elif lk == "steel_tons" and mong_arm_rows:
-                    arm_sum = "+".join(f"'ctiet mong-tdia'!E{rr}" for rr in mong_arm_rows)
-                    extra = f"+{g_steel_kg:.2f}" if g_steel_kg > 0 else ""
-                    c_t = ws_vc.cell(r, 4, f"=ROUND(({arm_sum}{extra})/1000,3)")
+                elif lk == "steel_tons":
+                    c_t = ws_vc.cell(r, 4, f"=ROUND('ctiet mong-tdia'!E{r_mong_steel_tot}/1000,3)")
                     c_t.font = F_LINK
                 else:
                     c_t = ws_vc.cell(r, 4, vc["tons"]); c_t.font = F_INPUT
@@ -1007,7 +1268,55 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                 cell.font = F_INPUT if col == 6 else F_NORM
             else:
                 cell.font = F_NORM
-    setup_sheet(ws_th, {"A": 7, "B": 44, "C": 25, "D": 12, "E": 8, "F": 18, "G": 16, "H": 18, "I": 20})
+
+    # BẢNG 2B: BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD & TB (TRƯỚC THUẾ VAT)
+    # Đặt từ dòng 40 trở xuống để giữ nguyên toàn bộ tọa độ Dòng 1..38 liên kết sang Sheet TDT / TV / PTKTTC.
+    ws_th.cell(40, 1, "2B").alignment = AL_C
+    ws_th.cell(40, 2, "BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD & TB (TRƯỚC THUẾ VAT)").font = F_SEC
+    ws_th.merge_cells(start_row=40, start_column=2, end_row=40, end_column=9)
+    for col in range(1, 10):
+        ws_th.cell(40, col).fill = FILL_SEC; ws_th.cell(40, col).border = B_ALL
+        if col == 1:
+            ws_th.cell(40, col).font = F_SEC
+    ws_th.cell(41, 2, "Kiểm chứng 100% tính khớp giữa Bảng kê VTTB (MS-LD + ctiet mong-tdia) và Dự toán (XD + TB).").font = F_NOTE
+    style_header_row(ws_th, 42, [
+        "STT", "Hạng mục đối chiếu (trước VAT)", "Nguồn Bảng kê / Sheet gốc", "",
+        "ĐVT", "Số liệu Bảng kê (VNĐ)", "Đưa vào Dự toán (VNĐ)", "Chênh lệch (VNĐ)", "Ghi chú / Đánh giá đối chiếu"
+    ])
+    rec_rows = [
+        (43, "1", "Thiết bị điện chính (MBA, FCO, CSV, Tủ hạ áp, TI & công tơ)", "MS-LD (Phần A) ↔ TB!F6", "đồng", f"='MS-LD'!I{msld_tb_tot_row}", "=TB!F6", "=F43-G43", '=IF(H43=0,"KHỚP 0 đ (100%)","LỆCH")', "norm"),
+        (44, "2", "Vật liệu điện (Cáp TA/HA, sứ, kẹp, cốt, tiếp địa cột CT-TBA, biển báo)", "MS-LD (Phần B) → XD!F6", "đồng", f"='MS-LD'!I{msld_vl_tot_row}", f"='MS-LD'!I{msld_vl_tot_row}", "=F44-G44", "Cộng chung với mục (3) vào XD!F6", "norm"),
+        (45, "3", "Vật liệu & kết cấu Xây dựng (Cột, xà thép, móng BT, tiếp địa, hàng rào)", "ctiet mong-tdia → XD!F6", "đồng", f"='ctiet mong-tdia'!I{mong_tot_row}", f"='ctiet mong-tdia'!I{mong_tot_row}", "=F45-G45", "Cộng chung với mục (2) vào XD!F6", "norm"),
+        (46, "A", "Tổng Vật liệu Xây dựng + Điện đầu vào phần XD (Mục 2 + Mục 3)", "Khớp Sheet XD!F6", "đồng", "=F44+F45", "=XD!F6", "=F46-G46", '=IF(H46=0,"KHỚP XD!F6 (100%)","LỆCH")', "tot"),
+        (47, "B", "TỔNG BẢNG KÊ VTTB TOÀN TRẠM (Thiết bị 1 + Vật liệu 2 + Xây dựng 3)", "BOM Toàn trạm = TB!F6 + XD!F6", "đồng", "=F43+F44+F45", "=G43+G46", "=F47-G47", '=IF(H47=0,"CHÊNH LỆCH = 0 đ","LỆCH")', "tot"),
+        (48, "4", "Chi phí lắp đặt, thí nghiệm & vận chuyển phần Xây dựng (TT36+TT12+TT05+Hotline+VC)", "Sheet XD (F10:F13)", "đồng", "—", "=SUM(F10:F13)", 0, "Cộng vào Mục I (Gxd) ở bảng trên", "norm"),
+        (49, "5", "Chi phí lắp đặt, thí nghiệm & vận chuyển phần Thiết bị (TT36+TT05+VC)", "Sheet TB (F17:F18)", "đồng", "—", "=SUM(F17:F18)", 0, "Cộng vào Mục II (Gtb) ở bảng trên", "norm"),
+        (50, "C", "Đối chiếu Tổng chi phí Xây dựng Gxd (A + 4) ↔ Dòng I (F8)", "Tong hop!F8", "đồng", "=G46+G48", "=F8", "=F50-G50", '=IF(H50=0,"KHỚP Gxd (0 đ)","LỆCH")', "norm"),
+        (51, "D", "Đối chiếu Tổng chi phí Thiết bị Gtb (1 + 5) ↔ Dòng II (F15)", "Tong hop!F15", "đồng", "=G43+G49", "=F15", "=F51-G51", '=IF(H51=0,"KHỚP Gtb (0 đ)","LỆCH")', "norm"),
+        (52, "E", "TỔNG GIÁ TRỊ XÂY DỰNG + THIẾT BỊ (Gxd + Gtb) TRƯỚC THUẾ VAT", "Tong hop!F8 + Tong hop!F15", "đồng", "=F50+F51", "=F8+F15", "=F52-G52", '=IF(H52=0,"KHỚP 100% (0 đ)","LỆCH")', "tot"),
+    ]
+    for rr, stt, name, src, unit, f_bom, f_bud, f_diff, f_note, kind in rec_rows:
+        ws_th.cell(rr, 1, stt).alignment = AL_C
+        ws_th.cell(rr, 2, name).alignment = AL_L
+        ws_th.cell(rr, 3, src).alignment = AL_L
+        ws_th.cell(rr, 5, unit).alignment = AL_C
+        c_b1 = ws_th.cell(rr, 6, f_bom)
+        c_b2 = ws_th.cell(rr, 7, f_bud)
+        c_df = ws_th.cell(rr, 8, f_diff)
+        c_nt = ws_th.cell(rr, 9, f_note)
+        for c in (c_b1, c_b2, c_df):
+            c.alignment = AL_R; c.number_format = NUM_VND
+        if f_bom == "—":
+            c_b1.alignment = AL_C; c_b1.number_format = "@"
+        c_nt.alignment = AL_C if str(f_note).startswith("=IF") else AL_L
+        for col in range(1, 10):
+            cell = ws_th.cell(rr, col)
+            cell.border = B_TOT if kind == "tot" else B_ALL
+            if kind == "tot":
+                cell.fill = FILL_TOT; cell.font = F_BOLD
+            else:
+                cell.font = F_BOLD if (col == 8) else F_NORM
+    setup_sheet(ws_th, {"A": 7, "B": 46, "C": 27, "D": 12, "E": 8, "F": 18, "G": 18, "H": 18, "I": 24})
 
     # ==========================================================================
     # SHEET 1: TDT (Bảng 1: Tổng hợp Tổng dự toán — Exact EVNCPC Format!)

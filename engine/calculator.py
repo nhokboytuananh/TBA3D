@@ -18,6 +18,7 @@ from .catalog import (
     LABOR_RATES_TT37,
     MACHINE_RATES_VND,
     INSTALL_NORMS_CATALOG,
+    excel_round,
 )
 
 
@@ -811,11 +812,11 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "name": name,
             "code": code,
             "unit": unit,
-            "qty": round(eff_qty, 2),
-            "catalog_price": round(eff_cat_price),
-            "unit_price": round(eff_price),
-            "total": round(eff_qty * eff_price),
-            "total_new": round(eff_qty * eff_cat_price),
+            "qty": excel_round(eff_qty, 2),
+            "catalog_price": excel_round(eff_cat_price),
+            "unit_price": excel_round(eff_price),
+            "total": excel_round(excel_round(eff_qty, 2) * excel_round(eff_price)),
+            "total_new": excel_round(excel_round(eff_qty, 2) * excel_round(eff_cat_price)),
             "is_stock": is_stock,
             "default_stock": stock_eligible,
             "category": category,  # TB (Thiết bị) | VL (Vật liệu điện)
@@ -834,12 +835,12 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "name": name,
             "code": code,
             "unit": unit,
-            "qty": round(eff_qty, 2),
-            "mass_kg": round(mass_kg, 2),
-            "catalog_price": round(eff_cat_price),
-            "unit_price": round(eff_price),
-            "total": round(eff_qty * eff_price),
-            "total_new": round(eff_qty * eff_cat_price),
+            "qty": excel_round(eff_qty, 2),
+            "mass_kg": excel_round(mass_kg, 2),
+            "catalog_price": excel_round(eff_cat_price),
+            "unit_price": excel_round(eff_price),
+            "total": excel_round(excel_round(eff_qty, 2) * excel_round(eff_price)),
+            "total_new": excel_round(excel_round(eff_qty, 2) * excel_round(eff_cat_price)),
             "is_stock": is_stock,
             "default_stock": False,
             "note": "Sử dụng VTTB tồn kho" if is_stock else note,
@@ -1017,11 +1018,11 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     pole_cap_mass_kg = 0.0
     if pole_cap_enabled and pole_cap_height_m > 0:
         pole_cap_count = 2 if station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") else 1
-        cap_each_kg = round(
+        cap_each_kg = excel_round(
             (cap_spec["base_clamp_kg"] + (pole_cap_height_m + cap_spec["sleeve_m"]) * cap_spec["steel_kg_per_m"]) * 1.04,
             2,
         )
-        pole_cap_mass_kg = round(cap_each_kg * pole_cap_count, 2)
+        pole_cap_mass_kg = excel_round(cap_each_kg * pole_cap_count, 2)
         total_steel_kg += pole_cap_mass_kg
         add_civil(
             "civil_pole_cap",
@@ -1096,7 +1097,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         add_civil("civil_approach_arm", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
     if has_approach_span and approach_intermediate_poles > 0:
         arm = CROSSARM_CATALOG["DT-10T"]
-        m = round(arm["mass_galv_kg"] * approach_intermediate_poles, 2)
+        m = excel_round(arm["mass_galv_kg"] * approach_intermediate_poles, 2)
         total_steel_kg += m
         add_civil("civil_approach_inter_arm", f"Xà đỡ thẳng ĐT-10T cột trung gian ({approach_intermediate_poles} bộ)", arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
 
@@ -1155,15 +1156,18 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 add_civil("civil_approach_fnd", f"Móng cột trung gian nhánh rẽ MT-5 ({extra_poles} móng)", "MT-5", "Móng", extra_poles, fnd_i_cost,
                           note=f"Tổng BT: {vol_i:.2f} m³")
 
-    # Tiếp địa ngầm LR-6 / LR-8 / LR-10 / LR-12 / RL-4C / RL-40
+    # Tiếp địa ngầm LR-6 / LR-8 / LR-10 / LR-12 / RL-4C / RL-40 (tính đồng bộ theo công thức cọc + dây)
     g_spec = GROUNDING_CATALOG.get(grounding_type, GROUNDING_CATALOG["SHARED"])
+    g_rod_kg = excel_round(g_spec["rod_count"] * g_spec["rod_len_m"] * g_spec.get("rod_kg_m", 5.72) * g_spec.get("rod_galv_factor", 1.04), 2)
+    g_wire_kg = excel_round(g_spec["wire_len_m"] * g_spec.get("wire_kg_m", 0.89) * g_spec.get("wire_galv_factor", 1.0), 2)
+    g_aux_kg = excel_round(g_spec.get("aux_steel_kg", 0.0), 2)
     grounding_steel_kg = 0.0
     if grounding_type != "SHARED":
-        g_steel = g_spec["steel_kg"]
+        g_steel = excel_round(g_rod_kg + g_wire_kg + g_aux_kg, 2)
         grounding_steel_kg = g_steel
         total_steel_kg += g_steel
-        add_civil("civil_grounding", g_spec["name"], g_spec["code"], "Bộ", 1, g_steel * steel_price + g_spec["rod_count"] * 45_000,
-                  mass_kg=g_steel, note=f"Thép mạ kẽm: {g_steel} kg ({g_spec['rod_count']} cọc L63x6×{g_spec['rod_len_m']}m + {g_spec['wire_len_m']}m Φ12)")
+        add_civil("civil_grounding", g_spec["name"], g_spec["code"], "Bộ", 1, excel_round(g_steel * steel_price + g_spec["rod_count"] * 45_000),
+                  mass_kg=g_steel, note=f"Thép mạ kẽm: {g_steel:.2f} kg (CT: {g_rod_kg:.2f} kg cọc + {g_wire_kg:.2f} kg dây Φ12" + (f" + {g_aux_kg:.2f} kg PK" if g_aux_kg > 0 else "") + " → TL_xa)")
 
     # Hàng rào bảo vệ (nếu có)
     fence_len = 0.0
@@ -1195,14 +1199,14 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         nc2_rate = LABOR_RATES_TT37[n["nc2"]]["base_rate"] if n["nc2"] else 0.0
         mtc_rate = MACHINE_RATES_VND[n["mtc"]]["shift_rate"] if n["mtc"] else 0.0
         unit_vlp = float(n["vlp"])
-        unit_nc = round(n["nc1_q"] * nc1_rate + n["nc2_q"] * nc2_rate)
-        unit_mtc = round(n["mtc_q"] * mtc_rate)
-        qty_r = round(float(qty), 3)
-        tot_vlp = round(qty_r * unit_vlp)
-        tot_nc = round(qty_r * unit_nc)
-        tot_mtc = round(qty_r * unit_mtc)
-        mandays = round(qty_r * (n["nc1_q"] + n["nc2_q"]), 2)
-        shifts = round(qty_r * n["mtc_q"], 3)
+        unit_nc = excel_round(n["nc1_q"] * nc1_rate + n["nc2_q"] * nc2_rate)
+        unit_mtc = excel_round(n["mtc_q"] * mtc_rate)
+        qty_r = excel_round(float(qty), 3)
+        tot_vlp = excel_round(qty_r * unit_vlp)
+        tot_nc = excel_round(qty_r * unit_nc)
+        tot_mtc = excel_round(qty_r * unit_mtc)
+        mandays = excel_round(qty_r * (n["nc1_q"] + n["nc2_q"]), 2)
+        shifts = excel_round(qty_r * n["mtc_q"], 3)
         install_tasks.append({
             "norm_key": norm_key,
             "section": n["section"],
@@ -1210,7 +1214,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "name": n["name"],
             "unit": n["unit"],
             "qty": qty_r,
-            "unit_vlp": round(unit_vlp),
+            "unit_vlp": excel_round(unit_vlp),
             "unit_nc": unit_nc,
             "unit_mtc": unit_mtc,
             "total_vlp": tot_vlp,
@@ -1313,17 +1317,20 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     def add_vc(vc_id: str, group: str, name: str, vehicle: str, tons: float, km: float, rate_km: float, load_unload: float, link_kind: str = "input"):
         if tons <= 0:
             return
-        t_r = round(float(tons), 3)
-        tot = round(t_r * km * rate_km + t_r * load_unload)
+        t_r = excel_round(float(tons), 3)
+        km_r = excel_round(float(km), 1)
+        rk = excel_round(rate_km)
+        lu = excel_round(load_unload)
+        tot = excel_round(t_r * km_r * rk + t_r * lu)
         transport_items.append({
             "id": vc_id,
             "group": group,  # XD | TB
             "name": name,
             "vehicle": vehicle,
             "tons": t_r,
-            "km": round(float(km), 1),
-            "rate_km": round(rate_km),
-            "load_unload": round(load_unload),
+            "km": km_r,
+            "rate_km": rk,
+            "load_unload": lu,
             "total": tot,
             "link_kind": link_kind,
         })
@@ -1359,19 +1366,23 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         return s_vlp, s_nc, s_mtc
 
     def calc_install_block(vl: float, nc: float, mtc: float, vc: float = 0.0) -> Dict[str, Any]:
-        tt = vl + nc + mtc
-        cpc = round(0.65 * nc)          # Chi phí chung = 65% x Nhân công
-        nt = round(0.011 * tt)          # Nhà tạm = 1.1% x Chi phí trực tiếp
-        kxd = round(0.02 * tt)          # Không xác định KL = 2% x Chi phí trực tiếp
+        vl_r = excel_round(vl)
+        nc_r = excel_round(nc)
+        mtc_r = excel_round(mtc)
+        vc_r = excel_round(vc)
+        tt = vl_r + nc_r + mtc_r
+        cpc = excel_round(0.65 * nc_r)          # Chi phí chung = 65% x Nhân công
+        nt = excel_round(0.011 * tt)            # Nhà tạm = 1.1% x Chi phí trực tiếp
+        kxd = excel_round(0.02 * tt)            # Không xác định KL = 2% x Chi phí trực tiếp
         gt = cpc + nt + kxd
-        tnct = round(0.06 * (tt + gt))  # Thu nhập chịu thuế tính trước = 6% x (TT + GT)
-        bt = tt + gt + tnct + vc
-        vat_b = round(bt * 0.10)
+        tnct = excel_round(0.06 * (tt + gt))    # Thu nhập chịu thuế tính trước = 6% x (TT + GT)
+        bt = tt + gt + tnct + vc_r
+        vat_b = excel_round(bt * 0.10)
         return {
-            "vl": round(vl), "nc": round(nc), "mtc": round(mtc), "tt": round(tt),
+            "vl": vl_r, "nc": nc_r, "mtc": mtc_r, "tt": tt,
             "cpc": cpc, "nt": nt, "kxd": kxd, "gt": gt,
-            "tnct": tnct, "vc": round(vc), "before_tax": round(bt),
-            "vat": vat_b, "after_tax": round(bt) + vat_b,
+            "tnct": tnct, "vc": vc_r, "before_tax": bt,
+            "vat": vat_b, "after_tax": bt + vat_b,
         }
 
     xd_tt36 = calc_install_block(*sum_sec("TT36"), vc=vc_xd_total)
@@ -1395,10 +1406,10 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "total_vc": vc_xd_total + vc_tb_total,
     }
 
-    xd_before_tax = round(cost_vl_elec + cost_civil_mat + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
-    tb_before_tax = round(cost_tb_buy + tb_install["before_tax"] + tb_test["before_tax"])
-    xd_before_tax_new = round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
-    tb_before_tax_new = round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"])
+    xd_before_tax = excel_round(cost_vl_elec + cost_civil_mat + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
+    tb_before_tax = excel_round(cost_tb_buy + tb_install["before_tax"] + tb_test["before_tax"])
+    xd_before_tax_new = excel_round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
+    tb_before_tax_new = excel_round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"])
 
     def interp_tt12(val_ty: float, pts: List[Tuple[float, float]]) -> float:
         if val_ty <= pts[0][0]:
@@ -1409,10 +1420,10 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             x0, y0 = pts[i]
             x1, y1 = pts[i + 1]
             if x0 <= val_ty <= x1:
-                return round(y0 - (y0 - y1) / (x1 - x0) * (val_ty - x0), 3)
+                return excel_round(y0 - (y0 - y1) / (x1 - x0) * (val_ty - x0), 3)
         return pts[-1][1]
 
-    def summarize_budget(xd_bt: float, tb_bt: float) -> Dict[str, Any]:
+    def summarize_budget(xd_bt: float, tb_bt: float, xd_mat_bt: float, tb_mat_bt: float) -> Dict[str, Any]:
         g_ty = (xd_bt + tb_bt) / 1e9
         xd_ty = xd_bt / 1e9
         r_qlda = interp_tt12(g_ty, [(10, 3.557), (20, 3.018), (50, 2.694), (100, 2.082)])
@@ -1421,34 +1432,43 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         r_ttdt = interp_tt12(xd_ty, [(10, 0.28), (20, 0.242), (50, 0.184)])
         r_gs = interp_tt12(xd_ty, [(10, 3.285), (20, 2.84), (50, 2.38)])
 
-        qlda = round((r_qlda / 100.0) * (xd_bt + tb_bt) * 0.8)
-        tv_ks = round(max(12_000_000, 0.018 * (xd_bt + tb_bt)))
-        tv_bcktkt = round((r_bcktkt / 100.0) * (xd_bt + tb_bt))
-        tv_tttk = round(max(2_000_000, (r_tttk / 100.0) * xd_bt))
-        tv_ttdt = round(max(2_000_000, (r_ttdt / 100.0) * xd_bt))
+        qlda = excel_round((r_qlda / 100.0) * (xd_bt + tb_bt) * 0.8)
+        tv_ks = excel_round(max(12_000_000, 0.018 * (xd_bt + tb_bt)))
+        tv_bcktkt = excel_round((r_bcktkt / 100.0) * (xd_bt + tb_bt))
+        tv_tttk = excel_round(max(2_000_000, (r_tttk / 100.0) * xd_bt))
+        tv_ttdt = excel_round(max(2_000_000, (r_ttdt / 100.0) * xd_bt))
         tv_hsmt = 11_000_000 * 2  # Lập + đánh giá + thẩm định HSMT gói XL & VTTB theo NĐ 24/2024
-        tv_gs = round((r_gs / 100.0) * xd_bt)
+        tv_gs = excel_round((r_gs / 100.0) * xd_bt)
         tuvan = tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + tv_hsmt + tv_gs
-        tuvan_vat = round(0.10 * (tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + tv_gs))
+        # Match Tong hop!G22 = SUM(G23:G28) where each row rounds 10% VAT individually
+        tuvan_vat = sum(excel_round(0.10 * x) for x in (tv_ks, tv_bcktkt, tv_tttk, tv_ttdt, tv_gs))
 
-        khac_bh = round(0.0025 * (xd_bt + tb_bt))
-        khac_qt = round(max(4_000_000, 0.004 * (xd_bt + tb_bt)))
-        khac_nt = round(max(8_000_000, 0.015 * (xd_bt + tb_bt)))
-        khac_laivay = round(0.035 * (xd_bt + tb_bt))
+        khac_bh = excel_round(0.0025 * (xd_bt + tb_bt))
+        khac_qt = excel_round(max(4_000_000, 0.004 * (xd_bt + tb_bt)))
+        khac_nt = excel_round(max(8_000_000, 0.015 * (xd_bt + tb_bt)))
+        khac_laivay = excel_round(0.035 * (xd_bt + tb_bt))
         khac = khac_bh + khac_qt + khac_nt + khac_laivay
-        khac_vat = round(0.10 * (khac_bh + khac_nt))
+        khac_vat = excel_round(0.10 * khac_bh) + excel_round(0.10 * khac_nt)
+
+        # Match Tong hop!G8 & Tong hop!G15 per-row 10% VAT rounding
+        xd_vat = sum(excel_round(0.10 * x) for x in (
+            xd_mat_bt, xd_tt36["before_tax"], xd_tt12["before_tax"], xd_tt05["before_tax"], xd_hotline["before_tax"]
+        ))
+        tb_vat = sum(excel_round(0.10 * x) for x in (
+            tb_mat_bt, tb_install["before_tax"], tb_test["before_tax"]
+        ))
 
         subtotal = xd_bt + tb_bt + qlda + tuvan + khac
-        duphong = round(0.05 * subtotal)
-        duphong_vat = round(0.05 * (xd_bt * 0.10 + tb_bt * 0.10 + tuvan_vat + khac_vat))
+        duphong = excel_round(0.05 * subtotal)
+        duphong_vat = excel_round(0.05 * (xd_vat + tb_vat + tuvan_vat + khac_vat))
         before_tax = subtotal + duphong
-        vat = round(xd_bt * 0.10 + tb_bt * 0.10 + tuvan_vat + khac_vat + duphong_vat)
+        vat = xd_vat + tb_vat + tuvan_vat + khac_vat + duphong_vat
         after_tax = before_tax + vat
         return {
-            "xd_before_tax": round(xd_bt),
-            "xd_after_tax": round(xd_bt * 1.10),
-            "tb_before_tax": round(tb_bt),
-            "tb_after_tax": round(tb_bt * 1.10),
+            "xd_before_tax": excel_round(xd_bt),
+            "xd_after_tax": excel_round(xd_bt) + xd_vat,
+            "tb_before_tax": excel_round(tb_bt),
+            "tb_after_tax": excel_round(tb_bt) + tb_vat,
             "qlda": qlda,
             "tuvan": tuvan,
             "tuvan_vat": tuvan_vat,
@@ -1456,16 +1476,16 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "khac_vat": khac_vat,
             "duphong": duphong,
             "duphong_vat": duphong_vat,
-            "total_before_tax": round(before_tax),
+            "total_before_tax": excel_round(before_tax),
             "vat": vat,
-            "total_after_tax": round(after_tax),
+            "total_after_tax": excel_round(after_tax),
             "rates": {"qlda": r_qlda, "bcktkt": r_bcktkt, "tttk": r_tttk, "ttdt": r_ttdt, "gs": r_gs},
             "tv_detail": {"ks": tv_ks, "bcktkt": tv_bcktkt, "tttk": tv_tttk, "ttdt": tv_ttdt, "hsmt": tv_hsmt, "gs": tv_gs},
             "khac_detail": {"bh": khac_bh, "qt": khac_qt, "nt": khac_nt, "laivay": khac_laivay},
         }
 
-    budget_active = summarize_budget(xd_before_tax, tb_before_tax)
-    budget_all_new = summarize_budget(xd_before_tax_new, tb_before_tax_new)
+    budget_active = summarize_budget(xd_before_tax, tb_before_tax, cost_vl_elec + cost_civil_mat, cost_tb_buy)
+    budget_all_new = summarize_budget(xd_before_tax_new, tb_before_tax_new, cost_vl_elec_new + cost_civil_mat_new, cost_tb_buy_new)
     stock_savings = max(0, budget_all_new["total_after_tax"] - budget_active["total_after_tax"])
 
     # 5b. Phân tích Kinh tế - Tài chính (PTKTTC — liên kết trực tiếp Sản lượng năm từ Đồ thị phụ tải 24h)
@@ -1739,11 +1759,11 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 "intermediate_poles": approach_intermediate_poles,
                 "tap_crossarm": approach_tap_crossarm,
             },
-            "total_steel_galv_kg": round(total_steel_kg, 2),
-            "crossarm_steel_kg": round(crossarm_steel_only_kg, 2),
-            "grounding_steel_kg": round(grounding_steel_kg, 2),
-            "rebar_fnd_kg": round(rebar_fnd_kg, 2),
-            "total_concrete_m3": round(total_concrete_m3, 3),
+            "total_steel_galv_kg": excel_round(total_steel_kg, 2),
+            "crossarm_steel_kg": excel_round(crossarm_steel_only_kg, 2),
+            "grounding_steel_kg": excel_round(grounding_steel_kg, 2),
+            "rebar_fnd_kg": excel_round(rebar_fnd_kg, 2),
+            "total_concrete_m3": excel_round(total_concrete_m3, 3),
             "wind_pressure_dan": wind_dan,
             "wind_drag_coeff": 1.2,
             "mba_wind_area_m2": round(mba_area_m2, 3),
@@ -1768,14 +1788,14 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "bom": {
             "electrical": bom_electrical,
             "civil": bom_civil,
-            "total_steel_kg": round(total_steel_kg, 2),
+            "total_steel_kg": excel_round(total_steel_kg, 2),
             "steel_breakdown": {
-                "crossarm_kg": round(crossarm_steel_only_kg, 2),
-                "grounding_kg": round(grounding_steel_kg, 2),
-                "total_galv_kg": round(total_steel_kg, 2),
-                "rebar_fnd_kg": round(rebar_fnd_kg, 2),
+                "crossarm_kg": excel_round(crossarm_steel_only_kg, 2),
+                "grounding_kg": excel_round(grounding_steel_kg, 2),
+                "total_galv_kg": excel_round(total_steel_kg, 2),
+                "rebar_fnd_kg": excel_round(rebar_fnd_kg, 2),
             },
-            "total_concrete_m3": round(total_concrete_m3, 3),
+            "total_concrete_m3": excel_round(total_concrete_m3, 3),
         },
         "budget": {
             "active": budget_active,
