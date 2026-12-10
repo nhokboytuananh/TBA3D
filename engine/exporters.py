@@ -1164,6 +1164,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_pt.cell(p0 + 5, 5, "Đánh giá tính khả thi dự án:").font = F_BOLD
     c_ok = ws_pt.cell(p0 + 5, 6, f'=IF(AND(F{p0+2}>0,F{p0+4}>=1),"KHẢ THI ĐẦU TƯ","CẦN XEM XÉT LẠI")')
     c_ok.font = F_LINK_B; c_ok.fill = FILL_SEC; c_ok.alignment = AL_C; c_ok.border = B_TOT
+    ws_pt.cell(p0 + 6, 5, "Cơ sở VĐT & B/C: Dùng Tổng mức ĐT trước VAT (TDT!C15); B/C = PV(Doanh thu) / [VĐT + PV(Mua điện + Tổn thất + O&M)]").font = F_NOTE
+    ws_pt.merge_cells(start_row=p0 + 6, start_column=5, end_row=p0 + 6, end_column=7)
 
     setup_sheet(ws_pt, {"A": 7, "B": 36, "C": 16, "D": 18, "E": 34, "F": 20, "G": 22})
 

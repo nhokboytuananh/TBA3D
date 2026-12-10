@@ -491,15 +491,14 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     mba = MBA_CATALOG[mba_kva]
     load_pct = (s_tt / mba_kva * 100.0) if mba_kva > 0 else 0.0
 
-    # 2. Thông số điện
+    # 2. Thông số điện (thống nhất cùng cấp điện áp danh định thứ cấp U2đm = 0,4 kV / 400V)
     u_hv = float(params.get("voltage_hv_kv", 22.0))
     u_lv = float(params.get("voltage_lv_kv", 0.4))
-    u_lv_work = 0.38 if abs(u_lv - 0.4) < 0.05 else u_lv * 0.95
     k_overload = float(params.get("overload_factor", 1.4))
 
     i1_dm = mba_kva / (math.sqrt(3.0) * u_hv)
     i2_dm = mba_kva / (math.sqrt(3.0) * u_lv)
-    i2_max_overload = (mba_kva * k_overload) / (math.sqrt(3.0) * u_lv_work)
+    i2_max_overload = i2_dm * k_overload
     i_sc_lv_ka = (i2_dm / (mba["uk_pct"] / 100.0)) / 1000.0
 
     # Chọn cáp đồng đơn lõi hạ áp CXV 0,6kV (1 lõi) & kiểm tra dòng cho phép
@@ -1158,11 +1157,13 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
 
     # Tiếp địa ngầm LR-6 / LR-8 / LR-10 / LR-12 / RL-4C / RL-40
     g_spec = GROUNDING_CATALOG.get(grounding_type, GROUNDING_CATALOG["SHARED"])
+    grounding_steel_kg = 0.0
     if grounding_type != "SHARED":
         g_steel = g_spec["steel_kg"]
+        grounding_steel_kg = g_steel
         total_steel_kg += g_steel
         add_civil("civil_grounding", g_spec["name"], g_spec["code"], "Bộ", 1, g_steel * steel_price + g_spec["rod_count"] * 45_000,
-                  mass_kg=g_steel, note=f"{g_spec['rod_count']} cọc L63x6×{g_spec['rod_len_m']}m + {g_spec['wire_len_m']}m Φ12")
+                  mass_kg=g_steel, note=f"Thép mạ kẽm: {g_steel} kg ({g_spec['rod_count']} cọc L63x6×{g_spec['rod_len_m']}m + {g_spec['wire_len_m']}m Φ12)")
 
     # Hàng rào bảo vệ (nếu có)
     fence_len = 0.0
@@ -1558,6 +1559,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "npv_m": round(npv_m, 1),
             "irr_pct": round(irr_pct, 2),
             "bc_ratio": round(bc, 3),
+            "pv_benefits_m": round(pv_ben, 2),
+            "pv_costs_m": round(pv_cost, 2),
             "payback_str": thv_str,
             "feasible": npv_m > 0 and bc >= 1.0,
         }
@@ -1574,6 +1577,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 "loss_cost_yr_m": round(loss_cost_m, 2),
                 "operating_days_yr": operating_days_yr,
                 "kwh_source": kwh_source_label,
+                "capex_basis": "Tổng mức đầu tư TRƯỚC thuế VAT (VAT được khấu trừ trong dòng tiền EVN)",
+                "bc_definition": "B/C = PV(Doanh thu) / [VĐT trước VAT + PV(Mua điện + Tổn thất MBA + O&M)]",
+                "price_source": "Giả định tham khảo theo khung giá bán lẻ ĐTBQ & biên phân phối lưới (~190 đ/kWh); cần cập nhật theo biểu giá thực tế khu vực.",
             }
             out_pt["cashflows"] = cf_rows
         return out_pt
@@ -1670,6 +1676,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "tap_changer": "±2×2,5% (5 nấc)",
             "i1_dm_a": round(i1_dm, 2),
             "i2_dm_a": round(i2_dm, 1),
+            "overload_factor": round(k_overload, 2),
             "i2_max_overload_a": round(i2_max_overload, 1),
             "i_sc_lv_ka": round(i_sc_lv_ka, 2),
             "fco_code": fco_code,
@@ -1685,6 +1692,11 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "lv_cable_amp_total_a": lv_amp_total,
             "lv_cable_ok": lv_cable_ok,
             "mccb_a": mba["mccb_a"],
+            "mccb_imax_note": (
+                f"AT-{mba['mccb_a']}A ≥ I2đm ({round(i2_dm, 1)}A) bảo vệ làm việc liên tục định mức; "
+                f"Imax = {round(i2_max_overload, 1)}A là dòng quá tải ngắn hạn MBA (k_qt={k_overload:g} ở {u_lv:g}kV) "
+                f"dùng kiểm tra độ bền nhiệt cáp lực hạ áp (Icp={lv_amp_total}A)."
+            ),
             "ti_ratio": mba["ti_ratio"],
             "busbar_spec": mba["busbar_spec"],
             "cabinet_size_mm": f"{cab_w}×{cab_h}×{cab_d}",
@@ -1728,8 +1740,13 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 "tap_crossarm": approach_tap_crossarm,
             },
             "total_steel_galv_kg": round(total_steel_kg, 2),
+            "crossarm_steel_kg": round(crossarm_steel_only_kg, 2),
+            "grounding_steel_kg": round(grounding_steel_kg, 2),
+            "rebar_fnd_kg": round(rebar_fnd_kg, 2),
             "total_concrete_m3": round(total_concrete_m3, 3),
             "wind_pressure_dan": wind_dan,
+            "wind_drag_coeff": 1.2,
+            "mba_wind_area_m2": round(mba_area_m2, 3),
             "f_wind_mba_dan": round(f_wind_mba_dan, 1),
             "moment_mba_danm": round(moment_mba_danm, 1),
             "grounding": grounding_res,
@@ -1752,6 +1769,12 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "electrical": bom_electrical,
             "civil": bom_civil,
             "total_steel_kg": round(total_steel_kg, 2),
+            "steel_breakdown": {
+                "crossarm_kg": round(crossarm_steel_only_kg, 2),
+                "grounding_kg": round(grounding_steel_kg, 2),
+                "total_galv_kg": round(total_steel_kg, 2),
+                "rebar_fnd_kg": round(rebar_fnd_kg, 2),
+            },
             "total_concrete_m3": round(total_concrete_m3, 3),
         },
         "budget": {
@@ -1759,6 +1782,21 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "all_new": budget_all_new,
             "stock_savings": stock_savings,
             "use_inventory_stock": use_stock,
+            "reconciliation": {
+                "bom_elec_tb": cost_tb_buy,
+                "bom_elec_tb_new": cost_tb_buy_new,
+                "bom_elec_vl": cost_vl_elec,
+                "bom_elec_vl_new": cost_vl_elec_new,
+                "bom_elec_total": cost_tb_buy + cost_vl_elec,
+                "bom_civil_total": cost_civil_mat,
+                "bom_grand_total": cost_tb_buy + cost_vl_elec + cost_civil_mat,
+                "xd_materials_total": cost_vl_elec + cost_civil_mat,
+                "xd_install_and_vc": xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"],
+                "xd_before_tax": xd_before_tax,
+                "tb_materials_total": cost_tb_buy,
+                "tb_install_test_vc": tb_install["before_tax"] + tb_test["before_tax"],
+                "tb_before_tax": tb_before_tax,
+            },
             "xd_blocks": {"tt36": xd_tt36, "tt12": xd_tt12, "tt05": xd_tt05, "hotline": xd_hotline},
             "tb_blocks": {"install": tb_install, "test": tb_test},
             "install_tasks": install_tasks,

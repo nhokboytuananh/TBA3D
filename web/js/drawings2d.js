@@ -757,11 +757,11 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
       </g>
     ` : ''}
 
-    <g transform="translate(32, 722)" font-size="9.2" fill="${p.inkMid}">
-      <text x="0" y="0" fill="${p.ink}" font-weight="700">GHI CHÚ KỸ THUẬT (TCCS 01:2023/EVN & QĐ 178/QĐ-HĐTV):</text>
-      <text x="0" y="15">- Toàn bộ kết cấu xà thép hình mạ kẽm nhúng nóng dày ≥ 80µm (TCVN 5408-2007). <tspan fill="${p.ink}" font-weight="700">Tổng KL thép: ${Number(result.structural.total_steel_galv_kg || 0).toFixed(2).replace(/\.?0+$/, '')} kg</tspan>${hasCap ? ` (gồm chụp đầu cột +${g.pole_cap_height_m}m)` : ''}.</text>
-      <text x="0" y="29">- Các đầu cực trung áp MBA, FCO, CSV bọc nắp chụp cách điện silicon. Khoảng cách an toàn điện ≥ ${elec.safety_clearance_m}m.</text>
-      <text x="0" y="43">- Cáp lộ tổng hạ thế: ${esc(elec.lv_cable_spec)} luồn Φ105.${g.has_approach_span ? ` Nhánh rẽ từ trụ gần nhất L=${g.approach_span_m}m: 3×${esc(g.approach_wire_code)} (${g.approach_wire_total_m}m), 06 chuỗi néo${g.approach_intermediate_poles > 0 ? `, +${g.approach_intermediate_poles} cột TG` : ''}.` : ''}</text>
+    <g transform="translate(32, 718)" font-size="10.0" fill="${p.inkMid}">
+      <text x="0" y="0" fill="${p.ink}" font-weight="700" font-size="10.4">GHI CHÚ KỸ THUẬT (TCCS 01:2023/EVN & QĐ 178/QĐ-HĐTV):</text>
+      <text x="0" y="16">- Kết cấu xà thép mạ kẽm nhúng nóng dày ≥ 80µm (TCVN 5408-2007). <tspan fill="${p.ink}" font-weight="700">Tổng KL thép: ${Number(result.structural.total_steel_galv_kg || 0).toFixed(2).replace(/\.?0+$/, '')} kg</tspan> (Xà ${Number(result.structural.crossarm_steel_kg ?? result.structural.total_steel_galv_kg ?? 0).toFixed(2).replace(/\.?0+$/, '')} + Tiếp địa ${Number(result.structural.grounding_steel_kg ?? 0).toFixed(2).replace(/\.?0+$/, '')} kg${hasCap ? `, gồm chụp +${g.pole_cap_height_m}m` : ''}).</text>
+      <text x="0" y="31">- Đầu cực trung áp MBA, FCO, CSV bọc nắp chụp silicon. Khoảng cách an toàn điện ≥ ${elec.safety_clearance_m}m.</text>
+      <text x="0" y="46">- Cáp hạ thế: ${esc(elec.lv_cable_spec)} luồn Φ105.${g.has_approach_span ? ` Nhánh rẽ từ trụ gần nhất L=${g.approach_span_m}m: 3×${esc(g.approach_wire_code)} (${g.approach_wire_total_m}m), 06 chuỗi néo${g.approach_intermediate_poles > 0 ? `, +${g.approach_intermediate_poles} cột TG` : ''}.` : ''}</text>
     </g>
 
     ${cadTitleBlock(inp, `MẶT ĐỨNG - BỐ TRÍ TBA ${elec.mba_kva}kVA (${vLabel})`, 'BV-02', '1:50', p, W, H)}
@@ -810,13 +810,13 @@ export function renderSingleLineSVG(result, paperTheme = 'paper') {
         ['02', 'Cầu chì tự rơi', `${elec.fco_code} (${elec.fuse_code})`],
         ['03', 'Chống sét van', `${elec.la_code}${elec.la_mount === 'mba_lid' ? ' (TĐ-CSV)' : ''}`],
         ['04', 'Tủ điện hạ thế 3P', `KT (${elec.cabinet_size_mm}) mm`],
-        ['05', 'Áptômát tổng 3P', `AT-${elec.mccb_a}A (Isc=${elec.i_sc_lv_ka}kA)`],
+        ['05', 'Áptômát tổng 3P', `AT-${elec.mccb_a}A ≥ I2đm (Isc=${elec.i_sc_lv_ka}kA)`],
         ['06', 'Biến dòng đo đếm', `03 × TI ${elec.ti_ratio} cấp 0,5`],
         ['07', 'Công tơ đo đếm', 'Công tơ điện tử 3P + RF-Spider'],
         ['08', 'Dây dẫn trung áp', elec.hv_cable_spec],
         ['09', 'Cáp lộ tổng hạ thế', `${elec.lv_cable_spec}`],
         ['10', 'Thanh cái đồng 0,4kV', `${elec.busbar_spec} (Vàng-Xanh-Đỏ-Đen)`],
-        ['11', 'Dòng định mức I1 / I2', `${elec.i1_dm_a}A / ${elec.i2_dm_a}A (Imax=${elec.i2_max_overload_a}A)`],
+        ['11', 'Dòng định mức I1 / I2', `${elec.i1_dm_a}A / ${elec.i2_dm_a}A (Imax=${elec.i2_max_overload_a}A, ×${elec.overload_factor ?? 1.4})`],
         ['12', 'Tổn hao QĐ 178', `Po=${elec.po_w}W | Pk=${elec.pk_w}W | Uk=${elec.uk_pct}%`],
         ...(result.structural?.approach_span?.enabled ? [
           ['13', 'Nhánh rẽ từ trụ gần nhất', `L=${result.structural.approach_span.span_m}m • 3×${result.structural.approach_span.wire_code} (${result.structural.approach_span.wire_total_m}m)`],
@@ -828,7 +828,7 @@ export function renderSingleLineSVG(result, paperTheme = 'paper') {
           <rect x="38" y="${96 + idx * rowH}" width="445" height="${rowH}" fill="${idx % 2 ? p.tblAltBg : p.bg}" stroke="${p.inkMuted}" stroke-width="0.6"/>
           <text x="52" y="${96 + idx * rowH + rowH * 0.65}" fill="${p.inkMuted}">${r[0]}</text>
           <text x="86" y="${96 + idx * rowH + rowH * 0.65}" font-weight="600">${esc(r[1])}</text>
-          <text x="292" y="${96 + idx * rowH + rowH * 0.65}" fill="${p.lvBlue}" font-weight="700">${esc(r[2])}</text>
+          <text x="292" y="${96 + idx * rowH + rowH * 0.65}" fill="${p.lvBlue}" font-weight="700" font-size="${String(r[2]).length > 26 ? 9.5 : 11}">${esc(r[2])}</text>
         `;
       }).join('')}
     </g>
@@ -2425,10 +2425,10 @@ export function renderBomSheetSVG(result, paperTheme = 'paper') {
         <text x="${xC5 + c6 / 2}" y="43" font-weight="800" text-anchor="middle">Nguồn</text>
         ${rows.map((it, idx) => {
           const ry = 52 + idx * rowH;
-          const nm = String(it.name || '').slice(0, 58);
+          const nm = String(it.name || '').slice(0, 56);
           const cd = String(it.code || '').slice(0, 22);
-          const nmFs = nm.length > 46 ? 7.1 : (nm.length > 38 ? 7.6 : fs);
-          const cdFs = cd.length > 16 ? 7.1 : 7.8;
+          const nmFs = nm.length > 46 ? 7.8 : (nm.length > 38 ? 8.2 : Math.max(8.4, fs));
+          const cdFs = cd.length > 16 ? 7.6 : 8.2;
           const qtyTxt = Number.isInteger(Number(it.qty)) ? String(it.qty) : Number(it.qty || 0).toFixed(2).replace(/\.?0+$/, '');
           return `
             <rect x="0" y="${ry}" width="${width}" height="${rowH}" fill="${idx % 2 ? p.tblAltBg : p.bg}" stroke="${p.inkMuted}" stroke-width="0.6"/>
@@ -2470,7 +2470,7 @@ export function renderBomSheetSVG(result, paperTheme = 'paper') {
     <g transform="translate(34, 678)" font-size="10.2" fill="${p.ink}">
       <rect x="0" y="0" width="716" height="122" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.2"/>
       <text x="14" y="22" fill="${p.dimCyan}" font-weight="800">TỔNG HỢP CHỈ TIÊU KHỐI LƯỢNG & DỰ TOÁN CÔNG TRÌNH:</text>
-      <text x="14" y="44">• Tổng khối lượng thép hình mạ kẽm nhúng nóng (xà, giá đỡ, tiếp địa): <tspan fill="${p.lvBlue}" font-weight="800">${st.total_steel_galv_kg} kg</tspan></text>
+      <text x="14" y="44" font-size="9.6">• Tổng KL thép mạ kẽm (Xà ${st.crossarm_steel_kg ?? st.total_steel_galv_kg} kg + Tiếp địa ${st.grounding_steel_kg ?? 0} kg): <tspan fill="${p.lvBlue}" font-weight="800">${st.total_steel_galv_kg} kg</tspan> (Thép móng CB300 riêng: ${st.rebar_fnd_kg ?? 0} kg)</text>
       <text x="14" y="64">• Tổng khối lượng bê tông móng cột & móng thanh chống: <tspan fill="${p.lvBlue}" font-weight="800">${st.total_concrete_m3} m³</tspan></text>
       <text x="14" y="84">• Hệ thống tiếp địa (${esc(st.grounding.type)}): <tspan fill="${st.grounding.passed ? p.gndGreen : p.hvRed}" font-weight="800">R_tđ = ${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'KHÔNG ĐẠT'})</tspan></text>
       <text x="14" y="104">• Tổng mức đầu tư áp dụng (Sau VAT): <tspan fill="${p.hvRed}" font-weight="800">${bg ? fmtVnd(bg.total_after_tax) + ' VNĐ' : '-'}</tspan> (Tiết kiệm tồn kho: ${fmtVnd(result.budget?.stock_savings || 0)} VNĐ)</text>

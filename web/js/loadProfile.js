@@ -365,114 +365,34 @@ export function renderLoadProfileTab(container, result, callbacks) {
 
   container.innerHTML = `
     <div class="lp-wrap">
-      <!-- TOP ACTION & SETTINGS TOOLBAR -->
-      <div class="lp-toolbar">
+      <!-- SLIM TOP BAR + FULLSCREEN TOGGLE (Keeps Charts Above-The-Fold!) -->
+      <div class="lp-toolbar" style="padding:8px 12px;">
         <div class="lp-toolbar-row">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="color:#38bdf8;font-size:14px;">📈 ĐỒ THỊ PHỤ TẢI NGÀY 24 GIỜ (CHUẨN EVN)</strong>
+            <strong style="color:#38bdf8;font-size:14px;">📈 ĐỒ THỊ PHỤ TẢI 24 GIỜ</strong>
             <div class="lp-seg">
               <button type="button" class="btn btn-sm ${activeChartView === 'both' ? 'btn-primary' : ''}" data-lp-view="both">Cả 2 đồ thị</button>
               <button type="button" class="btn btn-sm ${activeChartView === 'trial' ? 'btn-primary' : ''}" data-lp-view="trial">SX Thử (${cfg.trial_pct ?? 55}%)</button>
               <button type="button" class="btn btn-sm ${activeChartView === 'main' ? 'btn-primary' : ''}" data-lp-view="main">SX Chính (${cfg.main_pct ?? 85}%)</button>
             </div>
             <label class="check-row" style="margin:0;font-size:11.5px;">
-              <input type="checkbox" id="lpShowPeakBand" ${showPeakBand ? 'checked' : ''} /> Tô vùng giờ cao điểm EVN (9–11h, 17–20h)
+              <input type="checkbox" id="lpShowPeakBand" ${showPeakBand ? 'checked' : ''} /> Cao điểm EVN
+            </label>
+            <label class="check-row" style="margin:0;font-size:11.5px;color:#fbbf24;" title="Khi bật, công suất MBA và Stt sẽ tính theo Đỉnh đồ thị 24h thay vì ΣPlđ×Ksd×Kđt">
+              <input type="checkbox" id="lp_use_profile_pmax" ${cfg.use_profile_pmax ? 'checked' : ''} /> Lấy Pmax 24h chọn MBA
             </label>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="btnExportLoadWord" class="btn btn-primary btn-sm" title="Xuất file Word (.docx) chuẩn EVN gồm: Trang 1 Mẫu M-04 Áp giá điện + Trang 2 Bảng kê công suất thiết bị (10 cột) + Trang 3-4 Bản đăng ký Biểu đồ phụ tải ngày đêm SX Chính & SX Thử">📝 Xuất Word Mẫu M-04 &amp; Biểu đồ (.docx)</button>
-            <button type="button" id="btnExportLoadPdf" class="btn btn-success btn-sm" title="Xuất file PDF khổ A4 ngang (gồm Trang 1: Đồ thị SX Thử & Trang 2: Đồ thị SX Chính giống hệt mẫu EVN)">📄 PDF Đồ thị (A4)</button>
-            <button type="button" id="btnExportPngTrial" class="btn btn-sm" title="Tải ảnh PNG độ phân giải cao (300 DPI) Đồ thị SX Thử">🖼️ PNG SX Thử</button>
-            <button type="button" id="btnExportPngMain" class="btn btn-sm" title="Tải ảnh PNG độ phân giải cao (300 DPI) Đồ thị SX Chính">🖼️ PNG SX Chính</button>
+            <button type="button" id="btnLpFullscreen" class="btn btn-sm" title="Mở rộng toàn màn hình xem rõ đồ thị">⛶ Toàn màn hình</button>
+            <button type="button" id="btnExportLoadWord" class="btn btn-primary btn-sm" title="Xuất file Word (.docx) Mẫu M-04 + Biểu đồ 24h">📝 Word M-04</button>
+            <button type="button" id="btnExportLoadPdf" class="btn btn-success btn-sm" title="Xuất PDF A4 ngang (SX Thử & SX Chính)">📄 PDF (A4)</button>
+            <button type="button" id="btnExportPngTrial" class="btn btn-sm">🖼️ PNG Thử</button>
+            <button type="button" id="btnExportPngMain" class="btn btn-sm">🖼️ PNG Chính</button>
           </div>
-        </div>
-
-        <!-- SETTINGS GRID: 50-60% TRIAL / 80-90% MAIN -->
-        <div class="lp-cfg-grid">
-          <div class="field">
-            <label>HS tải SX Chính thức (% Pđm — chuẩn 80–90%)</label>
-            <div style="display:flex;gap:4px;align-items:center;">
-              <input type="text" inputmode="decimal" id="lp_main_pct" value="${cfg.main_pct ?? 85}" style="width:72px;" />
-              <button type="button" class="btn btn-sm lp-quick-main" data-v="80">80%</button>
-              <button type="button" class="btn btn-sm lp-quick-main" data-v="85">85%</button>
-              <button type="button" class="btn btn-sm lp-quick-main" data-v="90">90%</button>
-            </div>
-          </div>
-          <div class="field">
-            <label>HS tải Chạy thử / SX Thử (% Pđm — chuẩn 50–60%)</label>
-            <div style="display:flex;gap:4px;align-items:center;">
-              <input type="text" inputmode="decimal" id="lp_trial_pct" value="${cfg.trial_pct ?? 55}" style="width:72px;" />
-              <button type="button" class="btn btn-sm lp-quick-trial" data-v="50">50%</button>
-              <button type="button" class="btn btn-sm lp-quick-trial" data-v="55">55%</button>
-              <button type="button" class="btn btn-sm lp-quick-trial" data-v="60">60%</button>
-            </div>
-          </div>
-          <div class="field">
-            <label>Ngày làm việc / tháng</label>
-            <input type="text" inputmode="numeric" id="lp_working_days" value="${cfg.working_days_month ?? 26}" />
-          </div>
-          <div class="field">
-            <label>Trục Y tối đa SX Chính / Thử (0=Tự động)</label>
-            <div style="display:flex;gap:4px;">
-              <input type="text" inputmode="decimal" id="lp_ymax_main" value="${cfg.y_max_main || 0}" placeholder="Chính" title="Trục Y tối đa SX Chính (kW, 0 = tự động mở rộng tránh cắt đỉnh)" />
-              <input type="text" inputmode="decimal" id="lp_ymax_trial" value="${cfg.y_max_trial || 0}" placeholder="Thử" title="Trục Y tối đa SX Thử (kW, 0 = tự động mở rộng tránh cắt đỉnh)" />
-            </div>
-          </div>
-          <div class="field">
-            <label>Tiêu đề đồ thị SX Chính</label>
-            <input type="text" id="lp_title_main" value="${escXml(cfg.title_main || 'ĐỒ THỊ PHỤ TẢI SẢN XUẤT CHÍNH')}" />
-          </div>
-          <div class="field">
-            <label>Tiêu đề đồ thị SX Thử</label>
-            <input type="text" id="lp_title_trial" value="${escXml(cfg.title_trial || 'ĐỒ THỊ PHỤ TẢI SẢN XUẤT THỬ')}" />
-          </div>
-        </div>
-
-        <div class="lp-presets-bar">
-          <span style="font-size:11px;color:#94a3b8;font-weight:700;">Áp nhanh mẫu ca làm việc:</span>
-          ${Object.entries(SHIFT_PRESETS)
-            .map(([key, pr]) => `<button type="button" class="btn btn-sm lp-shift-btn" data-shift="${key}">${pr.label}</button>`)
-            .join('')}
-          <label class="check-row" style="margin:0 0 0 auto;font-size:11.5px;color:#fbbf24;">
-            <input type="checkbox" id="lp_use_profile_pmax" ${cfg.use_profile_pmax ? 'checked' : ''} /> Lấy Pmax từ đỉnh đồ thị 24h để chọn MBA
-          </label>
         </div>
       </div>
 
-      <!-- KPI TELEMETRY CARDS -->
-      <div class="lp-kpi-grid">
-        <div class="big-kpi">
-          <label>Đỉnh phụ tải SX Chính (Pmax)</label>
-          <div class="val">${fmtVnNum(sm.p_max_kw)} kW</div>
-          <div class="sub">Ptb = ${fmtVnNum(sm.p_avg_kw)} kW | Kđk = ${fmtVnNum(sm.k_dk)}</div>
-        </div>
-        <div class="big-kpi">
-          <label>Đỉnh phụ tải Chạy thử / SX Thử</label>
-          <div class="val" style="color:#fbbf24;">${fmtVnNum(st.p_max_kw)} kW</div>
-          <div class="sub">Ptb = ${fmtVnNum(st.p_avg_kw)} kW | Kđk = ${fmtVnNum(st.k_dk)}</div>
-        </div>
-        <div class="big-kpi">
-          <label>Sản lượng điện SX Chính</label>
-          <div class="val" style="color:#4ade80;">${fmtVnInt(sm.e_year_kwh)} kWh/năm</div>
-          <div class="sub">${fmtVnNum(sm.e_day_kwh)} kWh/ng × ${cfg.working_days_month ?? 26} ng × 12 th (${fmtVnInt(sm.e_month_kwh)}/th)</div>
-        </div>
-        <div class="big-kpi">
-          <label>Cơ cấu biểu giá EVN (SX Chính)</label>
-          <div class="val" style="font-size:13px;color:#e2e8f0;line-height:1.45;">
-            Cao điểm: <span style="color:#f87171;">${fmtVnNum(sm.e_peak_kwh)} kWh</span> | Thấp điểm: <span style="color:#4ade80;">${fmtVnNum(sm.e_offpeak_kwh)} kWh</span>
-          </div>
-          <div class="sub">Giờ bình thường: ${fmtVnNum(sm.e_normal_kwh)} kWh/ngày</div>
-        </div>
-      </div>
-
-      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:8px 12px;font-size:12px;color:#cbd5e1;line-height:1.5;">
-        <strong style="color:#38bdf8;">ℹ️ Đối chiếu số liệu giữa các tab:</strong>
-        • <strong>Pmax Thiết kế chọn MBA</strong> (tab 3D): <code>ΣPlđ × Ksd × Kđt</code> = <strong>${fmtVnNum(result.load_summary?.p_max_formula_kw)} kW</strong> (chọn MBA ${kva}kVA).
-        • <strong>Pmax Đồ thị giờ 24h</strong>: SX Chính (${cfg.main_pct ?? 85}% ĐM đồng thời) = <strong style="color:#38bdf8;">${fmtVnNum(sm.p_max_kw)} kW</strong> | Chạy thử (${cfg.trial_pct ?? 55}% ĐM) = <strong style="color:#fbbf24;">${fmtVnNum(st.p_max_kw)} kW</strong>.
-        • <strong>Sản lượng năm liên thông PTKTTC</strong>: <strong>${fmtVnNum(sm.e_day_kwh)} kWh/ngày × ${cfg.working_days_month ?? 26} ngày/tháng × 12 tháng = ${fmtVnInt(sm.e_year_kwh)} kWh/năm</strong>.
-      </div>
-
-      <!-- EVN STEP LOAD CHARTS (WHITE PAPER PREVIEW) -->
+      <!-- EVN STEP LOAD CHARTS RIGHT ABOVE THE FOLD! -->
       <div class="lp-charts-grid ${activeChartView === 'both' ? 'two-col' : 'one-col'}">
         ${
           activeChartView === 'both' || activeChartView === 'trial'
@@ -491,6 +411,92 @@ export function renderLoadProfileTab(container, result, callbacks) {
             : ''
         }
       </div>
+
+      <!-- COMPACT KPI TELEMETRY + RECONCILIATION STRIP -->
+      <div class="lp-kpi-grid">
+        <div class="big-kpi" style="padding:10px 12px;">
+          <label>Đỉnh SX Chính (24h)</label>
+          <div class="val" style="font-size:18px;">${fmtVnNum(sm.p_max_kw)} kW</div>
+          <div class="sub">Ptb = ${fmtVnNum(sm.p_avg_kw)} kW | Kđk = ${fmtVnNum(sm.k_dk)}</div>
+        </div>
+        <div class="big-kpi" style="padding:10px 12px;">
+          <label>Đỉnh Chạy thử / SX Thử</label>
+          <div class="val" style="font-size:18px;color:#fbbf24;">${fmtVnNum(st.p_max_kw)} kW</div>
+          <div class="sub">Ptb = ${fmtVnNum(st.p_avg_kw)} kW | Kđk = ${fmtVnNum(st.k_dk)}</div>
+        </div>
+        <div class="big-kpi" style="padding:10px 12px;">
+          <label>Sản lượng năm SX Chính</label>
+          <div class="val" style="font-size:18px;color:#4ade80;">${fmtVnInt(sm.e_year_kwh)} kWh/năm</div>
+          <div class="sub">${fmtVnNum(sm.e_day_kwh)} × ${cfg.working_days_month ?? 26} ng × 12 th (${fmtVnInt(sm.e_month_kwh)}/th)</div>
+        </div>
+        <div class="big-kpi" style="padding:10px 12px;">
+          <label>Biểu giá EVN (SX Chính)</label>
+          <div class="val" style="font-size:12.5px;color:#e2e8f0;line-height:1.4;">
+            Cao điểm: <span style="color:#f87171;">${fmtVnNum(sm.e_peak_kwh)} kWh</span> | Thấp điểm: <span style="color:#4ade80;">${fmtVnNum(sm.e_offpeak_kwh)} kWh</span>
+          </div>
+          <div class="sub">Giờ bình thường: ${fmtVnNum(sm.e_normal_kwh)} kWh/ngày</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:7px 11px;font-size:12px;color:#cbd5e1;line-height:1.45;">
+        <strong style="color:#38bdf8;">ℹ️ Đối chiếu số liệu:</strong>
+        <strong>Pmax tính chọn MBA</strong> = <code>ΣPlđ × Ksd × Kđt</code> = <strong>${fmtVnNum(result.load_summary?.p_max_formula_kw)} kW</strong> (${kva}kVA) |
+        <strong>Đỉnh 24h tham chiếu</strong>: Chính <strong>${fmtVnNum(sm.p_max_kw)} kW</strong>, Thử <strong>${fmtVnNum(st.p_max_kw)} kW</strong> |
+        <strong>Sản lượng PTKTTC</strong>: <strong>${fmtVnInt(sm.e_year_kwh)} kWh/năm</strong>.
+      </div>
+
+      <!-- COLLAPSIBLE ADVANCED CURVE SETTINGS -->
+      <details class="section">
+        <summary style="padding:8px 12px;">⚙️ Tùy chỉnh % tải, Số ngày/tháng, Trục Y &amp; Mẫu ca làm việc</summary>
+        <div class="section-body" style="padding:10px 12px;">
+          <div class="lp-cfg-grid">
+            <div class="field">
+              <label>HS tải SX Chính thức (% Pđm — 80–90%)</label>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <input type="text" inputmode="decimal" id="lp_main_pct" value="${cfg.main_pct ?? 85}" style="width:68px;" />
+                <button type="button" class="btn btn-sm lp-quick-main" data-v="80">80%</button>
+                <button type="button" class="btn btn-sm lp-quick-main" data-v="85">85%</button>
+                <button type="button" class="btn btn-sm lp-quick-main" data-v="90">90%</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>HS tải Chạy thử / SX Thử (% Pđm — 50–60%)</label>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <input type="text" inputmode="decimal" id="lp_trial_pct" value="${cfg.trial_pct ?? 55}" style="width:68px;" />
+                <button type="button" class="btn btn-sm lp-quick-trial" data-v="50">50%</button>
+                <button type="button" class="btn btn-sm lp-quick-trial" data-v="55">55%</button>
+                <button type="button" class="btn btn-sm lp-quick-trial" data-v="60">60%</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Ngày làm việc / tháng (1–31)</label>
+              <input type="text" inputmode="numeric" id="lp_working_days" value="${cfg.working_days_month ?? 26}" />
+            </div>
+            <div class="field">
+              <label>Trục Y tối đa SX Chính / Thử (0=Tự động)</label>
+              <div style="display:flex;gap:4px;">
+                <input type="text" inputmode="decimal" id="lp_ymax_main" value="${cfg.y_max_main || 0}" placeholder="Chính" title="Trục Y tối đa SX Chính (kW, 0 = tự động mở rộng tránh cắt đỉnh)" />
+                <input type="text" inputmode="decimal" id="lp_ymax_trial" value="${cfg.y_max_trial || 0}" placeholder="Thử" title="Trục Y tối đa SX Thử (kW, 0 = tự động mở rộng tránh cắt đỉnh)" />
+              </div>
+            </div>
+            <div class="field">
+              <label>Tiêu đề đồ thị SX Chính</label>
+              <input type="text" id="lp_title_main" value="${escXml(cfg.title_main || 'ĐỒ THỊ PHỤ TẢI SẢN XUẤT CHÍNH')}" />
+            </div>
+            <div class="field">
+              <label>Tiêu đề đồ thị SX Thử</label>
+              <input type="text" id="lp_title_trial" value="${escXml(cfg.title_trial || 'ĐỒ THỊ PHỤ TẢI SẢN XUẤT THỬ')}" />
+            </div>
+          </div>
+
+          <div class="lp-presets-bar">
+            <span style="font-size:11px;color:#94a3b8;font-weight:700;">Áp nhanh mẫu ca làm việc:</span>
+            ${Object.entries(SHIFT_PRESETS)
+              .map(([key, pr]) => `<button type="button" class="btn btn-sm lp-shift-btn" data-shift="${key}">${pr.label}</button>`)
+              .join('')}
+          </div>
+        </div>
+      </details>
 
       <!-- INTERACTIVE 24H EQUIPMENT DISTRIBUTION MATRIX -->
       <div class="lp-matrix-box">
@@ -550,11 +556,20 @@ export function renderLoadProfileTab(container, result, callbacks) {
     });
   });
 
-  // Peak band highlight toggle
+  // Peak band highlight & fullscreen toggle
   container.querySelector('#lpShowPeakBand')?.addEventListener('change', (e) => {
     showPeakBand = e.target.checked;
     renderLoadProfileTab(container, result, callbacks);
   });
+  const lpBtnFs = container.querySelector('#btnLpFullscreen');
+  const paneLp = document.getElementById('viewLoadProfile');
+  if (lpBtnFs && paneLp) {
+    lpBtnFs.textContent = paneLp.classList.contains('is-fullscreen') ? '✕ Thoát toàn MH' : '⛶ Toàn màn hình';
+    lpBtnFs.addEventListener('click', () => {
+      paneLp.classList.toggle('is-fullscreen');
+      lpBtnFs.textContent = paneLp.classList.contains('is-fullscreen') ? '✕ Thoát toàn MH' : '⛶ Toàn màn hình';
+    });
+  }
 
   // Config inputs -> update load_profile_cfg
   const pushCfgUpdate = () => {

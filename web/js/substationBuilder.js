@@ -2360,19 +2360,20 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     animRefs.energyPulses.push(pulse);
   });
 
-  // 8. 3D CAD Elevation & Dimension Labels (CSS2D — spaced cleanly to prevent overlap)
+  // 8. 3D CAD Elevation & Dimension Labels (Left clean margin -X, zero overlap with poles/conductors!)
   const dimG = animRefs.dimensionsGroup;
-  const dimX = mbaX + g.mba_dims_m.l / 2 + 1.05;
+  const leftBoundX = Math.min(mainPoleX - (g.pole_spacing_m || 0), mbaX - 1.0, cabPos.x - 0.6);
+  const dimX = leftBoundX - 2.35;
   const laDispY = Math.abs(g.pole_above_m - g.elev_la_m) < 0.65 ? g.elev_la_m - 0.55 : g.elev_la_m;
   const elevList = [
     ...(capOpts ? [
       { y: poleAboveBase, label: `+${poleAboveBase.toFixed(2)}m Đỉnh BTLT (${g.pole_code || inp.pole_type})`, col: '#94a3b8' },
-      { y: g.pole_above_m + 0.25, label: `+${g.pole_above_m.toFixed(2)}m Đỉnh chụp đầu cột (+${capOpts.height_m.toFixed(2)}m)`, col: '#38bdf8' },
+      { y: g.pole_above_m + 0.25, label: `+${g.pole_above_m.toFixed(2)}m Đỉnh chụp (+${capOpts.height_m.toFixed(2)}m)`, col: '#38bdf8' },
     ] : [
       { y: g.pole_above_m + 0.25, label: `+${g.pole_above_m.toFixed(2)}m Đỉnh cột ${g.pole_code || inp.pole_type}`, col: '#38bdf8' },
     ]),
     ...(stype !== 'bet_kiosk' ? [
-      { y: laDispY, label: laMount === 'mba_lid' ? `+${g.elev_la_m.toFixed(2)}m Xà sứ trung gian (${stype === 'treo_cot_doi_ngang_16m' ? 'XD_STG_MBA_16' : 'XSĐ'})` : `+${g.elev_la_m.toFixed(2)}m XSĐ-CSV (${elec.la_code})`, col: '#f59e0b' },
+      { y: laDispY, label: laMount === 'mba_lid' ? `+${g.elev_la_m.toFixed(2)}m Xà STG` : `+${g.elev_la_m.toFixed(2)}m XSĐ-CSV (${elec.la_code})`, col: '#f59e0b' },
       { y: g.elev_fco_m, label: `+${g.elev_fco_m.toFixed(2)}m XCC (${elec.fco_code})`, col: '#f97316' },
     ] : []),
     { y: g.elev_mba_m + g.mba_dims_m.h / 2, label: `+${g.elev_mba_m.toFixed(2)}m MBA ${elec.mba_kva}kVA${laMount === 'mba_lid' ? ' + TĐ-CSV' : ''}`, col: '#22c55e' },
@@ -2381,15 +2382,22 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     { y: -g.pole_buried_m, label: `-${g.pole_buried_m.toFixed(2)}m Đáy móng ${g.foundation_type}`, col: '#94a3b8' },
   ];
   const verticalDimG = animRefs.verticalDimGroup;
+  const tickAnchorX = stype === 'treo_2cot_hinh2' ? mainPoleX - (g.pole_spacing_m || 0) : mainPoleX;
+  const tickMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 });
   elevList.forEach((ev) => {
     verticalDimG.add(createElevationMarker(dimX, ev.y, 0.2, ev.label, ev.col));
+    const tickGeom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(dimX + 0.15, ev.y, 0.2),
+      new THREE.Vector3(tickAnchorX - 0.25, ev.y, 0.1),
+    ]);
+    verticalDimG.add(new THREE.Line(tickGeom, tickMat));
   });
-  // Vertical dimension guide pole
+  // Vertical dimension guide pole on left margin
   const guideGeom = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(dimX - 0.15, -g.pole_buried_m, 0.2),
-    new THREE.Vector3(dimX - 0.15, g.pole_above_m, 0.2),
+    new THREE.Vector3(dimX + 0.15, -g.pole_buried_m, 0.2),
+    new THREE.Vector3(dimX + 0.15, g.pole_above_m + 0.3, 0.2),
   ]);
-  verticalDimG.add(new THREE.Line(guideGeom, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })));
+  verticalDimG.add(new THREE.Line(guideGeom, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })));
   dimG.add(verticalDimG);
 
   // Plan-view (Mặt bằng) separated X-Z CSS2D callouts so labels NEVER pile up when looking straight down
