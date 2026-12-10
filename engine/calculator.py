@@ -178,7 +178,8 @@ def _summarize_24h_curve(hourly_kw: List[float], working_days: int) -> Dict[str,
     p_peak_morning = max(hourly_kw[9], hourly_kw[10], hourly_kw[11]) if len(hourly_kw) >= 12 else 0.0
     p_peak_evening = max(hourly_kw[17], hourly_kw[18], hourly_kw[19]) if len(hourly_kw) >= 20 else 0.0
     e_month = e_day * max(1, working_days)
-    e_year = e_month * 12.0
+    operating_days_yr = max(1, working_days) * 12
+    e_year = e_day * operating_days_yr
 
     # Orthogonal step points for Excel XY ScatterChart & SVG (0..24)
     step_points: List[List[float]] = []
@@ -194,6 +195,8 @@ def _summarize_24h_curve(hourly_kw: List[float], working_days: int) -> Dict[str,
         "p_peak_morning_kw": round(p_peak_morning, 2),
         "p_peak_evening_kw": round(p_peak_evening, 2),
         "k_dk": round(k_dk, 3),
+        "working_days_month": max(1, working_days),
+        "operating_days_yr": operating_days_yr,
         "e_day_kwh": round(e_day, 2),
         "e_month_kwh": round(e_month, 0),
         "e_year_kwh": round(e_year, 0),
@@ -355,6 +358,14 @@ def _compute_cabinet_layout(
 def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     """Chạy toàn bộ bài toán thiết kế trạm biến áp từ thông số đầu vào."""
     params = dict(params)
+    for _fk in (
+        "ksd", "kdt", "cos_phi", "overload_factor", "elevation_mba_m", "elevation_fco_m",
+        "elevation_la_m", "elevation_cabinet_m", "lv_cable_length_m", "hv_cable_length_m",
+        "pole_custom_length_m", "pole_cap_height_m", "approach_span_m",
+        "soil_resistivity", "wind_pressure_dan", "ambient_temp_c",
+    ):
+        if _fk in params and params[_fk] is not None and params[_fk] != "":
+            params[_fk] = round(float(params[_fk]), 3)
     params.setdefault("investor", "TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG")
     params.setdefault("consultant", "CÔNG TY ĐIỆN LỰC / ĐƠN VỊ TƯ VẤN")
     params.setdefault("sign_director", "")
@@ -1456,37 +1467,71 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     budget_all_new = summarize_budget(xd_before_tax_new, tb_before_tax_new)
     stock_savings = max(0, budget_all_new["total_after_tax"] - budget_active["total_after_tax"])
 
-    # 5b. Phân tích Kinh tế - Tài chính (PTKTTC — giống PTKTTC-Ketqua-*.xls)
-    def run_ptkttc(vdt_vnd: float, pmax_kw: float, vdt_mult: float = 1.0, rev_mult: float = 1.0) -> Dict[str, Any]:
+    # 5b. Phân tích Kinh tế - Tài chính (PTKTTC — liên kết trực tiếp Sản lượng năm từ Đồ thị phụ tải 24h)
+    sell_price = float(params.get("ptkttc_sell_price") or 2150.0)
+    buy_price = float(params.get("ptkttc_buy_price") or 1960.0)
+    growth_pct = float(params.get("ptkttc_growth_pct") if params.get("ptkttc_growth_pct") is not None else 2.8)
+    wacc_pct = float(params.get("ptkttc_wacc_pct") if params.get("ptkttc_wacc_pct") is not None else 9.2)
+    om_pct = float(params.get("ptkttc_om_pct") if params.get("ptkttc_om_pct") is not None else 2.5)
+    pt_years = max(5, min(25, int(params.get("ptkttc_years") or 15)))
+    operating_days_yr = max(1, working_days) * 12
+
+    if stats_main["e_year_kwh"] > 0:
+        base_annual_kwh = stats_main["e_year_kwh"]
+        kwh_source_label = (
+            f"Từ đồ thị phụ tải 24h SX Chính: {stats_main['e_day_kwh']:g} kWh/ngày × "
+            f"{working_days} ngày/tháng × 12 tháng = {base_annual_kwh:,.0f} kWh/năm"
+        )
+    else:
+        base_annual_kwh = max(p_max, mba_kva * 0.45) * 3120.0
+        kwh_source_label = f"Ước tính Tmax 3.120h × {max(p_max, mba_kva * 0.45):.1f} kW"
+
+    def run_ptkttc(vdt_vnd: float, vdt_mult: float = 1.0, rev_mult: float = 1.0, include_cf: bool = False) -> Dict[str, Any]:
         capex_m = (vdt_vnd * vdt_mult) / 1e6  # Triệu đồng
-        # Sản lượng điện thương phẩm năm đầu (kWh): T_max ~ 3200h (công nghiệp/dân cư)
-        annual_kwh = max(pmax_kw, mba_kva * 0.45) * 3200.0 * rev_mult
-        sell_price = 2150.0   # VNĐ/kWh giá bán bình quân
-        buy_price = 1690.0    # VNĐ/kWh giá mua điện đầu nguồn
-        om_m = capex_m * 0.02
-        discount = 0.092      # WACC / lãi suất chiết khấu 9.2%/năm
-        years = 15
+        annual_kwh = base_annual_kwh * rev_mult
+        om_m = capex_m * (om_pct / 100.0)
+        loss_cost_m = (annual_loss_kwh * buy_price) / 1e6
+        discount = max(0.005, wacc_pct / 100.0)
+        g_rate = growth_pct / 100.0
         cfs = [-capex_m]
         cum = -capex_m
         payback_y = None
         pv_ben = 0.0
         pv_cost = capex_m
-        for yr in range(1, years + 1):
-            growth = (1.028) ** (yr - 1)
+        cf_rows = [{
+            "year": 0, "capex_m": round(capex_m, 2), "revenue_m": 0.0,
+            "buy_m": 0.0, "loss_m": 0.0, "om_m": 0.0,
+            "ncf_m": round(-capex_m, 2), "cum_m": round(-capex_m, 2),
+        }] if include_cf else []
+
+        for yr in range(1, pt_years + 1):
+            growth = (1.0 + g_rate) ** (yr - 1)
             rev_m = (annual_kwh * growth * sell_price) / 1e6
             buy_m = (annual_kwh * growth * buy_price) / 1e6
-            net_m = rev_m - buy_m - om_m
+            cost_yr_m = buy_m + loss_cost_m + om_m
+            net_m = rev_m - cost_yr_m
             cfs.append(net_m)
             df = (1.0 + discount) ** yr
             pv_ben += rev_m / df
-            pv_cost += (buy_m + om_m) / df
+            pv_cost += cost_yr_m / df
             prev_cum = cum
             cum += net_m
             if payback_y is None and cum >= 0 and net_m > 0:
                 payback_y = (yr - 1) + (-prev_cum / net_m)
+            if include_cf:
+                cf_rows.append({
+                    "year": yr,
+                    "capex_m": 0.0,
+                    "revenue_m": round(rev_m, 2),
+                    "buy_m": round(buy_m, 2),
+                    "loss_m": round(loss_cost_m, 2),
+                    "om_m": round(om_m, 2),
+                    "ncf_m": round(net_m, 2),
+                    "cum_m": round(cum, 2),
+                })
+
         npv_m = sum(cf / ((1.0 + discount) ** t) for t, cf in enumerate(cfs))
         bc = pv_ben / max(pv_cost, 1e-6)
-        # Bisection IRR
         lo, hi = -0.5, 5.0
         for _ in range(45):
             mid = (lo + hi) / 2.0
@@ -1495,9 +1540,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 lo = mid
             else:
                 hi = mid
-        irr_pct = ((lo + hi) / 2.0) * 100.0
+        irr_pct = ((lo + hi) / 2.0) * 100.0 if sum(cfs) > 0 else -10.0
         if payback_y is None:
-            thv_str = "> 15 năm"
+            thv_str = f"> {pt_years} năm"
         else:
             y_int = int(payback_y)
             m_int = int(round((payback_y - y_int) * 12))
@@ -1505,21 +1550,39 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 y_int += 1
                 m_int = 0
             thv_str = f"{y_int} năm {m_int} tháng"
-        return {
+        out_pt = {
             "capex_m": round(capex_m, 2),
             "annual_kwh": round(annual_kwh, 0),
+            "e_day_kwh": stats_main["e_day_kwh"],
+            "operating_days_yr": operating_days_yr,
             "npv_m": round(npv_m, 1),
             "irr_pct": round(irr_pct, 2),
             "bc_ratio": round(bc, 3),
             "payback_str": thv_str,
             "feasible": npv_m > 0 and bc >= 1.0,
         }
+        if include_cf:
+            out_pt["assumptions"] = {
+                "sell_price": round(sell_price),
+                "buy_price": round(buy_price),
+                "margin_vnd_kwh": round(sell_price - buy_price),
+                "growth_pct": round(growth_pct, 2),
+                "wacc_pct": round(wacc_pct, 2),
+                "om_pct": round(om_pct, 2),
+                "years": pt_years,
+                "loss_kwh_yr": round(annual_loss_kwh, 0),
+                "loss_cost_yr_m": round(loss_cost_m, 2),
+                "operating_days_yr": operating_days_yr,
+                "kwh_source": kwh_source_label,
+            }
+            out_pt["cashflows"] = cf_rows
+        return out_pt
 
     ptkttc = {
-        "base": run_ptkttc(budget_active["total_before_tax"], p_max, 1.0, 1.0),
-        "capex_up_10": run_ptkttc(budget_active["total_before_tax"], p_max, 1.10, 1.0),
-        "kwh_down_10": run_ptkttc(budget_active["total_before_tax"], p_max, 1.0, 0.90),
-        "both_stress": run_ptkttc(budget_active["total_before_tax"], p_max, 1.10, 0.90),
+        "base": run_ptkttc(budget_active["total_before_tax"], 1.0, 1.0, include_cf=True),
+        "capex_up_10": run_ptkttc(budget_active["total_before_tax"], 1.10, 1.0),
+        "kwh_down_10": run_ptkttc(budget_active["total_before_tax"], 1.0, 0.90),
+        "both_stress": run_ptkttc(budget_active["total_before_tax"], 1.10, 0.90),
     }
 
     # 6. Tham số hình học 3D chuẩn cho Three.js Builder (đơn vị: mét)
@@ -1580,9 +1643,13 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "load_summary": {
             "rows": load_rows,
             "sum_pld_kw": round(sum_pld, 2),
-            "ksd": ksd,
-            "kdt": kdt,
-            "cos_phi": cos_phi,
+            "ksd": round(ksd, 3),
+            "kdt": round(kdt, 3),
+            "cos_phi": round(cos_phi, 3),
+            "p_max_formula_kw": round(p_max_formula, 2),
+            "p_max_profile_main_kw": round(stats_main["p_max_kw"], 2),
+            "p_max_profile_trial_kw": round(stats_trial["p_max_kw"], 2),
+            "pmax_source": "profile" if (use_profile_pmax and stats_main["p_max_kw"] > 0) else "formula",
             "p_max_kw": round(p_max, 2),
             "s_tt_kva": round(s_tt, 2),
             "recommended_kva": rec_kva,

@@ -14,12 +14,27 @@ function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function wrapTwoLines(str, maxChars = 34) {
-  const s = String(str ?? '').trim();
-  if (s.length <= maxChars) return [s, ''];
-  let cut = s.lastIndexOf(' ', maxChars);
-  if (cut < Math.floor(maxChars * 0.45)) cut = maxChars;
-  return [s.slice(0, cut).trim(), s.slice(cut).trim().slice(0, maxChars + 4)];
+function wrapTextLines(str, maxChars = 42, maxLines = 3) {
+  const s = String(str ?? '').trim().replace(/\s+/g, ' ');
+  if (!s) return [''];
+  if (s.length <= maxChars) return [s];
+  const words = s.split(' ');
+  const lines = [];
+  let cur = '';
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length <= maxChars || !cur) {
+      cur = next;
+    } else if (lines.length < maxLines - 1) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
 }
 
 function getCadPalette(paperTheme) {
@@ -122,10 +137,12 @@ function cadDefs(p) {
 function cadTitleBlock(inp, drawingTitle, sheetNo, scaleStr, p, w = 1320, h = 840) {
   const bw = 532, bh = 128;
   const bx = w - 16 - bw, by = h - 16 - bh;
-  const org1 = (inp.investor || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG').toUpperCase().slice(0, 38);
-  const org2 = (inp.consultant || 'CÔNG TY ĐIỆN LỰC / ĐƠN VỊ TƯ VẤN').toUpperCase().slice(0, 38);
-  const [projL1, projL2] = wrapTwoLines(`CÔNG TRÌNH: ${(inp.project_name || '').toUpperCase()}`, 35);
-  const [titL1, titL2] = wrapTwoLines(drawingTitle.toUpperCase(), 31);
+  const org1 = (inp.investor || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG').toUpperCase().slice(0, 44);
+  const org2 = (inp.consultant || 'CÔNG TY ĐIỆN LỰC / ĐƠN VỊ TƯ VẤN').toUpperCase().slice(0, 44);
+  const org1Fs = org1.length > 36 ? 8.3 : 9.3;
+  const org2Fs = org2.length > 36 ? 8.1 : 9.0;
+  const projLines = wrapTextLines(`CÔNG TRÌNH: ${(inp.project_name || '').toUpperCase()}`, 44, 3);
+  const titLines = wrapTextLines(drawingTitle.toUpperCase(), 34, 2);
   const year = inp.design_year || '2026';
 
   const signers = [
@@ -153,8 +170,8 @@ function cadTitleBlock(inp, drawingTitle, sheetNo, scaleStr, p, w = 1320, h = 84
     <line x1="432" y1="107" x2="432" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
 
     <!-- Top Left: Organization 2 lines -->
-    <text x="137" y="18" fill="${p.ink}" font-size="9.5" font-weight="800" text-anchor="middle">${esc(org1)}</text>
-    <text x="137" y="34" fill="${p.ink}" font-size="9.2" font-weight="700" text-anchor="middle">${esc(org2)}</text>
+    <text x="137" y="18" fill="${p.ink}" font-size="${org1Fs}" font-weight="800" text-anchor="middle">${esc(org1)}</text>
+    <text x="137" y="34" fill="${p.ink}" font-size="${org2Fs}" font-weight="700" text-anchor="middle">${esc(org2)}</text>
 
     <!-- Bottom Left: 4 Signer Rows -->
     ${signers.map(([role, name], idx) => {
@@ -165,13 +182,21 @@ function cadTitleBlock(inp, drawingTitle, sheetNo, scaleStr, p, w = 1320, h = 84
       `;
     }).join('')}
 
-    <!-- Top Right: Project Name -->
-    <text x="403" y="${projL2 ? 18 : 26}" fill="${p.ink}" font-size="8.8" font-weight="700" text-anchor="middle">${esc(projL1)}</text>
-    ${projL2 ? `<text x="403" y="33" fill="${p.ink}" font-size="8.8" font-weight="700" text-anchor="middle">${esc(projL2)}</text>` : ''}
+    <!-- Top Right: Project Name (multi-line auto-fit, never truncates words like 'XUẤT') -->
+    ${projLines.map((ln, idx) => {
+      const count = projLines.length;
+      const fs = count >= 3 ? 7.1 : (ln.length > 38 ? 7.8 : 8.4);
+      const y = count === 1 ? 25 : (count === 2 ? (16.5 + idx * 15.5) : (12.5 + idx * 11.5));
+      return `<text x="403" y="${y}" fill="${p.ink}" font-size="${fs}" font-weight="700" text-anchor="middle">${esc(ln)}</text>`;
+    }).join('')}
 
     <!-- Middle Right: Drawing Title -->
-    <text x="403" y="${titL2 ? 71 : 80}" fill="${p.ink}" font-size="11.2" font-weight="800" text-anchor="middle">${esc(titL1)}</text>
-    ${titL2 ? `<text x="403" y="88" fill="${p.ink}" font-size="10.8" font-weight="800" text-anchor="middle">${esc(titL2)}</text>` : ''}
+    ${titLines.map((ln, idx) => {
+      const count = titLines.length;
+      const fs = ln.length > 30 ? 9.6 : (count >= 2 ? 10.4 : 11.2);
+      const y = count === 1 ? 80 : (71 + idx * 17);
+      return `<text x="403" y="${y}" fill="${p.ink}" font-size="${fs}" font-weight="800" text-anchor="middle">${esc(ln)}</text>`;
+    }).join('')}
 
     <!-- Bottom Right: KH | YEAR | SCALE -->
     <text x="319" y="121" fill="${p.hvRed}" font-size="9.8" font-weight="800" text-anchor="middle">KH: ${esc(sheetNo)}</text>
@@ -734,7 +759,7 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
 
     <g transform="translate(32, 722)" font-size="9.2" fill="${p.inkMid}">
       <text x="0" y="0" fill="${p.ink}" font-weight="700">GHI CHÚ KỸ THUẬT (TCCS 01:2023/EVN & QĐ 178/QĐ-HĐTV):</text>
-      <text x="0" y="15">- Toàn bộ kết cấu xà thép hình mạ kẽm nhúng nóng dày ≥ 80µm theo TCVN 5408-2007. Tổng KL thép: ${result.structural.total_steel_galv_kg} kg${hasCap ? ` (gồm chụp đầu cột +${g.pole_cap_height_m}m)` : ''}.</text>
+      <text x="0" y="15">- Toàn bộ kết cấu xà thép hình mạ kẽm nhúng nóng dày ≥ 80µm (TCVN 5408-2007). <tspan fill="${p.ink}" font-weight="700">Tổng KL thép: ${Number(result.structural.total_steel_galv_kg || 0).toFixed(2).replace(/\.?0+$/, '')} kg</tspan>${hasCap ? ` (gồm chụp đầu cột +${g.pole_cap_height_m}m)` : ''}.</text>
       <text x="0" y="29">- Các đầu cực trung áp MBA, FCO, CSV bọc nắp chụp cách điện silicon. Khoảng cách an toàn điện ≥ ${elec.safety_clearance_m}m.</text>
       <text x="0" y="43">- Cáp lộ tổng hạ thế: ${esc(elec.lv_cable_spec)} luồn Φ105.${g.has_approach_span ? ` Nhánh rẽ từ trụ gần nhất L=${g.approach_span_m}m: 3×${esc(g.approach_wire_code)} (${g.approach_wire_total_m}m), 06 chuỗi néo${g.approach_intermediate_poles > 0 ? `, +${g.approach_intermediate_poles} cột TG` : ''}.` : ''}</text>
     </g>
@@ -2384,7 +2409,7 @@ export function renderBomSheetSVG(result, paperTheme = 'paper') {
     const rowH = Math.min(27, Math.max(19, Math.floor(542 / Math.max(1, rows.length))));
     const fs = rowH < 23 ? 8.0 : 8.8;
     const tyOff = Math.round(rowH * 0.65);
-    const c1 = 28, c3 = 98, c4 = 38, c5 = 46, c6 = 56;
+    const c1 = 26, c3 = 118, c4 = 36, c5 = 48, c6 = 54;
     const c2 = width - (c1 + c3 + c4 + c5 + c6); // Exact sum == width (ZERO overflow!)
     const xC1 = c1, xC2 = c1 + c2, xC3 = xC2 + c3, xC4 = xC3 + c4, xC5 = xC4 + c5;
     return `
@@ -2400,8 +2425,11 @@ export function renderBomSheetSVG(result, paperTheme = 'paper') {
         <text x="${xC5 + c6 / 2}" y="43" font-weight="800" text-anchor="middle">Nguồn</text>
         ${rows.map((it, idx) => {
           const ry = 52 + idx * rowH;
-          const nm = String(it.name || '').slice(0, 44);
-          const cd = String(it.code || '').slice(0, 14);
+          const nm = String(it.name || '').slice(0, 58);
+          const cd = String(it.code || '').slice(0, 22);
+          const nmFs = nm.length > 46 ? 7.1 : (nm.length > 38 ? 7.6 : fs);
+          const cdFs = cd.length > 16 ? 7.1 : 7.8;
+          const qtyTxt = Number.isInteger(Number(it.qty)) ? String(it.qty) : Number(it.qty || 0).toFixed(2).replace(/\.?0+$/, '');
           return `
             <rect x="0" y="${ry}" width="${width}" height="${rowH}" fill="${idx % 2 ? p.tblAltBg : p.bg}" stroke="${p.inkMuted}" stroke-width="0.6"/>
             <line x1="${xC1}" y1="${ry}" x2="${xC1}" y2="${ry + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>
@@ -2410,11 +2438,11 @@ export function renderBomSheetSVG(result, paperTheme = 'paper') {
             <line x1="${xC4}" y1="${ry}" x2="${xC4}" y2="${ry + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>
             <line x1="${xC5}" y1="${ry}" x2="${xC5}" y2="${ry + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>
             <text x="${c1 / 2}" y="${ry + tyOff}" text-anchor="middle">${idx + 1}</text>
-            <text x="${xC1 + 5}" y="${ry + tyOff}" font-weight="600">${esc(nm)}</text>
-            <text x="${xC2 + c3 / 2}" y="${ry + tyOff}" fill="${p.lvBlue}" font-weight="700" font-size="8.0" text-anchor="middle">${esc(cd)}</text>
+            <text x="${xC1 + 5}" y="${ry + tyOff}" font-weight="600" font-size="${nmFs}">${esc(nm)}</text>
+            <text x="${xC2 + c3 / 2}" y="${ry + tyOff}" fill="${p.lvBlue}" font-weight="700" font-size="${cdFs}" text-anchor="middle">${esc(cd)}</text>
             <text x="${xC3 + c4 / 2}" y="${ry + tyOff}" text-anchor="middle">${esc(it.unit)}</text>
-            <text x="${xC5 - 5}" y="${ry + tyOff}" font-weight="700" text-anchor="end">${it.qty}</text>
-            <text x="${xC5 + c6 / 2}" y="${ry + tyOff}" fill="${it.is_stock ? p.gndGreen : p.inkMid}" font-weight="700" font-size="8.0" text-anchor="middle">${it.is_stock ? 'Tồn kho' : 'Mua mới'}</text>
+            <text x="${xC5 - 5}" y="${ry + tyOff}" font-weight="700" text-anchor="end">${qtyTxt}</text>
+            <text x="${xC5 + c6 / 2}" y="${ry + tyOff}" fill="${it.is_stock ? p.gndGreen : p.inkMid}" font-weight="700" font-size="7.8" text-anchor="middle">${it.is_stock ? 'Tồn kho' : 'Mua mới'}</text>
           `;
         }).join('')}
       </g>

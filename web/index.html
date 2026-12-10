@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
-  <link rel="stylesheet" href="/styles.css?v=20261209_1" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230284c7'/%3E%3Ctext x='2' y='12' font-size='9' fill='white' font-family='sans-serif'%3E3D%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css?v=20261210_1" />
   <script type="importmap">
   {
     "imports": {
@@ -21,7 +22,7 @@
       <div class="brand-badge">3D</div>
       <div>
         SubstationCAD 3D
-        <small>Thiết kế Trạm Biến Áp 22/35kV — Chuẩn EVNCPC</small>
+        <small>TBA 22/35kV — EVNCPC</small>
       </div>
     </div>
 
@@ -35,14 +36,17 @@
     </div>
 
     <div class="topbar-actions">
-      <button id="btnImportFile" class="btn" title="Nhập dữ liệu từ file PDF thuyết minh, Excel (.xlsx/.xls), Word (.docx) hoặc JSON">⬆️ Nhập File</button>
+      <button id="btnUndo" class="btn" title="Hoàn tác thay đổi thông số gần nhất (Ctrl+Z)" disabled>↩️ Hoàn tác</button>
+      <button id="btnRedo" class="btn" title="Làm lại thao tác vừa hoàn tác (Ctrl+Y)" disabled>↪️ Làm lại</button>
+      <button id="btnImportFile" class="btn" title="Mở hộp thoại nhập PDF, Excel (.xlsx/.xls), Word (.docx) hoặc JSON và tải file mẫu kiểm thử">⬆️ Nhập File</button>
       <input type="file" id="fileInput" accept=".pdf,.xlsx,.xls,.docx,.json" style="display:none" />
       <button id="btnExportExcel" class="btn btn-success" title="Xuất bộ dự toán Excel 16 sheet liên kết công thức sống gồm Nhân công lắp đặt TT37, Máy TC, Chiết tính đơn giá, Vận chuyển TT38 & PTKTTC (.xlsx)">📊 Excel</button>
-      <button id="btnExportPdfDrawings" class="btn btn-primary" title="Xuất trọn bộ 9 tờ bản vẽ kỹ thuật khổ A3 (Bìa, Mặt đứng, Nguyên lý, Tiếp địa, Đấu nối tiếp địa, Tủ điện, Xà thép, Móng cột, Bảng khối lượng) ra PDF vector">📄 PDF Bản vẽ</button>
+      <button id="btnExportPdfDrawings" class="btn btn-primary" title="Xuất trọn bộ 9 tờ bản vẽ kỹ thuật khổ A3 (Bìa, Mặt đứng, Nguyên lý, Tiếp địa, Đấu nối tiếp địa, Tủ điện, Xà thép, Móng cột, Bảng khối lượng) ra PDF vector">📄 PDF</button>
       <button id="btnExportDocx" class="btn" title="Xuất Thuyết minh 1 (Giải pháp kỹ thuật — 70 trang) giữ nguyên 100% định dạng file Word mẫu, tự điền thông số TBA và bôi vàng các mục cần sửa theo thực tế (.docx)">📝 TM1</button>
       <button id="btnExportDocxTcxd" class="btn" title="Xuất Thuyết minh 2 (Tổ chức xây dựng — 11 trang) giữ nguyên 100% định dạng file Word mẫu, tự điền thông số TBA và bôi vàng các mục cần sửa theo thực tế (.docx)">📝 TM2</button>
       <button id="btnExportDxf" class="btn" title="Xuất bản vẽ AutoCAD (.dxf)">📐 DXF</button>
-      <button id="btnExportGlb" class="btn" title="Xuất mô hình 3D chuẩn công nghiệp (.glb)">🧊 3D GLB</button>
+      <button id="btnExportGlb" class="btn" title="Xuất mô hình 3D chuẩn công nghiệp (.glb)">🧊 GLB</button>
+      <button id="btnHelp" class="btn" title="Hướng dẫn sử dụng, công thức quy đổi & kiểm tra hồ sơ EVN">❓ Hướng dẫn</button>
     </div>
   </header>
 
@@ -63,7 +67,7 @@
           </div>
           <div class="field">
             <label>Tên công trình</label>
-            <input type="text" id="inp_project_name" />
+            <textarea rows="2" id="inp_project_name" placeholder="Nhập tên đầy đủ công trình..."></textarea>
           </div>
           <div class="grid-3">
             <div class="field">
@@ -137,9 +141,9 @@
           <div id="loadTableBody" class="load-cards"></div>
           <button id="btnOpenLoadProfile" type="button" class="btn btn-sm" style="width:100%;justify-content:center;margin-top:2px;">📈 Phân bố giờ 24h &amp; Xuất đồ thị phụ tải</button>
           <div class="grid-3">
-            <div class="field"><label>Ksd</label><input type="number" step="0.05" min="0.2" max="1" id="inp_ksd" /></div>
-            <div class="field"><label>Kđt</label><input type="number" step="0.05" min="0.2" max="1" id="inp_kdt" /></div>
-            <div class="field"><label>Cosφ</label><input type="number" step="0.02" min="0.6" max="1" id="inp_cos_phi" /></div>
+            <div class="field"><label>Ksd</label><input type="text" inputmode="decimal" id="inp_ksd" /></div>
+            <div class="field"><label>Kđt</label><input type="text" inputmode="decimal" id="inp_kdt" /></div>
+            <div class="field"><label>Cosφ</label><input type="text" inputmode="decimal" id="inp_cos_phi" /></div>
           </div>
           <label class="check-row">
             <input type="checkbox" id="inp_auto_select_mba" /> Tự động chọn gam công suất MBA chuẩn EVN
@@ -163,14 +167,14 @@
           <div class="grid-2">
             <div class="field">
               <label>Loại lõi thép MBA</label>
-              <select id="inp_core_type">
-                <option value="amorphous">Amorphous (tổn hao thấp)</option>
-                <option value="silicon">Tôn silic cán lạnh</option>
+              <select id="inp_core_type" title="Amorphous tổn hao không tải Po thấp hoặc Tôn silic cán lạnh">
+                <option value="amorphous">Lõi Amorphous</option>
+                <option value="silicon">Tôn silic CRGO</option>
               </select>
             </div>
             <div class="field">
               <label>Hệ số quá tải (k_qt)</label>
-              <input type="number" step="0.1" min="1.0" max="1.6" id="inp_overload_factor" />
+              <input type="text" inputmode="decimal" id="inp_overload_factor" />
             </div>
           </div>
         </div>
@@ -212,7 +216,7 @@
             </div>
             <div class="field">
               <label>Cao cột riêng (m, 0=Theo loại)</label>
-              <input type="number" step="0.5" min="0" max="24" id="inp_pole_custom_length_m" title="Nhập chiều cao cột tùy ý (m); để 0 nếu dùng chiều cao chuẩn theo loại cột BTLT" />
+              <input type="text" inputmode="decimal" id="inp_pole_custom_length_m" title="Nhập chiều cao cột tùy ý (m); để 0 nếu dùng chiều cao chuẩn theo loại cột BTLT" />
             </div>
           </div>
           <div class="field">
@@ -239,7 +243,7 @@
                     <option value="4.0">4,0 m</option>
                     <option value="custom">Tùy chỉnh</option>
                   </select>
-                  <input type="number" step="0.1" min="0.4" max="5.0" id="inp_pole_cap_height_m" style="width:58px;flex-shrink:0;" title="Chiều cao nối dài chụp đầu cột (m)" />
+                  <input type="text" inputmode="decimal" id="inp_pole_cap_height_m" style="width:58px;flex-shrink:0;" title="Chiều cao nối dài chụp đầu cột (m)" />
                 </div>
               </div>
               <div class="field">
@@ -257,11 +261,11 @@
               <div class="grid-2">
                 <div class="field">
                   <label>Khoảng vượt đến TBA (m)</label>
-                  <input type="number" step="1" min="3" max="500" id="inp_approach_span_m" />
+                  <input type="text" inputmode="decimal" id="inp_approach_span_m" />
                 </div>
                 <div class="field">
                   <label>Cột trung gian (cột)</label>
-                  <input type="number" step="1" min="0" max="10" id="inp_approach_intermediate_poles" />
+                  <input type="text" inputmode="numeric" id="inp_approach_intermediate_poles" />
                 </div>
               </div>
               <div class="field">
@@ -279,19 +283,19 @@
             </div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Cao trình MBA (+m)</label><input type="number" step="0.2" min="0.5" max="7" id="inp_elevation_mba_m" /></div>
-            <div class="field"><label>Cao trình FCO (+m)</label><input type="number" step="0.2" min="5" max="14" id="inp_elevation_fco_m" /></div>
+            <div class="field"><label>Cao trình MBA (+m)</label><input type="text" inputmode="decimal" id="inp_elevation_mba_m" /></div>
+            <div class="field"><label>Cao trình FCO (+m)</label><input type="text" inputmode="decimal" id="inp_elevation_fco_m" /></div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Cao trình CSV/STG (+m)</label><input type="number" step="0.2" min="6" max="14" id="inp_elevation_la_m" /></div>
-            <div class="field"><label>Cao trình Tủ hạ áp (+m)</label><input type="number" step="0.1" min="0.5" max="3" id="inp_elevation_cabinet_m" /></div>
+            <div class="field"><label>Cao trình CSV/STG (+m)</label><input type="text" inputmode="decimal" id="inp_elevation_la_m" /></div>
+            <div class="field"><label>Cao trình Tủ hạ áp (+m)</label><input type="text" inputmode="decimal" id="inp_elevation_cabinet_m" /></div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Số lộ xuất tuyến hạ áp</label><input type="number" min="2" max="6" id="inp_outgoing_feeders" /></div>
-            <div class="field"><label>Dài 1 tuyến cáp hạ thế (m)</label><input type="number" min="4" max="50" id="inp_lv_cable_length_m" /></div>
+            <div class="field"><label>Số lộ xuất tuyến hạ áp</label><input type="text" inputmode="numeric" id="inp_outgoing_feeders" /></div>
+            <div class="field"><label>Dài 1 tuyến cáp hạ thế (m)</label><input type="text" inputmode="decimal" id="inp_lv_cable_length_m" /></div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Rộng tủ hạ áp (mm, 0=Tự động)</label><input type="number" step="50" min="0" max="2400" id="inp_cabinet_width_mm" /></div>
+            <div class="field"><label>Rộng tủ hạ áp (mm, 0=Tự động)</label><input type="text" inputmode="numeric" id="inp_cabinet_width_mm" /></div>
             <div class="field">
               <label>Cỡ Áptômát nhánh (bề rộng)</label>
               <select id="inp_branch_mccb_w_mm">
@@ -304,8 +308,8 @@
             </div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Cao tủ hạ áp (mm, 0=Tự động)</label><input type="number" step="50" min="0" max="2000" id="inp_cabinet_height_mm" /></div>
-            <div class="field"><label>Sâu tủ hạ áp (mm, 0=Tự động)</label><input type="number" step="50" min="0" max="1000" id="inp_cabinet_depth_mm" /></div>
+            <div class="field"><label>Cao tủ hạ áp (mm, 0=Tự động)</label><input type="text" inputmode="numeric" id="inp_cabinet_height_mm" /></div>
+            <div class="field"><label>Sâu tủ hạ áp (mm, 0=Tự động)</label><input type="text" inputmode="numeric" id="inp_cabinet_depth_mm" /></div>
           </div>
           <label class="check-row"><input type="checkbox" id="inp_use_existing_poles" /> Tận dụng cột BTLT hiện hữu</label>
           <label class="check-row"><input type="checkbox" id="inp_show_existing_tba" /> Hiển thị TBA 400kVA hiện hữu cạnh bên</label>
@@ -338,8 +342,8 @@
             </div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Điện trở suất đất ρ (Ω·m)</label><input type="number" step="5" min="15" max="800" id="inp_soil_resistivity" /></div>
-            <div class="field"><label>Áp lực gió (daN/m²)</label><input type="number" step="5" min="65" max="200" id="inp_wind_pressure_dan" /></div>
+            <div class="field"><label>Điện trở suất đất ρ (Ω·m)</label><input type="text" inputmode="decimal" id="inp_soil_resistivity" /></div>
+            <div class="field"><label>Áp lực gió (daN/m²)</label><input type="text" inputmode="decimal" id="inp_wind_pressure_dan" /></div>
           </div>
           <label class="check-row"><input type="checkbox" id="inp_use_inventory_stock" /> Tận dụng VTTB tồn kho EVN (giá mua = 0)</label>
           <label class="check-row"><input type="checkbox" id="inp_hotline_construction" /> Thi công đấu nối Hotline (TT39/2020/TT-BCT)</label>
@@ -455,7 +459,8 @@
       <div class="kpi-card">
         <div class="kpi-title">⚡ Công suất & Mang tải MBA</div>
         <div class="kpi-row"><span>Tổng P lắp đặt (ΣPlđ)</span><strong id="kpiPld">-</strong></div>
-        <div class="kpi-row"><span>Công suất cực đại (Pmax)</span><strong id="kpiPmax">-</strong></div>
+        <div class="kpi-row" title="Pmax thiết kế chọn MBA = ΣPlđ × Ksd × Kđt"><span>Pmax Thiết kế (Ksd·Kđt)</span><strong id="kpiPmax">-</strong></div>
+        <div class="kpi-row" title="Đỉnh phụ tải 24h theo giờ chạy thực tế từng thiết bị"><span>Đỉnh đồ thị 24h (Chính/Thử)</span><strong id="kpiPmax24h" style="color:#fbbf24">-</strong></div>
         <div class="kpi-row"><span>Công suất tính toán (Stt)</span><strong id="kpiStt">-</strong></div>
         <div class="kpi-row"><span>MBA chọn / Đề xuất</span><strong id="kpiMba" style="color:#38bdf8">-</strong></div>
         <div class="meter-bar"><div id="loadMeter" class="meter-fill" style="width:0%;background:#22c55e"></div></div>
@@ -492,7 +497,70 @@
     </aside>
   </main>
 
+  <!-- IMPORT MODAL -->
+  <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="importModalTitle">⬆️ Nhập dữ liệu hồ sơ TBA (.PDF, .XLSX, .DOCX, .JSON)</h3>
+        <button type="button" id="btnCloseImportModal" class="btn btn-sm">✕ Đóng</button>
+      </div>
+      <div class="modal-body">
+        <div id="importDropzone" class="dropzone">
+          <div style="font-size:13.5px;font-weight:700;color:#fff;margin-bottom:6px;">Kéo thả file vào đây hoặc chọn từ máy tính</div>
+          <div style="font-size:11.5px;color:#94a3b8;margin-bottom:12px;">
+            Hỗ trợ: Dự án <strong>.json</strong> (lưu từ app), Thuyết minh <strong>.pdf / .docx</strong> (bóc công suất, cột, vị trí), Dự toán <strong>.xlsx/.xls</strong> (bóc danh mục phụ tải / MBA).
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+            <label for="fileInput" class="btn btn-primary" style="cursor:pointer;">📁 Chọn file từ máy...</label>
+            <button type="button" id="btnDownloadSampleJson" class="btn">⬇️ Tải file mẫu (.json)</button>
+            <button type="button" id="btnTestDemoImport" class="btn btn-success">🧪 Thử nhập cấu hình mẫu (560kVA)</button>
+          </div>
+        </div>
+        <div id="importResultLog" style="background:#0b1120;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:#cbd5e1;min-height:48px;">
+          Sẵn sàng tiếp nhận file. Chưa có thao tác nhập nào trong phiên này.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HELP / GUIDE MODAL -->
+  <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="helpModalTitle">❓ Hướng dẫn sử dụng &amp; Đối chiếu Hồ sơ SubstationCAD 3D</h3>
+        <button type="button" id="btnCloseHelpModal" class="btn btn-sm">✕ Đóng</button>
+      </div>
+      <div class="modal-body" style="font-size:12.5px;color:#cbd5e1;">
+        <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:10px 12px;">
+          <strong style="color:#38bdf8;">1. Quy trình 5 bước thiết kế trạm biến áp hoàn chỉnh:</strong>
+          <ul style="padding-left:18px;margin-top:4px;">
+            <li><strong>Bước 1:</strong> Chọn Preset EVN mẫu hoặc nhập thủ công ở cột trái (Tên CT, phụ tải, Ksd/Kđt/Cosφ, kiểu cột, chụp đầu cột, dây từ trụ gần nhất).</li>
+            <li><strong>Bước 2:</strong> Mở tab <strong>Đồ thị phụ tải</strong> để chỉnh lịch vận hành 24h (SX Chính 80–90% &amp; SX Thử 50–60%) và số ngày làm việc/tháng.</li>
+            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> để xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (BV-01 → BV-09).</li>
+            <li><strong>Bước 4:</strong> Hiệu chỉnh VTTB tồn kho/mua mới ở <strong>Bảng kê VTTB</strong>; kiểm tra NPV/IRR/Dòng tiền 15 năm trong <strong>Dự toán &amp; Kinh tế</strong>.</li>
+            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 16 sheet</strong>, <strong>PDF 9 tờ A3</strong>, <strong>DXF tỉ lệ 1:1 mm</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
+          </ul>
+        </div>
+        <div style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.28);border-radius:8px;padding:10px 12px;">
+          <strong style="color:#fbbf24;">2. Đối chiếu 2 định nghĩa Pmax &amp; Sản lượng điện năng:</strong>
+          <ul style="padding-left:18px;margin-top:4px;">
+            <li><strong>Pmax Thiết kế</strong> = <code>ΣPlđ × Ksd × Kđt</code> (dùng tính <code>Stt = Pmax / Cosφ</code> chọn MBA theo quy chuẩn EVN).</li>
+            <li><strong>Đỉnh đồ thị 24h</strong> = <code>max_h Σ(Pđm × %vận hành)</code> (đỉnh đồng thời theo giờ chạy SX Chính / SX Thử).</li>
+            <li><strong>Sản lượng năm PTKTTC</strong> = <code>Điện năng 24h (SX Chính) × Số ngày/tháng × 12 tháng</code> (liên kết trực tiếp, chỉnh được giá bán/giá mua sỉ/WACC/O&amp;M).</li>
+          </ul>
+        </div>
+        <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.28);border-radius:8px;padding:10px 12px;">
+          <strong style="color:#4ade80;">3. Phím tắt &amp; Kiểm tra CAD:</strong>
+          <ul style="padding-left:18px;margin-top:4px;">
+            <li><strong>Ctrl+Z / ↩️ Hoàn tác</strong> và <strong>Ctrl+Y / ↪️ Làm lại</strong>: Lưu tối đa 30 bước thay đổi thông số gần nhất.</li>
+            <li><strong>File .DXF xuất ra</strong> vẽ đúng tỉ lệ <strong>1:1 mm</strong> (<code>$DIMLFAC = 1.0</code>, lệnh <code>DLI</code> đo trực tiếp ra đúng kích thước mm thực tế như tủ 1050×1150mm, áptômát, xà, móng).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
-  <script type="module" src="/js/main.js?v=20261209_1"></script>
+  <script type="module" src="/js/main.js?v=20261210_1"></script>
 </body>
 </html>

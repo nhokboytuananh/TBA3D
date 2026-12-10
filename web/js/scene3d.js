@@ -271,11 +271,17 @@ export class SubstationScene3D {
       (g && g.station_type === 'treo_1cot' ? 0.9 : 0);
     const cabX = g && g.station_type === 'treo_cot_doi_ngang_16m' ? -1.10 : mbaX;
 
+    const cx = this.animRefs?.corePlanCenter?.x ?? (mbaX * 0.5);
+    const hasApp = Boolean(g?.has_approach_span);
+    const planCamH = hasApp ? Math.max(20.5, topY + 9.0) : Math.max(15.5, topY + 6.0);
+    const planCamX = hasApp ? cx - 2.6 : cx;
+    const planTargetY = hasApp ? 2.2 : 3.2;
+
     const presets = {
-      iso: { pos: [10.5 * hScale, 6.2 + topY * 0.16, 16.5 * hScale], target: [0.4, midY, 0] },
-      front: { pos: [0.6, midY, 18.2 * hScale], target: [0.6, midY, 0] },
-      side: { pos: [16.5 * hScale, midY, 0.5], target: [0.5, midY, 0] },
-      top: { pos: [0.6, 22.5 * hScale, 0.2], target: [0.6, 2.0, 0] },
+      iso: { pos: [10.5 * hScale, 6.2 + topY * 0.16, 16.5 * hScale], target: [cx, midY, 0] },
+      front: { pos: [cx, midY, 17.5 * hScale], target: [cx, midY, 0] },
+      side: { pos: [16.5 * hScale, midY, 0.5], target: [cx, midY, 0] },
+      top: { pos: [planCamX, planCamH, 0.08], target: [planCamX, planTargetY, 0] },
       hv_top: { pos: [4.2, topY - 0.3, 5.8], target: [mbaX * 0.6, topY - 1.4, 0] },
       mba: { pos: [mbaX + 2.8, mbaY + 1.4, 3.8], target: [mbaX, mbaY + 0.8, 0] },
       cabinet: { pos: [cabX + (cabX < 0 ? -0.6 : 0.6), (g?.elev_cab_m || 1.2) + 0.75, 2.6], target: [cabX, (g?.elev_cab_m || 1.2) + 0.6, 0.2] },
@@ -290,6 +296,7 @@ export class SubstationScene3D {
       this.setState({ doorOpen: true });
     }
 
+    this._targetPreset = preset;
     this.camAnim = {
       startPos: this.camera.position.clone(),
       endPos: new THREE.Vector3(...p.pos),
@@ -346,15 +353,27 @@ export class SubstationScene3D {
 
   _animate() {
     const now = performance.now();
+    const dt = this._lastAnimMs ? Math.min(0.12, (now - this._lastAnimMs) * 0.001) : 0.016;
+    this._lastAnimMs = now;
     const elapsed = (now - this._startTime) * 0.001;
 
-    // Smooth camera preset interpolation
+    // Smooth wall-clock camera preset interpolation (independent of GPU/SwiftShader framerate)
     if (this.camAnim) {
-      this.camAnim.progress = Math.min(1, this.camAnim.progress + 0.055);
+      this.camAnim.progress = Math.min(1, this.camAnim.progress + dt / 0.42);
       const t = 1 - Math.pow(1 - this.camAnim.progress, 3); // Ease out cubic
       this.camera.position.lerpVectors(this.camAnim.startPos, this.camAnim.endPos, t);
       this.controls.target.lerpVectors(this.camAnim.startTarget, this.camAnim.endTarget, t);
-      if (this.camAnim.progress >= 1) this.camAnim = null;
+      if (this.camAnim.progress >= 1) {
+        this.camAnim = null;
+        this._targetPreset = null;
+      }
+    }
+
+    // Auto-switch vertical elevation stack vs X-Z plan callouts when looking top-down ("Mặt bằng")
+    if (this.animRefs?.verticalDimGroup && this.animRefs?.planDimGroup) {
+      const isPlanView = (this.controls.getPolarAngle() < 0.28) || (this._targetPreset === 'top' && (this.camAnim?.progress ?? 0) >= 0.45);
+      this.animRefs.verticalDimGroup.visible = !isPlanView;
+      this.animRefs.planDimGroup.visible = isPlanView;
     }
 
     // Smooth cabinet & kiosk door animation

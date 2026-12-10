@@ -1102,23 +1102,27 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
 
     # Block 2: PTKTTC Parameters & Live NPV / IRR / B/C
     p0 = r_pld + 2
-    ws_pt.cell(p0, 1, "PHÂN TÍCH HIỆU QUẢ KINH TẾ - TÀI CHÍNH (15 NĂM VẬN HÀNH — ĐVT: TRIỆU ĐỒNG)").font = F_SEC
+    pt_b = budget_meta["ptkttc"]["base"]
+    pt_assump = pt_b.get("assumptions") or {}
+    pt_yrs = int(pt_assump.get("years") or 15)
+    ws_pt.cell(p0, 1, f"PHÂN TÍCH HIỆU QUẢ KINH TẾ - TÀI CHÍNH ({pt_yrs} NĂM VẬN HÀNH — ĐVT: TRIỆU ĐỒNG)").font = F_SEC
     params_pt = [
         (p0 + 1, "Tổng vốn đầu tư trước thuế (Triệu đồng)", "=TDT!C15/1000000", F_LINK_B, "#,##0.00"),
-        (p0 + 2, "Sản lượng điện thương phẩm năm 1 (kWh)", budget_meta["ptkttc"]["base"]["annual_kwh"], F_INPUT, "#,##0"),
-        (p0 + 3, "Giá bán điện bình quân (VNĐ/kWh)", 2150, F_INPUT, "#,##0"),
-        (p0 + 4, "Giá mua điện đầu nguồn (VNĐ/kWh)", 1690, F_INPUT, "#,##0"),
-        (p0 + 5, "Tốc độ tăng trưởng phụ tải hàng năm", 0.028, F_INPUT, "0.0%"),
-        (p0 + 6, "Lãi suất chiết khấu tài chính (WACC)", 0.092, F_INPUT, "0.0%"),
-        (p0 + 7, "Chi phí O&M hàng năm (% VĐT)", 0.02, F_INPUT, "0.0%"),
+        (p0 + 2, f"Sản lượng điện năm 1 ({pt_b.get('e_day_kwh', 0):g} kWh/ng × {pt_b.get('operating_days_yr', 312)} ng)", pt_b["annual_kwh"], F_INPUT, "#,##0"),
+        (p0 + 3, "Giá bán điện bình quân (VNĐ/kWh)", pt_assump.get("sell_price", 2150), F_INPUT, "#,##0"),
+        (p0 + 4, "Giá mua điện + chi phí truyền tải (VNĐ/kWh)", pt_assump.get("buy_price", 1960), F_INPUT, "#,##0"),
+        (p0 + 5, "Tốc độ tăng trưởng phụ tải hàng năm", (pt_assump.get("growth_pct", 2.8)) / 100.0, F_INPUT, "0.0%"),
+        (p0 + 6, "Lãi suất chiết khấu tài chính (WACC)", (pt_assump.get("wacc_pct", 9.2)) / 100.0, F_INPUT, "0.0%"),
+        (p0 + 7, "Chi phí O&M hàng năm (% VĐT)", (pt_assump.get("om_pct", 2.5)) / 100.0, F_INPUT, "0.0%"),
+        (p0 + 8, "Tổn thất điện năng MBA hàng năm (kWh/năm)", round(elec.get("annual_loss_kwh", 0)), F_INPUT, "#,##0"),
     ]
     for rr, lbl, val, fnt, nfmt in params_pt:
         ws_pt.cell(rr, 2, lbl).font = F_NORM; ws_pt.cell(rr, 2).border = B_ALL
         c = ws_pt.cell(rr, 3, val)
         c.font = fnt; c.number_format = nfmt; c.alignment = AL_R; c.border = B_ALL
 
-    cf_hdr = p0 + 9
-    style_header_row(ws_pt, cf_hdr, ["Năm", "Vốn ĐT (Tr.đ)", "Doanh thu (Tr.đ)", "Mua điện + O&M (Tr.đ)", "Dòng tiền ròng NCF (Tr.đ)", "Dòng tiền tích lũy (Tr.đ)", "Ghi chú"])
+    cf_hdr = p0 + 10
+    style_header_row(ws_pt, cf_hdr, ["Năm", "Vốn ĐT (Tr.đ)", "Doanh thu (Tr.đ)", "Mua điện + Tổn thất + O&M (Tr.đ)", "Dòng tiền ròng NCF (Tr.đ)", "Dòng tiền tích lũy (Tr.đ)", "Ghi chú"])
     cf_y0 = cf_hdr + 1
     ws_pt.cell(cf_y0, 1, 0).alignment = AL_C
     ws_pt.cell(cf_y0, 2, f"=C{p0+1}").number_format = NUM_DEC
@@ -1130,18 +1134,18 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     for col in range(1, 8):
         ws_pt.cell(cf_y0, col).border = B_ALL; ws_pt.cell(cf_y0, col).font = F_NORM
 
-    for yr in range(1, 16):
+    for yr in range(1, pt_yrs + 1):
         rr = cf_y0 + yr
         ws_pt.cell(rr, 1, yr).alignment = AL_C
         ws_pt.cell(rr, 2, 0).number_format = NUM_DEC
         ws_pt.cell(rr, 3, f"=$C${p0+2}*((1+$C${p0+5})^(A{rr}-1))*$C${p0+3}/1000000").number_format = NUM_DEC
-        ws_pt.cell(rr, 4, f"=$C${p0+2}*((1+$C${p0+5})^(A{rr}-1))*$C${p0+4}/1000000+$C${p0+1}*$C${p0+7}").number_format = NUM_DEC
+        ws_pt.cell(rr, 4, f"=($C${p0+2}*((1+$C${p0+5})^(A{rr}-1))+$C${p0+8})*$C${p0+4}/1000000+$C${p0+1}*$C${p0+7}").number_format = NUM_DEC
         ws_pt.cell(rr, 5, f"=C{rr}-B{rr}-D{rr}").number_format = NUM_DEC
         ws_pt.cell(rr, 6, f"=F{rr-1}+E{rr}").number_format = NUM_DEC
         ws_pt.cell(rr, 7, f'=IF(F{rr}>=0,"Đã hoàn vốn","Đang thu hồi vốn")')
         for col in range(1, 8):
             ws_pt.cell(rr, col).border = B_ALL; ws_pt.cell(rr, col).font = F_NORM
-    cf_y15 = cf_y0 + 15
+    cf_y15 = cf_y0 + pt_yrs
 
     # Summary KPI box next to PTKTTC params (cols E-F)
     ws_pt.cell(p0 + 1, 5, "CHỈ TIÊU HIỆU QUẢ DỰ ÁN (TÍNH TỰ ĐỘNG)").font = F_SEC

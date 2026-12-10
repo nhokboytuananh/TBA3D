@@ -21,11 +21,18 @@ function fmtVnInt(v) {
   return Math.round(Number(v) || 0).toLocaleString('vi-VN');
 }
 
+function parseCleanDec(v, fallback = 0) {
+  const s = String(v ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? Math.round(n * 1000) / 1000 : fallback;
+}
+
 /**
- * Compute nice Y-axis upper bound & step (defaulting to 50 kW gridlines just like official EVN PDF charts).
+ * Compute nice Y-axis upper bound & step (never clipping below actual peak load!).
  */
 function computeYScale(maxVal, customMax) {
-  const target = customMax > 0 ? customMax : Math.max(maxVal * 1.18, 50);
+  const minSafe = Math.max(maxVal * 1.15, 50);
+  const target = customMax > 0 ? Math.max(customMax, maxVal * 1.08) : minSafe;
   let step = 50;
   if (target <= 60) step = 10;
   else if (target <= 140) step = 20;
@@ -33,8 +40,11 @@ function computeYScale(maxVal, customMax) {
   else if (target <= 1600) step = 100;
   else step = 200;
 
-  const yMax = customMax > 0 ? customMax : Math.ceil(target / step) * step;
-  return { yMax: Math.max(yMax, step), step };
+  const minSafeRounded = Math.ceil((maxVal * 1.08) / step) * step;
+  const yMax = customMax > 0
+    ? Math.max(customMax, minSafeRounded, step)
+    : Math.max(Math.ceil(target / step) * step, step);
+  return { yMax, step, clampedUp: customMax > 0 && customMax < minSafeRounded };
 }
 
 /**
@@ -341,7 +351,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
           </td>
           <td class="num">${r.qty}</td>
           <td class="num">${fmtVnNum(r.p_dm_kw)}</td>
-          <td class="num"><input type="number" class="lp-pct-inp" data-r="${rIdx}" min="5" max="120" step="5" value="${pctVal}" title="Hệ số tải % Pđm của thiết bị này" /></td>
+          <td class="num"><input type="text" inputmode="decimal" class="lp-pct-inp" data-r="${rIdx}" value="${pctVal}" title="Hệ số tải % Pđm của thiết bị này (5–120%)" /></td>
           <td class="num" style="color:${isEditingMain ? '#38bdf8' : '#fbbf24'};font-weight:700;">${fmtVnNum(pEff)}</td>
           <td><input type="text" class="lp-range-inp" data-r="${rIdx}" value="${escXml(rangeStr)}" placeholder="VD: 6-8, 12-15" title="Nhập khung giờ chạy cách nhau bằng dấu phẩy (VD: 0-6, 12-15, 22-24)" /></td>
           ${cells}
@@ -382,7 +392,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
           <div class="field">
             <label>HS tải SX Chính thức (% Pđm — chuẩn 80–90%)</label>
             <div style="display:flex;gap:4px;align-items:center;">
-              <input type="number" id="lp_main_pct" min="10" max="100" step="5" value="${cfg.main_pct ?? 85}" style="width:72px;" />
+              <input type="text" inputmode="decimal" id="lp_main_pct" value="${cfg.main_pct ?? 85}" style="width:72px;" />
               <button type="button" class="btn btn-sm lp-quick-main" data-v="80">80%</button>
               <button type="button" class="btn btn-sm lp-quick-main" data-v="85">85%</button>
               <button type="button" class="btn btn-sm lp-quick-main" data-v="90">90%</button>
@@ -391,7 +401,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
           <div class="field">
             <label>HS tải Chạy thử / SX Thử (% Pđm — chuẩn 50–60%)</label>
             <div style="display:flex;gap:4px;align-items:center;">
-              <input type="number" id="lp_trial_pct" min="10" max="100" step="5" value="${cfg.trial_pct ?? 55}" style="width:72px;" />
+              <input type="text" inputmode="decimal" id="lp_trial_pct" value="${cfg.trial_pct ?? 55}" style="width:72px;" />
               <button type="button" class="btn btn-sm lp-quick-trial" data-v="50">50%</button>
               <button type="button" class="btn btn-sm lp-quick-trial" data-v="55">55%</button>
               <button type="button" class="btn btn-sm lp-quick-trial" data-v="60">60%</button>
@@ -399,13 +409,13 @@ export function renderLoadProfileTab(container, result, callbacks) {
           </div>
           <div class="field">
             <label>Ngày làm việc / tháng</label>
-            <input type="number" id="lp_working_days" min="1" max="31" step="1" value="${cfg.working_days_month ?? 26}" />
+            <input type="text" inputmode="numeric" id="lp_working_days" value="${cfg.working_days_month ?? 26}" />
           </div>
           <div class="field">
             <label>Trục Y tối đa SX Chính / Thử (0=Tự động)</label>
             <div style="display:flex;gap:4px;">
-              <input type="number" id="lp_ymax_main" min="0" step="50" value="${cfg.y_max_main || 0}" placeholder="Chính" title="Trục Y tối đa SX Chính (kW, 0 = tự động)" />
-              <input type="number" id="lp_ymax_trial" min="0" step="50" value="${cfg.y_max_trial || 0}" placeholder="Thử" title="Trục Y tối đa SX Thử (kW, 0 = tự động)" />
+              <input type="text" inputmode="decimal" id="lp_ymax_main" value="${cfg.y_max_main || 0}" placeholder="Chính" title="Trục Y tối đa SX Chính (kW, 0 = tự động mở rộng tránh cắt đỉnh)" />
+              <input type="text" inputmode="decimal" id="lp_ymax_trial" value="${cfg.y_max_trial || 0}" placeholder="Thử" title="Trục Y tối đa SX Thử (kW, 0 = tự động mở rộng tránh cắt đỉnh)" />
             </div>
           </div>
           <div class="field">
@@ -443,16 +453,23 @@ export function renderLoadProfileTab(container, result, callbacks) {
         </div>
         <div class="big-kpi">
           <label>Sản lượng điện SX Chính</label>
-          <div class="val" style="color:#4ade80;">${fmtVnInt(sm.e_month_kwh)} kWh/th</div>
-          <div class="sub">${fmtVnNum(sm.e_day_kwh)} kWh/ngày × ${cfg.working_days_month ?? 26} ngày</div>
+          <div class="val" style="color:#4ade80;">${fmtVnInt(sm.e_year_kwh)} kWh/năm</div>
+          <div class="sub">${fmtVnNum(sm.e_day_kwh)} kWh/ng × ${cfg.working_days_month ?? 26} ng × 12 th (${fmtVnInt(sm.e_month_kwh)}/th)</div>
         </div>
         <div class="big-kpi">
           <label>Cơ cấu biểu giá EVN (SX Chính)</label>
-          <div class="val" style="font-size:13.5px;color:#e2e8f0;line-height:1.45;">
-            Cao điểm: <span style="color:#f87171;">${fmtVnNum(sm.e_peak_kwh)}</span> | Thấp điểm: <span style="color:#4ade80;">${fmtVnNum(sm.e_offpeak_kwh)}</span> kWh
+          <div class="val" style="font-size:13px;color:#e2e8f0;line-height:1.45;">
+            Cao điểm: <span style="color:#f87171;">${fmtVnNum(sm.e_peak_kwh)} kWh</span> | Thấp điểm: <span style="color:#4ade80;">${fmtVnNum(sm.e_offpeak_kwh)} kWh</span>
           </div>
           <div class="sub">Giờ bình thường: ${fmtVnNum(sm.e_normal_kwh)} kWh/ngày</div>
         </div>
+      </div>
+
+      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:8px 12px;font-size:12px;color:#cbd5e1;line-height:1.5;">
+        <strong style="color:#38bdf8;">ℹ️ Đối chiếu số liệu giữa các tab:</strong>
+        • <strong>Pmax Thiết kế chọn MBA</strong> (tab 3D): <code>ΣPlđ × Ksd × Kđt</code> = <strong>${fmtVnNum(result.load_summary?.p_max_formula_kw)} kW</strong> (chọn MBA ${kva}kVA).
+        • <strong>Pmax Đồ thị giờ 24h</strong>: SX Chính (${cfg.main_pct ?? 85}% ĐM đồng thời) = <strong style="color:#38bdf8;">${fmtVnNum(sm.p_max_kw)} kW</strong> | Chạy thử (${cfg.trial_pct ?? 55}% ĐM) = <strong style="color:#fbbf24;">${fmtVnNum(st.p_max_kw)} kW</strong>.
+        • <strong>Sản lượng năm liên thông PTKTTC</strong>: <strong>${fmtVnNum(sm.e_day_kwh)} kWh/ngày × ${cfg.working_days_month ?? 26} ngày/tháng × 12 tháng = ${fmtVnInt(sm.e_year_kwh)} kWh/năm</strong>.
       </div>
 
       <!-- EVN STEP LOAD CHARTS (WHITE PAPER PREVIEW) -->
@@ -542,11 +559,11 @@ export function renderLoadProfileTab(container, result, callbacks) {
   // Config inputs -> update load_profile_cfg
   const pushCfgUpdate = () => {
     callbacks.onUpdateCfg({
-      main_pct: parseFloat(container.querySelector('#lp_main_pct')?.value) || 85,
-      trial_pct: parseFloat(container.querySelector('#lp_trial_pct')?.value) || 55,
-      working_days_month: parseInt(container.querySelector('#lp_working_days')?.value, 10) || 26,
-      y_max_main: parseFloat(container.querySelector('#lp_ymax_main')?.value) || 0,
-      y_max_trial: parseFloat(container.querySelector('#lp_ymax_trial')?.value) || 0,
+      main_pct: Math.max(5, Math.min(120, parseCleanDec(container.querySelector('#lp_main_pct')?.value, 85))),
+      trial_pct: Math.max(5, Math.min(120, parseCleanDec(container.querySelector('#lp_trial_pct')?.value, 55))),
+      working_days_month: Math.max(1, Math.min(31, Math.round(parseCleanDec(container.querySelector('#lp_working_days')?.value, 26)))),
+      y_max_main: Math.max(0, parseCleanDec(container.querySelector('#lp_ymax_main')?.value, 0)),
+      y_max_trial: Math.max(0, parseCleanDec(container.querySelector('#lp_ymax_trial')?.value, 0)),
       title_main: container.querySelector('#lp_title_main')?.value || 'ĐỒ THỊ PHỤ TẢI SẢN XUẤT CHÍNH',
       title_trial: container.querySelector('#lp_title_trial')?.value || 'ĐỒ THỊ PHỤ TẢI SẢN XUẤT THỬ',
       use_profile_pmax: Boolean(container.querySelector('#lp_use_profile_pmax')?.checked),
@@ -605,8 +622,8 @@ export function renderLoadProfileTab(container, result, callbacks) {
   container.querySelectorAll('.lp-pct-inp').forEach((inp) => {
     inp.addEventListener('change', () => {
       const rIdx = parseInt(inp.dataset.r, 10);
-      const v = parseFloat(inp.value);
-      if (!Number.isNaN(v) && v > 0) {
+      const v = parseCleanDec(inp.value, -1);
+      if (v > 0) {
         callbacks.onUpdateLoadRow(rIdx, isEditingMain ? { main_pct: v } : { trial_pct: v });
       }
     });

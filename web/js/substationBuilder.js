@@ -1547,6 +1547,8 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     energyCurves: [],
     energyPulses: [],
     dimensionsGroup: new THREE.Group(),
+    verticalDimGroup: new THREE.Group(),
+    planDimGroup: new THREE.Group(),
     safetyGroup: new THREE.Group(),
     contextGroup: new THREE.Group(),
   };
@@ -2378,15 +2380,35 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     { y: 0.12, label: `±0.00m Mặt đất tự nhiên`, col: '#cbd5e1' },
     { y: -g.pole_buried_m, label: `-${g.pole_buried_m.toFixed(2)}m Đáy móng ${g.foundation_type}`, col: '#94a3b8' },
   ];
+  const verticalDimG = animRefs.verticalDimGroup;
   elevList.forEach((ev) => {
-    dimG.add(createElevationMarker(dimX, ev.y, 0.2, ev.label, ev.col));
+    verticalDimG.add(createElevationMarker(dimX, ev.y, 0.2, ev.label, ev.col));
   });
   // Vertical dimension guide pole
   const guideGeom = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(dimX - 0.15, -g.pole_buried_m, 0.2),
     new THREE.Vector3(dimX - 0.15, g.pole_above_m, 0.2),
   ]);
-  dimG.add(new THREE.Line(guideGeom, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })));
+  verticalDimG.add(new THREE.Line(guideGeom, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })));
+  dimG.add(verticalDimG);
+
+  // Plan-view (Mặt bằng) separated X-Z CSS2D callouts so labels NEVER pile up when looking straight down
+  const planDimG = animRefs.planDimGroup;
+  const planCtrX = stype === 'bet_kiosk' ? (mainPoleX + mbaX) / 2 : (stype === 'gian_2cot' ? 0 : (mainPoleX + mbaX) / 2);
+  const vLabel = elec.voltage_label || `${elec.voltage_hv_kv}/${elec.voltage_lv_kv}kV`;
+  const planMarkers = [
+    { x: mainPoleX - 0.9, y: g.pole_above_m + 0.2, z: -1.65, label: `Cột ${g.pole_code || inp.pole_type}${capOpts ? ` (+Chụp ${capOpts.height_m}m)` : ''}`, col: '#38bdf8' },
+    { x: mbaX + 1.05, y: g.elev_mba_m + 0.8, z: -1.35, label: `MBA ${elec.mba_kva}kVA (${vLabel})`, col: '#22c55e' },
+    { x: cabPos.x + 0.8, y: g.elev_cab_m + 0.8, z: cabPos.z + 1.55, label: `Tủ hạ áp AT-${elec.mccb_a}A`, col: '#a855f7' },
+    { x: mainPoleX - 1.55, y: 0.35, z: 1.75, label: `Tiếp địa ${g.grounding_type}: R=${result.structural.grounding.r_total_ohm}Ω`, col: '#4ade80' },
+  ];
+  planMarkers.forEach((pm) => {
+    planDimG.add(createElevationMarker(pm.x, pm.y, pm.z, pm.label, pm.col));
+  });
+  planDimG.visible = false;
+  dimG.add(planDimG);
+  animRefs.corePlanCenter = { x: planCtrX, z: 0 };
+
   dimG.visible = showDimensions;
   root.add(dimG);
 
