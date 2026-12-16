@@ -78,7 +78,7 @@ async function detectBackendMode() {
 async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
   if (fetchedFiles.has(vfsPath)) return;
   const bust = urlPath.includes('?') ? '&' : '?';
-  const resp = await fetch(`${urlPath}${bust}v=20261216_ui6`, { cache: 'no-store' });
+  const resp = await fetch(`${urlPath}${bust}v=20261216_ui7`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
   const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
   if (dir) {
@@ -105,11 +105,15 @@ async function ensurePyodideCore() {
       );
       await loadScriptOnce(PYODIDE_INDEX + 'pyodide.js');
       const py = await window.loadPyodide({ indexURL: PYODIDE_INDEX });
-      py.FS.mkdirTree('/app/engine');
+      py.FS.mkdirTree('/app/engine/norms');
       py.FS.mkdirTree('/app/templates');
 
       await Promise.all([
         fetchToVfs(py, '/py/engine/__init__.py', '/app/engine/__init__.py'),
+        fetchToVfs(py, '/py/engine/norms_loader.py', '/app/engine/norms_loader.py'),
+        fetchToVfs(py, '/py/engine/norms/registry.json', '/app/engine/norms/registry.json'),
+        fetchToVfs(py, '/py/engine/norms/tt38_2026_v1.json', '/app/engine/norms/tt38_2026_v1.json'),
+        fetchToVfs(py, '/py/engine/norms/tt12_2021_legacy.json', '/app/engine/norms/tt12_2021_legacy.json'),
         fetchToVfs(py, '/py/engine/catalog.py', '/app/engine/catalog.py'),
         fetchToVfs(py, '/py/engine/calculator.py', '/app/engine/calculator.py'),
       ]);

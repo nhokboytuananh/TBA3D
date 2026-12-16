@@ -8,6 +8,9 @@ Grounded directly in real design documents from:
 
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Dict, Any, List
+from .norms_loader import load_norm_pack, interp_norm_rate
+
+_DEFAULT_NORM_PACK = load_norm_pack()
 
 
 def excel_round(val: float, ndigits: int = 0):
@@ -498,94 +501,12 @@ UNIT_PRICES_VND: Dict[str, float] = {
 }
 
 # ==============================================================================
-# ĐƠN GIÁ NHÂN CÔNG XÂY DỰNG & LẮP ĐẶT ĐIỆN (CHUẨN TT37 / EVNCPC 2026-2027)
-# (Trích chính xác từ sheet 'Nhân công' trong Du-Toan-Dak-Ha & DAK-TO)
+# ĐƠN GIÁ NHÂN CÔNG, CA MÁY & ĐỊNH MỨC LẮP ĐẶT — NẠP TỪ `engine/norms/*.json`
+# (Nguồn chân lý duy nhất: sửa/thêm Thông tư mới chỉ cần cập nhật file JSON!)
 # ==============================================================================
-LABOR_RATES_TT37: Dict[str, Dict[str, Any]] = {
-    "NCXD-N04-TT37": {"code": "NCXD-N04-TT37", "name": "Nhân công lắp đặt điện, đường dây & TBA (Nhóm 4 - TT37)", "unit": "công", "hcb": 1.0, "base_rate": 301_300, "avg_hcb": 1.0},
-    "NCXD-N03-TT37": {"code": "NCXD-N03-TT37", "name": "Nhân công xây dựng móng, bê tông, tiếp địa (Nhóm 3 - TT37)", "unit": "công", "hcb": 1.0, "base_rate": 279_000, "avg_hcb": 1.0},
-    "KS-TT37":       {"code": "KS-TT37",       "name": "Kỹ sư khảo sát, thí nghiệm hiệu chỉnh thiết bị điện - TT37", "unit": "công", "hcb": 1.0, "base_rate": 281_800, "avg_hcb": 1.0},
-    "NCXD-N02-TT37": {"code": "NCXD-N02-TT37", "name": "Nhân công xây dựng phổ thông (Nhóm 2 - TT37)", "unit": "công", "hcb": 1.0, "base_rate": 268_800, "avg_hcb": 1.0},
-    "NCXD-N01-TT37": {"code": "NCXD-N01-TT37", "name": "Nhân công đào đắp đất thủ công (Nhóm 1 - TT37)", "unit": "công", "hcb": 1.0, "base_rate": 239_800, "avg_hcb": 1.0},
-    "VH-TT37":       {"code": "VH-TT37",       "name": "Nhân công vận hành máy thi công - TT37", "unit": "công", "hcb": 1.0, "base_rate": 298_100, "avg_hcb": 1.0},
-    "LX-TT37":       {"code": "LX-TT37",       "name": "Lái xe ô tô tải / cần trục / xe nâng - TT37", "unit": "công", "hcb": 1.0, "base_rate": 284_800, "avg_hcb": 1.0},
-}
-
-# ==============================================================================
-# ĐƠN GIÁ CA MÁY THI CÔNG & THIẾT BỊ THÍ NGHIỆM (CHUẨN EVNCPC 2026-2027)
-# (Trích chính xác từ sheet 'Máy thi công' trong Du-Toan-Dak-Ha)
-# ==============================================================================
-MACHINE_RATES_VND: Dict[str, Dict[str, Any]] = {
-    "M102.0103":  {"code": "M102.0103",  "name": "Cần trục ô tô sức nâng 5 tấn", "unit": "ca", "orig_price": 769_879_000,  "shifts_yr": 250, "fuel_cost": 653_610, "driver_nc": "LX-TT37", "driver_cnt": 2.0, "shift_rate": 1_804_272},
-    "M102.0105":  {"code": "M102.0105",  "name": "Cần trục ô tô sức nâng 10 tấn", "unit": "ca", "orig_price": 1_328_572_000, "shifts_yr": 250, "fuel_cost": 845_000, "driver_nc": "LX-TT37", "driver_cnt": 2.0, "shift_rate": 2_348_517},
-    "M101.0101":  {"code": "M101.0101",  "name": "Máy đào 1 gàu bánh xích 0,4m³", "unit": "ca", "orig_price": 809_944_000,  "shifts_yr": 280, "fuel_cost": 936_841, "driver_nc": "VH-TT37", "driver_cnt": 1.0, "shift_rate": 2_018_030},
-    "M101.0803":  {"code": "M101.0803",  "name": "Máy đầm đất cầm tay (70 kg)", "unit": "ca", "orig_price": 35_771_000,   "shifts_yr": 200, "fuel_cost": 74_520,  "driver_nc": "VH-TT37", "driver_cnt": 1.0, "shift_rate": 423_117},
-    "M104.0102":  {"code": "M104.0102",  "name": "Máy trộn bê tông 250 lít", "unit": "ca", "orig_price": 30_210_000,   "shifts_yr": 165, "fuel_cost": 24_244,  "driver_nc": "VH-TT37", "driver_cnt": 1.0, "shift_rate": 375_920},
-    "M112.1101":  {"code": "M112.1101",  "name": "Máy đầm bàn / đầm dùi bê tông 1,0kW", "unit": "ca", "orig_price": 6_420_000,    "shifts_yr": 200, "fuel_cost": 18_500,  "driver_nc": "VH-TT37", "driver_cnt": 1.0, "shift_rate": 325_849},
-    "M112.2601":  {"code": "M112.2601",  "name": "Máy cắt uốn cốt thép 5kW", "unit": "ca", "orig_price": 18_200_000,   "shifts_yr": 200, "fuel_cost": 26_400,  "driver_nc": "VH-TT37", "driver_cnt": 1.0, "shift_rate": 335_687},
-    "M112.4002":  {"code": "M112.4002",  "name": "Máy hàn xoay chiều CS 14kW", "unit": "ca", "orig_price": 8_600_000,    "shifts_yr": 220, "fuel_cost": 68_200,  "driver_nc": "VH-TT37", "driver_cnt": 1.0, "shift_rate": 378_456},
-    "M112.1705":  {"code": "M112.1705",  "name": "Máy khoan cầm tay & ép cốt thủy lực", "unit": "ca", "orig_price": 10_400_000,   "shifts_yr": 220, "fuel_cost": 12_500,  "driver_nc": None,      "driver_cnt": 0.0, "shift_rate": 35_104},
-    "M203.0007":  {"code": "M203.0007",  "name": "Hợp bộ thí nghiệm cao áp & đo tỷ số biến", "unit": "ca", "orig_price": 507_559_000,  "shifts_yr": 220, "fuel_cost": 0,       "driver_nc": None,      "driver_cnt": 0.0, "shift_rate": 403_740},
-    "M203.0025":  {"code": "M203.0025",  "name": "Mê gôm mét đo cách điện 2500V/5000V", "unit": "ca", "orig_price": 50_446_000,   "shifts_yr": 220, "fuel_cost": 0,       "driver_nc": None,      "driver_cnt": 0.0, "shift_rate": 40_128},
-    "M203.0015":  {"code": "M203.0015",  "name": "Máy đo điện trở tiếp địa & tiếp xúc", "unit": "ca", "orig_price": 61_109_000,   "shifts_yr": 220, "fuel_cost": 0,       "driver_nc": None,      "driver_cnt": 0.0, "shift_rate": 132_056},
-    "MHOTLINE":   {"code": "MHOTLINE",   "name": "Xe gầu cách điện thi công Hotline 22/35kV", "unit": "ca", "orig_price": 5_814_000_000, "shifts_yr": 220, "fuel_cost": 720_000, "driver_nc": "LX-TT37", "driver_cnt": 2.0, "shift_rate": 5_557_678},
-}
-
-# ==============================================================================
-# ĐỊNH MỨC LẮP ĐẶT, XÂY DỰNG, THÍ NGHIỆM & HOTLINE TRẠM BIẾN ÁP (TT38/2026 / ĐM36 / TT05 / ĐM203)
-# Mỗi đầu việc gồm: Vật liệu phụ (đ — không trùng VL chính ở bom_civil), Định mức công NC1 + NC2, ca MTC
-# Đã đối chiếu mã hiệu & hao phí trực tiếp với hồ sơ mẫu Măng Đen (Quảng Ngãi 2026/2027)
-# ==============================================================================
-INSTALL_NORMS_CATALOG: Dict[str, Dict[str, Any]] = {
-    # --- PHẦN I: XÂY DỰNG MÓNG, ĐẤT & RÃNH TIẾP ĐỊA (TT38/2026/TT-BXD — Phụ lục Định mức XD) ---
-    # Lưu ý: vlp chỉ tính vật liệu phụ; bê tông/cốt thép chính đã tính trong bảng kê vật liệu (ctiet mong-tdia).
-    # Ghi chú: Ván khuôn móng gỗ AF.81122 (0,297 công/m²) có thể bổ sung trực tiếp trên sheet DT_LapDat khi có KL.
-    "XD_DAO_MONG":   {"section": "TT38", "code": "AB.25102",       "name": "Đào móng công trình, rộng ≤6m, máy đào ≤0,4m³ (đất cấp II) — TT38", "unit": "m³",  "vlp": 0,       "nc1": "NCXD-N01-TT37", "nc1_q": 0.039,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M101.0101", "mtc_q": 0.0071},
-    "XD_BT_LOT":     {"section": "TT38", "code": "AF.11111",       "name": "Đổ BT lót móng rộng ≤250cm, M100 đá 4×6 (máy trộn, đổ TC) — TT38", "unit": "m³",  "vlp": 18_500,  "nc1": "NCXD-N03-TT37", "nc1_q": 1.07,   "nc2": None,      "nc2_q": 0.0,  "mtc": "M104.0102", "mtc_q": 0.171},
-    "XD_BT_MONG":    {"section": "TT38", "code": "AF.11216",       "name": "Đổ BT móng rộng ≤250cm, M150 đá 2×4 & chèn gốc M200 — TT38",      "unit": "m³",  "vlp": 42_000,  "nc1": "NCXD-N03-TT37", "nc1_q": 1.23,   "nc2": None,      "nc2_q": 0.0,  "mtc": "M104.0102", "mtc_q": 0.172},
-    "XD_COT_THEP":   {"section": "TT38", "code": "AF.61110",       "name": "SXLD cốt thép móng tại chỗ, đường kính Ø≤10mm — TT38",            "unit": "kg",  "vlp": 620,     "nc1": "NCXD-N03-TT37", "nc1_q": 0.01075,"nc2": None,      "nc2_q": 0.0,  "mtc": "M112.2601", "mtc_q": 0.0004},
-    "XD_DAP_DAT":    {"section": "TT38", "code": "AB.65110",       "name": "Đắp đất công trình bằng đầm cầm tay 70kg (K = 0,85) — TT38",      "unit": "m³",  "vlp": 0,       "nc1": "NCXD-N01-TT37", "nc1_q": 0.0539, "nc2": None,      "nc2_q": 0.0,  "mtc": "M101.0803", "mtc_q": 0.035},
-    "XD_RANH_TD":    {"section": "TT38", "code": "AB.11513",       "name": "Đào rãnh tiếp địa rộng ≤3m, sâu ≤1m (đất cấp III, TC) — TT38",    "unit": "m³",  "vlp": 0,       "nc1": "NCXD-N01-TT37", "nc1_q": 1.35,   "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-
-    # --- PHẦN II: DỰNG CỘT, LẮP XÀ, CỌC TIẾP ĐỊA, TỦ HẠ THẾ, CÁP & PHỤ KIỆN (ĐM36 — TT36/2022/TT-BCT) ---
-    "XD_COC_TD":     {"section": "TT36", "code": "D2.8103",        "name": "Đóng cọc tiếp địa L63×63×6 dài 2–2,5m, đất cấp III (ĐM36)",       "unit": "cọc", "vlp": 2_205,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.40,   "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.4002", "mtc_q": 0.005},
-    "LD_COT_BTLT":   {"section": "TT36", "code": "3.02.20.641",    "name": "Dựng cột bê tông ly tâm DƯL (BTLT 10,5–16m) bằng cần trục",       "unit": "cột", "vlp": 29_500,  "nc1": "NCXD-N04-TT37", "nc1_q": 1.89,   "nc2": None,      "nc2_q": 0.0,  "mtc": "M102.0105", "mtc_q": 0.12},
-    "LD_XA_THEP":    {"section": "TT36", "code": "3.06.15.001",    "name": "Lắp dựng kết cấu xà đỡ MBA, xà FCO, CSV, STG, TC-MBA, giá tủ", "unit": "100kg", "vlp": 11_500, "nc1": "NCXD-N04-TT37", "nc1_q": 0.72,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.1705", "mtc_q": 0.15},
-    "LD_SU_CACH":    {"section": "TT36", "code": "3.04.80.001",    "name": "Lắp đặt sứ đứng Pinpost / Polymer trung áp 24–35kV", "unit": "bộ",  "vlp": 4_200,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.24,  "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-    "LD_CHUOI_NEO":  {"section": "TT36", "code": "3.04.85.002",    "name": "Lắp đặt chuỗi cách điện néo Polymer 24–35kV kèm khóa néo dây", "unit": "chuỗi", "vlp": 14_500, "nc1": "NCXD-N04-TT37", "nc1_q": 0.48,  "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-    "LD_DAY_NHANH":  {"section": "TT36", "code": "3.10.22.011",    "name": "Rải, lấy độ võng & hãm néo dây dẫn nhánh rẽ từ trụ gần nhất đến TBA", "unit": "m dây", "vlp": 3_200, "nc1": "NCXD-N04-TT37", "nc1_q": 0.055, "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-    "LD_DAY_TA":     {"section": "TT36", "code": "3.15.45.001",    "name": "Rải, căng, đấu lèo dây đồng bọc trung áp XLPE 24–35kV", "unit": "m",   "vlp": 2_800,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.085, "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-    "LD_TU_HA_THE":  {"section": "TT36", "code": "3.62.95.421",    "name": "Lắp đặt tủ điện phân phối hạ thế 3 pha trọn bộ + đấu dây nhị thứ", "unit": "tủ",  "vlp": 119_369, "nc1": "NCXD-N04-TT37", "nc1_q": 7.92,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M102.0103", "mtc_q": 0.06},
-    "LD_CAP_HA_THE": {"section": "TT36", "code": "T4.4103",        "name": "Rải, luồn ống bảo vệ Φ105 & đấu nối cáp đồng đơn lõi CXV 0,6kV lộ tổng", "unit": "m",   "vlp": 495,     "nc1": "NCXD-N04-TT37", "nc1_q": 0.110, "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.1705", "mtc_q": 0.015},
-    "LD_DAU_COT":    {"section": "TT36", "code": "3.20.80.258",    "name": "Ép đầu cốt đồng lực & đấu nối cực MBA / MCCB / TI", "unit": "cái", "vlp": 1_800,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.085, "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.1705", "mtc_q": 0.02},
-    "LD_CT_TBA":     {"section": "TT36", "code": "CT-TBA-36",      "name": "Lắp đặt hệ dây nối tiếp địa trên cột (CT-TBA), cờ nối đất & biển báo", "unit": "bộ",  "vlp": 48_000,  "nc1": "NCXD-N04-TT37", "nc1_q": 2.45,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.4002", "mtc_q": 0.08},
-    "LD_HANG_RAO":   {"section": "TT36", "code": "HR-B40-36",      "name": "Lắp dựng hàng rào bảo vệ lưới B40 khung thép & cửa khóa", "unit": "m",   "vlp": 25_000,  "nc1": "NCXD-N03-TT37", "nc1_q": 0.42,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M112.4002", "mtc_q": 0.04},
-
-    # --- PHẦN III: THÍ NGHIỆM VẬT LIỆU ĐIỆN & TIẾP ĐỊA (TT05) ---
-    "TN_TIEP_DIA":   {"section": "TT05", "code": "EC.21010/05",    "name": "Thí nghiệm đo điện trở tiếp đất hệ thống TBA ≤ 35kV", "unit": "hệ thống", "vlp": 111_000, "nc1": "NCXD-N04-TT37", "nc1_q": 2.08,  "nc2": "KS-TT37", "nc2_q": 2.71, "mtc": "M203.0015", "mtc_q": 0.729},
-    "TN_MCCB_TONG":  {"section": "TT05", "code": "EB.101010/05",   "name": "Thí nghiệm Áptômát tổng 3 pha (AT-250A..1600A)", "unit": "cái", "vlp": 5_487,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.35,  "nc2": "KS-TT37", "nc2_q": 0.50, "mtc": "M203.0007", "mtc_q": 0.08},
-    "TN_MCCB_NHANH": {"section": "TT05", "code": "EB.102040/05",   "name": "Thí nghiệm Áptômát nhánh xuất tuyến 100A–300A", "unit": "cái", "vlp": 3_849,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.28,  "nc2": "KS-TT37", "nc2_q": 0.44, "mtc": "M203.0025", "mtc_q": 0.12},
-    "TN_CAP_LUC":    {"section": "TT05", "code": "EB.111010/05",   "name": "Thí nghiệm cáp lực hạ thế & dây bọc trung áp", "unit": "sợi", "vlp": 24_000,  "nc1": "NCXD-N04-TT37", "nc1_q": 0.25,  "nc2": "KS-TT37", "nc2_q": 0.36, "mtc": "M203.0007", "mtc_q": 0.14},
-    "TN_SU_CACH":    {"section": "TT05", "code": "EB.71010/05",    "name": "Thí nghiệm cách điện đứng 24–35kV (tại phòng TN)", "unit": "cái", "vlp": 10_448,  "nc1": "NCXD-N04-TT37", "nc1_q": 0.015, "nc2": "KS-TT37", "nc2_q": 0.02, "mtc": "M203.0025", "mtc_q": 0.04},
-    "TN_CHUOI_NEO":  {"section": "TT05", "code": "EB.71020/05",    "name": "Thí nghiệm chuỗi cách điện néo trung áp 24–35kV", "unit": "chuỗi", "vlp": 12_800, "nc1": "NCXD-N04-TT37", "nc1_q": 0.035, "nc2": "KS-TT37", "nc2_q": 0.045, "mtc": "M203.0025", "mtc_q": 0.05},
-
-    # --- PHẦN IV: THI CÔNG ĐẤU NỐI HOTLINE (ĐM 203 / TT39/2020/TT-BCT) ---
-    "HOTLINE_DAU":   {"section": "HOTLINE", "code": "16.04.001/203", "name": "Lắp cụm đấu rẽ & cò lèo đường dây 3 pha mang điện (Hotline)", "unit": "bộ 3P", "vlp": 404_960, "nc1": "NCXD-N04-TT37", "nc1_q": 4.69,  "nc2": None,      "nc2_q": 0.0,  "mtc": "MHOTLINE",  "mtc_q": 0.816},
-
-    # --- PHẦN V: LẮP ĐẶT THIẾT BỊ CHÍNH (TT36 — PHẦN THIẾT BỊ) ---
-    "TB_LD_MBA_180": {"section": "TB_LD", "code": "t1.141.4",      "name": "Lắp đặt máy biến áp phân phối 3 pha ≤ 180 kVA", "unit": "máy", "vlp": 913_752, "nc1": "NCXD-N04-TT37", "nc1_q": 4.97,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M102.0103", "mtc_q": 0.26},
-    "TB_LD_MBA_320": {"section": "TB_LD", "code": "t1.141.5",      "name": "Lắp đặt máy biến áp phân phối 3 pha 250–320 kVA", "unit": "máy", "vlp": 913_752, "nc1": "NCXD-N04-TT37", "nc1_q": 5.81,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M102.0103", "mtc_q": 0.33},
-    "TB_LD_MBA_560": {"section": "TB_LD", "code": "t1.141.6",      "name": "Lắp đặt máy biến áp phân phối 3 pha 400–560 kVA", "unit": "máy", "vlp": 913_752, "nc1": "NCXD-N04-TT37", "nc1_q": 6.93,  "nc2": None,      "nc2_q": 0.0,  "mtc": "M102.0103", "mtc_q": 0.33},
-    "TB_LD_MBA_BIG": {"section": "TB_LD", "code": "t1.141.7",      "name": "Lắp đặt máy biến áp phân phối 3 pha 630–1600 kVA (hoặc Kiosk)", "unit": "máy", "vlp": 1_150_000, "nc1": "NCXD-N04-TT37", "nc1_q": 8.65, "nc2": None,     "nc2_q": 0.0,  "mtc": "M102.0105", "mtc_q": 0.45},
-    "TB_LD_FCO":     {"section": "TB_LD", "code": "t2.350.5",      "name": "Lắp đặt cầu chì tự rơi FCO 24–35kV (bộ 3 pha)", "unit": "bộ",  "vlp": 2_294,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.792, "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-    "TB_LD_CSV":     {"section": "TB_LD", "code": "t2.340.2",      "name": "Lắp đặt chống sét van LA-18kV / LA-48kV + nắp chụp silicon", "unit": "cái", "vlp": 18_500,  "nc1": "NCXD-N04-TT37", "nc1_q": 0.45,  "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-    "TB_LD_TI_KWH":  {"section": "TB_LD", "code": "t2.410.1",      "name": "Lắp đặt 03 biến dòng đo đếm TI & công tơ điện tử 3 pha", "unit": "bộ",  "vlp": 35_000,  "nc1": "NCXD-N04-TT37", "nc1_q": 1.65,  "nc2": None,      "nc2_q": 0.0,  "mtc": None,        "mtc_q": 0.0},
-
-    # --- PHẦN VI: THÍ NGHIỆM HIỆU CHỈNH THIẾT BỊ CHÍNH (TT05 — PHẦN THIẾT BỊ) ---
-    "TB_TN_MBA":     {"section": "TB_TN", "code": "EA.22110/05",   "name": "Thí nghiệm hiệu chỉnh MBA 3 pha U=22–35kV, S≤1,6MVA", "unit": "máy", "vlp": 260_566, "nc1": "NCXD-N04-TT37", "nc1_q": 2.10,  "nc2": "KS-TT37", "nc2_q": 5.08, "mtc": "M203.0007", "mtc_q": 0.81},
-    "TB_TN_CSV":     {"section": "TB_TN", "code": "EC.11010/05",   "name": "Thí nghiệm chống sét van điện áp ≤ 35kV (1 bộ 1 pha)", "unit": "cái", "vlp": 7_107,   "nc1": "NCXD-N04-TT37", "nc1_q": 0.15,  "nc2": "KS-TT37", "nc2_q": 0.25, "mtc": "M203.0007", "mtc_q": 0.064},
-    "TB_TN_FCO":     {"section": "TB_TN", "code": "EB.22010/05-1", "name": "Thí nghiệm cầu chì tự rơi FCO ≤ 35kV (bộ 3 pha)", "unit": "bộ",  "vlp": 12_402,  "nc1": "NCXD-N04-TT37", "nc1_q": 0.04,  "nc2": "KS-TT37", "nc2_q": 0.07, "mtc": "M203.0007", "mtc_q": 0.006},
-}
+LABOR_RATES_TT37: Dict[str, Dict[str, Any]] = _DEFAULT_NORM_PACK["labor_rates"]
+MACHINE_RATES_VND: Dict[str, Dict[str, Any]] = _DEFAULT_NORM_PACK["machine_rates"]
+INSTALL_NORMS_CATALOG: Dict[str, Dict[str, Any]] = _DEFAULT_NORM_PACK["install_norms"]
 
 # Các cấu hình Trạm Biến Áp mẫu chuẩn EVN (sắp xếp theo cấp công suất 160 -> 400 -> 630 -> 1000 kVA)
 PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
@@ -887,156 +808,13 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
 }
 
 # ==============================================================================
-# BẢNG ĐỊNH MỨC TỶ LỆ % — THÔNG TƯ 38/2026/TT-BXD (ban hành 26/6/2026, hiệu lực 01/7/2026, Phụ lục VIII)
-# Bổ sung NĐ 193/2026/NĐ-CP ngày 01/6/2026 (Bảng 13 Quyết toán & Bảng 14 Kiểm toán)
-# Đầy đủ 15 bảng, đủ mốc nội suy theo hồ sơ mẫu Măng Đen (Quảng Ngãi 2027)
+# BẢNG ĐỊNH MỨC TỶ LỆ % & THAM SỐ MẶC ĐỊNH — NẠP TỪ `engine/norms/*.json`
 # ==============================================================================
-TT38_2026_TABLES: Dict[str, Dict[str, Any]] = {
-    "qlda": {
-        "no": 1,
-        "title": "Bảng 1: Định mức chi phí quản lý dự án (TT38/2026 PL VIII)",
-        "base_label": "Chi phí XD & TB (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 30000],
-        "rates": [3.557, 3.018, 2.694, 2.082, 1.947, 1.564, 1.279, 1.103, 0.734, 0.527, 0.393, 0.314],
-    },
-    "bcktkt": {
-        "no": 2,
-        "title": "Bảng 2: Định mức chi phí lập báo cáo kinh tế - kỹ thuật",
-        "base_label": "Chi phí XD & TB (chưa VAT, tỷ đồng)",
-        "thresholds": [1, 3, 7, 15, 20, 40],
-        "rates": [6.700, 4.800, 4.300, 3.800, 3.200, 2.500],
-    },
-    "tttk": {
-        "no": 3,
-        "title": "Bảng 3: Định mức chi phí thẩm tra / thẩm định thiết kế xây dựng",
-        "base_label": "Chi phí XD (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 8000, 10000],
-        "rates": [0.290, 0.252, 0.192, 0.146, 0.113, 0.087, 0.066, 0.053, 0.038, 0.031, 0.028],
-    },
-    "ttdt": {
-        "no": 4,
-        "title": "Bảng 4: Định mức chi phí thẩm tra / thẩm định dự toán xây dựng",
-        "base_label": "Chi phí XD (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 8000, 10000],
-        "rates": [0.282, 0.244, 0.185, 0.141, 0.108, 0.083, 0.062, 0.050, 0.034, 0.030, 0.027],
-    },
-    "hsmt_xl": {
-        "no": 5,
-        "title": "Bảng 5: Định mức lập HSMT, đánh giá HSDT thi công xây dựng",
-        "base_label": "Chi phí XD (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000],
-        "rates": [0.549, 0.379, 0.211, 0.144, 0.096, 0.067, 0.052, 0.041],
-    },
-    "hsmt_tb": {
-        "no": 6,
-        "title": "Bảng 6: Định mức lập HSMT, đánh giá HSDT mua sắm thiết bị",
-        "base_label": "Chi phí TB (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000],
-        "rates": [0.549, 0.494, 0.280, 0.177, 0.152, 0.123, 0.084, 0.066],
-    },
-    "gs_xd": {
-        "no": 7,
-        "title": "Bảng 7: Định mức chi phí giám sát thi công xây dựng",
-        "base_label": "Chi phí XD - NT (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 8000, 10000],
-        "rates": [3.508, 3.137, 2.559, 2.074, 1.604, 1.301, 0.823, 0.716, 0.640, 0.550, 0.493],
-    },
-    "gs_tb": {
-        "no": 8,
-        "title": "Bảng 8: Định mức chi phí giám sát lắp đặt thiết bị",
-        "base_label": "Chi phí TB - TN - NT (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 8000, 10000],
-        "rates": [1.147, 1.005, 0.958, 0.811, 0.490, 0.422, 0.356, 0.309, 0.270, 0.230, 0.210],
-    },
-    "bcnckt": {
-        "no": 9,
-        "title": "Bảng 9: Định mức chi phí lập báo cáo nghiên cứu khả thi",
-        "base_label": "Chi phí XD & TB (chưa VAT, tỷ đồng)",
-        "thresholds": [15, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 30000],
-        "rates": [1.261, 1.112, 0.882, 0.654, 0.515, 0.466, 0.404, 0.315, 0.248, 0.189, 0.135, 0.107],
-    },
-    "tt_bcnckt": {
-        "no": 10,
-        "title": "Bảng 10: Định mức chi phí thẩm tra báo cáo nghiên cứu khả thi",
-        "base_label": "Chi phí XD & TB (chưa VAT, tỷ đồng)",
-        "thresholds": [15, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 30000],
-        "rates": [0.281, 0.238, 0.190, 0.141, 0.107, 0.080, 0.070, 0.056, 0.044, 0.029, 0.020, 0.015],
-    },
-    "tk_bvtc": {
-        "no": 11,
-        "title": "Bảng 11: Định mức chi phí thiết kế bản vẽ thi công",
-        "base_label": "Chi phí XD (chưa VAT, tỷ đồng)",
-        "thresholds": [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 8000, 10000],
-        "rates": [2.780, 2.570, 2.160, 1.990, 1.790, 1.680, 1.470, 1.250, 0.910, 0.720, 0.640],
-    },
-    "tk_cap_ngam": {
-        "no": 12,
-        "title": "Bảng 12: Định mức chi phí thiết kế công trình cáp ngầm",
-        "base_label": "Chi phí XD & TB (chưa VAT, tỷ đồng)",
-        "thresholds": [5, 15, 25, 50, 100, 200, 500],
-        "rates": [1.900, 1.600, 1.450, 1.300, 1.200, 1.050, 0.950],
-    },
-    "quyet_toan": {
-        "no": 13,
-        "title": "Bảng 13: Định mức chi phí thẩm tra, phê duyệt quyết toán (NĐ 193/2026/NĐ-CP)",
-        "base_label": "Tổng mức đầu tư (chưa DP - ½ BT, tỷ đồng)",
-        "thresholds": [5, 10, 50, 100, 500, 1000, 10000],
-        "rates": [0.570, 0.390, 0.285, 0.225, 0.135, 0.090, 0.048],
-    },
-    "kiem_toan": {
-        "no": 14,
-        "title": "Bảng 14: Định mức chi phí kiểm toán độc lập (NĐ 193/2026/NĐ-CP)",
-        "base_label": "Tổng mức đầu tư (chưa DP - ½ BT, tỷ đồng)",
-        "thresholds": [5, 10, 50, 100, 500, 1000, 10000],
-        "rates": [0.960, 0.645, 0.450, 0.345, 0.195, 0.129, 0.069],
-    },
-    "gs_ks": {
-        "no": 15,
-        "title": "Bảng 15: Định mức chi phí giám sát khảo sát xây dựng",
-        "base_label": "Chi phí khảo sát (chưa VAT, tỷ đồng)",
-        "thresholds": [1, 5, 10, 20, 50],
-        "rates": [4.072, 3.541, 3.079, 2.707, 2.381],
-    },
-}
-
-TT38_DEFAULTS: Dict[str, Any] = {
-    "qlda_self_managed": True,       # Chủ đầu tư tự QLDA (×0,8)
-    "qlda_special_region": False,    # Địa bàn đặc biệt khó khăn / biên giới / hải đảo (×1,35)
-    "qlda_multi_province": False,    # Công trình trên ≥ 2 tỉnh (×1,1)
-    "td_no_consultant_check": True,  # Không thuê TV thẩm tra (×0,8 khi thẩm định TK/DT)
-    "bcktkt_renovation": False,      # Công trình cải tạo (Kct=1,15); XDM = 1,0
-    "hsmt_tv_rate_pct": 0.816,       # Tỷ lệ lập+đánh giá HSMT gói tư vấn (mẫu Măng Đen ≤10 tỷ)
-    "hsmt_td_rate_pct": 0.10,        # Thẩm định HSMT & KQLCNT theo NĐ 214/2025/NĐ-CP
-    "hsmt_lap_share": 0.45,          # 45% lập HSMT
-    "hsmt_dg_share": 0.55,           # 55% đánh giá HSDT
-    "hsmt_lap_min": 3_000_000,       # Min lập HSMT theo NĐ 214/2025
-    "hsmt_dg_min": 3_000_000,        # Min đánh giá HSDT theo NĐ 214/2025
-    "hsmt_td_hsmt_min": 2_000_000,   # Min thẩm định HSMT theo NĐ 214/2025
-    "hsmt_td_kq_min": 3_000_000,     # Min thẩm định KQLCNT theo NĐ 214/2025
-    "include_hsmt_tuvan": True,      # Gói tư vấn (GS + Kiểm toán) theo mẫu Măng Đen
-    "include_audit": True,           # Chi phí kiểm toán độc lập (NĐ 193/2026)
-    "qt_k_audited": 0.5,             # Hệ số đã kiểm toán khi thẩm tra quyết toán
-    "qt_k_approval": 0.7,            # Hệ số thẩm tra phê duyệt quyết toán
-    "include_insurance": False,      # Mặc định TẮT (0%) theo mẫu Măng Đen (Ann đã chốt)
-    "insurance_rate_pct": 0.389,     # CV 1000/VN-ĐL3 ngày 02/3/2005
-    "nt_tba_rate_pct": 1.45,         # VB 9225/BCT-TCNL ngày 05/10/2011 (1,45% × Gxd TBA)
-    "loan_ratio_pct": 70.0,          # Tỷ lệ vốn vay (mẫu Măng Đen 70%)
-    "loan_rate_yr_pct": 8.5,         # Lãi suất vay (%/năm, mẫu Măng Đen 8,5%)
-    "loan_months": 8.0,              # Thời gian vay/thi công (tháng, mẫu Măng Đen 8 tháng)
-    "contingency_pct": 5.0,          # Chi phí dự phòng khối lượng (%)
-    "cp_ks_custom": 0.0,             # 0 = tạm tính max(12tr, 1,8%×(XD+TB)); >0 = nhập thay từ DTKS chi tiết
-}
+TT38_2026_TABLES: Dict[str, Dict[str, Any]] = _DEFAULT_NORM_PACK["rate_tables"]
+TT38_DEFAULTS: Dict[str, Any] = _DEFAULT_NORM_PACK["defaults"]
+COST_COEFFICIENTS: Dict[str, Any] = _DEFAULT_NORM_PACK["cost_coefficients"]
 
 
 def interp_tt38(val_ty: float, thresholds: List[float], rates: List[float]) -> float:
-    """Nội suy tuyến tính định mức tỷ lệ (%) theo Thông tư 38/2026/TT-BXD (ROUND 3 chữ số thập phân)."""
-    if val_ty <= thresholds[0]:
-        return rates[0]
-    if val_ty >= thresholds[-1]:
-        return rates[-1]
-    for i in range(len(thresholds) - 1):
-        x0, x1 = thresholds[i], thresholds[i + 1]
-        y0, y1 = rates[i], rates[i + 1]
-        if x0 <= val_ty <= x1:
-            return excel_round(y0 - (y0 - y1) / (x1 - x0) * (val_ty - x0), 3)
-    return rates[-1]
+    """Nội suy tuyến tính định mức tỷ lệ (%) theo bộ định mức đang chọn."""
+    return interp_norm_rate(val_ty, thresholds, rates)

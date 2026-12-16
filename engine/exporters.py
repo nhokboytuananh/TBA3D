@@ -30,6 +30,7 @@ from .catalog import (
     TT38_DEFAULTS,
     excel_round,
 )
+from .norms_loader import load_norm_pack, build_norm_meta
 from .svg_dxf import export_drawings_dxf_bytes
 
 
@@ -624,7 +625,16 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ])
     nc_row_map: Dict[str, int] = {}
     nc_r = 6
-    for idx, (code, nc) in enumerate(LABOR_RATES_TT37.items(), 1):
+    norm_meta = result.get("norm_meta") or build_norm_meta(load_norm_pack())
+    norm_pack = load_norm_pack(norm_meta["version_id"])
+    active_labor = norm_pack["labor_rates"]
+    active_machines = norm_pack["machine_rates"]
+    active_install = norm_pack["install_norms"]
+    active_tables = norm_pack["rate_tables"]
+    active_defaults = norm_pack["defaults"]
+    active_coeffs = norm_pack["cost_coefficients"]
+
+    for idx, (code, nc) in enumerate(active_labor.items(), 1):
         nc_row_map[code] = nc_r
         ws_nc.cell(nc_r, 1, idx).alignment = AL_C
         ws_nc.cell(nc_r, 2, code).alignment = AL_C
@@ -657,7 +667,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ])
     mtc_row_map: Dict[str, int] = {}
     mc_r = 6
-    for idx, (code, mc) in enumerate(MACHINE_RATES_VND.items(), 1):
+    for idx, (code, mc) in enumerate(active_machines.items(), 1):
         mtc_row_map[code] = mc_r
         ws_mtc.cell(mc_r, 1, idx).alignment = AL_C
         ws_mtc.cell(mc_r, 2, code).alignment = AL_C
@@ -671,7 +681,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         if drv_nc and drv_nc in nc_row_map and drv_cnt > 0:
             c_dr = ws_mtc.cell(mc_r, 8, f"=ROUND({drv_cnt:g}*Nhan_cong!H{nc_row_map[drv_nc]},0)")
             c_dr.font = F_LINK
-            drv_wage = round(drv_cnt * LABOR_RATES_TT37[drv_nc]["base_rate"])
+            drv_wage = round(drv_cnt * active_labor[drv_nc]["base_rate"])
         else:
             c_dr = ws_mtc.cell(mc_r, 8, 0)
             c_dr.font = F_NORM
@@ -711,7 +721,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         if nk in seen_norms:
             continue
         seen_norms.add(nk)
-        n = INSTALL_NORMS_CATALOG[nk]
+        n = active_install[nk]
         dgld_row_map[nk] = dg_r
         ws_dgld.cell(dg_r, 1, len(dgld_row_map)).alignment = AL_C
         ws_dgld.cell(dg_r, 2, n["code"]).alignment = AL_C
@@ -1012,10 +1022,10 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             (r_nc, "b", "Nhân công", "", "DT_LapDat", nc_val, link_or_inp(nc_val)),
             (r_mtc, "c", "Máy thi công", "", "DT_LapDat", mtc_val, link_or_inp(mtc_val)),
             (r_gt, "2", "Chi phí gián tiếp", "", "(a) + (b) + (c)", f"=SUM(F{r_cpc}:F{r_kxd})", F_BOLD),
-            (r_cpc, "a", "Chi phí chung", 0.65, "x (b)", f"=ROUND(D{r_cpc}*F{r_nc},0)", F_NORM),
-            (r_nt, "b", "Chi phí nhà tạm (tách dòng riêng trên Tong hop)", 0.011, "→ Cột H & Tong hop", 0, F_NOTE),
-            (r_kxd, "c", "Chi phí một số công việc không XĐ được KL từ TK", 0.02, "x (1)", f"=ROUND(D{r_kxd}*F{r_tt},0)", F_NORM),
-            (r_tn, "3", "Thu nhập chịu thuế tính trước", 0.06, "x [(1) + (2)]", f"=ROUND(D{r_tn}*(F{r_tt}+F{r_gt}),0)", F_NORM),
+            (r_cpc, "a", "Chi phí chung", float(active_coeffs.get("cpc_on_nc", 0.65)), "x (b)", f"=ROUND(D{r_cpc}*F{r_nc},0)", F_NORM),
+            (r_nt, "b", "Chi phí nhà tạm (tách dòng riêng trên Tong hop)", float(active_coeffs.get("nt_on_tt", 0.011)), "→ Cột H & Tong hop", 0, F_NOTE),
+            (r_kxd, "c", "Chi phí một số công việc không XĐ được KL từ TK", float(active_coeffs.get("kxd_on_tt", 0.02)), "x (1)", f"=ROUND(D{r_kxd}*F{r_tt},0)", F_NORM),
+            (r_tn, "3", "Thu nhập chịu thuế tính trước", float(active_coeffs.get("tnct_on_tt_gt", 0.06)), "x [(1) + (2)]", f"=ROUND(D{r_tn}*(F{r_tt}+F{r_gt}),0)", F_NORM),
             (r_vc, "4", "Chi phí vận chuyển", "", "Van_Chuyen", vc_val, link_or_inp(vc_val)),
             (r_bt, "5", "Giá trị trước thuế (chưa gồm Nhà tạm)", "", "(1)+(2)+(3)+(4)", f"=F{r_tt}+F{r_gt}+F{r_tn}+F{r_vc}", F_BOLD),
             (r_vat, "VAT", "Thuế GTGT đầu ra", 0.10, "x (5)", f"=ROUND(D{r_vat}*F{r_bt},0)", F_NORM),
@@ -1120,7 +1130,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     # ==========================================================================
     # SHEET 10: TT38-2026 (Nội suy LIVE 15 bảng định mức TT38/2026/TT-BXD PL VIII & NĐ 193/2026/NĐ-CP)
     # ==========================================================================
-    ws_tt38["A1"] = "TRA CỨU & NỘI SUY ĐỊNH MỨC TỶ LỆ CHI PHÍ (TT38/2026/TT-BXD NGÀY 26/6/2026 — PHỤ LỤC VIII & NĐ 193/2026/NĐ-CP)"
+    ws_tt38["A1"] = f"TRA CỨU & NỘI SUY ĐỊNH MỨC TỶ LỆ CHI PHÍ — {norm_meta['doc_no']} (BH {norm_meta['issued_date_vn']}, HL {norm_meta['effective_date_vn']}, cập nhật {norm_meta['updated_date_vn']})"
     ws_tt38["A1"].font = F_TITLE
     ws_tt38.cell(2, 2, "Chi phí Xây dựng - Nhà tạm (Gxd - NT, trước thuế):").font = F_BOLD
     c_f2 = ws_tt38.cell(2, 6, "='Tong hop'!F8-'Tong hop'!F62")
@@ -1195,7 +1205,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ]
     tt38_rate_row: Dict[str, int] = {}
     for idx_t, (tkey, ref_f) in enumerate(tt38_order):
-        tt38_rate_row[tkey] = write_tt38_table(8 + idx_t * 6, TT38_2026_TABLES[tkey], ref_f)
+        tt38_rate_row[tkey] = write_tt38_table(8 + idx_t * 6, active_tables[tkey], ref_f)
     tt38_widths = {"A": 5, "B": 42}
     for c_i in range(3, 15):
         tt38_widths[get_column_letter(c_i)] = 10.5
@@ -1206,7 +1216,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     # ==========================================================================
     # SHEET 11: TV (Bảng tổng hợp Chi phí Tư vấn lập BCKTKT)
     # ==========================================================================
-    tt38_opts = budget_meta["active"].get("options", TT38_DEFAULTS)
+    tt38_opts = budget_meta["active"].get("options", active_defaults)
     k_bckt_val = 1.15 if tt38_opts.get("bcktkt_renovation") else 1.0
     ws_tv["A1"] = "BẢNG TỔNG HỢP CHI PHÍ TƯ VẤN LẬP BÁO CÁO KINH TẾ - KỸ THUẬT (TT38/2026/TT-BXD)"
     ws_tv["A1"].font = F_TITLE
@@ -1247,10 +1257,12 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     # ==========================================================================
     # SHEET 2: Tong hop (Bảng 2: Tổng hợp Dự toán chi tiết — CHUẨN TT38/2026, NĐ 214/2025, NĐ 193/2026)
     # ==========================================================================
-    ws_th["A1"] = "BẢNG 2: TỔNG HỢP DỰ TOÁN CHI TIẾT CÔNG TRÌNH TRẠM BIẾN ÁP (TT38/2026/TT-BXD)"
+    ws_th["A1"] = f"BẢNG 2: TỔNG HỢP DỰ TOÁN CHI TIẾT CÔNG TRÌNH TRẠM BIẾN ÁP ({norm_meta['short_doc']})"
     ws_th["A1"].font = F_TITLE
     ws_th["A2"] = "=TDT!$A$4"
     ws_th["A2"].font = F_LINK_B
+    ws_th["A3"] = f"Định mức theo {norm_meta['short_doc']} — dữ liệu cập nhật đến ngày {norm_meta['updated_date_vn']} (HL {norm_meta['effective_date_vn']}) | Phiên bản: v{norm_meta['app_version']} / {norm_meta['version_id']}"
+    ws_th["A3"].font = F_NOTE
     style_header_row(ws_th, 4, [
         "STT", "KHOẢN MỤC CHI PHÍ", "CÁCH TÍNH / CĂN CỨ PHÁP LÝ", "Tỷ lệ / HS",
         "ĐVT", "GIÁ TRỊ TRƯỚC THUẾ", "THUẾ VAT (10%)", "GIÁ TRỊ SAU THUẾ", "PA MUA MỚI 100% (SAU THUẾ)"
@@ -1477,14 +1489,16 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_tdt["A1"].font = F_SUB
     ws_tdt["A2"] = inp.get("consultant", "ĐƠN VỊ TƯ VẤN THIẾT KẾ ĐIỆN").upper()
     ws_tdt["A2"].font = F_NORM
-    ws_tdt["A3"] = "BẢNG 1: TỔNG HỢP TỔNG DỰ TOÁN XÂY DỰNG TRẠM BIẾN ÁP (TT38/2026/TT-BXD)"
+    ws_tdt["A3"] = f"BẢNG 1: TỔNG HỢP TỔNG DỰ TOÁN XÂY DỰNG TRẠM BIẾN ÁP ({norm_meta['short_doc']})"
     ws_tdt["A3"].font = F_TITLE
     ws_tdt["A4"] = proj_title
     ws_tdt["A4"].font = F_SUB
     ws_tdt["A5"] = f"Trạm: {inp.get('substation_name', '')} | Công suất: {elec['mba_kva']}kVA - {elec['voltage_label']} | Số hiệu: {inp.get('project_code', '')} | Ngày lập: {datetime.now().strftime('%d/%m/%Y')}"
     ws_tdt["A5"].font = F_NOTE
-    ws_tdt["E6"] = "Đơn vị tính: đồng"
-    ws_tdt["E6"].font = F_NOTE; ws_tdt["E6"].alignment = AL_R
+    ws_tdt["A6"] = f"Định mức theo {norm_meta['short_doc']} — dữ liệu cập nhật đến ngày {norm_meta['updated_date_vn']} | Phiên bản: v{norm_meta['app_version']} / {norm_meta['version_id']}"
+    ws_tdt["A6"].font = F_NOTE
+    ws_tdt["G6"] = "Đơn vị tính: đồng"
+    ws_tdt["G6"].font = F_NOTE; ws_tdt["G6"].alignment = AL_R
 
     style_header_row(ws_tdt, 7, [
         "STT", "NỘI DUNG KHOẢN MỤC CHI PHÍ", "GIÁ TRỊ TRƯỚC THUẾ", "THUẾ VAT",

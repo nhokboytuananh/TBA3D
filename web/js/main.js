@@ -1087,13 +1087,27 @@ function renderBudgetView(result) {
   const ntTbVat = Math.round(ntTbBt * 0.1);
   const ksIsCustom = Boolean(a.ks_is_custom);
   const ksAutoEst = Math.round(a.ks_auto_estimate || 12000000);
+  const nm = result.norm_meta || result.budget?.norm_meta || {};
+  const nmShort = nm.short_doc || 'TT38/2026/TT-BXD';
+  const nmUpd = nm.updated_date_vn || '16/12/2026';
+  const nmAppVer = nm.app_version || '2.4.0';
+  const nmVid = nm.version_id || 'tt38_2026_v1';
+  const nmEff = nm.effective_date_vn || '01/07/2026';
+  const nmIsStale = Boolean(nm.is_stale);
+  const nmIsLatest = nm.is_latest !== false;
+  const nmAgeMonths = Math.floor((nm.age_days || 0) / 30);
+  const nmVersions = Array.isArray(nm.available_versions) ? nm.available_versions : [];
+  const nmSources = Array.isArray(nm.sources) ? nm.sources : [];
+  const nmChangelog = Array.isArray(nm.changelog) ? nm.changelog : [];
+  const nmWorkflow = Array.isArray(nm.update_workflow) ? nm.update_workflow : [];
+  const qldaNormTag = nmVid === 'tt38_2026_v1' ? 'TT38/2026 PL VIII' : nmShort;
   const rows = [
     { key: 'xd', cls: '', stt: '1', label: 'Chi phí Xây dựng (Vật liệu + ĐM36 + TT38/2026 + TT05 + Hotline + Nhà tạm 1,1%)', bt: a.xd_before_tax, vat: a.xd_after_tax - a.xd_before_tax, at: a.xd_after_tax, nw: n.xd_after_tax },
     { key: 'nt_xd', cls: 'sub-row', stt: '1.6', label: '↳ Trong đó: Nhà tạm để ở & điều hành thi công — phần XD (1,1% × TT, tách để trừ cơ sở QLDA/GS/HSMT)', bt: ntXdBt, vat: ntXdVat, at: ntXdBt + ntXdVat, nw: ntXdBt + ntXdVat },
     { key: 'tb', cls: '', stt: '2', label: 'Chi phí Thiết bị (Mua sắm + Lắp đặt ĐM36 + Thí nghiệm TT05 + Nhà tạm 1,1%)', bt: a.tb_before_tax, vat: a.tb_after_tax - a.tb_before_tax, at: a.tb_after_tax, nw: n.tb_after_tax },
     { key: 'nt_tb', cls: 'sub-row', stt: '2.4', label: '↳ Trong đó: Nhà tạm để ở & điều hành thi công — phần TB (1,1% × TT, tách để trừ cơ sở QLDA/GS/HSMT)', bt: ntTbBt, vat: ntTbVat, at: ntTbBt + ntTbVat, nw: ntTbBt + ntTbVat },
     { key: 'kxd_note', cls: 'note-row', stt: 'HM', label: `Ghi chú hạng mục chung: CP công tác không XĐ KL từ thiết kế (2% × TT: XD ${fmtVnd(a.kxd_xd || 0)} | TB ${fmtVnd(a.kxd_tb || 0)}) đã gồm trong mục 1 & 2 — không cộng trùng`, bt: null, vat: null, at: null, nw: null },
-    { key: 'qlda', cls: '', stt: '3', label: `Chi phí Quản lý dự án (TT38/2026 PL VIII: ${fmtNum(rates.qlda, 3)}% × ${qldaKDesc})`, bt: a.qlda, vat: 0, at: a.qlda, nw: n.qlda },
+    { key: 'qlda', cls: '', stt: '3', label: `Chi phí Quản lý dự án (${qldaNormTag}: ${fmtNum(rates.qlda, 3)}% × ${qldaKDesc})`, bt: a.qlda, vat: 0, at: a.qlda, nw: n.qlda },
     { key: 'tv', cls: '', stt: '4', label: `Chi phí Tư vấn ĐTXD (KS, BCKTKT ${fmtNum(rates.bcktkt, 3)}%, TĐ TK/DT, HSMT NĐ 214/2025, GS XD ${fmtNum(rates.gs_xd ?? rates.gs, 3)}% / TB ${fmtNum(rates.gs_tb ?? 1.147, 3)}% / KS ${fmtNum(rates.gs_ks ?? 4.072, 3)}%)`, bt: a.tuvan, vat: tvVat, at: a.tuvan + tvVat, nw: n.tuvan + tvVatNew },
     { key: 'khac', cls: '', stt: '5', label: `Chi phí Khác (BH ${opts.include_insurance ? fmtNum(rates.bh, 3) + '%' : 'TẮT'}, QT NĐ 193/2026, Kiểm toán, NT đóng điện TBA ${fmtNum(rates.nt_tba ?? 1.45, 2)}%, Lãi vay)`, bt: a.khac, vat: khVat, at: a.khac + khVat, nw: n.khac + khVatNew },
     { key: 'dp', cls: '', stt: '6', label: `Chi phí Dự phòng (${fmtNum(opts.contingency_pct ?? 5, 0)}% theo TT38/2026/TT-BXD)`, bt: a.duphong, vat: dpVat, at: a.duphong + dpVat, nw: n.duphong + dpVatNew },
@@ -1157,9 +1171,55 @@ function renderBudgetView(result) {
   }).join('');
 
   el.innerHTML = `
-    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (CHUẨN TT38/2026/TT-BXD, NĐ 214/2025, NĐ 193/2026 &amp; EVNCPC)</h2>
+    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (${nmShort})</h2>
+    <div class="norm-bar">
+      <div class="norm-bar-top">
+        <div class="norm-bar-title">
+          ${icon('scale', 15)}
+          <span>Định mức theo <strong>${nmShort}</strong> — dữ liệu cập nhật đến ngày <strong>${nmUpd}</strong></span>
+          <span class="norm-pill ${nmIsLatest ? 'norm-pill-ok' : 'norm-pill-arch'}">v${nmAppVer} · ${nmVid}</span>
+        </div>
+        ${nmVersions.length ? `
+          <label class="norm-ver-wrap">
+            <span>Phiên bản định mức:</span>
+            <select id="selNormVersion" class="cam-select" title="Chọn bộ định mức (giữ bản cũ để tính lại hồ sơ đã phê duyệt)">
+              ${nmVersions.map((v) => `<option value="${v.id}" ${v.id === nmVid ? 'selected' : ''}>${v.label}</option>`).join('')}
+            </select>
+          </label>
+        ` : ''}
+      </div>
+      ${nmIsStale || !nmIsLatest ? `
+        <div class="norm-stale-banner">
+          ${icon('alert-triangle', 14)}
+          <span>${!nmIsLatest ? `Đang dùng <strong>bản lưu trữ cũ (${nmShort})</strong> — chỉ dùng để tính lại hồ sơ đã phê duyệt trước 01/07/2026.` : ''} ${nmIsStale ? `Dữ liệu định mức đã cập nhật cách đây <strong>${nmAgeMonths} tháng (&gt;12 tháng)</strong>. Vui lòng kiểm tra lại căn cứ pháp lý trước khi xuất hồ sơ.` : ''}</span>
+        </div>
+      ` : ''}
+      <details class="norm-details">
+        <summary>Căn cứ từng nhóm (${nmSources.length} văn bản · HL ${nmEff}), nhật ký thay đổi &amp; quy trình cập nhật JSON</summary>
+        <div class="norm-details-body">
+          <div class="table-scroll table-auto-h" style="margin-top:6px;">
+            <table class="data-table" style="font-size:12px;">
+              <thead><tr><th>Nhóm định mức / đơn giá</th><th>Số hiệu văn bản</th><th>Ban hành</th><th>Hiệu lực</th></tr></thead>
+              <tbody>
+                ${nmSources.map((s) => `<tr><td>${s.group}</td><td><strong>${s.doc_no}</strong></td><td>${s.issued_date}</td><td>${s.effective_date}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="norm-meta-grid">
+            <div>
+              <strong style="color:#7dd3fc;">Nhật ký phiên bản (${nmVid}):</strong>
+              <ul>${nmChangelog.map((c) => `<li>${c}</li>`).join('')}</ul>
+            </div>
+            <div>
+              <strong style="color:#86efac;">Quy trình khi có Thông tư mới:</strong>
+              <ul>${nmWorkflow.map((w) => `<li>${w}</li>`).join('')}</ul>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
     <p style="color:var(--text-secondary);font-size:12.5px;margin-bottom:12px;line-height:1.5;">
-      ${icon('lightbulb', 14)} Nhấn <strong style="color:#86efac">Xuất hồ sơ → Dự toán Excel (17 sheet)</strong> để tải bộ dự toán liên kết công thức sống đầy đủ <strong>15 bảng nội suy TT38/2026 (PL VIII) &amp; NĐ 193/2026</strong>. Sửa đơn giá, tỷ lệ hoặc chi phí khảo sát ngay bên dưới sẽ tự động tính lại toàn bộ!
+      ${icon('lightbulb', 14)} Nhấn <strong style="color:#86efac">Xuất hồ sơ → Dự toán Excel (17 sheet)</strong> để tải bộ dự toán liên kết công thức sống đầy đủ <strong>15 bảng nội suy ${nmShort}</strong> (tách riêng trong <code>engine/norms/${nmVid}.json</code>). Sửa đơn giá, tỷ lệ hoặc chi phí khảo sát ngay bên dưới sẽ tự động tính lại toàn bộ!
     </p>
     <div class="pt-cfg-card info-card" style="margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
@@ -1505,6 +1565,14 @@ function renderBudgetView(result) {
     })() : ''}
   `;
 
+  // Wire norm version selector (B.3)
+  el.querySelector('#selNormVersion')?.addEventListener('change', (e) => {
+    if (!currentParams) currentParams = {};
+    currentParams.norm_version = e.target.value;
+    runCalculation();
+    showToast(`Đã chuyển bộ định mức sang: ${e.target.selectedOptions?.[0]?.textContent || e.target.value}`);
+  });
+
   // Wire editable survey cost override (B.5)
   const ksInp = el.querySelector('#inp_cp_ks_custom');
   if (ksInp) {
@@ -1606,9 +1674,14 @@ function renderSpecView(result) {
   const vLabel = e.voltage_label || `${e.voltage_hv_kv}/${e.voltage_lv_kv}kV`;
   const el = document.getElementById('specContainer');
 
+  const nm = result.norm_meta || result.budget?.norm_meta || {};
   el.innerHTML = `
     <div class="spec-doc">
       <h2>NỘI DUNG BIÊN CHẾ & THUYẾT MINH BCKTKT (GIỮ NGUYÊN ĐỊNH DẠNG FILE MẪU EVNCPC 2026)</h2>
+      <div class="norm-spec-pill ${nm.is_stale || nm.is_latest === false ? 'warn' : ''}">
+        ${icon('scale', 14)}
+        <span>Định mức theo <strong>${nm.short_doc || 'TT38/2026/TT-BXD'}</strong> — dữ liệu cập nhật đến ngày <strong>${nm.updated_date_vn || '16/12/2026'}</strong> · Phiên bản: <strong>v${nm.app_version || '2.4.0'} / ${nm.version_id || 'tt38_2026_v1'}</strong>${nm.is_stale ? ' · Cảnh báo: quá 12 tháng chưa cập nhật!' : ''}</span>
+      </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px 0;padding:10px 12px;background:rgba(250,204,21,0.10);border:1px solid rgba(250,204,21,0.35);border-radius:8px;">
         <div style="flex:1;min-width:260px;font-size:12.5px;color:var(--text-main);line-height:1.48;">
           ${icon('check-circle-2', 14)} <strong>Giữ nguyên 100% bố cục, font, bảng biểu, hình ảnh &amp; công thức của 02 file Word mẫu</strong> (Quyển I.1 — 70 trang &amp; Quyển I.2 — 11 trang).

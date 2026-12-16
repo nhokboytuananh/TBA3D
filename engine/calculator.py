@@ -23,22 +23,24 @@ from .catalog import (
     interp_tt38,
     excel_round,
 )
+from .norms_loader import load_norm_pack, build_norm_meta
 
 
-def extract_tt38_options(params: Dict[str, Any]) -> Dict[str, Any]:
-    """Chuẩn hóa các tham số tùy chọn TT38/2026, NĐ 214/2025, NĐ 193/2026, CV 1000, VB 9225."""
+def extract_tt38_options(params: Dict[str, Any], default_opts: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Chuẩn hóa các tham số tùy chọn theo bộ định mức đang chọn."""
+    defs = default_opts if default_opts is not None else TT38_DEFAULTS
     def _bool(k: str) -> bool:
         v = params.get(k)
-        return TT38_DEFAULTS[k] if v is None else bool(v)
+        return defs[k] if v is None else bool(v)
 
     def _float(k: str, min_v: float = 0.0) -> float:
         v = params.get(k)
         if v is None or v == "":
-            return float(TT38_DEFAULTS[k])
+            return float(defs[k])
         try:
             return max(min_v, float(v))
         except (TypeError, ValueError):
-            return float(TT38_DEFAULTS[k])
+            return float(defs[k])
 
     return {
         "qlda_self_managed": _bool("qlda_self_managed"),
@@ -48,16 +50,16 @@ def extract_tt38_options(params: Dict[str, Any]) -> Dict[str, Any]:
         "bcktkt_renovation": _bool("bcktkt_renovation"),
         "hsmt_tv_rate_pct": _float("hsmt_tv_rate_pct"),
         "hsmt_td_rate_pct": _float("hsmt_td_rate_pct"),
-        "hsmt_lap_share": float(TT38_DEFAULTS["hsmt_lap_share"]),
-        "hsmt_dg_share": float(TT38_DEFAULTS["hsmt_dg_share"]),
-        "hsmt_lap_min": int(TT38_DEFAULTS["hsmt_lap_min"]),
-        "hsmt_dg_min": int(TT38_DEFAULTS["hsmt_dg_min"]),
-        "hsmt_td_hsmt_min": int(TT38_DEFAULTS["hsmt_td_hsmt_min"]),
-        "hsmt_td_kq_min": int(TT38_DEFAULTS["hsmt_td_kq_min"]),
+        "hsmt_lap_share": float(defs["hsmt_lap_share"]),
+        "hsmt_dg_share": float(defs["hsmt_dg_share"]),
+        "hsmt_lap_min": int(defs["hsmt_lap_min"]),
+        "hsmt_dg_min": int(defs["hsmt_dg_min"]),
+        "hsmt_td_hsmt_min": int(defs["hsmt_td_hsmt_min"]),
+        "hsmt_td_kq_min": int(defs["hsmt_td_kq_min"]),
         "include_hsmt_tuvan": _bool("include_hsmt_tuvan"),
         "include_audit": _bool("include_audit"),
-        "qt_k_audited": float(TT38_DEFAULTS["qt_k_audited"]),
-        "qt_k_approval": float(TT38_DEFAULTS["qt_k_approval"]),
+        "qt_k_audited": float(defs["qt_k_audited"]),
+        "qt_k_approval": float(defs["qt_k_approval"]),
         "include_insurance": _bool("include_insurance"),
         "insurance_rate_pct": _float("insurance_rate_pct"),
         "nt_tba_rate_pct": _float("nt_tba_rate_pct"),
@@ -82,17 +84,16 @@ def calc_tt38_budget(
     cp_ks: float | None = None,
     nt_override_bt: float | None = None,
     opts: Dict[str, Any] | None = None,
+    rate_tables: Dict[str, Any] | None = None,
+    default_opts: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     """
-    Tính tổng hợp dự toán theo:
-      - TT38/2026/TT-BXD ngày 26/6/2026 (Phụ lục VIII — QLDA & Tư vấn ĐTXD)
-      - NĐ 214/2025/NĐ-CP ngày 04/8/2025 (Chi phí LCNT / HSMT / HSDT)
-      - NĐ 193/2026/NĐ-CP ngày 01/6/2026 (Kiểm toán, thẩm tra phê duyệt quyết toán)
-      - VB 9225/BCT-TCNL ngày 05/10/2011 (Nghiệm thu đóng điện bàn giao)
-      - CV 1000/VN-ĐL3 ngày 02/3/2005 (Bảo hiểm công trình — mặc định tắt 0%)
+    Tính tổng hợp dự toán theo bộ định mức JSON đang chọn (mặc định: TT38/2026/TT-BXD PL VIII).
     Giải đồng thời khép kín (không vòng lặp) cho Quyết toán, Kiểm toán, Lãi vay và HSMT TV.
     """
-    o = {**TT38_DEFAULTS, **(opts or {})}
+    tbls = rate_tables if rate_tables is not None else TT38_2026_TABLES
+    defs = default_opts if default_opts is not None else TT38_DEFAULTS
+    o = {**defs, **(opts or {})}
 
     base_xl = max(0.0, xd_bt - nt_xd)
     base_tb = max(0.0, tb_bt - tn_tb - nt_tb)
@@ -100,8 +101,8 @@ def calc_tt38_budget(
     g_xd_tb = xd_bt + tb_bt
     tb_ratio = (tb_bt / g_xd_tb) if g_xd_tb > 0 else 0.0
 
-    # --- III. Chi phí quản lý dự án (TT38/2026 PL VIII) ---
-    r_qlda = interp_tt38(base_qlda / 1e9, TT38_2026_TABLES["qlda"]["thresholds"], TT38_2026_TABLES["qlda"]["rates"])
+    # --- III. Chi phí quản lý dự án ---
+    r_qlda = interp_tt38(base_qlda / 1e9, tbls["qlda"]["thresholds"], tbls["qlda"]["rates"])
     k_qlda_self = 0.8 if o["qlda_self_managed"] else 1.0
     k_qlda_tb = 0.8 if tb_ratio >= 0.5 else 1.0
     k_qlda_special = 1.35 if o["qlda_special_region"] else 1.0
@@ -116,29 +117,29 @@ def calc_tt38_budget(
     ks_override = cp_ks if cp_ks is not None else (ks_custom_val if ks_custom_val > 0 else None)
     ks_is_custom = ks_override is not None
     tv_ks = excel_round(ks_override if ks_is_custom else ks_auto_est)
-    r_bcktkt = interp_tt38(base_qlda / 1e9, TT38_2026_TABLES["bcktkt"]["thresholds"], TT38_2026_TABLES["bcktkt"]["rates"])
+    r_bcktkt = interp_tt38(base_qlda / 1e9, tbls["bcktkt"]["thresholds"], tbls["bcktkt"]["rates"])
     k_bcktkt = 1.15 if o["bcktkt_renovation"] else 1.0
     tv_bcktkt = excel_round((r_bcktkt / 100.0) * base_qlda * k_bcktkt)
 
     # Thẩm định thiết kế & dự toán: % × (Gxd - NT) × 1,2 × k_nott (dự toán thêm × 1,2; bỏ ép min 2tr)
-    r_tttk = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["tttk"]["thresholds"], TT38_2026_TABLES["tttk"]["rates"])
-    r_ttdt = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["ttdt"]["thresholds"], TT38_2026_TABLES["ttdt"]["rates"])
+    r_tttk = interp_tt38(base_xl / 1e9, tbls["tttk"]["thresholds"], tbls["tttk"]["rates"])
+    r_ttdt = interp_tt38(base_xl / 1e9, tbls["ttdt"]["thresholds"], tbls["ttdt"]["rates"])
     k_td_nott = 0.8 if o["td_no_consultant_check"] else 1.0
     tv_tttk = excel_round((r_tttk / 100.0) * base_xl * 1.2 * k_td_nott)
     tv_ttdt = excel_round((r_ttdt / 100.0) * base_xl * 1.2 * k_td_nott * 1.2)
 
     # Giám sát (3 dòng theo mẫu Măng Đen)
-    r_gs_xd = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["gs_xd"]["thresholds"], TT38_2026_TABLES["gs_xd"]["rates"])
-    r_gs_tb = interp_tt38(base_tb / 1e9, TT38_2026_TABLES["gs_tb"]["thresholds"], TT38_2026_TABLES["gs_tb"]["rates"])
-    r_gs_ks = interp_tt38(tv_ks / 1e9, TT38_2026_TABLES["gs_ks"]["thresholds"], TT38_2026_TABLES["gs_ks"]["rates"])
+    r_gs_xd = interp_tt38(base_xl / 1e9, tbls["gs_xd"]["thresholds"], tbls["gs_xd"]["rates"])
+    r_gs_tb = interp_tt38(base_tb / 1e9, tbls["gs_tb"]["thresholds"], tbls["gs_tb"]["rates"])
+    r_gs_ks = interp_tt38(tv_ks / 1e9, tbls["gs_ks"]["thresholds"], tbls["gs_ks"]["rates"])
     tv_gs_xd = excel_round((r_gs_xd / 100.0) * base_xl)
     tv_gs_tb = excel_round((r_gs_tb / 100.0) * base_tb)
     tv_gs_ks = excel_round((r_gs_ks / 100.0) * tv_ks)
     tv_gs_total = tv_gs_xd + tv_gs_tb + tv_gs_ks
 
-    # HSMT / HSDT (TT38 Bảng 5, 6 & NĐ 214/2025/NĐ-CP — không tính VAT)
-    r_hsmt_xl = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["hsmt_xl"]["thresholds"], TT38_2026_TABLES["hsmt_xl"]["rates"])
-    r_hsmt_tb = interp_tt38(base_tb / 1e9, TT38_2026_TABLES["hsmt_tb"]["thresholds"], TT38_2026_TABLES["hsmt_tb"]["rates"])
+    # HSMT / HSDT (Bảng 5, 6 & NĐ 214/2025/NĐ-CP — không tính VAT)
+    r_hsmt_xl = interp_tt38(base_xl / 1e9, tbls["hsmt_xl"]["thresholds"], tbls["hsmt_xl"]["rates"])
+    r_hsmt_tb = interp_tt38(base_tb / 1e9, tbls["hsmt_tb"]["thresholds"], tbls["hsmt_tb"]["rates"])
     r_hsmt_tv = float(o["hsmt_tv_rate_pct"])
     r_hsmt_td = float(o["hsmt_td_rate_pct"]) / 100.0
 
@@ -1465,13 +1466,23 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
 
     install_tasks: List[Dict[str, Any]] = []
 
+    # Load selected versioned norm pack from engine/norms/*.json (default: newest active)
+    norm_pack = load_norm_pack(params.get("norm_version"))
+    norm_meta = build_norm_meta(norm_pack)
+    active_labor = norm_pack["labor_rates"]
+    active_machines = norm_pack["machine_rates"]
+    active_install = norm_pack["install_norms"]
+    active_tables = norm_pack["rate_tables"]
+    active_defaults = norm_pack["defaults"]
+    active_coeffs = norm_pack["cost_coefficients"]
+
     def add_install_task(norm_key: str, qty: float, link_source: str = "input", link_ref: str = "", link_mult: float = 1.0):
         if qty <= 0:
             return
-        n = INSTALL_NORMS_CATALOG[norm_key]
-        nc1_rate = LABOR_RATES_TT37[n["nc1"]]["base_rate"] if n["nc1"] else 0.0
-        nc2_rate = LABOR_RATES_TT37[n["nc2"]]["base_rate"] if n["nc2"] else 0.0
-        mtc_rate = MACHINE_RATES_VND[n["mtc"]]["shift_rate"] if n["mtc"] else 0.0
+        n = active_install[norm_key]
+        nc1_rate = active_labor[n["nc1"]]["base_rate"] if n["nc1"] else 0.0
+        nc2_rate = active_labor[n["nc2"]]["base_rate"] if n["nc2"] else 0.0
+        mtc_rate = active_machines[n["mtc"]]["shift_rate"] if n["mtc"] else 0.0
         unit_vlp = float(n["vlp"])
         unit_nc = excel_round(n["nc1_q"] * nc1_rate + n["nc2_q"] * nc2_rate)
         unit_mtc = excel_round(n["mtc_q"] * mtc_rate)
@@ -1647,13 +1658,13 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         mtc_r = excel_round(mtc)
         vc_r = excel_round(vc)
         tt = vl_r + nc_r + mtc_r
-        cpc = excel_round(0.65 * nc_r)          # Chi phí chung = 65% x Nhân công
-        nt = excel_round(0.011 * tt)            # Nhà tạm = 1.1% x TT (tách dòng riêng 1.6 / 2.4 trên Tong hop, như mẫu Măng Đen)
-        kxd = excel_round(0.02 * tt)            # Không xác định KL = 2% x TT (đã gồm trong từng khối)
-        gt = cpc + kxd                          # NT tách riêng, không tính trùng trong khối & không cộng vào TNCT
-        tnct = excel_round(0.06 * (tt + gt))    # Thu nhập chịu thuế tính trước = 6% x (TT + GT)
+        cpc = excel_round(float(active_coeffs.get("cpc_on_nc", 0.65)) * nc_r)
+        nt = excel_round(float(active_coeffs.get("nt_on_tt", 0.011)) * tt)
+        kxd = excel_round(float(active_coeffs.get("kxd_on_tt", 0.02)) * tt)
+        gt = cpc + kxd
+        tnct = excel_round(float(active_coeffs.get("tnct_on_tt_gt", 0.06)) * (tt + gt))
         bt = tt + gt + tnct + vc_r
-        vat_b = excel_round(bt * 0.10)
+        vat_b = excel_round(bt * float(active_coeffs.get("vat_rate", 0.10)))
         return {
             "vl": vl_r, "nc": nc_r, "mtc": mtc_r, "tt": tt,
             "cpc": cpc, "nt": nt, "kxd": kxd, "gt": gt,
@@ -1693,20 +1704,21 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     xd_before_tax_new = excel_round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"] + nt_xd_total)
     tb_before_tax_new = excel_round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"] + nt_tb_total)
 
-    tt38_opts = extract_tt38_options(params)
+    tt38_opts = extract_tt38_options(params, active_defaults)
 
     def summarize_budget(xd_bt: float, tb_bt: float, xd_mat_bt: float, tb_mat_bt: float) -> Dict[str, Any]:
         # Match Tong hop!G8 & Tong hop!G16 per-row 10% VAT rounding (bao gồm dòng riêng Nhà tạm 1,1%)
-        xd_vat = sum(excel_round(0.10 * x) for x in (
+        v_r = float(active_coeffs.get("vat_rate", 0.10))
+        xd_vat = sum(excel_round(v_r * x) for x in (
             xd_mat_bt, xd_tt36["before_tax"], xd_tt38["before_tax"], xd_tt05["before_tax"], xd_hotline["before_tax"], nt_xd_total
         ))
-        tb_vat = sum(excel_round(0.10 * x) for x in (
+        tb_vat = sum(excel_round(v_r * x) for x in (
             tb_mat_bt, tb_install["before_tax"], tb_test["before_tax"], nt_tb_total
         ))
         res_b = calc_tt38_budget(
             xd_bt=xd_bt, tb_bt=tb_bt, xd_vat=xd_vat, tb_vat=tb_vat,
             nt_xd=nt_xd_total, nt_tb=nt_tb_total, tn_tb=tn_tb_total,
-            opts=tt38_opts,
+            opts=tt38_opts, rate_tables=active_tables, default_opts=active_defaults,
         )
         res_b["kxd_xd"] = excel_round(kxd_xd_total)
         res_b["kxd_tb"] = excel_round(kxd_tb_total)
@@ -2054,10 +2066,12 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "install_tasks": install_tasks,
             "install_summary": install_summary,
             "transport_items": transport_items,
-            "labor_rates": list(LABOR_RATES_TT37.values()),
-            "machine_rates": list(MACHINE_RATES_VND.values()),
+            "labor_rates": list(active_labor.values()),
+            "machine_rates": list(active_machines.values()),
+            "norm_meta": norm_meta,
             "ptkttc": ptkttc,
         },
+        "norm_meta": norm_meta,
         "geometry": geometry,
         "load_profile": load_profile,
     }

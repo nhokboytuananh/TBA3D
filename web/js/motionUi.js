@@ -60,18 +60,18 @@ export function animateTabEnter(paneEl, is3D = false) {
     ctrl = animate(
       paneEl,
       { opacity: [0, 1] },
-      { duration: 0.28, ease: [0.33, 1, 0.68, 1] }
+      { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }
     );
   } else {
     paneEl.style.opacity = '0';
-    paneEl.style.transform = 'translateY(8px)';
+    paneEl.style.transform = 'translateY(14px)';
     void paneEl.offsetWidth;
     ctrl = animate(
       paneEl,
-      { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0px)'] },
+      { opacity: [0, 1], transform: ['translateY(14px)', 'translateY(0px)'] },
       {
-        duration: 0.28,
-        ease: [0.33, 1, 0.68, 1],
+        duration: 0.3,
+        ease: [0.25, 0.1, 0.25, 1],
         onComplete: () => {
           paneEl.style.transform = '';
         },
@@ -108,8 +108,8 @@ export function animatePanelWidth(ws, cssVar, fromPx, toPx, onDone) {
   }
   document.body.classList.add('is-animating-panel');
   const ctrl = animate(fromPx, toPx, {
-    duration: 0.28,
-    ease: [0.32, 0.72, 0, 1], // Apple/shadcn drawer curve — unmistakable crisp 280ms slide
+    duration: 0.3,
+    ease: [0.25, 0.1, 0.25, 1], // Balanced smooth curve so full panel slide is unmistakably visible
     onUpdate: (latest) => {
       ws.style.setProperty(cssVar, `${Math.max(0, latest).toFixed(1)}px`);
     },
@@ -142,14 +142,14 @@ export function animatePopoverIn(el) {
     return;
   }
   el.style.opacity = '0';
-  el.style.transform = 'scale(0.96) translateY(-4px)';
+  el.style.transform = 'scale(0.92) translateY(-8px)';
   void el.offsetWidth;
   const ctrl = animate(
     el,
-    { opacity: [0, 1], transform: ['scale(0.96) translateY(-4px)', 'scale(1) translateY(0px)'] },
+    { opacity: [0, 1], transform: ['scale(0.92) translateY(-8px)', 'scale(1) translateY(0px)'] },
     {
-      duration: 0.2,
-      ease: [0.25, 0.46, 0.45, 0.94],
+      duration: 0.22,
+      ease: [0.25, 0.1, 0.25, 1],
       onComplete: () => {
         el.style.opacity = '1';
         el.style.transform = 'scale(1) translateY(0px)';

@@ -21,11 +21,18 @@ def build() -> None:
     # 1. Copy static web frontend
     shutil.copytree(ROOT / "web", DIST, dirs_exist_ok=True)
 
-    # 2. Copy Python engineering engine modules (excluding __pycache__)
+    # 2. Copy Python engineering engine modules & versioned norm JSON data (excluding __pycache__)
     py_engine_dst = DIST / "py" / "engine"
     py_engine_dst.mkdir(parents=True, exist_ok=True)
     for py_file in sorted((ROOT / "engine").glob("*.py")):
         shutil.copy2(py_file, py_engine_dst / py_file.name)
+    norms_src = ROOT / "engine" / "norms"
+    if norms_src.exists():
+        norms_dst = py_engine_dst / "norms"
+        norms_dst.mkdir(parents=True, exist_ok=True)
+        for nf in sorted(norms_src.iterdir()):
+            if nf.is_file() and nf.suffix.lower() in (".json", ".md"):
+                shutil.copy2(nf, norms_dst / nf.name)
 
     # 3. Copy lossless Word templates (.docx)
     py_tpl_dst = DIST / "py" / "templates"

@@ -1,0 +1,37 @@
+{
+  "app_version": "2.4.0",
+  "default_version": "tt38_2026_v1",
+  "stale_after_days": 365,
+  "update_workflow": [
+    "1. Sao chép file dữ liệu mới nhất (ví dụ tt38_2026_v1.json) thành file phiên bản mới (ví dụ ttXX_2027_v1.json), KHÔNG xóa bản cũ.",
+    "2. Cập nhật số liệu bảng tỷ lệ, hao phí, hệ số, đơn giá NC/máy và điền đúng doc_no / issued_date / effective_date / updated_date.",
+    "3. Khai báo phiên bản mới trong engine/norms/registry.json (đổi default_version, is_latest) và ghi nhật ký vào engine/norms/CHANGELOG.md.",
+    "4. Chạy kiểm chứng đối chiếu từng dòng với 1 dự toán mẫu đã duyệt (như mẫu Măng Đen) đạt lệch 0 đ, rồi mới chạy build_netlify.py và triển khai."
+  ],
+  "versions": [
+    {
+      "id": "tt38_2026_v1",
+      "label": "TT38/2026/TT-BXD (Phụ lục VIII) — Hiện hành",
+      "short_doc": "TT38/2026/TT-BXD",
+      "doc_no": "38/2026/TT-BXD (PL VIII)",
+      "issued_date": "2026-06-26",
+      "effective_date": "2026-07-01",
+      "updated_date": "2026-12-16",
+      "status": "active",
+      "is_latest": true,
+      "file": "tt38_2026_v1.json"
+    },
+    {
+      "id": "tt12_2021_legacy",
+      "label": "TT12/2021/TT-BXD — Lưu trữ (hồ sơ cũ trước 01/7/2026)",
+      "short_doc": "TT12/2021/TT-BXD (Cũ)",
+      "doc_no": "12/2021/TT-BXD (Lưu trữ)",
+      "issued_date": "2021-08-31",
+      "effective_date": "2021-10-15",
+      "updated_date": "2025-06-01",
+      "status": "archived",
+      "is_latest": false,
+      "file": "tt12_2021_legacy.json"
+    }
+  ]
+}
