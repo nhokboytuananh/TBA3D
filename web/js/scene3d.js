@@ -27,6 +27,8 @@ export class SubstationScene3D {
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.container.appendChild(this.renderer.domElement);
 
     // CSS2D Renderer for crisp CAD elevation markers
@@ -131,7 +133,12 @@ export class SubstationScene3D {
   }
 
   _bindEvents() {
-    this._ro = new ResizeObserver(() => this.resize());
+    this._resizeTimer = null;
+    this._ro = new ResizeObserver(() => {
+      if (document.body.classList.contains('is-animating-panel')) return;
+      clearTimeout(this._resizeTimer);
+      this._resizeTimer = setTimeout(() => this.resize(), 45);
+    });
     this._ro.observe(this.container);
     this.controls.addEventListener('start', () => {
       this._userInteracted = true;
@@ -220,6 +227,7 @@ export class SubstationScene3D {
     this.animRefs = built.animRefs;
     this.scene.add(this.substationGroup);
     this._applyXRay();
+    this.renderer.shadowMap.needsUpdate = true;
 
     // Auto-center & fit camera ONLY on first load or when station type / pole height changes drastically
     // (preserves manual camera orbit when tweaking electrical/budget params or switching tabs!)
@@ -305,6 +313,7 @@ export class SubstationScene3D {
       this.animRefs.energyPulses.forEach((p) => { p.visible = this.state.powerFlow; });
     }
     this._applyXRay();
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   _applyXRay() {
@@ -469,6 +478,11 @@ export class SubstationScene3D {
   }
 
   _animate() {
+    const view3d = document.getElementById('view3d');
+    if (view3d && !view3d.classList.contains('active')) {
+      this._lastAnimMs = performance.now();
+      return; // Pause GPU rendering while 3D tab is hidden (keeps canvas & camera intact!)
+    }
     const now = performance.now();
     const dt = this._lastAnimMs ? Math.min(0.12, (now - this._lastAnimMs) * 0.001) : 0.016;
     this._lastAnimMs = now;
@@ -497,12 +511,20 @@ export class SubstationScene3D {
     if (this.animRefs) {
       const targetAngle = this.state.doorOpen ? 1.85 : 0;
       const doors = [...this.animRefs.cabinetDoorPivots, ...this.animRefs.kioskDoorPivots];
+      let doorsMoving = false;
       for (let i = 0; i < doors.length; i += 2) {
         const left = doors[i];
         const right = doors[i + 1];
-        if (left) left.rotation.y += (-targetAngle - left.rotation.y) * 0.12;
-        if (right) right.rotation.y += (targetAngle - right.rotation.y) * 0.12;
+        if (left && Math.abs(-targetAngle - left.rotation.y) > 0.002) {
+          left.rotation.y += (-targetAngle - left.rotation.y) * 0.12;
+          doorsMoving = true;
+        }
+        if (right && Math.abs(targetAngle - right.rotation.y) > 0.002) {
+          right.rotation.y += (targetAngle - right.rotation.y) * 0.12;
+          doorsMoving = true;
+        }
       }
+      if (doorsMoving) this.renderer.shadowMap.needsUpdate = true;
 
       // Power flow pulse beads
       if (this.state.powerFlow) {

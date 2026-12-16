@@ -1723,10 +1723,9 @@ function initPanelResizers() {
       if (save) localStorage.setItem('scad_left_w_v4', String(clamped));
     }
     if (btnLeft) btnLeft.innerHTML = icon(collapsed ? 'chevron-right' : 'chevron-left', 13);
-    if (animated && window.innerWidth > 1280) {
+    if (animated) {
       animatePanelWidth(
         ws, '--left-w', curW, clamped,
-        () => notifyResize(),
         () => {
           leftPanel.classList.toggle('collapsed', collapsed);
           notifyResize();
@@ -1753,7 +1752,6 @@ function initPanelResizers() {
     if (animated && window.innerWidth > 1280) {
       animatePanelWidth(
         ws, '--right-w', curW, clamped,
-        () => notifyResize(),
         () => {
           rightPanel.classList.toggle('collapsed', collapsed);
           notifyResize();
@@ -2012,9 +2010,9 @@ async function initApp() {
       }
       if (targetId === 'viewBudget' && currentResult?.budget) {
         const bg = currentResult.budget;
-        animateCounter(document.getElementById('bigKpiActive'), bg.active.total_after_tax, ' đ', 0, 0.84);
-        animateCounter(document.getElementById('bigKpiNew'), bg.all_new.total_after_tax, ' đ', 0, 0.84);
-        animateCounter(document.getElementById('bigKpiSave'), bg.stock_savings, ' đ', 0, 0.84);
+        animateCounter(document.getElementById('bigKpiActive'), bg.active.total_after_tax, ' đ', 0, 0.72);
+        animateCounter(document.getElementById('bigKpiNew'), bg.all_new.total_after_tax, ' đ', 0, 0.72);
+        animateCounter(document.getElementById('bigKpiSave'), bg.stock_savings, ' đ', 0, 0.72);
       }
     });
   });

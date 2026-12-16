@@ -1,8 +1,8 @@
 /**
  * SubstationCAD 3D — Motion UI Engine (powered by vendored motion@12.43.0)
- * Respects prefers-reduced-motion: reduce (equivalent to <MotionConfig reducedMotion="user">).
- * Animates opacity/transform (and CSS panel-width variable via real spring);
- * never animates dense budget rows, CAD SVGs, or load charts.
+ * Equivalent to <MotionConfig reducedMotion="user">: honors prefers-reduced-motion.
+ * Uses pure GPU-friendly opacity/transform + WebGL-safe spring panel transitions.
+ * Does NOT animate dense budget table rows, CAD drawings, or load profile charts.
  */
 
 import { animate } from '/vendor/motion/motion.esm.js';
@@ -36,7 +36,7 @@ function recordEvent(name) {
 
 /**
  * Tab pane entrance animation:
- *  - Standard tabs: fade + crisp 12px vertical slide (0.28s)
+ *  - Standard tabs: fade + 8px vertical slide (0.28s, smooth perceptible curve)
  *  - 3D tab: opacity ONLY (keeps WebGL canvas mounted & preserves camera)
  */
 const _tabAnims = new WeakMap();
@@ -55,18 +55,23 @@ export function animateTabEnter(paneEl, is3D = false) {
   let ctrl;
   if (is3D) {
     paneEl.style.transform = '';
+    paneEl.style.opacity = '0';
+    void paneEl.offsetWidth;
     ctrl = animate(
       paneEl,
       { opacity: [0, 1] },
-      { duration: 0.28, ease: [0.25, 0.1, 0.25, 1] }
+      { duration: 0.28, ease: [0.33, 1, 0.68, 1] }
     );
   } else {
+    paneEl.style.opacity = '0';
+    paneEl.style.transform = 'translateY(8px)';
+    void paneEl.offsetWidth;
     ctrl = animate(
       paneEl,
-      { opacity: [0, 1], transform: ['translateY(12px)', 'translateY(0px)'] },
+      { opacity: [0, 1], transform: ['translateY(8px)', 'translateY(0px)'] },
       {
         duration: 0.28,
-        ease: [0.25, 0.1, 0.25, 1],
+        ease: [0.33, 1, 0.68, 1],
         onComplete: () => {
           paneEl.style.transform = '';
         },
@@ -78,7 +83,8 @@ export function animateTabEnter(paneEl, is3D = false) {
 
 /**
  * Left / Right panel collapse & open using real Motion spring physics!
- * Immediately stops when user starts dragging the splitter.
+ * Marks body.is-animating-panel so Three.js ResizeObserver defers framebuffer
+ * reallocation until the spring completes (60fps silky smooth!).
  */
 const _panelAnims = new Map();
 export function stopPanelAnimation(cssVar) {
@@ -87,30 +93,32 @@ export function stopPanelAnimation(cssVar) {
     prev.stop();
     _panelAnims.delete(cssVar);
   }
+  if (_panelAnims.size === 0 && typeof document !== 'undefined') {
+    document.body.classList.remove('is-animating-panel');
+  }
 }
 
-export function animatePanelWidth(ws, cssVar, fromPx, toPx, onFrame, onDone) {
+export function animatePanelWidth(ws, cssVar, fromPx, toPx, onDone) {
   stopPanelAnimation(cssVar);
   recordEvent(`panel:${cssVar}:${Math.round(fromPx)}->${Math.round(toPx)}`);
   if (!ws || prefersReducedMotion() || Math.abs(toPx - fromPx) < 2) {
     ws?.style.setProperty(cssVar, `${Math.round(toPx)}px`);
-    onFrame?.(toPx);
     onDone?.();
     return;
   }
+  document.body.classList.add('is-animating-panel');
   const ctrl = animate(fromPx, toPx, {
-    type: 'spring',
-    stiffness: 310,
-    damping: 32,
-    mass: 0.85,
+    duration: 0.28,
+    ease: [0.32, 0.72, 0, 1], // Apple/shadcn drawer curve — unmistakable crisp 280ms slide
     onUpdate: (latest) => {
-      const v = Math.max(0, latest);
-      ws.style.setProperty(cssVar, `${v.toFixed(1)}px`);
-      onFrame?.(v);
+      ws.style.setProperty(cssVar, `${Math.max(0, latest).toFixed(1)}px`);
     },
     onComplete: () => {
       ws.style.setProperty(cssVar, `${Math.round(toPx)}px`);
       _panelAnims.delete(cssVar);
+      if (_panelAnims.size === 0) {
+        document.body.classList.remove('is-animating-panel');
+      }
       onDone?.();
     },
   });
@@ -118,25 +126,41 @@ export function animatePanelWidth(ws, cssVar, fromPx, toPx, onFrame, onDone) {
 }
 
 /**
- * Popover / Dropdown / Modal box entrance: scale 0.94 -> 1 + fade 0.18s
+ * Popover / Dropdown / Modal box entrance: scale 0.96 -> 1 + fade 0.2s
+ * Forces layout after removing display:none so Web Animations never freeze on frame 0!
  */
+const _popAnims = new WeakMap();
 export function animatePopoverIn(el) {
   if (!el) return;
+  const prev = _popAnims.get(el);
+  if (prev && typeof prev.stop === 'function') prev.stop();
   recordEvent('popover:in');
+
   if (prefersReducedMotion()) {
     el.style.opacity = '1';
     el.style.transform = 'scale(1)';
     return;
   }
-  animate(
+  el.style.opacity = '0';
+  el.style.transform = 'scale(0.96) translateY(-4px)';
+  void el.offsetWidth;
+  const ctrl = animate(
     el,
-    { opacity: [0, 1], transform: ['scale(0.94) translateY(-6px)', 'scale(1) translateY(0px)'] },
-    { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+    { opacity: [0, 1], transform: ['scale(0.96) translateY(-4px)', 'scale(1) translateY(0px)'] },
+    {
+      duration: 0.2,
+      ease: [0.25, 0.46, 0.45, 0.94],
+      onComplete: () => {
+        el.style.opacity = '1';
+        el.style.transform = 'scale(1) translateY(0px)';
+      },
+    }
   );
+  _popAnims.set(el, ctrl);
 }
 
 /**
- * Toast centered at bottom of center-stage: slide up smoothly & auto-hide cleanly
+ * Toast centered at bottom of center-stage: slide up & fade out cleanly
  */
 export function animateToastIn(el) {
   if (!el) return;
@@ -146,10 +170,13 @@ export function animateToastIn(el) {
     el.style.transform = 'translate(-50%, 0px)';
     return;
   }
+  el.style.opacity = '0';
+  el.style.transform = 'translate(-50%, 16px)';
+  void el.offsetWidth;
   animate(
     el,
     { opacity: [0, 1], transform: ['translate(-50%, 16px)', 'translate(-50%, 0px)'] },
-    { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+    { duration: 0.24, ease: [0.25, 0.46, 0.45, 0.94] }
   );
 }
 
@@ -163,14 +190,14 @@ export function animateToastOut(el, onDone) {
   const ctrl = animate(
     el,
     { opacity: [1, 0], transform: ['translate(-50%, 0px)', 'translate(-50%, 10px)'] },
-    { duration: 0.18, ease: [0.4, 0, 1, 1] }
+    { duration: 0.2, ease: [0.4, 0, 1, 1] }
   );
   ctrl.finished?.then(() => onDone?.()).catch(() => onDone?.());
 }
 
 /**
- * Smooth numeric count-up for KPI / TMĐT values with Vietnamese thousand-dot format.
- * Always terminates on the EXACT rounded target value.
+ * Smooth numeric count-up for KPI / TMĐT values (0.55s balanced curve).
+ * Always terminates on the EXACT rounded target integer with Vietnamese dot separators.
  */
 const _countTimers = new WeakMap();
 export function animateCounter(el, targetVal, suffix = ' đ', decimals = 0, forceFromRatio = null) {
@@ -198,9 +225,10 @@ export function animateCounter(el, targetVal, suffix = ' đ', decimals = 0, forc
   }
 
   recordEvent('counter:run');
+  el.textContent = fmt(prev);
   const ctrl = animate(prev, end, {
-    duration: 0.62,
-    ease: [0.22, 1, 0.36, 1],
+    duration: 0.55,
+    ease: [0.33, 1, 0.68, 1], // Smooth visible ramp (doesn't jump 95% in 100ms!)
     onUpdate: (latest) => {
       el.textContent = fmt(latest);
     },
