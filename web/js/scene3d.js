@@ -98,6 +98,8 @@ export class SubstationScene3D {
     this.lastResult = null;
     this._hasFittedOnce = false;
     this._lastStationKey = '';
+    this._userInteracted = false;
+    this._lastFitWidth = 0;
 
     // Interactive Simulation State
     this.state = {
@@ -131,6 +133,9 @@ export class SubstationScene3D {
   _bindEvents() {
     this._ro = new ResizeObserver(() => this.resize());
     this._ro.observe(this.container);
+    this.controls.addEventListener('start', () => {
+      this._userInteracted = true;
+    });
 
     this.renderer.domElement.addEventListener('pointerdown', (e) => {
       this.pointerDownPos = { x: e.clientX, y: e.clientY };
@@ -188,6 +193,11 @@ export class SubstationScene3D {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     this.labelRenderer.setSize(w, h);
+    // Re-fit hero camera once layout settles if user hasn't manually orbited yet
+    if (this.substationGroup && !this._userInteracted && w > 220 && Math.abs(w - this._lastFitWidth) > 20) {
+      this._lastFitWidth = w;
+      this.setCameraPreset(this._activePresetName || 'iso', true);
+    }
   }
 
   updateSubstation(result) {
@@ -218,6 +228,8 @@ export class SubstationScene3D {
     if (!this._hasFittedOnce || stationKey !== this._lastStationKey) {
       this._hasFittedOnce = true;
       this._lastStationKey = stationKey;
+      this._userInteracted = false;
+      this._lastFitWidth = Math.max(100, this.container.clientWidth);
       this.setCameraPreset(this._activePresetName || 'iso', true);
     }
   }
@@ -336,33 +348,32 @@ export class SubstationScene3D {
     const aspect = Math.max(0.5, this.camera.aspect || 1.4);
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
 
-    const calcFitDist = (widthSpan, heightSpan, depthSpan, pad = 1.12) => {
+    const calcFitDist = (widthSpan, heightSpan, depthSpan, pad = 1.05) => {
       const distV = (heightSpan * 0.5) / Math.tan(vFov / 2);
       const distH = (widthSpan * 0.5) / Math.tan(hFov / 2);
-      return Math.max(distV, distH) * pad + depthSpan * 0.35;
+      return Math.max(distV, distH) * pad + depthSpan * 0.22;
     };
 
-    // Slight left bias in target.x so pole + left elevation labels balance dead-center visually
-    const labelOffset = this.state.showDimensions && !g?.has_approach_span ? -0.45 : 0;
-    const isoDir = new THREE.Vector3(0.36, 0.16, 0.92).normalize();
-    const isoW = sz.x * 0.92 + sz.z * 0.36 + (this.state.showDimensions ? 1.4 : 0.4);
+    // Dead-center directly on core substation geometric center (no artificial left bias!)
+    const isoDir = new THREE.Vector3(0.32, 0.14, 0.937).normalize();
+    const isoW = sz.x * 0.94 + sz.z * 0.32;
     const isoH = sz.y * 0.98;
-    const isoD = sz.x * 0.36 + sz.z * 0.92;
-    const isoDist = calcFitDist(Math.max(isoW, 3.8), Math.max(isoH, 6.2), isoD, 1.10);
+    const isoD = sz.x * 0.32 + sz.z * 0.94;
+    const isoDist = calcFitDist(Math.max(isoW, 3.6), Math.max(isoH, 6.2), isoD, 1.05);
 
-    const frontDist = calcFitDist(Math.max(sz.x, 3.4), Math.max(sz.y, 6.0), sz.z, 1.10);
-    const sideDist = calcFitDist(Math.max(sz.z, 3.0), Math.max(sz.y, 6.0), sz.x, 1.12);
+    const frontDist = calcFitDist(Math.max(sz.x, 3.4), Math.max(sz.y, 6.0), sz.z, 1.06);
+    const sideDist = calcFitDist(Math.max(sz.z, 3.0), Math.max(sz.y, 6.0), sz.x, 1.08);
     const topDist = Math.max(
       (Math.max(sz.x, 4.0) * 0.5) / Math.tan(hFov / 2),
       (Math.max(sz.z, 4.0) * 0.5) / Math.tan(vFov / 2)
-    ) * 1.40 + sz.y * 0.52;
+    ) * 1.36 + sz.y * 0.45;
 
     const presets = {
       iso: {
-        pos: [ctr.x + labelOffset + isoDir.x * isoDist, ctr.y + isoDir.y * isoDist - 0.1, ctr.z + isoDir.z * isoDist],
-        target: [ctr.x + labelOffset, ctr.y - sz.y * 0.03, ctr.z],
+        pos: [ctr.x + isoDir.x * isoDist, ctr.y + isoDir.y * isoDist, ctr.z + isoDir.z * isoDist],
+        target: [ctr.x, ctr.y - sz.y * 0.02, ctr.z],
       },
-      front: { pos: [ctr.x + labelOffset, ctr.y, ctr.z + frontDist], target: [ctr.x + labelOffset, ctr.y, ctr.z] },
+      front: { pos: [ctr.x, ctr.y, ctr.z + frontDist], target: [ctr.x, ctr.y, ctr.z] },
       side: { pos: [ctr.x + sideDist, ctr.y, ctr.z + 0.3], target: [ctr.x, ctr.y, ctr.z] },
       top: { pos: [ctr.x, ctr.y + topDist, ctr.z + 0.08], target: [ctr.x, Math.min(ctr.y, 2.8), ctr.z] },
       hv_top: { pos: [ctr.x + 3.8, topY - 0.3, ctr.z + 5.2], target: [mbaX * 0.6, topY - 1.35, ctr.z] },
@@ -373,6 +384,19 @@ export class SubstationScene3D {
 
     const p = presets[preset] || presets.iso;
     this._activePresetName = preset;
+    if (typeof window !== 'undefined') {
+      window.__SCAD_3D_DEBUG__ = {
+        preset,
+        canvasW: this.container.clientWidth,
+        canvasH: this.container.clientHeight,
+        boxMin: box.min.toArray().map((n) => +n.toFixed(2)),
+        boxMax: box.max.toArray().map((n) => +n.toFixed(2)),
+        ctr: ctr.toArray().map((n) => +n.toFixed(2)),
+        sz: sz.toArray().map((n) => +n.toFixed(2)),
+        camPos: p.pos.map((n) => +n.toFixed(2)),
+        target: p.target.map((n) => +n.toFixed(2)),
+      };
+    }
     if (preset === 'subsurface' && !this.state.xray) {
       this.setState({ xray: true });
     }

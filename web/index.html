@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230284c7'/%3E%3Ctext x='2' y='12' font-size='9' fill='white' font-family='sans-serif'%3E3D%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/styles.css?v=20261216_ui4" />
+  <link rel="stylesheet" href="/styles.css?v=20261216_ui5" />
   <script type="importmap">
   {
     "imports": {
@@ -113,8 +113,15 @@
 
       <div class="panel-left-scroll">
         <div class="preset-box">
-          <label for="presetSelect"><span data-lucide="zap" data-size="13"></span>Cấu hình trạm mẫu (Preset EVN)</label>
-          <select id="presetSelect" class="preset-select" title="Chọn cấu hình trạm mẫu"></select>
+          <label for="presetPickerBtn"><span data-lucide="zap" data-size="13"></span>Cấu hình trạm mẫu (Preset EVN)</label>
+          <select id="presetSelect" class="sr-only-select" aria-hidden="true" tabindex="-1"></select>
+          <div class="preset-picker">
+            <button type="button" id="presetPickerBtn" class="preset-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span id="presetPickerText" class="preset-trigger-text">Đang tải cấu hình...</span>
+              <span data-lucide="chevron-down" data-size="15"></span>
+            </button>
+            <div id="presetPickerMenu" class="preset-menu hidden" role="listbox"></div>
+          </div>
           <div id="presetFullHint" class="preset-full-hint"></div>
         </div>
 
@@ -487,6 +494,12 @@
       <div id="viewSpec" class="view-pane">
         <div id="specContainer" class="scroll-view"></div>
       </div>
+
+      <!-- CENTER-STAGE BOTTOM TOAST (Never covers left parameter column or right result panel!) -->
+      <div id="toast" class="toast" role="status" aria-live="polite">
+        <span id="toastText"></span>
+        <button type="button" id="toastClose" class="toast-close" title="Đóng thông báo" aria-label="Đóng thông báo"><span data-lucide="x" data-size="14"></span></button>
+      </div>
     </section>
 
     <!-- DRAGGABLE RIGHT SPLITTER -->
@@ -637,12 +650,6 @@
     </div>
   </div>
 
-  <!-- BOTTOM-RIGHT TOAST (Never covers left parameter column!) -->
-  <div id="toast" class="toast" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button type="button" id="toastClose" class="toast-close" title="Đóng thông báo" aria-label="Đóng thông báo"><span data-lucide="x" data-size="14"></span></button>
-  </div>
-
-  <script type="module" src="/js/main.js?v=20261216_ui4"></script>
+  <script type="module" src="/js/main.js?v=20261216_ui5"></script>
 </body>
 </html>

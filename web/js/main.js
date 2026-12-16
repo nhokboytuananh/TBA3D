@@ -9,6 +9,8 @@ import { renderLoadProfileTab } from './loadProfile.js';
 import { icon, hydrateIcons } from './icons.js';
 import {
   animateTabEnter,
+  animatePanelWidth,
+  stopPanelAnimation,
   animatePopoverIn,
   animateToastIn,
   animateToastOut,
@@ -1704,41 +1706,76 @@ function initPanelResizers() {
     });
   };
 
-  const setLeftWidth = (w, save = true) => {
+  const getVarPx = (cssVar, fallback) => {
+    const raw = ws.style.getPropertyValue(cssVar) || getComputedStyle(ws).getPropertyValue(cssVar);
+    const n = parseFloat(raw);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const setLeftWidth = (w, save = true, animated = false) => {
     const collapsed = w <= 10;
     const maxAllowed = window.innerWidth <= 1280 ? 320 : 680;
     const clamped = collapsed ? 0 : Math.max(250, Math.min(maxAllowed, Math.round(w)));
-    ws.style.setProperty('--left-w', `${clamped}px`);
-    leftPanel.classList.toggle('collapsed', collapsed);
-    if (btnLeft) btnLeft.innerHTML = icon(collapsed ? 'chevron-right' : 'chevron-left', 13);
+    const curW = leftPanel.classList.contains('collapsed') ? 0 : getVarPx('--left-w', DEFAULT_LEFT);
     if (!collapsed) {
+      leftPanel.classList.remove('collapsed');
       lastLeftW = clamped;
       if (save) localStorage.setItem('scad_left_w_v4', String(clamped));
     }
-    notifyResize();
+    if (btnLeft) btnLeft.innerHTML = icon(collapsed ? 'chevron-right' : 'chevron-left', 13);
+    if (animated && window.innerWidth > 1280) {
+      animatePanelWidth(
+        ws, '--left-w', curW, clamped,
+        () => notifyResize(),
+        () => {
+          leftPanel.classList.toggle('collapsed', collapsed);
+          notifyResize();
+        }
+      );
+    } else {
+      stopPanelAnimation('--left-w');
+      ws.style.setProperty('--left-w', `${clamped}px`);
+      leftPanel.classList.toggle('collapsed', collapsed);
+      notifyResize();
+    }
   };
 
-  const setRightWidth = (w, save = true) => {
+  const setRightWidth = (w, save = true, animated = false) => {
     const collapsed = w <= 10;
     const clamped = collapsed ? 0 : Math.max(260, Math.min(500, Math.round(w)));
-    ws.style.setProperty('--right-w', `${clamped}px`);
-    rightPanel.classList.toggle('collapsed', collapsed);
-    if (btnRight) btnRight.innerHTML = icon(collapsed ? 'chevron-left' : 'chevron-right', 13);
+    const curW = rightPanel.classList.contains('collapsed') ? 0 : getVarPx('--right-w', DEFAULT_RIGHT);
     if (!collapsed) {
+      rightPanel.classList.remove('collapsed');
       lastRightW = clamped;
       if (save) localStorage.setItem('scad_right_w_v4', String(clamped));
     }
-    notifyResize();
+    if (btnRight) btnRight.innerHTML = icon(collapsed ? 'chevron-left' : 'chevron-right', 13);
+    if (animated && window.innerWidth > 1280) {
+      animatePanelWidth(
+        ws, '--right-w', curW, clamped,
+        () => notifyResize(),
+        () => {
+          rightPanel.classList.toggle('collapsed', collapsed);
+          notifyResize();
+        }
+      );
+    } else {
+      stopPanelAnimation('--right-w');
+      ws.style.setProperty('--right-w', `${clamped}px`);
+      rightPanel.classList.toggle('collapsed', collapsed);
+      notifyResize();
+    }
   };
 
-  // Restore saved widths
-  setLeftWidth(lastLeftW, false);
-  setRightWidth(lastRightW, false);
+  // Restore saved widths (instant on boot)
+  setLeftWidth(lastLeftW, false, false);
+  setRightWidth(lastRightW, false, false);
 
   const attachDrag = (handle, side) => {
     handle.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.resizer-toggle')) return;
       e.preventDefault();
+      stopPanelAnimation(side === 'left' ? '--left-w' : '--right-w');
       handle.setPointerCapture(e.pointerId);
       handle.classList.add('dragging');
       document.body.classList.add('is-resizing');
@@ -1746,10 +1783,10 @@ function initPanelResizers() {
       const onMove = (ev) => {
         if (side === 'left') {
           const newW = ev.clientX;
-          setLeftWidth(newW < 110 ? 0 : newW, true);
+          setLeftWidth(newW < 110 ? 0 : newW, true, false);
         } else {
           const newW = window.innerWidth - ev.clientX;
-          setRightWidth(newW < 110 ? 0 : newW, true);
+          setRightWidth(newW < 110 ? 0 : newW, true, false);
         }
       };
       const onUp = () => {
@@ -1767,9 +1804,9 @@ function initPanelResizers() {
     handle.addEventListener('dblclick', (e) => {
       if (e.target.closest('.resizer-toggle')) return;
       if (side === 'left') {
-        setLeftWidth(leftPanel.classList.contains('collapsed') ? (lastLeftW || DEFAULT_LEFT) : DEFAULT_LEFT, true);
+        setLeftWidth(leftPanel.classList.contains('collapsed') ? (lastLeftW || DEFAULT_LEFT) : DEFAULT_LEFT, true, true);
       } else {
-        setRightWidth(rightPanel.classList.contains('collapsed') ? (lastRightW || DEFAULT_RIGHT) : DEFAULT_RIGHT, true);
+        setRightWidth(rightPanel.classList.contains('collapsed') ? (lastRightW || DEFAULT_RIGHT) : DEFAULT_RIGHT, true, true);
       }
     });
   };
@@ -1779,11 +1816,11 @@ function initPanelResizers() {
 
   btnLeft?.addEventListener('click', (e) => {
     e.stopPropagation();
-    setLeftWidth(leftPanel.classList.contains('collapsed') ? (lastLeftW || DEFAULT_LEFT) : 0, false);
+    setLeftWidth(leftPanel.classList.contains('collapsed') ? (lastLeftW || DEFAULT_LEFT) : 0, false, true);
   });
   btnRight?.addEventListener('click', (e) => {
     e.stopPropagation();
-    setRightWidth(rightPanel.classList.contains('collapsed') ? (lastRightW || DEFAULT_RIGHT) : 0, false);
+    setRightWidth(rightPanel.classList.contains('collapsed') ? (lastRightW || DEFAULT_RIGHT) : 0, false, true);
   });
 }
 
@@ -1819,36 +1856,36 @@ async function initApp() {
   });
 
   const presetSel = document.getElementById('presetSelect');
+  const presetBtn = document.getElementById('presetPickerBtn');
+  const presetText = document.getElementById('presetPickerText');
+  const presetMenu = document.getElementById('presetPickerMenu');
   const presetHintEl = document.getElementById('presetFullHint');
   const updatePresetHint = (key) => {
     const pr = catalogData.presets[key];
-    if (presetHintEl && pr) {
-      presetHintEl.textContent = `Cấu hình: ${pr.substation_name} · ${pr.mba_kva}kVA-${pr.voltage_hv_kv}/0,4kV · ${pr.pole_type}`;
-    }
-  };
-  Object.values(catalogData.presets).forEach((pr) => {
-    const opt = document.createElement('option');
-    opt.value = pr.preset_id;
-    opt.textContent = pr.preset_label;
-    opt.title = pr.preset_label;
-    presetSel.appendChild(opt);
-  });
-  const loadPresetByKey = async (key) => {
-    const pr = catalogData.presets[key];
     if (!pr) return;
-    activePresetKey = key;
-    presetSel.value = key;
-    presetSel.title = pr.preset_label;
-    updatePresetHint(key);
-    document.getElementById('inspectCard').classList.remove('show');
-    populateForm(pr);
-    savedCheckpointSnap = JSON.stringify(readFormToParams());
-    await runCalculation();
-    saveDraftToLocal(readFormToParams(), true);
-    showToast('Đã nạp cấu hình: ' + pr.substation_name);
+    if (presetText) presetText.textContent = pr.preset_label;
+    if (presetBtn) presetBtn.title = pr.preset_label;
+    if (presetHintEl) {
+      presetHintEl.textContent = `${pr.substation_name} · ${pr.mba_kva}kVA-${pr.voltage_hv_kv}/0,4kV · ${pr.pole_type}`;
+    }
+    presetMenu?.querySelectorAll('.preset-opt').forEach((optBtn) => {
+      const isAct = optBtn.dataset.presetKey === key;
+      optBtn.classList.toggle('active', isAct);
+      const chk = optBtn.querySelector('.preset-chk');
+      if (chk) chk.style.visibility = isAct ? 'visible' : 'hidden';
+    });
   };
-  presetSel.addEventListener('change', () => {
-    const nextKey = presetSel.value;
+  const closePresetMenu = () => {
+    if (!presetMenu) return;
+    presetMenu.classList.add('hidden');
+    presetBtn?.setAttribute('aria-expanded', 'false');
+  };
+  const requestSwitchPreset = (nextKey) => {
+    if (!nextKey || nextKey === activePresetKey) {
+      closePresetMenu();
+      return;
+    }
+    closePresetMenu();
     if (isProjectDirty()) {
       const prevKey = activePresetKey || Object.keys(catalogData.presets)[0];
       presetSel.value = prevKey;
@@ -1866,7 +1903,53 @@ async function initApp() {
     } else {
       loadPresetByKey(nextKey);
     }
+  };
+  Object.values(catalogData.presets).forEach((pr) => {
+    const opt = document.createElement('option');
+    opt.value = pr.preset_id;
+    opt.textContent = pr.preset_label;
+    opt.title = pr.preset_label;
+    presetSel.appendChild(opt);
+    if (presetMenu) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.role = 'option';
+      item.className = 'preset-opt';
+      item.dataset.presetKey = pr.preset_id;
+      item.innerHTML = `<span style="flex:1;min-width:0;">${pr.preset_label}</span><span class="preset-chk" style="color:#38bdf8;visibility:hidden;">${icon('check', 14)}</span>`;
+      item.addEventListener('click', () => requestSwitchPreset(pr.preset_id));
+      presetMenu.appendChild(item);
+    }
   });
+  presetBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = presetMenu?.classList.contains('hidden');
+    if (willOpen && presetMenu) {
+      presetMenu.classList.remove('hidden');
+      presetBtn.setAttribute('aria-expanded', 'true');
+      animatePopoverIn(presetMenu);
+    } else {
+      closePresetMenu();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (presetMenu && !e.target.closest('.preset-picker')) closePresetMenu();
+  });
+  const loadPresetByKey = async (key) => {
+    const pr = catalogData.presets[key];
+    if (!pr) return;
+    activePresetKey = key;
+    presetSel.value = key;
+    presetSel.title = pr.preset_label;
+    updatePresetHint(key);
+    document.getElementById('inspectCard').classList.remove('show');
+    populateForm(pr);
+    savedCheckpointSnap = JSON.stringify(readFormToParams());
+    await runCalculation();
+    saveDraftToLocal(readFormToParams(), true);
+    showToast('Đã nạp cấu hình: ' + pr.substation_name);
+  };
+  presetSel.addEventListener('change', () => requestSwitchPreset(presetSel.value));
 
   // Bind input listeners
   [...TEXT_FIELDS, ...NUM_FIELDS, ...SELECT_FIELDS, ...CHECK_FIELDS].forEach((k) => {
@@ -1926,6 +2009,12 @@ async function initApp() {
       if (targetId === 'view2d') {
         render2DSheet();
         requestAnimationFrame(applyCadZoomUI);
+      }
+      if (targetId === 'viewBudget' && currentResult?.budget) {
+        const bg = currentResult.budget;
+        animateCounter(document.getElementById('bigKpiActive'), bg.active.total_after_tax, ' đ', 0, 0.84);
+        animateCounter(document.getElementById('bigKpiNew'), bg.all_new.total_after_tax, ' đ', 0, 0.84);
+        animateCounter(document.getElementById('bigKpiSave'), bg.stock_savings, ' đ', 0, 0.84);
       }
     });
   });
@@ -2227,6 +2316,8 @@ async function initApp() {
       document.getElementById('confirmModal')?.classList.add('hidden');
       document.getElementById('exportDropdown')?.classList.add('hidden');
       document.getElementById('moreDropdown')?.classList.add('hidden');
+      document.getElementById('presetPickerMenu')?.classList.add('hidden');
+      document.getElementById('presetPickerBtn')?.setAttribute('aria-expanded', 'false');
       document.getElementById('view2d')?.classList.remove('is-fullscreen');
       document.getElementById('viewLoadProfile')?.classList.remove('is-fullscreen');
       const b2 = document.getElementById('btnCadFullscreen');
