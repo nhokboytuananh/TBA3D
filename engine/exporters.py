@@ -1311,7 +1311,9 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         (22, "III", "CHI PHÍ QUẢN LÝ DỰ ÁN", "TT38/2026 PL VIII × (XD+TB-NT) × k_tự × k_TB × k_KV", f"='TT38-2026'!H{r_qlda}/100", "đồng", "=ROUND(D22*(F8+F16-F62-F63)*F64*F65*F66,0)", 0, "=F22+G22", f"=ROUND(D22*{I_QLDA_BASE}*F64*{I_K_TB}*F66,0)", "sec"),
 
         (24, "IV", "CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG", "Tổng chi phí tư vấn (TT38/2026 & NĐ 214/2025)", "", "đồng", "=F25+F26+F27+F28+F29+F34+F39+F44", "=G25+G26+G27+G28+G29+G34+G39+G44", "=H25+H26+H27+H28+H29+H34+H39+H44", "=I25+I26+I27+I28+I29+I34+I39+I44", "sec"),
-        (25, "4.1", "Chi phí khảo sát địa hình / hiện trạng", "Dự toán khảo sát", "", "đồng", tv_d["ks"], "=ROUND(F25*0.1,0)", "=F25+G25", "=H25", "input"),
+        (25, "4.1", "Chi phí khảo sát địa hình / hiện trạng",
+         "DTKS chi tiết (ô F25 nhập tay)" if budget_meta["active"].get("ks_is_custom") else "Tạm tính — nhập thay ô F25 khi có DTKS",
+         "", "đồng", tv_d["ks"], "=ROUND(F25*0.1,0)", "=F25+G25", "=H25", "input"),
         (26, "4.2", "Chi phí lập Báo cáo Kinh tế - Kỹ thuật", "Link Sheet TV (TT38/2026 Bảng 2)", "", "đồng", "=TV!E6", "=TV!F6", "=TV!G6", f"=ROUND({I_QLDA_BASE}*TV!D6*TV!D7,0)+ROUND(ROUND({I_QLDA_BASE}*TV!D6*TV!D7,0)*0.1,0)", "link"),
         (27, "4.3", "Chi phí thẩm định thiết kế xây dựng", "TT38 Bảng 3 × (Gxd-NT) × 1,2 × k_nott", f"='TT38-2026'!H{r_tttk}/100", "đồng", "=ROUND(D27*(F8-F62)*1.2*F67,0)", "=ROUND(F27*0.1,0)", "=F27+G27", f"=ROUND(D27*{I_XL_BASE}*1.2*F67,0)+ROUND(ROUND(D27*{I_XL_BASE}*1.2*F67,0)*0.1,0)", "norm"),
         (28, "4.4", "Chi phí thẩm định dự toán xây dựng", "TT38 Bảng 4 × (Gxd-NT) × 1,2 × k_nott × 1,2", f"='TT38-2026'!H{r_ttdt}/100", "đồng", "=ROUND(D28*(F8-F62)*1.2*F67*1.2,0)", "=ROUND(F28*0.1,0)", "=F28+G28", f"=ROUND(D28*{I_XL_BASE}*1.2*F67*1.2,0)+ROUND(ROUND(D28*{I_XL_BASE}*1.2*F67*1.2,0)*0.1,0)", "norm"),

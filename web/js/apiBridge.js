@@ -32,7 +32,7 @@ function setOverlayProgress(show, title = '', detail = '') {
     ].join('');
     el.innerHTML = `
       <div style="max-width:440px;width:90%;background:#111a2e;border:1px solid #334155;border-radius:14px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.55);text-align:center;">
-        <div style="font-size:28px;margin-bottom:8px;">⚡</div>
+        <div style="margin-bottom:10px;color:#38bdf8;display:flex;justify-content:center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></div>
         <div id="pyBootTitle" style="font-size:15px;font-weight:700;color:#38bdf8;margin-bottom:6px;"></div>
         <div id="pyBootDetail" style="font-size:12.5px;color:#94a3b8;line-height:1.5;"></div>
       </div>`;
@@ -78,7 +78,7 @@ async function detectBackendMode() {
 async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
   if (fetchedFiles.has(vfsPath)) return;
   const bust = urlPath.includes('?') ? '&' : '?';
-  const resp = await fetch(`${urlPath}${bust}v=20261216_tt38b`, { cache: 'no-store' });
+  const resp = await fetch(`${urlPath}${bust}v=20261216_ui4`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
   const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
   if (dir) {

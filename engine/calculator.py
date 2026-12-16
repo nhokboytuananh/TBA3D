@@ -65,6 +65,7 @@ def extract_tt38_options(params: Dict[str, Any]) -> Dict[str, Any]:
         "loan_rate_yr_pct": _float("loan_rate_yr_pct"),
         "loan_months": _float("loan_months"),
         "contingency_pct": _float("contingency_pct"),
+        "cp_ks_custom": max(0.0, _float("cp_ks_custom")),
     }
 
 
@@ -110,7 +111,11 @@ def calc_tt38_budget(
     qlda = excel_round((r_qlda / 100.0) * base_qlda * k_qlda_total)
 
     # --- IV. Chi phí tư vấn ĐTXD ---
-    tv_ks = excel_round(cp_ks if cp_ks is not None else max(12_000_000, 0.018 * g_xd_tb))
+    ks_auto_est = excel_round(max(12_000_000, 0.018 * g_xd_tb))
+    ks_custom_val = float(o.get("cp_ks_custom") or 0.0)
+    ks_override = cp_ks if cp_ks is not None else (ks_custom_val if ks_custom_val > 0 else None)
+    ks_is_custom = ks_override is not None
+    tv_ks = excel_round(ks_override if ks_is_custom else ks_auto_est)
     r_bcktkt = interp_tt38(base_qlda / 1e9, TT38_2026_TABLES["bcktkt"]["thresholds"], TT38_2026_TABLES["bcktkt"]["rates"])
     k_bcktkt = 1.15 if o["bcktkt_renovation"] else 1.0
     tv_bcktkt = excel_round((r_bcktkt / 100.0) * base_qlda * k_bcktkt)
@@ -280,6 +285,8 @@ def calc_tt38_budget(
             "nt": khac_nt,
             "laivay": khac_laivay,
         },
+        "ks_is_custom": ks_is_custom,
+        "ks_auto_estimate": ks_auto_est,
         "solver": {
             "x_qt_kt_base": excel_round(x_base),
             "tmdt_bt_nodp": excel_round(tmdt_bt_nodp),

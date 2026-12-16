@@ -1024,6 +1024,7 @@ TT38_DEFAULTS: Dict[str, Any] = {
     "loan_rate_yr_pct": 8.5,         # Lãi suất vay (%/năm, mẫu Măng Đen 8,5%)
     "loan_months": 8.0,              # Thời gian vay/thi công (tháng, mẫu Măng Đen 8 tháng)
     "contingency_pct": 5.0,          # Chi phí dự phòng khối lượng (%)
+    "cp_ks_custom": 0.0,             # 0 = tạm tính max(12tr, 1,8%×(XD+TB)); >0 = nhập thay từ DTKS chi tiết
 }
 
 

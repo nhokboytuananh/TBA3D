@@ -6,6 +6,16 @@
 
 import { SubstationScene3D } from './scene3d.js';
 import { renderLoadProfileTab } from './loadProfile.js';
+import { icon, hydrateIcons } from './icons.js';
+import {
+  animateTabEnter,
+  animatePopoverIn,
+  animateToastIn,
+  animateToastOut,
+  animateCounter,
+  flashChangedRows,
+  installTapFeedback,
+} from './motionUi.js';
 import {
   apiGetCatalog,
   apiCalculate,
@@ -103,6 +113,9 @@ let currentResult = null;
 let activeSheet2D = 'elev';
 let cadPaperTheme = 'paper'; // 'paper' (nền trắng in A3 AutoCAD) | 'dark'
 let cadZoom = 1.0;
+let cadZoomMode = 'fit'; // 'fit' | 'manual'
+let lastBudgetRowVals = new Map();
+let lastBigKpiVals = { active: null, allNew: null, save: null };
 let scene3d = null;
 let calcTimer = null;
 
@@ -131,16 +144,19 @@ function saveDraftToLocal(params, explicit = false) {
       params,
     }));
     const st = document.getElementById('saveStatus');
+    const dot = document.getElementById('saveDot');
     if (explicit) {
       savedCheckpointSnap = snap;
       if (st) {
         st.textContent = `Đã lưu lúc ${ts}`;
         st.classList.remove('dirty');
       }
+      dot?.classList.remove('dirty');
     } else if (st) {
       const dirty = savedCheckpointSnap && snap !== savedCheckpointSnap;
       st.textContent = dirty ? `Tự lưu nháp ${ts}` : `Đã lưu lúc ${ts}`;
       st.classList.toggle('dirty', Boolean(dirty));
+      dot?.classList.toggle('dirty', Boolean(dirty));
     }
   } catch {
     // Ignore storage quota errors cleanly
@@ -155,12 +171,12 @@ function isProjectDirty() {
 function quickSaveNow() {
   const valRes = validateAllInputs();
   if (!valRes.valid) {
-    showToast('⚠️ Sửa ô thông số đang báo đỏ trước khi Lưu!');
+    showToast('Sửa ô thông số đang báo đỏ trước khi Lưu!');
     return false;
   }
   const params = readFormToParams();
   saveDraftToLocal(params, true);
-  showToast(`💾 Đã lưu dự án lúc ${formatClockTime()}`);
+  showToast(`Đã lưu dự án lúc ${formatClockTime()}`);
   return true;
 }
 
@@ -234,13 +250,14 @@ function showConfirmDialog({ title, message, okText = 'Đồng ý', altText = ''
     onOk?.();
     return;
   }
-  document.getElementById('confirmModalTitle').textContent = title || '⚠️ Xác nhận';
+  const titleEl = document.getElementById('confirmModalTitle');
+  if (titleEl) titleEl.innerHTML = `${icon('alert-triangle', 16)}<span>${title || 'Xác nhận'}</span>`;
   document.getElementById('confirmModalMsg').textContent = message || '';
   const okBtn = document.getElementById('btnConfirmOk');
   const altBtn = document.getElementById('btnConfirmAlt');
   okBtn.textContent = okText;
   if (altText) {
-    altBtn.textContent = altText;
+    altBtn.innerHTML = `${icon('save', 13)}<span>${altText}</span>`;
     altBtn.style.display = 'inline-flex';
   } else {
     altBtn.style.display = 'none';
@@ -252,6 +269,7 @@ function showConfirmDialog({ title, message, okText = 'Đồng ý', altText = ''
   document.getElementById('btnConfirmCancel').onclick = cleanup;
   document.getElementById('btnCloseConfirmModal').onclick = cleanup;
   modal.classList.remove('hidden');
+  animatePopoverIn(modal.querySelector('.modal-box'));
 }
 
 function updateUndoButtons() {
@@ -300,7 +318,7 @@ async function undoChange() {
   const prevSnap = undoStack.pop();
   if (lastCommittedSnap) redoStack.push(lastCommittedSnap);
   await applyHistorySnapshot(prevSnap);
-  showToast('↩️ Đã hoàn tác thay đổi gần nhất');
+  showToast('Đã hoàn tác thay đổi gần nhất');
 }
 
 async function redoChange() {
@@ -308,17 +326,21 @@ async function redoChange() {
   const nextSnap = redoStack.pop();
   if (lastCommittedSnap) undoStack.push(lastCommittedSnap);
   await applyHistorySnapshot(nextSnap);
-  showToast('↪️ Đã làm lại thao tác vừa hoàn tác');
+  showToast('Đã làm lại thao tác vừa hoàn tác');
 }
 
 function showToast(msg) {
   const el = document.getElementById('toast');
+  if (!el) return;
   const txt = document.getElementById('toastText');
   if (txt) txt.textContent = msg;
   else el.textContent = msg;
-  el.classList.add('show');
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+  el.classList.add('show');
+  animateToastIn(el);
+  el._t = setTimeout(() => {
+    animateToastOut(el, () => el.classList.remove('show'));
+  }, 2800);
 }
 
 // --- FORM BINDING ---
@@ -461,7 +483,7 @@ function renderLoadEditor(loads) {
     card.innerHTML = `
       <div class="load-card-top">
         <input class="l-name" type="text" value="${safeName}" placeholder="Tên thiết bị phụ tải..." title="${safeName}" />
-        <button type="button" class="del-btn" title="Xóa phụ tải này">×</button>
+        <button type="button" class="del-btn" title="Xóa phụ tải này" aria-label="Xóa phụ tải">${icon('trash-2', 14)}</button>
       </div>
       <div class="load-card-bot">
         <label class="load-mini"><span>SL</span><input class="l-qty" type="text" inputmode="decimal" value="${fmtDecClean(item.qty ?? 1, 2)}" /></label>
@@ -492,7 +514,7 @@ async function runCalculation(skipHistory = false) {
     if (spinBadge) spinBadge.style.display = 'none';
     if (topBanner) {
       topBanner.className = 'top-alert-banner';
-      topBanner.textContent = `⛔ Giá trị nhập sai giới hạn — chưa cập nhật tính toán: ${valRes.errors[0]}`;
+      topBanner.innerHTML = `${icon('alert-octagon', 15)}<span>Giá trị nhập sai giới hạn — chưa cập nhật: ${valRes.errors[0]}</span>`;
     }
     return;
   }
@@ -566,14 +588,14 @@ function applyResult(result) {
   if (bF) bF.style.display = usingProfilePmax ? 'none' : 'inline';
   if (bP) bP.style.display = usingProfilePmax ? 'inline' : 'none';
   const lblP = document.getElementById('lblPmaxProfileTitle');
-  if (lblP) lblP.textContent = usingProfilePmax ? 'Đỉnh đồng thời 24h (chọn MBA)' : 'Đỉnh đồng thời 24h (tham chiếu)';
+  if (lblP) lblP.textContent = usingProfilePmax ? 'Đỉnh 24h (chọn MBA)' : 'Đỉnh 24h (tham chiếu)';
 
   const diffEl = document.getElementById('pmaxDiffWarn');
   if (diffEl) {
     const pctDiff = pFormula > 0 ? ((p24Main - pFormula) / pFormula) * 100 : 0;
     if (Math.abs(pctDiff) > 10) {
-      diffEl.style.display = 'block';
-      diffEl.textContent = `⚠️ Chênh ${pctDiff > 0 ? '+' : ''}${fmtNum(pctDiff, 1)}% giữa Pmax tính (${fmtNum(pFormula)} kW) và Đỉnh 24h (${fmtNum(p24Main)} kW) — rà lại Ksd/Kđt hoặc chọn Pmax 24h ở tab Đồ thị.`;
+      diffEl.style.display = 'flex';
+      diffEl.innerHTML = `${icon('alert-triangle', 14)}<span>Chênh ${pctDiff > 0 ? '+' : ''}${fmtNum(pctDiff, 1)}% giữa Pmax tính (${fmtNum(pFormula)} kW) và Đỉnh 24h (${fmtNum(p24Main)} kW) — rà lại Ksd/Kđt.</span>`;
     } else {
       diffEl.style.display = 'none';
     }
@@ -594,10 +616,10 @@ function applyResult(result) {
     const warn = (result.warnings || []).find((w) => w.level === 'warn');
     if (crit) {
       topBanner.className = 'top-alert-banner';
-      topBanner.textContent = `🚨 ${crit.msg}`;
+      topBanner.innerHTML = `${icon('alert-octagon', 15)}<span>${crit.msg}</span>`;
     } else if (warn) {
       topBanner.className = 'top-alert-banner warn';
-      topBanner.textContent = `⚠️ ${warn.msg}`;
+      topBanner.innerHTML = `${icon('alert-triangle', 15)}<span>${warn.msg}</span>`;
     } else {
       topBanner.className = 'top-alert-banner hidden';
       topBanner.textContent = '';
@@ -634,8 +656,8 @@ function applyResult(result) {
   const kpiWindEl = document.getElementById('kpiWind');
   kpiWindEl.textContent = `${st.f_wind_mba_dan} daN (${st.moment_mba_danm} daN·m)`;
   kpiWindEl.title = `F_gió = Cx(${st.wind_drag_coeff ?? 1.2}) × W₀(${st.wind_pressure_dan} daN/m²) × S_thùng(${st.mba_wind_area_m2 ?? '-'} m²)`;
-  document.getElementById('kpiBudget').textContent = fmtVnd(bg.active.total_after_tax);
-  document.getElementById('kpiSave').textContent = fmtVnd(bg.stock_savings);
+  animateCounter(document.getElementById('kpiBudget'), bg.active.total_after_tax, ' đ');
+  animateCounter(document.getElementById('kpiSave'), bg.stock_savings, ' đ');
 
   // DRC Alerts
   const drc = document.getElementById('drcContainer');
@@ -723,20 +745,47 @@ function renderLoadProfileView(result) {
   });
 }
 
+function applyCadZoomUI() {
+  const inner = document.getElementById('cadSvgInner') || document.getElementById('cadSvgWrap');
+  const svg = inner?.querySelector('svg');
+  const wrap = document.getElementById('cadSvgWrap');
+  const btnFit = document.getElementById('btnCadZoomFit');
+  const btnReset = document.getElementById('btnCadZoomReset');
+  if (!svg || !wrap) return;
+  const vb = (svg.getAttribute('viewBox') || '0 0 1320 840').trim().split(/[\s,]+/).map(Number);
+  const natW = vb[2] > 0 ? vb[2] : 1320;
+  const natH = vb[3] > 0 ? vb[3] : 840;
+  if (cadZoomMode === 'fit') {
+    const availW = Math.max(320, wrap.clientWidth - 28);
+    const availH = Math.max(240, wrap.clientHeight - 28);
+    // Fit entire A3 sheet cleanly inside viewport — never shrink below legible threshold needlessly
+    const fitScale = Math.min(availW / natW, availH / natH);
+    cadZoom = Math.max(0.45, Math.min(1.35, +fitScale.toFixed(2)));
+  }
+  svg.style.width = `${Math.round(natW * cadZoom)}px`;
+  svg.style.maxWidth = 'none';
+  svg.style.height = 'auto';
+  svg.style.transform = '';
+  if (btnReset) {
+    btnReset.textContent = `${Math.round(cadZoom * 100)}%`;
+    btnReset.classList.toggle('btn-primary', cadZoomMode === 'manual' && Math.abs(cadZoom - 1.0) < 0.01);
+  }
+  if (btnFit) btnFit.classList.toggle('btn-primary', cadZoomMode === 'fit');
+}
+
 function render2DSheet() {
   if (!currentResult) return;
-  const wrap = document.getElementById('cadSvgWrap');
-  if (activeSheet2D === 'sld') wrap.innerHTML = renderSingleLineSVG(currentResult, cadPaperTheme);
-  else if (activeSheet2D === 'elev') wrap.innerHTML = renderElevationSVG(currentResult, cadPaperTheme);
-  else if (activeSheet2D === 'gnd_wire') wrap.innerHTML = renderGroundingWiringSVG(currentResult, cadPaperTheme);
-  else if (activeSheet2D === 'cab') wrap.innerHTML = renderCabinetSVG(currentResult, cadPaperTheme);
-  else if (activeSheet2D === 'arm') wrap.innerHTML = renderCrossarmDetailSVG(currentResult, cadPaperTheme);
-  else if (activeSheet2D === 'fnd') wrap.innerHTML = renderFoundationPlanSVG(currentResult, cadPaperTheme);
-  else if (activeSheet2D === 'bom') wrap.innerHTML = renderBomSheetSVG(currentResult, cadPaperTheme);
-  else wrap.innerHTML = renderGroundingSVG(currentResult, cadPaperTheme);
+  const host = document.getElementById('cadSvgInner') || document.getElementById('cadSvgWrap');
+  if (activeSheet2D === 'sld') host.innerHTML = renderSingleLineSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'elev') host.innerHTML = renderElevationSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'gnd_wire') host.innerHTML = renderGroundingWiringSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'cab') host.innerHTML = renderCabinetSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'arm') host.innerHTML = renderCrossarmDetailSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'fnd') host.innerHTML = renderFoundationPlanSVG(currentResult, cadPaperTheme);
+  else if (activeSheet2D === 'bom') host.innerHTML = renderBomSheetSVG(currentResult, cadPaperTheme);
+  else host.innerHTML = renderGroundingSVG(currentResult, cadPaperTheme);
 
-  const svg = wrap.querySelector('svg');
-  if (svg) svg.style.transform = `scale(${cadZoom})`;
+  requestAnimationFrame(applyCadZoomUI);
 }
 
 async function exportDrawingsDxf() {
@@ -868,10 +917,10 @@ function renderBOMView(result) {
     </p>
 
     <div class="bom-toolbar">
-      <button id="btnBomStockPreset" class="btn btn-sm btn-success">✅ Tồn kho chuẩn EVNCPC</button>
-      <button id="btnBomAllStockElec" class="btn btn-sm">☑️ Tồn kho toàn bộ Phần Điện</button>
-      <button id="btnBomAllNew" class="btn btn-sm btn-primary">🛒 Mua mới 100% (Tất cả)</button>
-      <button id="btnBomResetAll" class="btn btn-sm">↺ Khôi phục SL & Đơn giá mặc định</button>
+      <button id="btnBomStockPreset" class="btn btn-sm btn-success">${icon('check-circle-2', 13)}Tồn kho chuẩn EVNCPC</button>
+      <button id="btnBomAllStockElec" class="btn btn-sm">${icon('square-check', 13)}Tồn kho toàn bộ Phần Điện</button>
+      <button id="btnBomAllNew" class="btn btn-sm btn-primary">${icon('shopping-cart', 13)}Mua mới 100% (Tất cả)</button>
+      <button id="btnBomResetAll" class="btn btn-sm">${icon('rotate-ccw', 13)}Khôi phục SL &amp; Đơn giá mặc định</button>
     </div>
 
     <h3 class="budget-sec-title" style="color:#fbbf24;font-size:13px;margin:10px 0 4px;">I. PHẦN THIẾT BỊ VÀ VẬT LIỆU ĐIỆN</h3>
@@ -912,8 +961,8 @@ function renderBOMView(result) {
       </table>
     </div>
 
-    <div class="pt-cfg-card" style="border-color:rgba(56,189,248,0.35);margin-top:14px;">
-      <strong style="color:#38bdf8;font-size:12.5px;">⚖️ GIẢI TRÌNH THÀNH PHẦN KHỐI LƯỢNG THÉP &amp; ĐỐI CHIẾU GIÁ TRỊ VTTB SANG DỰ TOÁN (KHỚP 100%)</strong>
+    <div class="pt-cfg-card info-card" style="margin-top:14px;">
+      <strong style="color:#7dd3fc;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">${icon('scale', 14)}GIẢI TRÌNH THÀNH PHẦN KHỐI LƯỢNG THÉP &amp; ĐỐI CHIẾU GIÁ TRỊ VTTB SANG DỰ TOÁN (KHỚP 100%)</strong>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-top:8px;font-size:12px;line-height:1.55;">
         <div style="background:rgba(15,23,42,0.7);padding:9px 11px;border-radius:7px;border:1px solid var(--border);">
           <div style="color:#fbbf24;font-weight:700;margin-bottom:4px;">1. Cơ cấu tổng khối lượng thép mạ kẽm (${fmtNum(bom.total_steel_kg, 2)} kg):</div>
@@ -1030,13 +1079,22 @@ function renderBudgetView(result) {
   const dpVatNew = n.duphong_vat ?? Math.round(n.duphong * 0.06);
 
   const qldaKDesc = `${fmtNum(qf.k_self ?? 0.8, 1)} × ${fmtNum(qf.k_tb ?? 1, 1)}${(qf.k_area ?? 1) !== 1 ? ` × ${fmtNum(qf.k_area, 3)}` : ''}`;
+  const ntXdBt = Math.round(a.nt_xd || 0);
+  const ntXdVat = Math.round(ntXdBt * 0.1);
+  const ntTbBt = Math.round(a.nt_tb || 0);
+  const ntTbVat = Math.round(ntTbBt * 0.1);
+  const ksIsCustom = Boolean(a.ks_is_custom);
+  const ksAutoEst = Math.round(a.ks_auto_estimate || 12000000);
   const rows = [
-    ['1', 'Chi phí Xây dựng (Vật liệu + ĐM36 + TT38/2026 + TT05 + Hotline + Nhà tạm 1,1%)', a.xd_before_tax, a.xd_after_tax - a.xd_before_tax, a.xd_after_tax, n.xd_after_tax],
-    ['2', 'Chi phí Thiết bị (Mua sắm + Lắp đặt ĐM36 + Thí nghiệm TT05 + Nhà tạm 1,1%)', a.tb_before_tax, a.tb_after_tax - a.tb_before_tax, a.tb_after_tax, n.tb_after_tax],
-    ['3', `Chi phí Quản lý dự án (TT38/2026 PL VIII: ${fmtNum(rates.qlda, 3)}% × ${qldaKDesc})`, a.qlda, 0, a.qlda, n.qlda],
-    ['4', `Chi phí Tư vấn ĐTXD (KS, BCKTKT ${fmtNum(rates.bcktkt, 3)}%, TĐ TK/DT, HSMT NĐ 214/2025, GS XD ${fmtNum(rates.gs_xd ?? rates.gs, 3)}% / TB ${fmtNum(rates.gs_tb ?? 1.147, 3)}% / KS ${fmtNum(rates.gs_ks ?? 4.072, 3)}%)`, a.tuvan, tvVat, a.tuvan + tvVat, n.tuvan + tvVatNew],
-    ['5', `Chi phí Khác (BH ${opts.include_insurance ? fmtNum(rates.bh, 3) + '%' : 'TẮT'}, QT NĐ 193/2026, Kiểm toán, NT đóng điện TBA ${fmtNum(rates.nt_tba ?? 1.45, 2)}%, Lãi vay)`, a.khac, khVat, a.khac + khVat, n.khac + khVatNew],
-    ['6', `Chi phí Dự phòng (${fmtNum(opts.contingency_pct ?? 5, 0)}% theo TT38/2026/TT-BXD)`, a.duphong, dpVat, a.duphong + dpVat, n.duphong + dpVatNew],
+    { key: 'xd', cls: '', stt: '1', label: 'Chi phí Xây dựng (Vật liệu + ĐM36 + TT38/2026 + TT05 + Hotline + Nhà tạm 1,1%)', bt: a.xd_before_tax, vat: a.xd_after_tax - a.xd_before_tax, at: a.xd_after_tax, nw: n.xd_after_tax },
+    { key: 'nt_xd', cls: 'sub-row', stt: '1.6', label: '↳ Trong đó: Nhà tạm để ở & điều hành thi công — phần XD (1,1% × TT, tách để trừ cơ sở QLDA/GS/HSMT)', bt: ntXdBt, vat: ntXdVat, at: ntXdBt + ntXdVat, nw: ntXdBt + ntXdVat },
+    { key: 'tb', cls: '', stt: '2', label: 'Chi phí Thiết bị (Mua sắm + Lắp đặt ĐM36 + Thí nghiệm TT05 + Nhà tạm 1,1%)', bt: a.tb_before_tax, vat: a.tb_after_tax - a.tb_before_tax, at: a.tb_after_tax, nw: n.tb_after_tax },
+    { key: 'nt_tb', cls: 'sub-row', stt: '2.4', label: '↳ Trong đó: Nhà tạm để ở & điều hành thi công — phần TB (1,1% × TT, tách để trừ cơ sở QLDA/GS/HSMT)', bt: ntTbBt, vat: ntTbVat, at: ntTbBt + ntTbVat, nw: ntTbBt + ntTbVat },
+    { key: 'kxd_note', cls: 'note-row', stt: 'HM', label: `Ghi chú hạng mục chung: CP công tác không XĐ KL từ thiết kế (2% × TT: XD ${fmtVnd(a.kxd_xd || 0)} | TB ${fmtVnd(a.kxd_tb || 0)}) đã gồm trong mục 1 & 2 — không cộng trùng`, bt: null, vat: null, at: null, nw: null },
+    { key: 'qlda', cls: '', stt: '3', label: `Chi phí Quản lý dự án (TT38/2026 PL VIII: ${fmtNum(rates.qlda, 3)}% × ${qldaKDesc})`, bt: a.qlda, vat: 0, at: a.qlda, nw: n.qlda },
+    { key: 'tv', cls: '', stt: '4', label: `Chi phí Tư vấn ĐTXD (KS, BCKTKT ${fmtNum(rates.bcktkt, 3)}%, TĐ TK/DT, HSMT NĐ 214/2025, GS XD ${fmtNum(rates.gs_xd ?? rates.gs, 3)}% / TB ${fmtNum(rates.gs_tb ?? 1.147, 3)}% / KS ${fmtNum(rates.gs_ks ?? 4.072, 3)}%)`, bt: a.tuvan, vat: tvVat, at: a.tuvan + tvVat, nw: n.tuvan + tvVatNew },
+    { key: 'khac', cls: '', stt: '5', label: `Chi phí Khác (BH ${opts.include_insurance ? fmtNum(rates.bh, 3) + '%' : 'TẮT'}, QT NĐ 193/2026, Kiểm toán, NT đóng điện TBA ${fmtNum(rates.nt_tba ?? 1.45, 2)}%, Lãi vay)`, bt: a.khac, vat: khVat, at: a.khac + khVat, nw: n.khac + khVatNew },
+    { key: 'dp', cls: '', stt: '6', label: `Chi phí Dự phòng (${fmtNum(opts.contingency_pct ?? 5, 0)}% theo TT38/2026/TT-BXD)`, bt: a.duphong, vat: dpVat, at: a.duphong + dpVat, nw: n.duphong + dpVatNew },
   ];
 
   const ptRows = [
@@ -1098,17 +1156,15 @@ function renderBudgetView(result) {
 
   el.innerHTML = `
     <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (CHUẨN TT38/2026/TT-BXD, NĐ 214/2025, NĐ 193/2026 &amp; EVNCPC)</h2>
-    <p style="color:#94a3b8;font-size:12px;margin-bottom:12px;">
-      💡 Nhấn nút <strong style="color:#4ade80">📊 Excel</strong> trên thanh công cụ để tải bộ dự toán <strong>17 sheet liên kết công thức sống</strong>
-      (<code>TDT ↔ Tong hop ↔ XD ↔ TB ↔ DT_LapDat ↔ Don_gia_LD ↔ Nhan_cong ↔ May_TC ↔ Van_Chuyen ↔ TT38-2026 ↔ TV ↔ MS-LD ↔ ctiet mong-tdia ↔ TL_xa ↔ Gia_VTTB ↔ PTKTTC ↔ Do_thi_phu_tai</code>) —
-      đầy đủ <strong>15 bảng nội suy định mức TT38/2026 (PL VIII) &amp; NĐ 193/2026</strong>, sửa đơn giá/tỷ lệ/hệ số ngay trên Excel hoặc bảng tùy chọn bên dưới sẽ tự động tính lại toàn bộ!
+    <p style="color:var(--text-secondary);font-size:12.5px;margin-bottom:12px;line-height:1.5;">
+      ${icon('lightbulb', 14)} Nhấn <strong style="color:#86efac">Xuất hồ sơ → Dự toán Excel (17 sheet)</strong> để tải bộ dự toán liên kết công thức sống đầy đủ <strong>15 bảng nội suy TT38/2026 (PL VIII) &amp; NĐ 193/2026</strong>. Sửa đơn giá, tỷ lệ hoặc chi phí khảo sát ngay bên dưới sẽ tự động tính lại toàn bộ!
     </p>
-    <div class="pt-cfg-card" style="margin-bottom:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-        <strong style="color:#38bdf8;font-size:12.5px;">⚖️ Tùy chọn hệ số &amp; chi phí theo TT38/2026/TT-BXD · NĐ 214/2025 · NĐ 193/2026 · VB 9225 · CV 1000/VN-ĐL3</strong>
-        <span style="font-size:11.5px;color:#fbbf24;">Tỷ trọng TB / (XD+TB) = <strong>${fmtNum(a.tb_ratio_pct ?? 0, 2)}%</strong> → k_TB = <strong>${fmtNum(qf.k_tb ?? 1, 1)}</strong></span>
+    <div class="pt-cfg-card info-card" style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+        <strong style="color:#7dd3fc;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">${icon('scale', 14)}Tùy chọn hệ số &amp; chi phí theo TT38/2026/TT-BXD · NĐ 214/2025 · NĐ 193/2026 · VB 9225 · CV 1000/VN-ĐL3</strong>
+        <span style="font-size:12px;color:#fbbf24;">Tỷ trọng TB / (XD+TB) = <strong>${fmtNum(a.tb_ratio_pct ?? 0, 2)}%</strong> → k_TB = <strong>${fmtNum(qf.k_tb ?? 1, 1)}</strong></span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:12px 18px;font-size:12px;color:#cbd5e1;margin-bottom:8px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12.2px;color:var(--text-main);margin-bottom:10px;">
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_self_managed" ${opts.qlda_self_managed !== false ? 'checked' : ''} /> CĐT tự QLDA (×0,8)</label>
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_special_region" ${opts.qlda_special_region ? 'checked' : ''} /> Địa bàn ĐBKK (×1,35)</label>
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_multi_province" ${opts.qlda_multi_province ? 'checked' : ''} /> ≥ 2 tỉnh (×1,1)</label>
@@ -1118,6 +1174,14 @@ function renderBudgetView(result) {
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_insurance" ${opts.include_insurance ? 'checked' : ''} /> Bảo hiểm CT (CV 1000/VN-ĐL3)</label>
       </div>
       <div class="pt-cfg-grid">
+        <div class="field" style="grid-column: span 2; min-width: 240px;">
+          <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span>Khảo sát — tạm tính (VNĐ, nhập thay khi có DTKS)</span>
+            ${ksIsCustom ? `<button type="button" id="btnResetKsAuto" class="sec-reset-btn" title="Quay về mức tạm tính tự động ${fmtVnd(ksAutoEst)}">Về tạm tính</button>` : ''}
+          </label>
+          <input type="text" inputmode="numeric" id="inp_cp_ks_custom" class="tt38-ks-inp" value="${ksIsCustom ? fmtVndRaw(tvd.ks || 0) : ''}" placeholder="Tạm tính: ${fmtVndRaw(ksAutoEst)} (để trống = tự động)" />
+          <small style="font-size:10.8px;color:var(--text-dim);">${ksIsCustom ? 'Đang dùng số nhập tay từ dự toán khảo sát chi tiết.' : `Tạm tính = max(12tr; 1,8% × (XD+TB)) = ${fmtVnd(ksAutoEst)}.`}</small>
+        </div>
         <div class="field"><label>Tỷ lệ bảo hiểm (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="insurance_rate_pct" data-dec="3" value="${fmtDecClean(opts.insurance_rate_pct ?? 0.389, 3)}" /></div>
         <div class="field"><label>NT đóng điện TBA (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="nt_tba_rate_pct" data-dec="2" value="${fmtDecClean(opts.nt_tba_rate_pct ?? 1.45, 2)}" /></div>
         <div class="field"><label>Tỷ lệ vốn vay (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="loan_ratio_pct" data-dec="1" value="${fmtDecClean(opts.loan_ratio_pct ?? 70, 1)}" /></div>
@@ -1129,38 +1193,43 @@ function renderBudgetView(result) {
     <div class="budget-summary-grid">
       <div class="big-kpi">
         <label>Tổng mức đầu tư áp dụng (Sau VAT)</label>
-        <div class="val" style="color:#4ade80">${fmtVnd(a.total_after_tax)}</div>
+        <div id="bigKpiActive" class="val" style="color:#4ade80">${fmtVnd(a.total_after_tax)}</div>
         <div class="sub">${result.budget.use_inventory_stock ? 'Đang áp dụng tận dụng VTTB tồn kho' : 'Phương án mua sắm mới 100%'}</div>
       </div>
       <div class="big-kpi">
         <label>Tổng mức đầu tư nếu mua mới 100%</label>
-        <div class="val">${fmtVnd(n.total_after_tax)}</div>
-        <div class="sub" style="color:#94a3b8">Bao gồm MBA, FCO, CSV, Tủ hạ thế, Cáp mới</div>
+        <div id="bigKpiNew" class="val">${fmtVnd(n.total_after_tax)}</div>
+        <div class="sub" style="color:var(--text-secondary)">Bao gồm MBA, FCO, CSV, Tủ hạ thế, Cáp mới</div>
       </div>
       <div class="big-kpi">
         <label>Giá trị tiết kiệm từ VTTB tồn kho</label>
-        <div class="val" style="color:#fbbf24">${fmtVnd(result.budget.stock_savings)}</div>
+        <div id="bigKpiSave" class="val" style="color:#fbbf24">${fmtVnd(result.budget.stock_savings)}</div>
         <div class="sub" style="color:#fde68a">Tổn thất điện năng năm MBA: ${fmtNum(result.electrical.annual_loss_kwh, 0)} kWh/năm</div>
       </div>
     </div>
 
-    <div class="table-scroll">
+    <div class="table-scroll table-auto-h">
       <table class="data-table">
         <thead>
           <tr><th>STT</th><th>Khoản mục chi phí</th><th class="num">Trước thuế</th><th class="num">Thuế VAT</th><th class="num">Sau thuế (Áp dụng)</th><th class="num">PA Mua mới 100%</th></tr>
         </thead>
         <tbody>
-          ${rows.map((r) => `
-            <tr>
-              <td>${r[0]}</td>
-              <td>${r[1]}</td>
-              <td class="num">${fmtVnd(r[2])}</td>
-              <td class="num">${fmtVnd(r[3])}</td>
-              <td class="num"><strong>${fmtVnd(r[4])}</strong></td>
-              <td class="num" style="color:#94a3b8">${fmtVnd(r[5])}</td>
+          ${rows.map((r) => r.bt === null ? `
+            <tr class="${r.cls}" data-bkey="${r.key}">
+              <td>${r.stt}</td>
+              <td colspan="5">${r.label}</td>
+            </tr>
+          ` : `
+            <tr class="${r.cls}" data-bkey="${r.key}">
+              <td>${r.stt}</td>
+              <td>${r.label}</td>
+              <td class="num">${fmtVnd(r.bt)}</td>
+              <td class="num">${fmtVnd(r.vat)}</td>
+              <td class="num"><strong>${fmtVnd(r.at)}</strong></td>
+              <td class="num" style="color:var(--text-secondary)">${fmtVnd(r.nw)}</td>
             </tr>
           `).join('')}
-          <tr style="background:#172540;font-weight:800;font-size:13px">
+          <tr class="tot-row" data-bkey="total">
             <td></td>
             <td>TỔNG CỘNG TỔNG DỰ TOÁN</td>
             <td class="num">${fmtVnd(a.total_before_tax)}</td>
@@ -1173,29 +1242,29 @@ function renderBudgetView(result) {
     </div>
 
     <h3 class="budget-sec-title" style="color:#93c5fd;">CHI TIẾT TƯ VẤN ĐTXD &amp; CHI PHÍ KHÁC (TT38/2026 · NĐ 214/2025 · NĐ 193/2026 · VB 9225)</h3>
-    <div class="table-scroll">
+    <div class="table-scroll table-auto-h">
       <table class="data-table">
         <thead>
           <tr><th>Mục</th><th>Khoản mục chi tiết</th><th>Căn cứ / Công thức</th><th class="num">Tỷ lệ</th><th class="num">Trước thuế (VNĐ)</th></tr>
         </thead>
         <tbody>
-          <tr><td>1.6 / 2.4</td><td>Nhà tạm để ở &amp; điều hành thi công (tách riêng)</td><td>1,1% × TT (đã trừ khỏi cơ sở QLDA/GS/HSMT)</td><td class="num">1,1%</td><td class="num">XD ${fmtVnd(a.nt_xd || 0)} | TB ${fmtVnd(a.nt_tb || 0)}</td></tr>
-          <tr><td>Ghi chú</td><td>CP công tác không XĐ KL từ thiết kế</td><td>2,0% × TT (ĐÃ GỒM trong khối XD/TB, không cộng thêm)</td><td class="num">2,0%</td><td class="num">XD ${fmtVnd(a.kxd_xd || 0)} | TB ${fmtVnd(a.kxd_tb || 0)}</td></tr>
-          <tr><td>4.1</td><td>Khảo sát địa hình / hiện trạng</td><td>Tối thiểu 12tr hoặc 1,8% × (Gxd+Gtb)</td><td class="num">—</td><td class="num">${fmtVnd(tvd.ks || 0)}</td></tr>
-          <tr><td>4.2</td><td>Lập Báo cáo KTKT</td><td>TT38/2026 Bảng 2 × (XD+TB-NT)</td><td class="num">${fmtNum(rates.bcktkt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.bcktkt || 0)}</td></tr>
-          <tr><td>4.3</td><td>Thẩm định thiết kế xây dựng</td><td>TT38 Bảng 3 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)}</td><td class="num">${fmtNum(rates.tttk ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.tttk || 0)}</td></tr>
-          <tr><td>4.4</td><td>Thẩm định dự toán xây dựng</td><td>TT38 Bảng 4 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)} × 1,2</td><td class="num">${fmtNum(rates.ttdt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.ttdt || 0)}</td></tr>
-          <tr><td>4.5</td><td>HSMT / HSDT — Gói tư vấn (GS + KT)</td><td>NĐ 214/2025 (45%/55%, TĐ 0,1%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tv ?? 0.816, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tv?.total || 0)}</td></tr>
-          <tr><td>4.6</td><td>HSMT / HSDT — Gói xây lắp</td><td>TT38 Bảng 5 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_xl ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_xl?.total || 0)}</td></tr>
-          <tr><td>4.7</td><td>HSMT / HSDT — Gói mua sắm VTTB</td><td>TT38 Bảng 6 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tb ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tb?.total || 0)}</td></tr>
-          <tr><td>4.8.1</td><td>Giám sát thi công xây dựng</td><td>TT38 Bảng 7 × (Gxd-NT)</td><td class="num">${fmtNum(rates.gs_xd ?? 3.508, 3)}%</td><td class="num">${fmtVnd(tvd.gs_xd || 0)}</td></tr>
-          <tr><td>4.8.2</td><td>Giám sát lắp đặt thiết bị</td><td>TT38 Bảng 8 × (Gtb-TN-NT)</td><td class="num">${fmtNum(rates.gs_tb ?? 1.147, 3)}%</td><td class="num">${fmtVnd(tvd.gs_tb || 0)}</td></tr>
-          <tr><td>4.8.3</td><td>Giám sát khảo sát xây dựng</td><td>TT38 Bảng 15 × CPKS</td><td class="num">${fmtNum(rates.gs_ks ?? 4.072, 3)}%</td><td class="num">${fmtVnd(tvd.gs_ks || 0)}</td></tr>
-          <tr><td>5.1</td><td>Bảo hiểm công trình trong TGXD</td><td>CV 1000/VN-ĐL3 (${opts.include_insurance ? 'BẬT' : 'TẮT — mặc định mẫu Măng Đen'})</td><td class="num">${fmtNum(rates.bh ?? 0.389, 3)}%</td><td class="num">${fmtVnd(khd.bh || 0)}</td></tr>
-          <tr><td>5.2</td><td>Thẩm tra, phê duyệt quyết toán vốn ĐT</td><td>NĐ 193/2026 Bảng 13 × X × 0,5 × 0,7</td><td class="num">${fmtNum(rates.qt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.qt || 0)}</td></tr>
-          <tr><td>5.3</td><td>Kiểm toán độc lập</td><td>NĐ 193/2026 Bảng 14 × X (${opts.include_audit !== false ? 'BẬT' : 'TẮT'})</td><td class="num">${fmtNum(rates.kt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.kt || 0)}</td></tr>
-          <tr><td>5.4</td><td>Nghiệm thu, đóng điện bàn giao TBA</td><td>VB 9225/BCT-TCNL × Gxd</td><td class="num">${fmtNum(rates.nt_tba ?? 1.45, 2)}%</td><td class="num">${fmtVnd(khd.nt || 0)}</td></tr>
-          <tr><td>5.5</td><td>Lãi vay ngân hàng trong TGXD</td><td>${fmtNum(opts.loan_ratio_pct ?? 70, 0)}% × X_bt × ${fmtNum(opts.loan_rate_yr_pct ?? 8.5, 2)}%/năm × ${fmtNum(opts.loan_months ?? 8, 1)} tháng</td><td class="num">${fmtNum((rates.k_lv ?? 0) * 100, 3)}%</td><td class="num">${fmtVnd(khd.laivay || 0)}</td></tr>
+          <tr><td>1.6 / 2.4</td><td>Nhà tạm để ở &amp; điều hành thi công (tách riêng)</td><td class="basis-col">1,1% × TT (đã trừ khỏi cơ sở QLDA/GS/HSMT)</td><td class="num">1,1%</td><td class="num">XD ${fmtVnd(a.nt_xd || 0)} | TB ${fmtVnd(a.nt_tb || 0)}</td></tr>
+          <tr><td>Ghi chú</td><td>CP công tác không XĐ KL từ thiết kế</td><td class="basis-col">2,0% × TT (ĐÃ GỒM trong khối XD/TB, không cộng thêm)</td><td class="num">2,0%</td><td class="num">XD ${fmtVnd(a.kxd_xd || 0)} | TB ${fmtVnd(a.kxd_tb || 0)}</td></tr>
+          <tr data-bkey="det_ks"><td>4.1</td><td>Khảo sát địa hình / hiện trạng</td><td class="basis-col">${ksIsCustom ? 'Theo dự toán khảo sát chi tiết (nhập thay)' : 'Tạm tính: tối thiểu 12tr hoặc 1,8% × (Gxd+Gtb) — nhập thay khi có DTKS'}</td><td class="num">—</td><td class="num">${fmtVnd(tvd.ks || 0)}</td></tr>
+          <tr data-bkey="det_bcktkt"><td>4.2</td><td>Lập Báo cáo KTKT</td><td class="basis-col">TT38/2026 Bảng 2 × (XD+TB-NT)</td><td class="num">${fmtNum(rates.bcktkt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.bcktkt || 0)}</td></tr>
+          <tr data-bkey="det_tttk"><td>4.3</td><td>Thẩm định thiết kế xây dựng</td><td class="basis-col">TT38 Bảng 3 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)}</td><td class="num">${fmtNum(rates.tttk ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.tttk || 0)}</td></tr>
+          <tr data-bkey="det_ttdt"><td>4.4</td><td>Thẩm định dự toán xây dựng</td><td class="basis-col">TT38 Bảng 4 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)} × 1,2</td><td class="num">${fmtNum(rates.ttdt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.ttdt || 0)}</td></tr>
+          <tr data-bkey="det_hsmt_tv"><td>4.5</td><td>HSMT / HSDT — Gói tư vấn (GS + KT)</td><td class="basis-col">NĐ 214/2025 (45%/55%, TĐ 0,1%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tv ?? 0.816, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tv?.total || 0)}</td></tr>
+          <tr data-bkey="det_hsmt_xl"><td>4.6</td><td>HSMT / HSDT — Gói xây lắp</td><td class="basis-col">TT38 Bảng 5 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_xl ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_xl?.total || 0)}</td></tr>
+          <tr data-bkey="det_hsmt_tb"><td>4.7</td><td>HSMT / HSDT — Gói mua sắm VTTB</td><td class="basis-col">TT38 Bảng 6 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tb ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tb?.total || 0)}</td></tr>
+          <tr data-bkey="det_gs_xd"><td>4.8.1</td><td>Giám sát thi công xây dựng</td><td class="basis-col">TT38 Bảng 7 × (Gxd-NT)</td><td class="num">${fmtNum(rates.gs_xd ?? 3.508, 3)}%</td><td class="num">${fmtVnd(tvd.gs_xd || 0)}</td></tr>
+          <tr data-bkey="det_gs_tb"><td>4.8.2</td><td>Giám sát lắp đặt thiết bị</td><td class="basis-col">TT38 Bảng 8 × (Gtb-TN-NT)</td><td class="num">${fmtNum(rates.gs_tb ?? 1.147, 3)}%</td><td class="num">${fmtVnd(tvd.gs_tb || 0)}</td></tr>
+          <tr data-bkey="det_gs_ks"><td>4.8.3</td><td>Giám sát khảo sát xây dựng</td><td class="basis-col">TT38 Bảng 15 × CPKS</td><td class="num">${fmtNum(rates.gs_ks ?? 4.072, 3)}%</td><td class="num">${fmtVnd(tvd.gs_ks || 0)}</td></tr>
+          <tr data-bkey="det_bh"><td>5.1</td><td>Bảo hiểm công trình trong TGXD</td><td class="basis-col">CV 1000/VN-ĐL3 (${opts.include_insurance ? 'BẬT' : 'TẮT — mặc định mẫu Măng Đen'})</td><td class="num">${fmtNum(rates.bh ?? 0.389, 3)}%</td><td class="num">${fmtVnd(khd.bh || 0)}</td></tr>
+          <tr data-bkey="det_qt"><td>5.2</td><td>Thẩm tra, phê duyệt quyết toán vốn ĐT</td><td class="basis-col">NĐ 193/2026 Bảng 13 × X × 0,5 × 0,7</td><td class="num">${fmtNum(rates.qt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.qt || 0)}</td></tr>
+          <tr data-bkey="det_kt"><td>5.3</td><td>Kiểm toán độc lập</td><td class="basis-col">NĐ 193/2026 Bảng 14 × X (${opts.include_audit !== false ? 'BẬT' : 'TẮT'})</td><td class="num">${fmtNum(rates.kt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.kt || 0)}</td></tr>
+          <tr data-bkey="det_nt"><td>5.4</td><td>Nghiệm thu, đóng điện bàn giao TBA</td><td class="basis-col">VB 9225/BCT-TCNL × Gxd</td><td class="num">${fmtNum(rates.nt_tba ?? 1.45, 2)}%</td><td class="num">${fmtVnd(khd.nt || 0)}</td></tr>
+          <tr data-bkey="det_lv"><td>5.5</td><td>Lãi vay ngân hàng trong TGXD</td><td class="basis-col">${fmtNum(opts.loan_ratio_pct ?? 70, 0)}% × X_bt × ${fmtNum(opts.loan_rate_yr_pct ?? 8.5, 2)}%/năm × ${fmtNum(opts.loan_months ?? 8, 1)} tháng</td><td class="num">${fmtNum((rates.k_lv ?? 0) * 100, 3)}%</td><td class="num">${fmtVnd(khd.laivay || 0)}</td></tr>
         </tbody>
       </table>
     </div>
@@ -1346,7 +1415,7 @@ function renderBudgetView(result) {
         <h3 class="budget-sec-title" style="color:#fbbf24;">PHÂN TÍCH HIỆU QUẢ KINH TẾ - TÀI CHÍNH &amp; ĐỘ NHẠY DỰ ÁN (PTKTTC — ${yrsVal} NĂM, WACC = ${fmtNum(waccVal, 1)}%)</h3>
         <div class="pt-cfg-card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <strong style="color:#fbbf24;font-size:12.5px;">⚙️ Giả thiết dòng tiền phân phối điện TBA (Chỉnh trực tiếp để cập nhật NPV / IRR / Excel PTKTTC)</strong>
+            <strong style="color:#fbbf24;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">${icon('settings', 14)}Giả thiết dòng tiền phân phối điện TBA (Chỉnh trực tiếp để cập nhật NPV / IRR / Excel PTKTTC)</strong>
             <span style="font-size:11.5px;color:#4ade80;">${ptAsm.kwh_source || ''}</span>
           </div>
           <div style="font-size:11.5px;color:#94a3b8;margin-top:4px;line-height:1.55;">
@@ -1434,6 +1503,62 @@ function renderBudgetView(result) {
     })() : ''}
   `;
 
+  // Wire editable survey cost override (B.5)
+  const ksInp = el.querySelector('#inp_cp_ks_custom');
+  if (ksInp) {
+    ksInp.addEventListener('input', () => {
+      const digits = ksInp.value.replace(/\D/g, '');
+      ksInp.value = digits ? Number(digits).toLocaleString('vi-VN') : '';
+    });
+    ksInp.addEventListener('change', () => {
+      const pr = parseIntPrice(ksInp.value);
+      if (!currentParams) currentParams = {};
+      currentParams.cp_ks_custom = pr;
+      runCalculation();
+    });
+  }
+  el.querySelector('#btnResetKsAuto')?.addEventListener('click', () => {
+    if (!currentParams) currentParams = {};
+    currentParams.cp_ks_custom = 0;
+    runCalculation();
+    showToast('Đã đưa chi phí khảo sát về mức tạm tính tự động');
+  });
+
+  // Animate big KPI counters cleanly to exact target integer (Section D)
+  const bigAct = el.querySelector('#bigKpiActive');
+  const bigNew = el.querySelector('#bigKpiNew');
+  const bigSav = el.querySelector('#bigKpiSave');
+  if (bigAct && lastBigKpiVals.active !== null) bigAct.dataset.animVal = String(lastBigKpiVals.active);
+  if (bigNew && lastBigKpiVals.allNew !== null) bigNew.dataset.animVal = String(lastBigKpiVals.allNew);
+  if (bigSav && lastBigKpiVals.save !== null) bigSav.dataset.animVal = String(lastBigKpiVals.save);
+  animateCounter(bigAct, a.total_after_tax, ' đ');
+  animateCounter(bigNew, n.total_after_tax, ' đ');
+  animateCounter(bigSav, result.budget.stock_savings, ' đ');
+  lastBigKpiVals = { active: a.total_after_tax, allNew: n.total_after_tax, save: result.budget.stock_savings };
+
+  // Flash pale-yellow (0.6s) on budget rows whose value just changed
+  const nextVals = new Map();
+  rows.forEach((r) => { if (r.bt !== null) nextVals.set(r.key, Math.round(r.at || 0)); });
+  nextVals.set('total', Math.round(a.total_after_tax || 0));
+  const detailCheck = {
+    det_ks: tvd.ks, det_bcktkt: tvd.bcktkt, det_tttk: tvd.tttk, det_ttdt: tvd.ttdt,
+    det_hsmt_tv: tvd.hsmt_tv?.total, det_hsmt_xl: tvd.hsmt_xl?.total, det_hsmt_tb: tvd.hsmt_tb?.total,
+    det_gs_xd: tvd.gs_xd, det_gs_tb: tvd.gs_tb, det_gs_ks: tvd.gs_ks,
+    det_bh: khd.bh, det_qt: khd.qt, det_kt: khd.kt, det_nt: khd.nt, det_lv: khd.laivay,
+  };
+  Object.entries(detailCheck).forEach(([k, v]) => nextVals.set(k, Math.round(v || 0)));
+  if (lastBudgetRowVals.size > 0) {
+    const changedEls = [];
+    nextVals.forEach((val, key) => {
+      if (lastBudgetRowVals.has(key) && lastBudgetRowVals.get(key) !== val) {
+        const tr = el.querySelector(`tr[data-bkey="${key}"]`);
+        if (tr) changedEls.push(tr);
+      }
+    });
+    flashChangedRows(changedEls);
+  }
+  lastBudgetRowVals = nextVals;
+
   el.querySelectorAll('.tt38-opt-chk').forEach((chk) => {
     chk.addEventListener('change', () => {
       if (!currentParams) currentParams = {};
@@ -1483,14 +1608,14 @@ function renderSpecView(result) {
     <div class="spec-doc">
       <h2>NỘI DUNG BIÊN CHẾ & THUYẾT MINH BCKTKT (GIỮ NGUYÊN ĐỊNH DẠNG FILE MẪU EVNCPC 2026)</h2>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 12px 0;padding:10px 12px;background:rgba(250,204,21,0.10);border:1px solid rgba(250,204,21,0.35);border-radius:8px;">
-        <div style="flex:1;min-width:260px;font-size:12.5px;color:#e2e8f0;line-height:1.45;">
-          ✅ <strong>Giữ nguyên 100% bố cục, font, bảng biểu, hình ảnh &amp; công thức của 02 file Word mẫu</strong> (Quyển I.1 — 70 trang &amp; Quyển I.2 — 11 trang).
+        <div style="flex:1;min-width:260px;font-size:12.5px;color:var(--text-main);line-height:1.48;">
+          ${icon('check-circle-2', 14)} <strong>Giữ nguyên 100% bố cục, font, bảng biểu, hình ảnh &amp; công thức của 02 file Word mẫu</strong> (Quyển I.1 — 70 trang &amp; Quyển I.2 — 11 trang).
           Các thông số TBA đã tính được tự động cập nhật; <mark style="background:#facc15;color:#111;padding:0 4px;border-radius:2px;font-weight:600;">các mục đặc thù thực tế (số quyết định, tuyến đường dây, địa hình/khí hậu, tiến độ, vận chuyển...)</mark> được <strong>bôi vàng sẵn</strong> để bạn kiểm tra và chỉnh sửa ngay trong Word.
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" onclick="window._dlDocx('tm1')">📝 Tải TM1 — Giải pháp KT (.docx)</button>
-          <button type="button" class="btn" onclick="window._dlDocx('tm2')">📝 Tải TM2 — TCXD (.docx)</button>
-          <button type="button" class="btn btn-success" onclick="window._dlDocx('zip')">📦 Tải trọn bộ TM1 + TM2 (.zip)</button>
+          <button type="button" class="btn btn-primary" onclick="window._dlDocx('tm1')">${icon('file-text', 13)}Tải TM1 — Giải pháp KT (.docx)</button>
+          <button type="button" class="btn" onclick="window._dlDocx('tm2')">${icon('file-text', 13)}Tải TM2 — TCXD (.docx)</button>
+          <button type="button" class="btn btn-success" onclick="window._dlDocx('zip')">${icon('package', 13)}Tải trọn bộ TM1 + TM2 (.zip)</button>
         </div>
       </div>
       <p><strong>Công trình:</strong> ${inp.project_name}</p>
@@ -1563,41 +1688,45 @@ function initPanelResizers() {
   const btnRight = document.getElementById('btnToggleRight');
   if (!ws || !leftPanel || !rightPanel || !resLeft || !resRight) return;
 
-  const DEFAULT_LEFT = window.innerWidth <= 1280 ? 310 : 380;
-  const DEFAULT_RIGHT = 288;
-  let lastLeftW = parseInt(localStorage.getItem('scad_left_w_v3') || String(DEFAULT_LEFT), 10) || DEFAULT_LEFT;
-  let lastRightW = parseInt(localStorage.getItem('scad_right_w_v3') || String(DEFAULT_RIGHT), 10) || DEFAULT_RIGHT;
+  const DEFAULT_LEFT = window.innerWidth <= 1280 ? 318 : 392;
+  const DEFAULT_RIGHT = 332;
+  let lastLeftW = parseInt(localStorage.getItem('scad_left_w_v4') || String(DEFAULT_LEFT), 10) || DEFAULT_LEFT;
+  let lastRightW = parseInt(localStorage.getItem('scad_right_w_v4') || String(DEFAULT_RIGHT), 10) || DEFAULT_RIGHT;
   let rafId = null;
 
   const notifyResize = () => {
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(() => {
       if (scene3d) scene3d.resize();
+      if (cadZoomMode === 'fit' && document.getElementById('view2d')?.classList.contains('active')) {
+        applyCadZoomUI();
+      }
     });
   };
 
   const setLeftWidth = (w, save = true) => {
     const collapsed = w <= 10;
-    const clamped = collapsed ? 0 : Math.max(250, Math.min(680, Math.round(w)));
+    const maxAllowed = window.innerWidth <= 1280 ? 320 : 680;
+    const clamped = collapsed ? 0 : Math.max(250, Math.min(maxAllowed, Math.round(w)));
     ws.style.setProperty('--left-w', `${clamped}px`);
     leftPanel.classList.toggle('collapsed', collapsed);
-    if (btnLeft) btnLeft.textContent = collapsed ? '▶' : '◀';
+    if (btnLeft) btnLeft.innerHTML = icon(collapsed ? 'chevron-right' : 'chevron-left', 13);
     if (!collapsed) {
       lastLeftW = clamped;
-      if (save) localStorage.setItem('scad_left_w_v3', String(clamped));
+      if (save) localStorage.setItem('scad_left_w_v4', String(clamped));
     }
     notifyResize();
   };
 
   const setRightWidth = (w, save = true) => {
     const collapsed = w <= 10;
-    const clamped = collapsed ? 0 : Math.max(220, Math.min(480, Math.round(w)));
+    const clamped = collapsed ? 0 : Math.max(260, Math.min(500, Math.round(w)));
     ws.style.setProperty('--right-w', `${clamped}px`);
     rightPanel.classList.toggle('collapsed', collapsed);
-    if (btnRight) btnRight.textContent = collapsed ? '◀' : '▶';
+    if (btnRight) btnRight.innerHTML = icon(collapsed ? 'chevron-left' : 'chevron-right', 13);
     if (!collapsed) {
       lastRightW = clamped;
-      if (save) localStorage.setItem('scad_right_w_v3', String(clamped));
+      if (save) localStorage.setItem('scad_right_w_v4', String(clamped));
     }
     notifyResize();
   };
@@ -1660,6 +1789,8 @@ function initPanelResizers() {
 
 // --- INIT ---
 async function initApp() {
+  hydrateIcons();
+  installTapFeedback();
   initPanelResizers();
   // Init 3D viewport
   const canvasHost = document.getElementById('canvas3d');
@@ -1691,7 +1822,9 @@ async function initApp() {
   const presetHintEl = document.getElementById('presetFullHint');
   const updatePresetHint = (key) => {
     const pr = catalogData.presets[key];
-    if (presetHintEl && pr) presetHintEl.textContent = pr.preset_label;
+    if (presetHintEl && pr) {
+      presetHintEl.textContent = `Cấu hình: ${pr.substation_name} · ${pr.mba_kva}kVA-${pr.voltage_hv_kv}/0,4kV · ${pr.pole_type}`;
+    }
   };
   Object.values(catalogData.presets).forEach((pr) => {
     const opt = document.createElement('option');
@@ -1720,10 +1853,10 @@ async function initApp() {
       const prevKey = activePresetKey || Object.keys(catalogData.presets)[0];
       presetSel.value = prevKey;
       showConfirmDialog({
-        title: '⚠️ Có thay đổi chưa nhấn Lưu',
+        title: 'Có thay đổi chưa nhấn Lưu',
         message: 'Bạn đã sửa thông số so với lần Lưu gần nhất. Đổi cấu hình mẫu sẽ ghi đè cấu hình hiện tại.',
         okText: 'Đổi mẫu (bỏ sửa đổi)',
-        altText: '💾 Lưu file JSON & Đổi mẫu',
+        altText: 'Lưu JSON & Đổi mẫu',
         onAlt: () => {
           document.getElementById('btnSaveJson')?.click();
           loadPresetByKey(nextKey);
@@ -1777,19 +1910,27 @@ async function initApp() {
     if (tabBtn) tabBtn.click();
   });
 
-  // Navigation Tabs
+  // Navigation Tabs with Motion transitions (3D keeps canvas mounted, opacity only!)
   document.querySelectorAll('.nav-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const targetId = btn.dataset.tab;
+      const pane = document.getElementById(targetId);
+      if (!pane || btn.classList.contains('active')) return;
       document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
       document.querySelectorAll('.view-pane').forEach((v) => v.classList.remove('active'));
       btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
-      if (btn.dataset.tab === 'view3d' && scene3d) scene3d.resize();
-      if (btn.dataset.tab === 'view2d') render2DSheet();
+      btn.blur();
+      pane.classList.add('active');
+      animateTabEnter(pane, targetId === 'view3d');
+      if (targetId === 'view3d' && scene3d) scene3d.resize();
+      if (targetId === 'view2d') {
+        render2DSheet();
+        requestAnimationFrame(applyCadZoomUI);
+      }
     });
   });
 
-  // 2D Sub-tabs + Paper Theme + Zoom Controls
+  // 2D Sub-tabs + Paper Theme + Crisp Vector Zoom Controls (Vừa khung / 100%)
   document.querySelectorAll('[data-sheet]').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('[data-sheet]').forEach((b) => b.classList.remove('btn-primary'));
@@ -1799,18 +1940,37 @@ async function initApp() {
     });
   });
   document.getElementById('btnCadPaper').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     cadPaperTheme = cadPaperTheme === 'paper' ? 'dark' : 'paper';
-    e.target.textContent = cadPaperTheme === 'paper' ? '📄 Nền giấy A3' : '🌌 Nền tối CAD';
+    btn.innerHTML = cadPaperTheme === 'paper'
+      ? `${icon('file', 13)}<span>Nền giấy A3</span>`
+      : `${icon('moon', 13)}<span>Nền tối CAD</span>`;
     render2DSheet();
   });
-  const applyCadZoom = () => {
-    document.getElementById('btnCadZoomReset').textContent = `${Math.round(cadZoom * 100)}%`;
-    const svg = document.querySelector('#cadSvgWrap svg');
-    if (svg) svg.style.transform = `scale(${cadZoom})`;
-  };
-  document.getElementById('btnCadZoomIn').addEventListener('click', () => { cadZoom = Math.min(2.0, +(cadZoom + 0.15).toFixed(2)); applyCadZoom(); });
-  document.getElementById('btnCadZoomOut').addEventListener('click', () => { cadZoom = Math.max(0.6, +(cadZoom - 0.15).toFixed(2)); applyCadZoom(); });
-  document.getElementById('btnCadZoomReset').addEventListener('click', () => { cadZoom = 1.0; applyCadZoom(); });
+  document.getElementById('btnCadZoomIn').addEventListener('click', () => {
+    cadZoomMode = 'manual';
+    cadZoom = Math.min(2.0, +(cadZoom + 0.15).toFixed(2));
+    applyCadZoomUI();
+  });
+  document.getElementById('btnCadZoomOut').addEventListener('click', () => {
+    cadZoomMode = 'manual';
+    cadZoom = Math.max(0.45, +(cadZoom - 0.15).toFixed(2));
+    applyCadZoomUI();
+  });
+  document.getElementById('btnCadZoomFit')?.addEventListener('click', () => {
+    cadZoomMode = 'fit';
+    applyCadZoomUI();
+  });
+  document.getElementById('btnCadZoomReset').addEventListener('click', () => {
+    cadZoomMode = 'manual';
+    cadZoom = 1.0;
+    applyCadZoomUI();
+  });
+  window.addEventListener('resize', () => {
+    if (cadZoomMode === 'fit' && document.getElementById('view2d')?.classList.contains('active')) {
+      applyCadZoomUI();
+    }
+  });
 
   // 2D Fullscreen Toggle
   const btnCadFs = document.getElementById('btnCadFullscreen');
@@ -1818,7 +1978,10 @@ async function initApp() {
   btnCadFs?.addEventListener('click', () => {
     pane2d?.classList.toggle('is-fullscreen');
     const isFs = pane2d?.classList.contains('is-fullscreen');
-    btnCadFs.textContent = isFs ? '✕ Thoát toàn MH' : '⛶ Toàn màn hình';
+    btnCadFs.innerHTML = isFs
+      ? `${icon('minimize-2', 13)}<span>Thoát MH</span>`
+      : `${icon('maximize-2', 13)}<span>Toàn MH</span>`;
+    if (cadZoomMode === 'fit') requestAnimationFrame(applyCadZoomUI);
   });
 
   // Camera Preset Select, Reset & 3D Screenshot Toolbar
@@ -1833,33 +1996,63 @@ async function initApp() {
   document.getElementById('btnResetCamera3d')?.addEventListener('click', () => applyCamPreset('iso'));
   document.getElementById('btnCapturePngTop')?.addEventListener('click', () => {
     scene3d.capturePNG(`TBA_${currentResult?.electrical?.mba_kva || 400}kVA_3D.png`);
-    showToast('📷 Đã chụp ảnh góc nhìn 3D (.png)!');
+    showToast('Đã chụp ảnh góc nhìn 3D (.png)!');
+  });
+  document.getElementById('btnCapturePngMenu')?.addEventListener('click', () => {
+    scene3d.capturePNG(`TBA_${currentResult?.electrical?.mba_kva || 400}kVA_3D.png`);
+    showToast('Đã chụp ảnh góc nhìn 3D (.png)!');
   });
 
-  // Quick Save, Export Dropdown, Right Drawer Toggle, Sidebar Search, Jump & Reset Defaults
+  // Quick Save, Export Dropdown, More Dropdown, Right Drawer Toggle
   document.getElementById('toastClose')?.addEventListener('click', () => {
-    document.getElementById('toast')?.classList.remove('show');
+    const t = document.getElementById('toast');
+    if (t) {
+      clearTimeout(t._t);
+      animateToastOut(t, () => t.classList.remove('show'));
+    }
   });
   document.getElementById('btnQuickSave')?.addEventListener('click', quickSaveNow);
 
   const btnExpMenu = document.getElementById('btnExportMenu');
   const expDropdown = document.getElementById('exportDropdown');
+  const btnMoreMenu = document.getElementById('btnMoreMenu');
+  const moreDropdown = document.getElementById('moreDropdown');
+
   btnExpMenu?.addEventListener('click', (e) => {
     e.stopPropagation();
+    moreDropdown?.classList.add('hidden');
+    const willOpen = expDropdown?.classList.contains('hidden');
     expDropdown?.classList.toggle('hidden');
+    if (willOpen && expDropdown) animatePopoverIn(expDropdown);
+  });
+  btnMoreMenu?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    expDropdown?.classList.add('hidden');
+    const willOpen = moreDropdown?.classList.contains('hidden');
+    moreDropdown?.classList.toggle('hidden');
+    if (willOpen && moreDropdown) animatePopoverIn(moreDropdown);
   });
   document.addEventListener('click', (e) => {
     if (expDropdown && !e.target.closest('.export-menu-wrap')) {
       expDropdown.classList.add('hidden');
     }
+    if (moreDropdown && !e.target.closest('.more-menu-wrap')) {
+      moreDropdown.classList.add('hidden');
+    }
   });
   expDropdown?.querySelectorAll('.exp-item').forEach((b) => {
     b.addEventListener('click', () => expDropdown.classList.add('hidden'));
   });
+  moreDropdown?.querySelectorAll('.exp-item').forEach((b) => {
+    b.addEventListener('click', () => moreDropdown.classList.add('hidden'));
+  });
 
   const rightPanelEl = document.querySelector('.panel-right');
   document.getElementById('btnToggleRightPanel')?.addEventListener('click', () => {
-    rightPanelEl?.classList.toggle('drawer-open');
+    if (!rightPanelEl) return;
+    const opening = !rightPanelEl.classList.contains('drawer-open');
+    if (opening) rightPanelEl.classList.remove('collapsed');
+    rightPanelEl.classList.toggle('drawer-open', opening);
   });
   document.getElementById('btnCloseRightDrawer')?.addEventListener('click', () => {
     rightPanelEl?.classList.remove('drawer-open');
@@ -1902,7 +2095,7 @@ async function initApp() {
     const secs = [...document.querySelectorAll('.panel-left-scroll details.section')];
     const allOpen = secs.every((s) => s.open);
     secs.forEach((s) => { s.open = !allOpen; });
-    btnToggleAll.textContent = allOpen ? '⊞ Mở hết' : '⊟ Thu gọn';
+    btnToggleAll.innerHTML = `${icon('chevrons-up-down', 12)}${allOpen ? 'Mở hết' : 'Thu gọn'}`;
   });
 
   document.querySelectorAll('[data-reset-sec]').forEach((btn) => {
@@ -1913,7 +2106,7 @@ async function initApp() {
       const basePreset = catalogData?.presets?.[activePresetKey || Object.keys(catalogData.presets)[0]];
       if (!basePreset) return;
       showConfirmDialog({
-        title: `↺ Khôi phục mặc định Mục ${secNum}`,
+        title: `Khôi phục mặc định Mục ${secNum}`,
         message: `Khôi phục toàn bộ thông số trong Mục ${secNum} về giá trị mặc định của "${basePreset.substation_name}"?`,
         okText: 'Khôi phục mục này',
         onOk: () => {
@@ -1934,7 +2127,7 @@ async function initApp() {
     const basePreset = catalogData?.presets?.[key];
     if (!basePreset) return;
     showConfirmDialog({
-      title: '↺ Khôi phục mặc định toàn bộ cấu hình',
+      title: 'Khôi phục mặc định toàn bộ cấu hình',
       message: `Đưa toàn bộ thông số về cấu hình gốc của "${basePreset.substation_name}" và xóa thay đổi nháp trên máy?`,
       okText: 'Khôi phục tất cả',
       onOk: () => {
@@ -1955,55 +2148,68 @@ async function initApp() {
     document.getElementById('inspectCard').classList.remove('show');
   });
 
-  // 3D Simulation Toggles
+  // 3D Simulation Toggles (Lucide Icons)
   document.getElementById('togTheme').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = scene3d.state.theme === 'day' ? 'studio' : 'day';
     scene3d.setState({ theme: next });
-    e.target.classList.toggle('on', next === 'studio');
-    e.target.textContent = next === 'studio' ? '🌌 Studio CAD Tối' : '☀️ Nền Ngày / CAD Tối';
+    btn.classList.toggle('on', next === 'studio');
+    btn.innerHTML = next === 'studio'
+      ? `${icon('moon', 13)}<span>CAD Tối</span>`
+      : `${icon('sun', 13)}<span>Nền Ngày</span>`;
   });
   document.getElementById('togXray').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.xray;
     scene3d.setState({ xray: next });
-    e.target.classList.toggle('on', next);
+    btn.classList.toggle('on', next);
   });
   document.getElementById('togDoor').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.doorOpen;
     scene3d.setState({ doorOpen: next });
-    e.target.classList.toggle('on', next);
+    btn.classList.toggle('on', next);
   });
   document.getElementById('togFco').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.fcoClosed;
     scene3d.setState({ fcoClosed: next });
-    e.target.classList.toggle('on', next);
-    e.target.classList.toggle('danger-off', !next);
-    e.target.textContent = next ? '⚡ FCO: ĐANG ĐÓNG' : '🔓 FCO: ĐÃ CẮT';
+    btn.classList.toggle('on', next);
+    btn.classList.toggle('danger-off', !next);
+    btn.innerHTML = next
+      ? `${icon('zap', 13)}<span>FCO: ĐÓNG</span>`
+      : `${icon('unlock', 13)}<span>FCO: CẮT</span>`;
     showToast(next ? 'Đã đóng cầu chì tự rơi FCO — Có điện xuống MBA' : 'Đã cắt FCO bằng sào cách điện — Ngừng cấp điện MBA');
   });
   document.getElementById('togFlow').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.powerFlow;
     scene3d.setState({ powerFlow: next });
-    e.target.classList.toggle('on', next);
+    btn.classList.toggle('on', next);
   });
   document.getElementById('togThermal').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.thermalMode;
     scene3d.setState({ thermalMode: next });
-    e.target.classList.toggle('on', next);
+    btn.classList.toggle('on', next);
   });
   document.getElementById('togDims').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.showDimensions;
     scene3d.setState({ showDimensions: next });
-    e.target.classList.toggle('on', next);
+    btn.classList.toggle('on', next);
   });
   document.getElementById('togSafety').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.showSafetyZone;
     scene3d.setState({ showSafetyZone: next });
-    e.target.classList.toggle('on', next);
+    btn.classList.toggle('on', next);
   });
   document.getElementById('togContext').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
     const next = !scene3d.state.showContext;
     scene3d.setState({ showContext: next });
-    e.target.classList.toggle('on', next);
+    btn.classList.toggle('on', next);
   });
 
   // Undo / Redo, Save (Ctrl+S), 3D Camera Views (1-8, R)
@@ -2020,10 +2226,11 @@ async function initApp() {
       document.getElementById('helpModal')?.classList.add('hidden');
       document.getElementById('confirmModal')?.classList.add('hidden');
       document.getElementById('exportDropdown')?.classList.add('hidden');
+      document.getElementById('moreDropdown')?.classList.add('hidden');
       document.getElementById('view2d')?.classList.remove('is-fullscreen');
       document.getElementById('viewLoadProfile')?.classList.remove('is-fullscreen');
       const b2 = document.getElementById('btnCadFullscreen');
-      if (b2) b2.textContent = '⛶ Toàn màn hình';
+      if (b2) b2.innerHTML = `${icon('maximize-2', 13)}<span>Toàn MH</span>`;
       return;
     }
     const tag = document.activeElement?.tagName;
@@ -2049,9 +2256,12 @@ async function initApp() {
     }
   });
 
-  // Help Modal
+  // Help Modal (with Motion scale 0.96 -> 1 + fade)
   const helpModal = document.getElementById('helpModal');
-  document.getElementById('btnHelp')?.addEventListener('click', () => helpModal?.classList.remove('hidden'));
+  document.getElementById('btnHelp')?.addEventListener('click', () => {
+    helpModal?.classList.remove('hidden');
+    if (helpModal) animatePopoverIn(helpModal.querySelector('.modal-box'));
+  });
   document.getElementById('btnCloseHelpModal')?.addEventListener('click', () => helpModal?.classList.add('hidden'));
   helpModal?.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.classList.add('hidden'); });
 
@@ -2064,7 +2274,7 @@ async function initApp() {
   const handleImportedFile = async (f) => {
     if (!f) return;
     if (importLog) {
-      importLog.innerHTML = `⏳ Đang phân tích file <strong>${f.name}</strong> (${Math.max(1, Math.round(f.size / 1024))} KB)...`;
+      importLog.innerHTML = `${icon('loader-2', 13, 'spin-icon')} Đang phân tích file <strong>${f.name}</strong> (${Math.max(1, Math.round(f.size / 1024))} KB)...`;
     }
     showToast('Đang phân tích file: ' + f.name);
     try {
@@ -2075,18 +2285,19 @@ async function initApp() {
       populateForm(data.inputs);
       commitHistorySnapshot(readFormToParams());
       applyResult(data);
-      const msg = `✅ Nhập thành công "${f.name}": ${data.inputs.substation_name} — ${data.electrical.mba_kva} kVA (${data.load_summary?.rows?.length || 0} nhóm phụ tải, ΣPlđ = ${data.load_summary?.sum_pld_kw || 0} kW).`;
-      if (importLog) importLog.innerHTML = `<span style="color:#4ade80">${msg}</span>`;
+      const msg = `Nhập thành công "${f.name}": ${data.inputs.substation_name} — ${data.electrical.mba_kva} kVA (${data.load_summary?.rows?.length || 0} nhóm phụ tải, ΣPlđ = ${data.load_summary?.sum_pld_kw || 0} kW).`;
+      if (importLog) importLog.innerHTML = `<span style="color:#86efac;display:inline-flex;align-items:center;gap:6px;">${icon('check-circle-2', 14)}${msg}</span>`;
       showToast('Nhập dữ liệu thiết kế thành công!');
     } catch (err) {
       console.error(err);
-      if (importLog) importLog.innerHTML = `<span style="color:#f87171">❌ Lỗi đọc file "${f.name}": ${err.message || err}</span>`;
+      if (importLog) importLog.innerHTML = `<span style="color:#fca5a5;display:inline-flex;align-items:center;gap:6px;">${icon('alert-octagon', 14)}Lỗi đọc file "${f.name}": ${err.message || err}</span>`;
       showToast(err.message || 'Lỗi đọc file');
     }
   };
 
   document.getElementById('btnImportFile')?.addEventListener('click', () => {
     importModal?.classList.remove('hidden');
+    if (importModal) animatePopoverIn(importModal.querySelector('.modal-box'));
   });
   document.getElementById('btnCloseImportModal')?.addEventListener('click', () => {
     importModal?.classList.add('hidden');
@@ -2129,7 +2340,7 @@ async function initApp() {
     a.download = `Mau_HoSo_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.json`;
     a.click();
     URL.revokeObjectURL(url);
-    if (importLog) importLog.innerHTML = '<span style="color:#38bdf8">📄 Đã tải file mẫu .JSON — bạn có thể chỉnh sửa và kéo thả lại vào đây để kiểm tra.</span>';
+    if (importLog) importLog.innerHTML = `<span style="color:#7dd3fc;display:inline-flex;align-items:center;gap:6px;">${icon('file-text', 14)}Đã tải file mẫu .JSON — bạn có thể chỉnh sửa và kéo thả lại vào đây để kiểm tra.</span>`;
   });
 
   document.getElementById('btnTestDemoImport')?.addEventListener('click', async () => {

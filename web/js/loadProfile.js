@@ -6,6 +6,8 @@
  * Supports interactive 24h equipment scheduling, EVN shift presets, A4 Landscape PDF & 300 DPI PNG export.
  */
 
+import { icon } from './icons.js';
+
 function escXml(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
@@ -196,7 +198,7 @@ export function formatMaskToRanges(mask) {
  */
 export const SHIFT_PRESETS = {
   evn_pdf_sample: {
-    label: '⚡ Mẫu PDF EVN (Tránh giờ cao điểm: 0–6h, 6–8h, 12–15h, 22–24h)',
+    label: 'Mẫu PDF EVN (Tránh giờ cao điểm: 0–6h, 6–8h, 12–15h, 22–24h)',
     apply(currentLoads, currentCfg) {
       return {
         loads: [
@@ -217,7 +219,7 @@ export const SHIFT_PRESETS = {
     },
   },
   office_1shift: {
-    label: '🏭 Ca hành chính (7–11h, 13–17h)',
+    label: 'Ca hành chính (7–11h, 13–17h)',
     apply(currentLoads, currentCfg) {
       const loads = currentLoads.map((it, idx) => ({
         ...it,
@@ -230,7 +232,7 @@ export const SHIFT_PRESETS = {
     },
   },
   two_shifts: {
-    label: '🔄 2 Ca sản xuất (6–14h, 14–22h)',
+    label: '2 Ca sản xuất (6–14h, 14–22h)',
     apply(currentLoads, currentCfg) {
       const loads = currentLoads.map((it, idx) => ({
         ...it,
@@ -243,7 +245,7 @@ export const SHIFT_PRESETS = {
     },
   },
   continuous_24h: {
-    label: '⏱️ 3 Ca liên tục (0–24h)',
+    label: '3 Ca liên tục (0–24h)',
     apply(currentLoads, currentCfg) {
       const loads = currentLoads.map((it) => ({
         ...it,
@@ -369,7 +371,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
       <div class="lp-toolbar" style="padding:8px 12px;">
         <div class="lp-toolbar-row">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="color:#38bdf8;font-size:14px;">📈 ĐỒ THỊ PHỤ TẢI 24 GIỜ</strong>
+            <strong style="color:#7dd3fc;font-size:14px;display:inline-flex;align-items:center;gap:6px;">${icon('trending-up', 15)}ĐỒ THỊ PHỤ TẢI 24 GIỜ</strong>
             <div class="lp-seg">
               <button type="button" class="btn btn-sm ${activeChartView === 'both' ? 'btn-primary' : ''}" data-lp-view="both">Cả 2 đồ thị</button>
               <button type="button" class="btn btn-sm ${activeChartView === 'trial' ? 'btn-primary' : ''}" data-lp-view="trial">SX Thử (${cfg.trial_pct ?? 55}%)</button>
@@ -383,11 +385,11 @@ export function renderLoadProfileTab(container, result, callbacks) {
             </label>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" id="btnLpFullscreen" class="btn btn-sm" title="Mở rộng toàn màn hình xem rõ đồ thị">⛶ Toàn màn hình</button>
-            <button type="button" id="btnExportLoadWord" class="btn btn-primary btn-sm" title="Xuất file Word (.docx) Mẫu M-04 + Biểu đồ 24h">📝 Word M-04</button>
-            <button type="button" id="btnExportLoadPdf" class="btn btn-success btn-sm" title="Xuất PDF A4 ngang (SX Thử & SX Chính)">📄 PDF (A4)</button>
-            <button type="button" id="btnExportPngTrial" class="btn btn-sm">🖼️ PNG Thử</button>
-            <button type="button" id="btnExportPngMain" class="btn btn-sm">🖼️ PNG Chính</button>
+            <button type="button" id="btnLpFullscreen" class="btn btn-sm" title="Mở rộng toàn màn hình xem rõ đồ thị">${icon('maximize-2', 13)}Toàn màn hình</button>
+            <button type="button" id="btnExportLoadWord" class="btn btn-primary btn-sm" title="Xuất file Word (.docx) Mẫu M-04 + Biểu đồ 24h">${icon('file-text', 13)}Word M-04</button>
+            <button type="button" id="btnExportLoadPdf" class="btn btn-success btn-sm" title="Xuất PDF A4 ngang (SX Thử & SX Chính)">${icon('file-output', 13)}PDF (A4)</button>
+            <button type="button" id="btnExportPngTrial" class="btn btn-sm">${icon('image', 13)}PNG Thử</button>
+            <button type="button" id="btnExportPngMain" class="btn btn-sm">${icon('image', 13)}PNG Chính</button>
           </div>
         </div>
       </div>
@@ -447,7 +449,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
 
       <!-- COLLAPSIBLE ADVANCED CURVE SETTINGS -->
       <details class="section">
-        <summary style="padding:8px 12px;">⚙️ Tùy chỉnh % tải, Số ngày/tháng, Trục Y &amp; Mẫu ca làm việc</summary>
+        <summary style="padding:8px 12px;"><span class="sec-sum-title">${icon('settings', 13)}Tùy chỉnh % tải, Số ngày/tháng, Trục Y &amp; Mẫu ca làm việc</span></summary>
         <div class="section-body" style="padding:10px 12px;">
           <div class="lp-cfg-grid">
             <div class="field">
@@ -502,7 +504,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
       <div class="lp-matrix-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <div>
-            <strong style="color:#38bdf8;font-size:13px;">🗓️ MA TRẬN PHÂN BỐ PHỤ TẢI THEO 24 GIỜ (CLICK Ô GIỜ ĐỂ BẬT / TẮT TRỰC TIẾP)</strong>
+            <strong style="color:#7dd3fc;font-size:13px;display:inline-flex;align-items:center;gap:6px;">${icon('calendar', 14)}MA TRẬN PHÂN BỐ PHỤ TẢI THEO 24 GIỜ (CLICK Ô GIỜ ĐỂ BẬT / TẮT TRỰC TIẾP)</strong>
             <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
               Màu cột giờ: <span style="color:#fca5a5;">■ Cao điểm EVN (9–11h, 17–20h)</span> • <span style="color:#86efac;">■ Thấp điểm (22–4h)</span> • Mỗi ô giờ <code>h</code> đại diện cho khung <code>h:00–(h+1):00</code>.
             </div>
@@ -564,10 +566,14 @@ export function renderLoadProfileTab(container, result, callbacks) {
   const lpBtnFs = container.querySelector('#btnLpFullscreen');
   const paneLp = document.getElementById('viewLoadProfile');
   if (lpBtnFs && paneLp) {
-    lpBtnFs.textContent = paneLp.classList.contains('is-fullscreen') ? '✕ Thoát toàn MH' : '⛶ Toàn màn hình';
+    lpBtnFs.innerHTML = paneLp.classList.contains('is-fullscreen')
+      ? `${icon('minimize-2', 13)}Thoát toàn MH`
+      : `${icon('maximize-2', 13)}Toàn màn hình`;
     lpBtnFs.addEventListener('click', () => {
       paneLp.classList.toggle('is-fullscreen');
-      lpBtnFs.textContent = paneLp.classList.contains('is-fullscreen') ? '✕ Thoát toàn MH' : '⛶ Toàn màn hình';
+      lpBtnFs.innerHTML = paneLp.classList.contains('is-fullscreen')
+        ? `${icon('minimize-2', 13)}Thoát toàn MH`
+        : `${icon('maximize-2', 13)}Toàn màn hình`;
     });
   }
 

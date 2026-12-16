@@ -96,6 +96,8 @@ export class SubstationScene3D {
     this.substationGroup = null;
     this.animRefs = null;
     this.lastResult = null;
+    this._hasFittedOnce = false;
+    this._lastStationKey = '';
 
     // Interactive Simulation State
     this.state = {
@@ -208,6 +210,61 @@ export class SubstationScene3D {
     this.animRefs = built.animRefs;
     this.scene.add(this.substationGroup);
     this._applyXRay();
+
+    // Auto-center & fit camera ONLY on first load or when station type / pole height changes drastically
+    // (preserves manual camera orbit when tweaking electrical/budget params or switching tabs!)
+    const g = result?.geometry || {};
+    const stationKey = `${g.station_type || ''}|${g.pole_above_m || ''}|${Boolean(g.has_approach_span)}`;
+    if (!this._hasFittedOnce || stationKey !== this._lastStationKey) {
+      this._hasFittedOnce = true;
+      this._lastStationKey = stationKey;
+      this.setCameraPreset(this._activePresetName || 'iso', true);
+    }
+  }
+
+  _computeSubstationBox(includeSubsurface = false) {
+    const box = new THREE.Box3();
+    if (!this.substationGroup) return box;
+    this.substationGroup.updateMatrixWorld(true);
+    const g = this.lastResult?.geometry || {};
+    const skipGroups = new Set([
+      this.animRefs?.contextGroup,
+      this.animRefs?.dimensionsGroup,
+      this.animRefs?.safetyGroup,
+    ]);
+    const skipNames = new Set(['groundSurface', 'roadSurface', 'soilCutaway']);
+    const isUnderSkipped = (obj) => {
+      let cur = obj;
+      while (cur) {
+        if (skipGroups.has(cur) || skipNames.has(cur.name)) return true;
+        cur = cur.parent;
+      }
+      return false;
+    };
+    const tmp = new THREE.Box3();
+    const tsz = new THREE.Vector3();
+    const maxWireSpan = g.has_approach_span ? 18.0 : 4.5;
+    this.substationGroup.traverse((obj) => {
+      if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+      if (isUnderSkipped(obj)) return;
+      if (this.animRefs?.energyPulses?.includes(obj)) return;
+      tmp.setFromObject(obj);
+      if (tmp.isEmpty()) return;
+      tmp.getSize(tsz);
+      // Skip long outgoing/incoming overhead line meshes so camera frames the pole/MBA tightly & centered
+      if (!g.has_approach_span && (tsz.x > 6.5 || tsz.z > 6.5 || Math.abs(tmp.min.x) > maxWireSpan + 3 || Math.abs(tmp.max.x) > maxWireSpan + 3)) {
+        return;
+      }
+      if (!includeSubsurface && tmp.max.y < -0.05) return;
+      if (!includeSubsurface && tmp.min.y < -0.15) {
+        tmp.min.y = 0; // Fit above-ground structure cleanly
+      }
+      box.union(tmp);
+    });
+    if (box.isEmpty()) {
+      box.set(new THREE.Vector3(-1.8, 0, -1.0), new THREE.Vector3(2.8, g.pole_above_m || 10.0, 1.0));
+    }
+    return box;
   }
 
   setState(patch) {
@@ -259,41 +316,77 @@ export class SubstationScene3D {
     }
   }
 
-  setCameraPreset(preset) {
+  setCameraPreset(preset, immediate = false) {
     const g = this.lastResult?.geometry;
     const topY = g ? g.pole_above_m : 10;
     const mbaY = g ? g.elev_mba_m : 4;
-    const hScale = Math.max(1.0, topY / 10.0);
-    const midY = topY * 0.50;
     const mbaX =
       g && g.station_type === 'treo_cot_doi_ngang_16m' ? 1.50 :
       g && g.station_type === 'treo_2cot_hinh2' ? 2.1 :
       (g && g.station_type === 'treo_1cot' ? 0.9 : 0);
     const cabX = g && g.station_type === 'treo_cot_doi_ngang_16m' ? -1.10 : mbaX;
 
-    const cx = this.animRefs?.corePlanCenter?.x ?? (mbaX * 0.5);
-    const hasApp = Boolean(g?.has_approach_span);
-    const planCamH = hasApp ? Math.max(20.5, topY + 9.0) : Math.max(15.5, topY + 6.0);
-    const planCamX = hasApp ? cx - 2.6 : cx;
-    const planTargetY = hasApp ? 2.2 : 3.2;
+    // Fit distance & center accurately from actual core substation Box3
+    const box = this._computeSubstationBox(preset === 'subsurface');
+    const ctr = new THREE.Vector3();
+    const sz = new THREE.Vector3();
+    box.getCenter(ctr);
+    box.getSize(sz);
+    const vFov = THREE.MathUtils.degToRad(this.camera.fov);
+    const aspect = Math.max(0.5, this.camera.aspect || 1.4);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+
+    const calcFitDist = (widthSpan, heightSpan, depthSpan, pad = 1.12) => {
+      const distV = (heightSpan * 0.5) / Math.tan(vFov / 2);
+      const distH = (widthSpan * 0.5) / Math.tan(hFov / 2);
+      return Math.max(distV, distH) * pad + depthSpan * 0.35;
+    };
+
+    // Slight left bias in target.x so pole + left elevation labels balance dead-center visually
+    const labelOffset = this.state.showDimensions && !g?.has_approach_span ? -0.45 : 0;
+    const isoDir = new THREE.Vector3(0.36, 0.16, 0.92).normalize();
+    const isoW = sz.x * 0.92 + sz.z * 0.36 + (this.state.showDimensions ? 1.4 : 0.4);
+    const isoH = sz.y * 0.98;
+    const isoD = sz.x * 0.36 + sz.z * 0.92;
+    const isoDist = calcFitDist(Math.max(isoW, 3.8), Math.max(isoH, 6.2), isoD, 1.10);
+
+    const frontDist = calcFitDist(Math.max(sz.x, 3.4), Math.max(sz.y, 6.0), sz.z, 1.10);
+    const sideDist = calcFitDist(Math.max(sz.z, 3.0), Math.max(sz.y, 6.0), sz.x, 1.12);
+    const topDist = Math.max(
+      (Math.max(sz.x, 4.0) * 0.5) / Math.tan(hFov / 2),
+      (Math.max(sz.z, 4.0) * 0.5) / Math.tan(vFov / 2)
+    ) * 1.40 + sz.y * 0.52;
 
     const presets = {
-      iso: { pos: [10.5 * hScale, 6.2 + topY * 0.16, 16.5 * hScale], target: [cx, midY, 0] },
-      front: { pos: [cx, midY, 17.5 * hScale], target: [cx, midY, 0] },
-      side: { pos: [16.5 * hScale, midY, 0.5], target: [cx, midY, 0] },
-      top: { pos: [planCamX, planCamH, 0.08], target: [planCamX, planTargetY, 0] },
-      hv_top: { pos: [4.2, topY - 0.3, 5.8], target: [mbaX * 0.6, topY - 1.4, 0] },
+      iso: {
+        pos: [ctr.x + labelOffset + isoDir.x * isoDist, ctr.y + isoDir.y * isoDist - 0.1, ctr.z + isoDir.z * isoDist],
+        target: [ctr.x + labelOffset, ctr.y - sz.y * 0.03, ctr.z],
+      },
+      front: { pos: [ctr.x + labelOffset, ctr.y, ctr.z + frontDist], target: [ctr.x + labelOffset, ctr.y, ctr.z] },
+      side: { pos: [ctr.x + sideDist, ctr.y, ctr.z + 0.3], target: [ctr.x, ctr.y, ctr.z] },
+      top: { pos: [ctr.x, ctr.y + topDist, ctr.z + 0.08], target: [ctr.x, Math.min(ctr.y, 2.8), ctr.z] },
+      hv_top: { pos: [ctr.x + 3.8, topY - 0.3, ctr.z + 5.2], target: [mbaX * 0.6, topY - 1.35, ctr.z] },
       mba: { pos: [mbaX + 2.8, mbaY + 1.4, 3.8], target: [mbaX, mbaY + 0.8, 0] },
       cabinet: { pos: [cabX + (cabX < 0 ? -0.6 : 0.6), (g?.elev_cab_m || 1.2) + 0.75, 2.6], target: [cabX, (g?.elev_cab_m || 1.2) + 0.6, 0.2] },
-      subsurface: { pos: [6.5, 1.8, 9.2], target: [0.4, -1.1, -0.5] },
+      subsurface: { pos: [ctr.x + 5.8, 1.9, ctr.z + 8.6], target: [ctr.x, -1.0, ctr.z - 0.3] },
     };
 
     const p = presets[preset] || presets.iso;
+    this._activePresetName = preset;
     if (preset === 'subsurface' && !this.state.xray) {
       this.setState({ xray: true });
     }
     if (preset === 'cabinet' && !this.state.doorOpen) {
       this.setState({ doorOpen: true });
+    }
+
+    if (immediate) {
+      this.camAnim = null;
+      this._targetPreset = null;
+      this.camera.position.set(...p.pos);
+      this.controls.target.set(...p.target);
+      this.controls.update();
+      return;
     }
 
     this._targetPreset = preset;
