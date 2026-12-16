@@ -1641,9 +1641,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         vc_r = excel_round(vc)
         tt = vl_r + nc_r + mtc_r
         cpc = excel_round(0.65 * nc_r)          # Chi phí chung = 65% x Nhân công
-        nt = excel_round(0.011 * tt)            # Nhà tạm = 1.1% x Chi phí trực tiếp
-        kxd = excel_round(0.02 * tt)            # Không xác định KL = 2% x Chi phí trực tiếp
-        gt = cpc + nt + kxd
+        nt = excel_round(0.011 * tt)            # Nhà tạm = 1.1% x TT (tách dòng riêng 1.6 / 2.4 trên Tong hop, như mẫu Măng Đen)
+        kxd = excel_round(0.02 * tt)            # Không xác định KL = 2% x TT (đã gồm trong từng khối)
+        gt = cpc + kxd                          # NT tách riêng, không tính trùng trong khối & không cộng vào TNCT
         tnct = excel_round(0.06 * (tt + gt))    # Thu nhập chịu thuế tính trước = 6% x (TT + GT)
         bt = tt + gt + tnct + vc_r
         vat_b = excel_round(bt * 0.10)
@@ -1675,29 +1675,35 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "total_vc": vc_xd_total + vc_tb_total,
     }
 
-    xd_before_tax = excel_round(cost_vl_elec + cost_civil_mat + xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
-    tb_before_tax = excel_round(cost_tb_buy + tb_install["before_tax"] + tb_test["before_tax"])
-    xd_before_tax_new = excel_round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
-    tb_before_tax_new = excel_round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"])
-
     nt_xd_total = xd_tt36["nt"] + xd_tt38["nt"] + xd_tt05["nt"] + xd_hotline["nt"]
+    kxd_xd_total = xd_tt36["kxd"] + xd_tt38["kxd"] + xd_tt05["kxd"] + xd_hotline["kxd"]
     nt_tb_total = tb_install["nt"] + tb_test["nt"]
+    kxd_tb_total = tb_install["kxd"] + tb_test["kxd"]
     tn_tb_total = tb_test["before_tax"]
+
+    xd_before_tax = excel_round(cost_vl_elec + cost_civil_mat + xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"] + nt_xd_total)
+    tb_before_tax = excel_round(cost_tb_buy + tb_install["before_tax"] + tb_test["before_tax"] + nt_tb_total)
+    xd_before_tax_new = excel_round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"] + nt_xd_total)
+    tb_before_tax_new = excel_round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"] + nt_tb_total)
+
     tt38_opts = extract_tt38_options(params)
 
     def summarize_budget(xd_bt: float, tb_bt: float, xd_mat_bt: float, tb_mat_bt: float) -> Dict[str, Any]:
-        # Match Tong hop!G8 & Tong hop!G15 per-row 10% VAT rounding
+        # Match Tong hop!G8 & Tong hop!G16 per-row 10% VAT rounding (bao gồm dòng riêng Nhà tạm 1,1%)
         xd_vat = sum(excel_round(0.10 * x) for x in (
-            xd_mat_bt, xd_tt36["before_tax"], xd_tt38["before_tax"], xd_tt05["before_tax"], xd_hotline["before_tax"]
+            xd_mat_bt, xd_tt36["before_tax"], xd_tt38["before_tax"], xd_tt05["before_tax"], xd_hotline["before_tax"], nt_xd_total
         ))
         tb_vat = sum(excel_round(0.10 * x) for x in (
-            tb_mat_bt, tb_install["before_tax"], tb_test["before_tax"]
+            tb_mat_bt, tb_install["before_tax"], tb_test["before_tax"], nt_tb_total
         ))
-        return calc_tt38_budget(
+        res_b = calc_tt38_budget(
             xd_bt=xd_bt, tb_bt=tb_bt, xd_vat=xd_vat, tb_vat=tb_vat,
             nt_xd=nt_xd_total, nt_tb=nt_tb_total, tn_tb=tn_tb_total,
             opts=tt38_opts,
         )
+        res_b["kxd_xd"] = excel_round(kxd_xd_total)
+        res_b["kxd_tb"] = excel_round(kxd_tb_total)
+        return res_b
 
     budget_active = summarize_budget(xd_before_tax, tb_before_tax, cost_vl_elec + cost_civil_mat, cost_tb_buy)
     budget_all_new = summarize_budget(xd_before_tax_new, tb_before_tax_new, cost_vl_elec_new + cost_civil_mat_new, cost_tb_buy_new)
@@ -2026,11 +2032,15 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 "bom_civil_total": cost_civil_mat,
                 "bom_grand_total": cost_tb_buy + cost_vl_elec + cost_civil_mat,
                 "xd_materials_total": cost_vl_elec + cost_civil_mat,
-                "xd_install_and_vc": xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"],
+                "xd_install_and_vc": xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"] + nt_xd_total,
                 "xd_before_tax": xd_before_tax,
                 "tb_materials_total": cost_tb_buy,
-                "tb_install_test_vc": tb_install["before_tax"] + tb_test["before_tax"],
+                "tb_install_test_vc": tb_install["before_tax"] + tb_test["before_tax"] + nt_tb_total,
                 "tb_before_tax": tb_before_tax,
+                "nt_xd": nt_xd_total,
+                "nt_tb": nt_tb_total,
+                "kxd_xd": kxd_xd_total,
+                "kxd_tb": kxd_tb_total,
             },
             "xd_blocks": {"tt36": xd_tt36, "tt38": xd_tt38, "tt05": xd_tt05, "hotline": xd_hotline},
             "tb_blocks": {"install": tb_install, "test": tb_test},

@@ -1031,8 +1031,8 @@ function renderBudgetView(result) {
 
   const qldaKDesc = `${fmtNum(qf.k_self ?? 0.8, 1)} × ${fmtNum(qf.k_tb ?? 1, 1)}${(qf.k_area ?? 1) !== 1 ? ` × ${fmtNum(qf.k_area, 3)}` : ''}`;
   const rows = [
-    ['1', 'Chi phí Xây dựng (Vật liệu + ĐM36 + TT38/2026 + TT05 + Hotline)', a.xd_before_tax, a.xd_after_tax - a.xd_before_tax, a.xd_after_tax, n.xd_after_tax],
-    ['2', 'Chi phí Thiết bị (Mua sắm + Lắp đặt ĐM36 + Thí nghiệm TT05)', a.tb_before_tax, a.tb_after_tax - a.tb_before_tax, a.tb_after_tax, n.tb_after_tax],
+    ['1', 'Chi phí Xây dựng (Vật liệu + ĐM36 + TT38/2026 + TT05 + Hotline + Nhà tạm 1,1%)', a.xd_before_tax, a.xd_after_tax - a.xd_before_tax, a.xd_after_tax, n.xd_after_tax],
+    ['2', 'Chi phí Thiết bị (Mua sắm + Lắp đặt ĐM36 + Thí nghiệm TT05 + Nhà tạm 1,1%)', a.tb_before_tax, a.tb_after_tax - a.tb_before_tax, a.tb_after_tax, n.tb_after_tax],
     ['3', `Chi phí Quản lý dự án (TT38/2026 PL VIII: ${fmtNum(rates.qlda, 3)}% × ${qldaKDesc})`, a.qlda, 0, a.qlda, n.qlda],
     ['4', `Chi phí Tư vấn ĐTXD (KS, BCKTKT ${fmtNum(rates.bcktkt, 3)}%, TĐ TK/DT, HSMT NĐ 214/2025, GS XD ${fmtNum(rates.gs_xd ?? rates.gs, 3)}% / TB ${fmtNum(rates.gs_tb ?? 1.147, 3)}% / KS ${fmtNum(rates.gs_ks ?? 4.072, 3)}%)`, a.tuvan, tvVat, a.tuvan + tvVat, n.tuvan + tvVatNew],
     ['5', `Chi phí Khác (BH ${opts.include_insurance ? fmtNum(rates.bh, 3) + '%' : 'TẮT'}, QT NĐ 193/2026, Kiểm toán, NT đóng điện TBA ${fmtNum(rates.nt_tba ?? 1.45, 2)}%, Lãi vay)`, a.khac, khVat, a.khac + khVat, n.khac + khVatNew],
@@ -1179,6 +1179,8 @@ function renderBudgetView(result) {
           <tr><th>Mục</th><th>Khoản mục chi tiết</th><th>Căn cứ / Công thức</th><th class="num">Tỷ lệ</th><th class="num">Trước thuế (VNĐ)</th></tr>
         </thead>
         <tbody>
+          <tr><td>1.6 / 2.4</td><td>Nhà tạm để ở &amp; điều hành thi công (tách riêng)</td><td>1,1% × TT (đã trừ khỏi cơ sở QLDA/GS/HSMT)</td><td class="num">1,1%</td><td class="num">XD ${fmtVnd(a.nt_xd || 0)} | TB ${fmtVnd(a.nt_tb || 0)}</td></tr>
+          <tr><td>Ghi chú</td><td>CP công tác không XĐ KL từ thiết kế</td><td>2,0% × TT (ĐÃ GỒM trong khối XD/TB, không cộng thêm)</td><td class="num">2,0%</td><td class="num">XD ${fmtVnd(a.kxd_xd || 0)} | TB ${fmtVnd(a.kxd_tb || 0)}</td></tr>
           <tr><td>4.1</td><td>Khảo sát địa hình / hiện trạng</td><td>Tối thiểu 12tr hoặc 1,8% × (Gxd+Gtb)</td><td class="num">—</td><td class="num">${fmtVnd(tvd.ks || 0)}</td></tr>
           <tr><td>4.2</td><td>Lập Báo cáo KTKT</td><td>TT38/2026 Bảng 2 × (XD+TB-NT)</td><td class="num">${fmtNum(rates.bcktkt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.bcktkt || 0)}</td></tr>
           <tr><td>4.3</td><td>Thẩm định thiết kế xây dựng</td><td>TT38 Bảng 3 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)}</td><td class="num">${fmtNum(rates.tttk ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.tttk || 0)}</td></tr>
