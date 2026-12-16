@@ -1,6 +1,6 @@
 # SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 22/35kV Chuẩn EVNCPC
 
-Ứng dụng web thiết kế Trạm Biến Áp phân phối 3D trực quan (`Three.js WebGL2`), bản vẽ 2D CAD khổ A3 (09 tờ), bảng kê VTTB, dự toán Excel 16 sheet công thức sống (`TT36/TT37/TT38/TT12/PTKTTC`) và bộ Thuyết minh BCKTKT Word 2026 giữ nguyên định dạng mẫu (`TM1` 70 trang + `TM2` 11 trang có đánh dấu bôi vàng tự động).
+Ứng dụng web thiết kế Trạm Biến Áp phân phối 3D trực quan (`Three.js WebGL2`), bản vẽ 2D CAD khổ A3 (09 tờ), bảng kê VTTB, dự toán Excel 17 sheet công thức sống (`TT36/TT37/TT38/2026/NĐ 214/NĐ 193/PTKTTC`) và bộ Thuyết minh BCKTKT Word 2026 giữ nguyên định dạng mẫu (`TM1` 70 trang + `TM2` 11 trang có đánh dấu bôi vàng tự động).
 
 ## Kiến trúc Dual-Mode (Chạy cục bộ & Deploy 100% tĩnh trên Netlify)
 

@@ -378,7 +378,7 @@ export function renderCoverSheetSVG(result, paperTheme = 'paper') {
       <text x="16" y="92">• Tủ điện hạ thế: KT (${esc(elec.cabinet_size_mm)})mm, AT tổng ${elec.mccb_a}A, 03 TI ${esc(elec.ti_ratio)}, ${inp.outgoing_feeders || 4} lộ ra.</text>
       <text x="16" y="114">• Kết cấu &amp; Móng: Cột ${esc(inp.pole_type)}, tổng thép mạ kẽm ${st.total_steel_galv_kg} kg, bê tông ${st.total_concrete_m3} m³.</text>
       <text x="16" y="136">• Hệ thống tiếp địa: ${esc(st.grounding.type)} — Điện trở tính toán R_tđ = ${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'LỖI'}).</text>
-      <text x="16" y="158">• Quy chuẩn áp dụng: TCCS 01:2023/EVN, QĐ 1299/QĐ-EVN, QĐ 178/QĐ-HĐTV EVNCPC, TT12/2021.</text>
+      <text x="16" y="158">• Quy chuẩn áp dụng: TCCS 01:2023/EVN, QĐ 1299/QĐ-EVN, QĐ 178/QĐ-HĐTV EVNCPC, TT38/2026.</text>
       <text x="16" y="180">• Địa điểm xây dựng: ${esc(inp.location)} | Số hiệu hồ sơ: ${esc(inp.project_code)}.</text>
     </g>
 

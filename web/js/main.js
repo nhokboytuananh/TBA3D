@@ -1015,7 +1015,11 @@ function renderBudgetView(result) {
   const a = result.budget.active;
   const n = result.budget.all_new;
   const pt = result.budget.ptkttc || {};
-  const rates = a.rates || { qlda: 3.557, bcktkt: 6.7, gs: 3.285 };
+  const rates = a.rates || { qlda: 3.557, bcktkt: 6.7, tttk: 0.29, ttdt: 0.282, gs_xd: 3.508, gs_tb: 1.147, gs_ks: 4.072, qt: 0.57, kt: 0.96, bh: 0.389, nt_tba: 1.45 };
+  const qf = a.qlda_factors || { k_self: 0.8, k_tb: 0.8, k_area: 1.0, k_total: 0.64, self_managed: true, special_region: false, multi_province: false };
+  const opts = a.options || {};
+  const tvd = a.tv_detail || {};
+  const khd = a.khac_detail || {};
   const el = document.getElementById('budgetContainer');
 
   const tvVat = a.tuvan_vat ?? Math.round(a.tuvan * 0.08);
@@ -1025,13 +1029,14 @@ function renderBudgetView(result) {
   const dpVat = a.duphong_vat ?? Math.round(a.duphong * 0.06);
   const dpVatNew = n.duphong_vat ?? Math.round(n.duphong * 0.06);
 
+  const qldaKDesc = `${fmtNum(qf.k_self ?? 0.8, 1)} × ${fmtNum(qf.k_tb ?? 1, 1)}${(qf.k_area ?? 1) !== 1 ? ` × ${fmtNum(qf.k_area, 3)}` : ''}`;
   const rows = [
-    ['1', 'Chi phí Xây dựng (Vật liệu + Lắp đặt TT36/TT12/TT05 + Hotline)', a.xd_before_tax, a.xd_after_tax - a.xd_before_tax, a.xd_after_tax, n.xd_after_tax],
-    ['2', 'Chi phí Thiết bị (Mua sắm + Lắp đặt + Thí nghiệm)', a.tb_before_tax, a.tb_after_tax - a.tb_before_tax, a.tb_after_tax, n.tb_after_tax],
-    ['3', `Chi phí Quản lý dự án (TT12-2021: ${rates.qlda}% × 0,8)`, a.qlda, 0, a.qlda, n.qlda],
-    ['4', `Chi phí Tư vấn ĐTXD (KS, BCKTKT ${rates.bcktkt}%, Thẩm tra, HSMT, GS ${rates.gs}%)`, a.tuvan, tvVat, a.tuvan + tvVat, n.tuvan + tvVatNew],
-    ['5', 'Chi phí Khác (Bảo hiểm, quyết toán, nghiệm thu đóng điện, lãi vay)', a.khac, khVat, a.khac + khVat, n.khac + khVatNew],
-    ['6', 'Chi phí Dự phòng (5% theo TT12/2021/TT-BXD)', a.duphong, dpVat, a.duphong + dpVat, n.duphong + dpVatNew],
+    ['1', 'Chi phí Xây dựng (Vật liệu + ĐM36 + TT38/2026 + TT05 + Hotline)', a.xd_before_tax, a.xd_after_tax - a.xd_before_tax, a.xd_after_tax, n.xd_after_tax],
+    ['2', 'Chi phí Thiết bị (Mua sắm + Lắp đặt ĐM36 + Thí nghiệm TT05)', a.tb_before_tax, a.tb_after_tax - a.tb_before_tax, a.tb_after_tax, n.tb_after_tax],
+    ['3', `Chi phí Quản lý dự án (TT38/2026 PL VIII: ${fmtNum(rates.qlda, 3)}% × ${qldaKDesc})`, a.qlda, 0, a.qlda, n.qlda],
+    ['4', `Chi phí Tư vấn ĐTXD (KS, BCKTKT ${fmtNum(rates.bcktkt, 3)}%, TĐ TK/DT, HSMT NĐ 214/2025, GS XD ${fmtNum(rates.gs_xd ?? rates.gs, 3)}% / TB ${fmtNum(rates.gs_tb ?? 1.147, 3)}% / KS ${fmtNum(rates.gs_ks ?? 4.072, 3)}%)`, a.tuvan, tvVat, a.tuvan + tvVat, n.tuvan + tvVatNew],
+    ['5', `Chi phí Khác (BH ${opts.include_insurance ? fmtNum(rates.bh, 3) + '%' : 'TẮT'}, QT NĐ 193/2026, Kiểm toán, NT đóng điện TBA ${fmtNum(rates.nt_tba ?? 1.45, 2)}%, Lãi vay)`, a.khac, khVat, a.khac + khVat, n.khac + khVatNew],
+    ['6', `Chi phí Dự phòng (${fmtNum(opts.contingency_pct ?? 5, 0)}% theo TT38/2026/TT-BXD)`, a.duphong, dpVat, a.duphong + dpVat, n.duphong + dpVatNew],
   ];
 
   const ptRows = [
@@ -1045,11 +1050,11 @@ function renderBudgetView(result) {
   const instSum = result.budget.install_summary || {};
   const transportItems = result.budget.transport_items || [];
   const secDefs = [
-    ['TT12', 'PHẦN I: XÂY DỰNG MÓNG CỘT, MÓNG THANH CHỐNG & TIẾP ĐỊA (ĐM TT12/2021)'],
-    ['TT36', 'PHẦN II: DỰNG CỘT, LẮP XÀ, SỨ, DÂY, TỦ HẠ THẾ & CÁP LỰC (ĐM TT36)'],
+    ['TT38', 'PHẦN I: XÂY DỰNG MÓNG CỘT, ĐẤT & RÃNH TIẾP ĐỊA (ĐM TT38/2026/TT-BXD)'],
+    ['TT36', 'PHẦN II: DỰNG CỘT, LẮP XÀ, CỌC TIẾP ĐỊA, SỨ, DÂY, TỦ HẠ THẾ & CÁP LỰC (ĐM36 — TT36/2022/TT-BCT)'],
     ['TT05', 'PHẦN III: THÍ NGHIỆM VẬT LIỆU ĐIỆN & ĐO ĐIỆN TRỞ TIẾP ĐỊA (ĐM TT05)'],
     ['HOTLINE', 'PHẦN IV: THI CÔNG ĐẤU NỐI HOTLINE MANG ĐIỆN 22/35kV (ĐM 203)'],
-    ['TB_LD', 'PHẦN V: LẮP ĐẶT THIẾT BỊ ĐIỆN CHÍNH — MBA, FCO, CSV, TI (ĐM TT36)'],
+    ['TB_LD', 'PHẦN V: LẮP ĐẶT THIẾT BỊ ĐIỆN CHÍNH — MBA, FCO, CSV, TI (ĐM36)'],
     ['TB_TN', 'PHẦN VI: THÍ NGHIỆM HIỆU CHỈNH THIẾT BỊ ĐIỆN CHÍNH (ĐM TT05)'],
   ];
 
@@ -1092,12 +1097,35 @@ function renderBudgetView(result) {
   }).join('');
 
   el.innerHTML = `
-    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (CHUẨN TT12/2021/TT-BXD, TT37 & EVNCPC 2026)</h2>
+    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (CHUẨN TT38/2026/TT-BXD, NĐ 214/2025, NĐ 193/2026 &amp; EVNCPC)</h2>
     <p style="color:#94a3b8;font-size:12px;margin-bottom:12px;">
       💡 Nhấn nút <strong style="color:#4ade80">📊 Excel</strong> trên thanh công cụ để tải bộ dự toán <strong>17 sheet liên kết công thức sống</strong>
-      (<code>TDT ↔ Tong hop ↔ XD ↔ TB ↔ DT_LapDat ↔ Don_gia_LD ↔ Nhan_cong ↔ May_TC ↔ Van_Chuyen ↔ TT12-2021 ↔ TV ↔ MS-LD ↔ ctiet mong-tdia ↔ TL_xa ↔ Gia_VTTB ↔ PTKTTC ↔ Do_thi_phu_tai</code>) —
-      sửa đơn giá nhân công (TT37), giá ca máy, cự ly vận chuyển, giá VTTB hoặc trạng thái Tồn kho trong Excel sẽ tự động chạy lại toàn bộ 17 bảng dự toán & NPV/IRR!
+      (<code>TDT ↔ Tong hop ↔ XD ↔ TB ↔ DT_LapDat ↔ Don_gia_LD ↔ Nhan_cong ↔ May_TC ↔ Van_Chuyen ↔ TT38-2026 ↔ TV ↔ MS-LD ↔ ctiet mong-tdia ↔ TL_xa ↔ Gia_VTTB ↔ PTKTTC ↔ Do_thi_phu_tai</code>) —
+      đầy đủ <strong>15 bảng nội suy định mức TT38/2026 (PL VIII) &amp; NĐ 193/2026</strong>, sửa đơn giá/tỷ lệ/hệ số ngay trên Excel hoặc bảng tùy chọn bên dưới sẽ tự động tính lại toàn bộ!
     </p>
+    <div class="pt-cfg-card" style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+        <strong style="color:#38bdf8;font-size:12.5px;">⚖️ Tùy chọn hệ số &amp; chi phí theo TT38/2026/TT-BXD · NĐ 214/2025 · NĐ 193/2026 · VB 9225 · CV 1000/VN-ĐL3</strong>
+        <span style="font-size:11.5px;color:#fbbf24;">Tỷ trọng TB / (XD+TB) = <strong>${fmtNum(a.tb_ratio_pct ?? 0, 2)}%</strong> → k_TB = <strong>${fmtNum(qf.k_tb ?? 1, 1)}</strong></span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px 18px;font-size:12px;color:#cbd5e1;margin-bottom:8px;">
+        <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_self_managed" ${opts.qlda_self_managed !== false ? 'checked' : ''} /> CĐT tự QLDA (×0,8)</label>
+        <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_special_region" ${opts.qlda_special_region ? 'checked' : ''} /> Địa bàn ĐBKK (×1,35)</label>
+        <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_multi_province" ${opts.qlda_multi_province ? 'checked' : ''} /> ≥ 2 tỉnh (×1,1)</label>
+        <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="td_no_consultant_check" ${opts.td_no_consultant_check !== false ? 'checked' : ''} /> Không thuê TV thẩm tra (×0,8)</label>
+        <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_hsmt_tuvan" ${opts.include_hsmt_tuvan !== false ? 'checked' : ''} /> HSMT gói tư vấn (NĐ 214/2025)</label>
+        <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_audit" ${opts.include_audit !== false ? 'checked' : ''} /> Kiểm toán độc lập (NĐ 193/2026)</label>
+        <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_insurance" ${opts.include_insurance ? 'checked' : ''} /> Bảo hiểm CT (CV 1000/VN-ĐL3)</label>
+      </div>
+      <div class="pt-cfg-grid">
+        <div class="field"><label>Tỷ lệ bảo hiểm (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="insurance_rate_pct" data-dec="3" value="${fmtDecClean(opts.insurance_rate_pct ?? 0.389, 3)}" /></div>
+        <div class="field"><label>NT đóng điện TBA (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="nt_tba_rate_pct" data-dec="2" value="${fmtDecClean(opts.nt_tba_rate_pct ?? 1.45, 2)}" /></div>
+        <div class="field"><label>Tỷ lệ vốn vay (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="loan_ratio_pct" data-dec="1" value="${fmtDecClean(opts.loan_ratio_pct ?? 70, 1)}" /></div>
+        <div class="field"><label>Lãi suất vay (%/năm)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="loan_rate_yr_pct" data-dec="2" value="${fmtDecClean(opts.loan_rate_yr_pct ?? 8.5, 2)}" /></div>
+        <div class="field"><label>Thời gian vay (tháng)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="loan_months" data-dec="1" value="${fmtDecClean(opts.loan_months ?? 8, 1)}" /></div>
+        <div class="field"><label>Dự phòng khối lượng (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="contingency_pct" data-dec="1" value="${fmtDecClean(opts.contingency_pct ?? 5, 1)}" /></div>
+      </div>
+    </div>
     <div class="budget-summary-grid">
       <div class="big-kpi">
         <label>Tổng mức đầu tư áp dụng (Sau VAT)</label>
@@ -1140,6 +1168,32 @@ function renderBudgetView(result) {
             <td class="num" style="color:#4ade80">${fmtVnd(a.total_after_tax)}</td>
             <td class="num" style="color:#38bdf8">${fmtVnd(n.total_after_tax)}</td>
           </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="budget-sec-title" style="color:#93c5fd;">CHI TIẾT TƯ VẤN ĐTXD &amp; CHI PHÍ KHÁC (TT38/2026 · NĐ 214/2025 · NĐ 193/2026 · VB 9225)</h3>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Mục</th><th>Khoản mục chi tiết</th><th>Căn cứ / Công thức</th><th class="num">Tỷ lệ</th><th class="num">Trước thuế (VNĐ)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>4.1</td><td>Khảo sát địa hình / hiện trạng</td><td>Tối thiểu 12tr hoặc 1,8% × (Gxd+Gtb)</td><td class="num">—</td><td class="num">${fmtVnd(tvd.ks || 0)}</td></tr>
+          <tr><td>4.2</td><td>Lập Báo cáo KTKT</td><td>TT38/2026 Bảng 2 × (XD+TB-NT)</td><td class="num">${fmtNum(rates.bcktkt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.bcktkt || 0)}</td></tr>
+          <tr><td>4.3</td><td>Thẩm định thiết kế xây dựng</td><td>TT38 Bảng 3 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)}</td><td class="num">${fmtNum(rates.tttk ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.tttk || 0)}</td></tr>
+          <tr><td>4.4</td><td>Thẩm định dự toán xây dựng</td><td>TT38 Bảng 4 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)} × 1,2</td><td class="num">${fmtNum(rates.ttdt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.ttdt || 0)}</td></tr>
+          <tr><td>4.5</td><td>HSMT / HSDT — Gói tư vấn (GS + KT)</td><td>NĐ 214/2025 (45%/55%, TĐ 0,1%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tv ?? 0.816, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tv?.total || 0)}</td></tr>
+          <tr><td>4.6</td><td>HSMT / HSDT — Gói xây lắp</td><td>TT38 Bảng 5 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_xl ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_xl?.total || 0)}</td></tr>
+          <tr><td>4.7</td><td>HSMT / HSDT — Gói mua sắm VTTB</td><td>TT38 Bảng 6 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tb ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tb?.total || 0)}</td></tr>
+          <tr><td>4.8.1</td><td>Giám sát thi công xây dựng</td><td>TT38 Bảng 7 × (Gxd-NT)</td><td class="num">${fmtNum(rates.gs_xd ?? 3.508, 3)}%</td><td class="num">${fmtVnd(tvd.gs_xd || 0)}</td></tr>
+          <tr><td>4.8.2</td><td>Giám sát lắp đặt thiết bị</td><td>TT38 Bảng 8 × (Gtb-TN-NT)</td><td class="num">${fmtNum(rates.gs_tb ?? 1.147, 3)}%</td><td class="num">${fmtVnd(tvd.gs_tb || 0)}</td></tr>
+          <tr><td>4.8.3</td><td>Giám sát khảo sát xây dựng</td><td>TT38 Bảng 15 × CPKS</td><td class="num">${fmtNum(rates.gs_ks ?? 4.072, 3)}%</td><td class="num">${fmtVnd(tvd.gs_ks || 0)}</td></tr>
+          <tr><td>5.1</td><td>Bảo hiểm công trình trong TGXD</td><td>CV 1000/VN-ĐL3 (${opts.include_insurance ? 'BẬT' : 'TẮT — mặc định mẫu Măng Đen'})</td><td class="num">${fmtNum(rates.bh ?? 0.389, 3)}%</td><td class="num">${fmtVnd(khd.bh || 0)}</td></tr>
+          <tr><td>5.2</td><td>Thẩm tra, phê duyệt quyết toán vốn ĐT</td><td>NĐ 193/2026 Bảng 13 × X × 0,5 × 0,7</td><td class="num">${fmtNum(rates.qt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.qt || 0)}</td></tr>
+          <tr><td>5.3</td><td>Kiểm toán độc lập</td><td>NĐ 193/2026 Bảng 14 × X (${opts.include_audit !== false ? 'BẬT' : 'TẮT'})</td><td class="num">${fmtNum(rates.kt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.kt || 0)}</td></tr>
+          <tr><td>5.4</td><td>Nghiệm thu, đóng điện bàn giao TBA</td><td>VB 9225/BCT-TCNL × Gxd</td><td class="num">${fmtNum(rates.nt_tba ?? 1.45, 2)}%</td><td class="num">${fmtVnd(khd.nt || 0)}</td></tr>
+          <tr><td>5.5</td><td>Lãi vay ngân hàng trong TGXD</td><td>${fmtNum(opts.loan_ratio_pct ?? 70, 0)}% × X_bt × ${fmtNum(opts.loan_rate_yr_pct ?? 8.5, 2)}%/năm × ${fmtNum(opts.loan_months ?? 8, 1)} tháng</td><td class="num">${fmtNum((rates.k_lv ?? 0) * 100, 3)}%</td><td class="num">${fmtVnd(khd.laivay || 0)}</td></tr>
         </tbody>
       </table>
     </div>
@@ -1187,7 +1241,7 @@ function renderBudgetView(result) {
     })() : ''}
 
     ${installTasks.length ? `
-      <h3 class="budget-sec-title">BẢNG DỰ TOÁN CHI TIẾT NHÂN CÔNG LẮP ĐẶT, XÂY DỰNG, THÍ NGHIỆM &amp; MÁY THI CÔNG (TT37 / TT12 / TT36 / TT05)</h3>
+      <h3 class="budget-sec-title">BẢNG DỰ TOÁN CHI TIẾT NHÂN CÔNG LẮP ĐẶT, XÂY DỰNG, THÍ NGHIỆM &amp; MÁY THI CÔNG (TT37 / TT38/2026 / ĐM36 / TT05)</h3>
       <div class="budget-summary-grid" style="grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));margin-bottom:10px;">
         <div class="big-kpi">
           <label>Tổng ngày công lắp đặt &amp; XD</label>
@@ -1378,6 +1432,26 @@ function renderBudgetView(result) {
     })() : ''}
   `;
 
+  el.querySelectorAll('.tt38-opt-chk').forEach((chk) => {
+    chk.addEventListener('change', () => {
+      if (!currentParams) currentParams = {};
+      currentParams[chk.dataset.ttkey] = chk.checked;
+      runCalculation();
+    });
+  });
+
+  el.querySelectorAll('.tt38-opt-inp').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const key = inp.dataset.ttkey;
+      const dec = Number(inp.dataset.dec || 2);
+      const val = roundDec(Math.max(0, parseDec(inp.value, 0)), dec);
+      inp.value = fmtDecClean(val, dec);
+      if (!currentParams) currentParams = {};
+      currentParams[key] = val;
+      runCalculation();
+    });
+  });
+
   el.querySelectorAll('.pt-asm-inp').forEach((inp) => {
     inp.addEventListener('change', () => {
       const key = inp.dataset.ptkey;
@@ -1429,7 +1503,7 @@ function renderSpecView(result) {
 
       <h3>QUYỂN I.1 — CHƯƠNG 1 &amp; 2: CƠ SỞ PHÁP LÝ 2025–2026, QUY MÔ &amp; DỰ BÁO PHỤ TẢI</h3>
       <ul>
-        <li><strong>Cơ sở pháp lý (theo Hồ sơ mẫu EVNCPC/QNPC 2026):</strong> Luật Điện lực 61/2024/QH15, Luật Xây dựng 135/2025/QH15, NĐ 206–207–217/2026/NĐ-CP, NĐ 62/2025/NĐ-CP, TT 36–38/2026/TT-BXD (ngày 26/6/2026), VB 4895/SXD-KTVL (Quảng Ngãi), TT 36/2022/TT-BCT, TT 05/2023/TT-BCT, QCVN 26:2025/BCT (TT 51/2025/TT-BCT), QĐ 178/QĐ-HĐTV EVNCPC, TCCS 01:2023/EVN, QĐ 2816/QĐ-EVNCPC (ATĐ). <em style="color:#fbbf24;">(Lưu ý: Khi lập hồ sơ cho địa phương/giai đoạn khác, cần rà lại bộ văn bản đơn giá xây dựng tương ứng đang có hiệu lực tại địa phương).</em></li>
+        <li><strong>Cơ sở pháp lý (theo Hồ sơ mẫu EVNCPC/QNPC 2026):</strong> Luật Điện lực 61/2024/QH15, Luật Xây dựng 135/2025/QH15, NĐ 206–207–217/2026/NĐ-CP, NĐ 62/2025/NĐ-CP, <strong>NĐ 214/2025/NĐ-CP (04/8/2025)</strong>, <strong>NĐ 193/2026/NĐ-CP (01/6/2026)</strong>, <strong>TT 36–38/2026/TT-BXD (26/6/2026, hiệu lực 01/7/2026 — Phụ lục VIII cho QLDA/tư vấn)</strong>, VB 4895/SXD-KTVL (Quảng Ngãi), TT 36/2022/TT-BCT, TT 05/2023/TT-BCT, QCVN 26:2025/BCT (TT 51/2025/TT-BCT), VB 9225/BCT-TCNL (05/10/2011), CV 1000/VN-ĐL3 (02/3/2005), QĐ 178/QĐ-HĐTV EVNCPC, TCCS 01:2023/EVN, QĐ 2816/QĐ-EVNCPC (ATĐ). <em style="color:#fbbf24;">(Lưu ý: Khi lập hồ sơ cho địa phương/giai đoạn khác, cần rà lại bộ văn bản đơn giá xây dựng tương ứng đang có hiệu lực tại địa phương).</em></li>
         <li>Quy mô xây dựng: 01 TBA <strong>${e.mba_kva} kVA – ${vLabel}</strong> đấu nối tại cột ${inp.pole_number}, xuất tuyến ${inp.feeder_name}.</li>
         <li>Phụ tải tính toán: <strong>ΣPlđ = ${ls.sum_pld_kw} kW</strong> (Ksd=${ls.ksd}, Kđt=${ls.kdt}, Cosφ=${ls.cos_phi}) → <strong>Pmax Thiết kế = ${ls.p_max_formula_kw ?? ls.p_max_kw} kW</strong> (Đỉnh đồ thị 24h: SX Chính ${ls.p_max_profile_main_kw ?? '-'} kW / SX Thử ${ls.p_max_profile_trial_kw ?? '-'} kW) → <strong>Stt = ${ls.s_tt_kva} kVA</strong> → Chọn MBA ${e.mba_kva} kVA (mang tải <strong>${ls.load_pct}%</strong>).</li>
       </ul>

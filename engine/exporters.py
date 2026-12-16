@@ -2,7 +2,7 @@
 SubstationCAD 3D — Professional Engineering Deliverables Exporter
 1. 11-Sheet Live Cross-Sheet-Formula EVNCPC Excel Estimate Workbook (.xlsx)
    mirroring real EVNCPC 2026 structure:
-   TDT <-> Tong hop <-> XD / TB / TT12-2021 / TV <-> MS-LD / ctiet mong-tdia / TL_xa / Gia_VTTB <-> PTKTTC
+   TDT <-> Tong hop <-> XD / TB / TT38-2026 / TV <-> MS-LD / ctiet mong-tdia / TL_xa / Gia_VTTB <-> PTKTTC
 2. Complete BCKTKT Technical Specification & Construction Organization Report (.docx)
 3. Crisp AutoCAD R2010 Drawing (.dxf) powered by ezdxf (layers, hatches, elevation + side view + SLD)
 """
@@ -26,6 +26,8 @@ from .catalog import (
     LABOR_RATES_TT37,
     MACHINE_RATES_VND,
     INSTALL_NORMS_CATALOG,
+    TT38_2026_TABLES,
+    TT38_DEFAULTS,
     excel_round,
 )
 from .svg_dxf import export_drawings_dxf_bytes
@@ -39,7 +41,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     Create an authentic 17-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
     EVERY labor rate (Nhan_cong), machine shift rate (May_TC), unit price breakdown (Don_gia_LD),
     itemized installation & civil estimate (DT_LapDat), transport freight (Van_Chuyen),
-    indirect cost/tax (XD, TB), TT12-2021 interpolation, BOM line, steel weight,
+    indirect cost/tax (XD, TB), TT38-2026 interpolation (15 tables), BOM line, steel weight,
     and financial NPV/IRR is driven by LIVE Excel formulas across all 17 sheets.
     Color convention (Financial/Engineering standard):
       - Blue (#0000FF): Editable hardcoded inputs (unit prices, labor base rates, haul km, quantities)
@@ -135,7 +137,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_nc = wb.create_sheet("Nhan_cong")
     ws_mtc = wb.create_sheet("May_TC")
     ws_vc = wb.create_sheet("Van_Chuyen")
-    ws_tt12 = wb.create_sheet("TT12-2021")
+    ws_tt38 = wb.create_sheet("TT38-2026")
     ws_tv = wb.create_sheet("TV")
     ws_msld = wb.create_sheet("MS-LD")
     ws_mong = wb.create_sheet("ctiet mong-tdia")
@@ -770,11 +772,11 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ])
 
     section_specs = [
-        ("TT12", "PHẦN I: XÂY DỰNG MÓNG CỘT, MÓNG THANH CHỐNG & TIẾP ĐỊA (ĐM TT12/2021 — Đưa sang XD!A.3)"),
-        ("TT36", "PHẦN II: DỰNG CỘT, LẮP XÀ, SỨ, DÂY, TỦ HẠ THẾ & CÁP LỰC (ĐM TT36 — Đưa sang XD!A.2)"),
+        ("TT38", "PHẦN I: XÂY DỰNG MÓNG CỘT, ĐẤT & RÃNH TIẾP ĐỊA (ĐM TT38/2026/TT-BXD — Đưa sang XD!A.3)"),
+        ("TT36", "PHẦN II: DỰNG CỘT, LẮP XÀ, CỌC TIẾP ĐỊA, SỨ, DÂY, TỦ HẠ THẾ & CÁP LỰC (ĐM36 — Đưa sang XD!A.2)"),
         ("TT05", "PHẦN III: THÍ NGHIỆM VẬT LIỆU ĐIỆN & ĐO ĐIỆN TRỞ TIẾP ĐỊA (ĐM TT05 — Đưa sang XD!A.4)"),
         ("HOTLINE", "PHẦN IV: THI CÔNG ĐẤU NỐI HOTLINE MANG ĐIỆN 22/35kV (ĐM 203 — Đưa sang XD!A.5)"),
-        ("TB_LD", "PHẦN V: LẮP ĐẶT THIẾT BỊ ĐIỆN CHÍNH — MBA, FCO, CSV, TI (ĐM TT36 — Đưa sang TB!A.2)"),
+        ("TB_LD", "PHẦN V: LẮP ĐẶT THIẾT BỊ ĐIỆN CHÍNH — MBA, FCO, CSV, TI (ĐM36 — Đưa sang TB!A.2)"),
         ("TB_TN", "PHẦN VI: THÍ NGHIỆM HIỆU CHỈNH THIẾT BỊ ĐIỆN CHÍNH (ĐM TT05 — Đưa sang TB!B)"),
     ]
 
@@ -1058,14 +1060,14 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         ws_xd.cell(6, col).fill = FILL_TOT; ws_xd.cell(6, col).border = B_TOT
 
     r_xd_tt36_bt = write_evn_cost_block(
-        ws_xd, 8, "A.2", "Chi phí lắp đặt vật liệu theo định mức TT36",
+        ws_xd, 8, "A.2", "Chi phí lắp đặt vật liệu theo ĐM36 (TT36/2022/TT-BCT)",
         f"=DT_LapDat!I{sec_tot_row['TT36']}", f"=DT_LapDat!J{sec_tot_row['TT36']}",
         f"=DT_LapDat!K{sec_tot_row['TT36']}", f"=Van_Chuyen!H{r_vc_xd}"
     )
-    r_xd_tt12_bt = write_evn_cost_block(
-        ws_xd, 23, "A.3", "Chi phí lắp đặt & xây dựng theo định mức TT12/2021/TT-BXD",
-        f"=DT_LapDat!I{sec_tot_row['TT12']}", f"=DT_LapDat!J{sec_tot_row['TT12']}",
-        f"=DT_LapDat!K{sec_tot_row['TT12']}", 0
+    r_xd_tt38_bt = write_evn_cost_block(
+        ws_xd, 23, "A.3", "Chi phí xây dựng móng, đất & rãnh tiếp địa theo định mức TT38/2026/TT-BXD",
+        f"=DT_LapDat!I{sec_tot_row['TT38']}", f"=DT_LapDat!J{sec_tot_row['TT38']}",
+        f"=DT_LapDat!K{sec_tot_row['TT38']}", 0
     )
     r_xd_tt05_bt = write_evn_cost_block(
         ws_xd, 38, "A.4", "Chi phí thí nghiệm vật liệu theo TT05",
@@ -1112,132 +1114,234 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     setup_sheet(ws_tb, {"A": 9, "B": 48, "C": 14, "D": 13, "E": 16, "F": 19, "G": 19})
 
     # ==========================================================================
-    # SHEET 5: TT12-2021 (Nội suy LIVE định mức tỷ lệ QLDA, BCKTKT, Thẩm tra, Giám sát)
+    # SHEET 10: TT38-2026 (Nội suy LIVE 15 bảng định mức TT38/2026/TT-BXD PL VIII & NĐ 193/2026/NĐ-CP)
     # ==========================================================================
-    ws_tt12["A1"] = "TRA CỨU & NỘI SUY ĐỊNH MỨC TỶ LỆ CHI PHÍ (THÔNG TƯ 12/2021/TT-BXD)"
-    ws_tt12["A1"].font = F_TITLE
-    ws_tt12.cell(2, 2, "Tổng chi phí Xây dựng trước thuế (Gxd):").font = F_BOLD
-    c_f2 = ws_tt12.cell(2, 6, "='Tong hop'!F8")
+    ws_tt38["A1"] = "TRA CỨU & NỘI SUY ĐỊNH MỨC TỶ LỆ CHI PHÍ (TT38/2026/TT-BXD NGÀY 26/6/2026 — PHỤ LỤC VIII & NĐ 193/2026/NĐ-CP)"
+    ws_tt38["A1"].font = F_TITLE
+    ws_tt38.cell(2, 2, "Chi phí Xây dựng - Nhà tạm (Gxd - NT, trước thuế):").font = F_BOLD
+    c_f2 = ws_tt38.cell(2, 6, "='Tong hop'!F8-'Tong hop'!F60")
     c_f2.font = F_LINK_B; c_f2.number_format = NUM_VND; c_f2.alignment = AL_R
-    ws_tt12.cell(2, 7, "đồng")
-    ws_tt12.cell(3, 2, "Tổng chi phí Thiết bị trước thuế (Gtb):").font = F_BOLD
-    c_f3 = ws_tt12.cell(3, 6, "='Tong hop'!F15")
+    ws_tt38.cell(2, 7, "đồng")
+    ws_tt38.cell(3, 2, "Chi phí Thiết bị - TN - NT (Gtb - TN - NT, trước thuế):").font = F_BOLD
+    c_f3 = ws_tt38.cell(3, 6, "='Tong hop'!F15-'Tong hop'!F18-'Tong hop'!F61")
     c_f3.font = F_LINK_B; c_f3.number_format = NUM_VND; c_f3.alignment = AL_R
-    ws_tt12.cell(3, 7, "đồng")
+    ws_tt38.cell(3, 7, "đồng")
+    ws_tt38.cell(4, 2, "Tổng XD + TB - Nhà tạm (trước thuế):").font = F_BOLD
+    c_f4 = ws_tt38.cell(4, 6, "='Tong hop'!F8+'Tong hop'!F15-'Tong hop'!F60-'Tong hop'!F61")
+    c_f4.font = F_LINK_B; c_f4.number_format = NUM_VND; c_f4.alignment = AL_R
+    ws_tt38.cell(4, 7, "đồng")
+    ws_tt38.cell(5, 2, "Chi phí Khảo sát trước thuế (CPKS):").font = F_BOLD
+    c_f5 = ws_tt38.cell(5, 6, "='Tong hop'!F23")
+    c_f5.font = F_LINK_B; c_f5.number_format = NUM_VND; c_f5.alignment = AL_R
+    ws_tt38.cell(5, 7, "đồng")
+    ws_tt38.cell(6, 2, "TMĐT ước tính sơ bộ (chưa DP - ½ BT, không vòng lặp):").font = F_BOLD
+    c_f6 = ws_tt38.cell(6, 6, "='Tong hop'!F73")
+    c_f6.font = F_LINK_B; c_f6.number_format = NUM_VND; c_f6.alignment = AL_R
+    ws_tt38.cell(6, 7, "đồng")
 
-    def write_tt12_table(r0: int, title: str, ref_formula: str, thresholds: List[float], rates: List[float]):
-        ws_tt12.cell(r0, 1, title).font = F_SEC
-        ws_tt12.cell(r0 + 1, 2, "Mốc chi phí (Tỷ đồng)").font = F_BOLD
-        ws_tt12.cell(r0 + 2, 2, "Định mức tỷ lệ (%)").font = F_BOLD
+    def write_tt38_table(r0: int, tbl: Dict[str, Any], ref_formula: str) -> int:
+        thresholds = tbl["thresholds"]
+        rates = tbl["rates"]
+        ws_tt38.cell(r0, 1, tbl["title"]).font = F_SEC
+        ws_tt38.cell(r0, 14, "ĐVT: %").alignment = AL_R
+        ws_tt38.cell(r0 + 1, 2, f"Mốc {tbl['base_label']}").font = F_BOLD
+        ws_tt38.cell(r0 + 2, 2, "Định mức tỷ lệ (%)").font = F_BOLD
         for idx, (th, rt) in enumerate(zip(thresholds, rates)):
-            c1 = ws_tt12.cell(r0 + 1, 3 + idx, th)
-            c2 = ws_tt12.cell(r0 + 2, 3 + idx, rt)
-            c1.font = F_INPUT; c2.font = F_INPUT; c1.alignment = AL_C; c2.alignment = AL_C
-            c1.border = B_ALL; c2.border = B_ALL; c1.fill = FILL_SEC
-        ws_tt12.cell(r0 + 3, 2, "Giá trị tra cứu (Tỷ đồng):").font = F_NORM
-        c_val = ws_tt12.cell(r0 + 3, 4, ref_formula)
+            c1 = ws_tt38.cell(r0 + 1, 3 + idx, th)
+            c2 = ws_tt38.cell(r0 + 2, 3 + idx, rt)
+            c1.font = F_INPUT; c2.font = F_INPUT
+            c1.alignment = AL_C; c2.alignment = AL_C
+            c1.border = B_ALL; c2.border = B_ALL
+            c1.fill = FILL_SEC
+            c2.number_format = "0.000"
+        ws_tt38.cell(r0 + 3, 2, "Giá trị tra cứu (Tỷ đồng):").font = F_NORM
+        c_val = ws_tt38.cell(r0 + 3, 4, ref_formula)
         c_val.font = F_BOLD; c_val.number_format = "0.000"; c_val.alignment = AL_R
-        ws_tt12.cell(r0 + 3, 5, "Tỷ lệ nội suy (%):").font = F_BOLD
-        # Build clean, 100% standard Excel IF linear-interpolation formula (no array CSE needed!)
-        expr = f"{rates[-1]}"
+        ws_tt38.cell(r0 + 3, 6, "Tỷ lệ nội suy (%):").font = F_BOLD
+        # Clean nested IF linear interpolation (100% standard Excel + xlsx_cache compatible, no CSE needed)
+        last_col = get_column_letter(2 + len(thresholds))
+        expr = f"{last_col}{r0 + 2}"
         for i in range(len(thresholds) - 2, -1, -1):
             c_x0 = f"{get_column_letter(3 + i)}{r0 + 1}"
             c_x1 = f"{get_column_letter(4 + i)}{r0 + 1}"
             c_y0 = f"{get_column_letter(3 + i)}{r0 + 2}"
             c_y1 = f"{get_column_letter(4 + i)}{r0 + 2}"
             expr = f"IF(D{r0+3}<={c_x1},{c_y0}-({c_y0}-{c_y1})/({c_x1}-{c_x0})*(D{r0+3}-{c_x0}),{expr})"
-        full_formula = f"=ROUND(IF(D{r0+3}<=C{r0+1},C{r0+2},{expr}),3)"
-        c_res = ws_tt12.cell(r0 + 3, 7, full_formula)
+        full_formula = f"=ROUND(IF(D{r0+3}<=C{r0+1},C{r0+2},IF(D{r0+3}>={last_col}{r0+1},{last_col}{r0+2},{expr})),3)"
+        c_res = ws_tt38.cell(r0 + 3, 8, full_formula)
         c_res.font = F_BOLD; c_res.fill = FILL_TOT; c_res.border = B_TOT; c_res.alignment = AL_C; c_res.number_format = "0.000"
-        return r0 + 3  # Row holding interpolated % in column G
+        return r0 + 3  # Row holding interpolated % in column H
 
-    r_rate_qlda = write_tt12_table(5, "Bảng 1: Định mức Chi phí Quản lý dự án", "=(F2+F3)/1000000000", [10, 20, 50, 100], [3.557, 3.018, 2.694, 2.082])
-    r_rate_bckt = write_tt12_table(11, "Bảng 2: Định mức Chi phí lập Báo cáo KTKT", "=(F2+F3)/1000000000", [1, 3, 7, 15], [6.700, 4.800, 4.300, 3.800])
-    r_rate_tttk = write_tt12_table(17, "Bảng 3: Định mức Chi phí Thẩm tra Thiết kế XD", "=F2/1000000000", [10, 20, 50, 100], [0.290, 0.252, 0.192, 0.146])
-    r_rate_ttdt = write_tt12_table(23, "Bảng 4: Định mức Chi phí Thẩm tra Dự toán XD", "=F2/1000000000", [10, 20, 50, 100], [0.280, 0.242, 0.184, 0.140])
-    r_rate_gs = write_tt12_table(29, "Bảng 5: Định mức Chi phí Giám sát Thi công XD", "=F2/1000000000", [10, 20, 50, 100], [3.285, 2.840, 2.380, 1.980])
-    setup_sheet(ws_tt12, {"A": 6, "B": 38, "C": 12, "D": 12, "E": 18, "F": 18, "G": 14})
+    tt38_order = [
+        ("qlda",        "=F4/1000000000"),
+        ("bcktkt",      "=F4/1000000000"),
+        ("tttk",        "=F2/1000000000"),
+        ("ttdt",        "=F2/1000000000"),
+        ("hsmt_xl",     "=F2/1000000000"),
+        ("hsmt_tb",     "=F3/1000000000"),
+        ("gs_xd",       "=F2/1000000000"),
+        ("gs_tb",       "=F3/1000000000"),
+        ("bcnckt",      "=F4/1000000000"),
+        ("tt_bcnckt",   "=F4/1000000000"),
+        ("tk_bvtc",     "=F2/1000000000"),
+        ("tk_cap_ngam", "=F4/1000000000"),
+        ("quyet_toan",  "=F6/1000000000"),
+        ("kiem_toan",   "=F6/1000000000"),
+        ("gs_ks",       "=F5/1000000000"),
+    ]
+    tt38_rate_row: Dict[str, int] = {}
+    for idx_t, (tkey, ref_f) in enumerate(tt38_order):
+        tt38_rate_row[tkey] = write_tt38_table(8 + idx_t * 6, TT38_2026_TABLES[tkey], ref_f)
+    tt38_widths = {"A": 5, "B": 42}
+    for c_i in range(3, 15):
+        tt38_widths[get_column_letter(c_i)] = 10.5
+    tt38_widths["F"] = 19.0
+    tt38_widths["H"] = 12.0
+    setup_sheet(ws_tt38, tt38_widths)
 
     # ==========================================================================
-    # SHEET 6: TV (Bảng tổng hợp Chi phí Tư vấn lập BCKTKT)
+    # SHEET 11: TV (Bảng tổng hợp Chi phí Tư vấn lập BCKTKT)
     # ==========================================================================
-    ws_tv["A1"] = "BẢNG TỔNG HỢP CHI PHÍ TƯ VẤN LẬP BÁO CÁO KINH TẾ - KỸ THUẬT"
+    tt38_opts = budget_meta["active"].get("options", TT38_DEFAULTS)
+    k_bckt_val = 1.15 if tt38_opts.get("bcktkt_renovation") else 1.0
+    ws_tv["A1"] = "BẢNG TỔNG HỢP CHI PHÍ TƯ VẤN LẬP BÁO CÁO KINH TẾ - KỸ THUẬT (TT38/2026/TT-BXD)"
     ws_tv["A1"].font = F_TITLE
     ws_tv["A2"] = "=TDT!$A$4"
     ws_tv["A2"].font = F_LINK_B
-    style_header_row(ws_tv, 4, ["STT", "Khoản mục chi phí", "Diễn giải cách tính", "Định mức", "Trước thuế (VNĐ)", "Thuế VAT 10%", "Sau thuế (VNĐ)"])
+    style_header_row(ws_tv, 4, ["STT", "Khoản mục chi phí", "Diễn giải cách tính", "Định mức / HS", "Trước thuế (VNĐ)", "Thuế VAT 10%", "Sau thuế (VNĐ)"])
 
     ws_tv.cell(5, 1, "1").alignment = AL_C
-    ws_tv.cell(5, 2, "Chi phí Xây dựng + Thiết bị trước thuế (Gxd + Gtb)").font = F_NORM
+    ws_tv.cell(5, 2, "Chi phí Xây dựng + Thiết bị - Nhà tạm (chưa VAT)").font = F_NORM
     ws_tv.cell(5, 3, "Link từ Tổng hợp").alignment = AL_C
-    c_tv_base = ws_tv.cell(5, 5, "='Tong hop'!F8+'Tong hop'!F15")
+    c_tv_base = ws_tv.cell(5, 5, "='Tong hop'!F8+'Tong hop'!F15-'Tong hop'!F60-'Tong hop'!F61")
     c_tv_base.font = F_LINK_B; c_tv_base.number_format = NUM_VND; c_tv_base.alignment = AL_R
 
     ws_tv.cell(6, 1, "2").alignment = AL_C
-    ws_tv.cell(6, 2, "Chi phí lập BCKTKT phần Xây dựng mới").font = F_BOLD
-    ws_tv.cell(6, 3, "(Gxd + Gtb) × TL%").alignment = AL_C
-    c_tv_rt = ws_tv.cell(6, 4, f"='TT12-2021'!G{r_rate_bckt}/100")
+    ws_tv.cell(6, 2, "Chi phí lập BCKTKT (TT38/2026 Bảng 2)").font = F_BOLD
+    ws_tv.cell(6, 3, "(Gxd + Gtb - NT) × TL% × Kct").alignment = AL_C
+    c_tv_rt = ws_tv.cell(6, 4, f"='TT38-2026'!H{tt38_rate_row['bcktkt']}/100")
     c_tv_rt.font = F_LINK; c_tv_rt.number_format = NUM_PCT; c_tv_rt.alignment = AL_C
-    c_tv_e = ws_tv.cell(6, 5, "=ROUND(E5*D6,0)")
+    c_tv_e = ws_tv.cell(6, 5, "=ROUND(E5*D6*D7,0)")
     c_tv_v = ws_tv.cell(6, 6, "=ROUND(E6*0.1,0)")
     c_tv_g = ws_tv.cell(6, 7, "=E6+F6")
     for c in (c_tv_e, c_tv_v, c_tv_g):
         c.font = F_BOLD; c.number_format = NUM_VND; c.alignment = AL_R
-    for r in (5, 6):
+
+    ws_tv.cell(7, 1, "3").alignment = AL_C
+    ws_tv.cell(7, 2, "Hệ số công trình cải tạo (Kct: XDM=1,0 / Cải tạo=1,15)").font = F_NORM
+    ws_tv.cell(7, 3, "TT38/2026 PL VIII").alignment = AL_C
+    c_kct = ws_tv.cell(7, 4, k_bckt_val)
+    c_kct.font = F_INPUT; c_kct.number_format = "0.00"; c_kct.alignment = AL_C
+
+    for r in (5, 6, 7):
         for col in range(1, 8):
             ws_tv.cell(r, col).border = B_ALL
             if r == 6:
                 ws_tv.cell(r, col).fill = FILL_TOT
-    setup_sheet(ws_tv, {"A": 6, "B": 44, "C": 20, "D": 12, "E": 18, "F": 16, "G": 18})
+    setup_sheet(ws_tv, {"A": 6, "B": 48, "C": 26, "D": 14, "E": 18, "F": 16, "G": 18})
 
     # ==========================================================================
-    # SHEET 2: Tong hop (Bảng 2: Tổng hợp Dự toán chi tiết — ALL CROSS-LINKED!)
+    # SHEET 2: Tong hop (Bảng 2: Tổng hợp Dự toán chi tiết — CHUẨN TT38/2026, NĐ 214/2025, NĐ 193/2026)
     # ==========================================================================
-    ws_th["A1"] = "BẢNG 2: TỔNG HỢP DỰ TOÁN CHI TIẾT CÔNG TRÌNH TRẠM BIẾN ÁP"
+    ws_th["A1"] = "BẢNG 2: TỔNG HỢP DỰ TOÁN CHI TIẾT CÔNG TRÌNH TRẠM BIẾN ÁP (TT38/2026/TT-BXD)"
     ws_th["A1"].font = F_TITLE
     ws_th["A2"] = "=TDT!$A$4"
     ws_th["A2"].font = F_LINK_B
     style_header_row(ws_th, 4, [
-        "STT", "KHOẢN MỤC CHI PHÍ", "CÁCH TÍNH / ĐỊNH MỨC", "Tỷ lệ / Hệ số",
+        "STT", "KHOẢN MỤC CHI PHÍ", "CÁCH TÍNH / CĂN CỨ PHÁP LÝ", "Tỷ lệ / HS",
         "ĐVT", "GIÁ TRỊ TRƯỚC THUẾ", "THUẾ VAT (10%)", "GIÁ TRỊ SAU THUẾ", "PA MUA MỚI 100% (SAU THUẾ)"
     ])
 
     tv_d = budget_meta["active"]["tv_detail"]
-    kh_d = budget_meta["active"]["khac_detail"]
+    q_f = budget_meta["active"]["qlda_factors"]
+    k_td_nott_val = 0.8 if tt38_opts.get("td_no_consultant_check", True) else 1.0
+    k_bh_on_val = 1 if tt38_opts.get("include_insurance", False) else 0
+    k_kt_on_val = 1 if tt38_opts.get("include_audit", True) else 0
+    k_hsmt_tv_on_val = 1 if tt38_opts.get("include_hsmt_tuvan", True) else 0
+    bh_rate_dec = float(tt38_opts.get("insurance_rate_pct", 0.389)) / 100.0
+    nt_rate_dec = float(tt38_opts.get("nt_tba_rate_pct", 1.45)) / 100.0
+    hsmt_tv_dec = float(tt38_opts.get("hsmt_tv_rate_pct", 0.816)) / 100.0
+    hsmt_td_dec = float(tt38_opts.get("hsmt_td_rate_pct", 0.10)) / 100.0
+    loan_ratio_dec = float(tt38_opts.get("loan_ratio_pct", 70.0)) / 100.0
+    loan_rate_dec = float(tt38_opts.get("loan_rate_yr_pct", 8.5)) / 100.0
+    loan_months_val = float(tt38_opts.get("loan_months", 8.0))
+    dp_rate_dec = float(tt38_opts.get("contingency_pct", 5.0)) / 100.0
+
+    # New-equipment base shortcut expressions for column I (PA mua mới 100%)
+    I_XD_BT = "(XD!G6+SUM(F10:F13))"
+    I_TB_BT = "(TB!G6+SUM(F17:F18))"
+    I_XL_BASE = f"({I_XD_BT}-F60)"
+    I_TB_BASE = f"({I_TB_BT}-F18-F61)"
+    I_QLDA_BASE = f"({I_XD_BT}+{I_TB_BT}-F60-F61)"
+    I_K_TB = f"IF(({I_XD_BT}+{I_TB_BT})>0,IF({I_TB_BT}/({I_XD_BT}+{I_TB_BT})>=0.5,0.8,1),1)"
+    I_SCALE = f"IF((F8+F15)>0,({I_XD_BT}+{I_TB_BT})/(F8+F15),1)"
+
+    r_qlda = tt38_rate_row["qlda"]
+    r_tttk = tt38_rate_row["tttk"]
+    r_ttdt = tt38_rate_row["ttdt"]
+    r_hxl = tt38_rate_row["hsmt_xl"]
+    r_htb = tt38_rate_row["hsmt_tb"]
+    r_gs_xd = tt38_rate_row["gs_xd"]
+    r_gs_tb = tt38_rate_row["gs_tb"]
+    r_gs_ks = tt38_rate_row["gs_ks"]
+    r_qt = tt38_rate_row["quyet_toan"]
+    r_kt = tt38_rate_row["kiem_toan"]
 
     th_rows = [
         # (row, stt, name, desc, rate_formula, unit, f_bt, f_vat, f_at, f_new, style_kind)
         (6, "0", "CHI PHÍ BỒI THƯỜNG GPMB", "Không phát sinh", "", "đồng", 0, 0, "=F6+G6", 0, "sec"),
         (8, "I", "CHI PHÍ XÂY DỰNG (PHẦN TBA)", "Tổng hợp từ Sheet XD", "", "đồng", "=SUM(F9:F13)", "=SUM(G9:G13)", "=SUM(H9:H13)", "=SUM(I9:I13)", "sec"),
-        (9, "1.1", "Chi phí mua sắm vật liệu điện & xây dựng", "Link Sheet XD!F6", "", "đồng", "=XD!F6", "=ROUND(F9*0.1,0)", "=F9+G9", "=ROUND(XD!G6*1.1,0)", "link"),
-        (10, "1.2", "Chi phí lắp đặt vật liệu theo TT36", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt36_bt}", "=ROUND(F10*0.1,0)", "=F10+G10", "=H10", "link"),
-        (11, "1.3", "Chi phí lắp đặt & xây dựng theo TT12/2021", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt12_bt}", "=ROUND(F11*0.1,0)", "=F11+G11", "=H11", "link"),
+        (9, "1.1", "Chi phí mua sắm vật liệu điện & xây dựng", "Link Sheet XD!F6", "", "đồng", "=XD!F6", "=ROUND(F9*0.1,0)", "=F9+G9", "=XD!G6+ROUND(XD!G6*0.1,0)", "link"),
+        (10, "1.2", "Chi phí lắp đặt vật liệu theo ĐM36 (TT36/2022/TT-BCT)", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt36_bt}", "=ROUND(F10*0.1,0)", "=F10+G10", "=H10", "link"),
+        (11, "1.3", "Chi phí xây dựng móng, đất & rãnh TĐ theo TT38/2026", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt38_bt}", "=ROUND(F11*0.1,0)", "=F11+G11", "=H11", "link"),
         (12, "1.4", "Chi phí thí nghiệm vật liệu theo TT05", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_tt05_bt}", "=ROUND(F12*0.1,0)", "=F12+G12", "=H12", "link"),
         (13, "1.5", "Chi phí thi công đấu nối Hotline", "Link Sheet XD", "", "đồng", f"=XD!F{r_xd_hot_bt}", "=ROUND(F13*0.1,0)", "=F13+G13", "=H13", "link"),
 
         (15, "II", "CHI PHÍ THIẾT BỊ (PHẦN TBA)", "Tổng hợp từ Sheet TB", "", "đồng", "=SUM(F16:F18)", "=SUM(G16:G18)", "=SUM(H16:H18)", "=SUM(I16:I18)", "sec"),
-        (16, "2.1", "Chi phí mua sắm thiết bị điện chính", "Link Sheet TB!F6", "", "đồng", "=TB!F6", "=ROUND(F16*0.1,0)", "=F16+G16", "=ROUND(TB!G6*1.1,0)", "link"),
-        (17, "2.2", "Chi phí lắp đặt thiết bị", "Link Sheet TB", "", "đồng", f"=TB!F{r_tb_inst_bt}", "=ROUND(F17*0.1,0)", "=F17+G17", "=H17", "link"),
-        (18, "2.3", "Chi phí thí nghiệm, hiệu chỉnh thiết bị", "Link Sheet TB", "", "đồng", f"=TB!F{r_tb_test_bt}", "=ROUND(F18*0.1,0)", "=F18+G18", "=H18", "link"),
+        (16, "2.1", "Chi phí mua sắm thiết bị điện chính", "Link Sheet TB!F6", "", "đồng", "=TB!F6", "=ROUND(F16*0.1,0)", "=F16+G16", "=TB!G6+ROUND(TB!G6*0.1,0)", "link"),
+        (17, "2.2", "Chi phí lắp đặt thiết bị (ĐM36)", "Link Sheet TB", "", "đồng", f"=TB!F{r_tb_inst_bt}", "=ROUND(F17*0.1,0)", "=F17+G17", "=H17", "link"),
+        (18, "2.3", "Chi phí thí nghiệm, hiệu chỉnh thiết bị (TT05)", "Link Sheet TB", "", "đồng", f"=TB!F{r_tb_test_bt}", "=ROUND(F18*0.1,0)", "=F18+G18", "=H18", "link"),
 
-        (20, "III", "CHI PHÍ QUẢN LÝ DỰ ÁN", "TT12/2021 × (Gxd+Gtb) × 0,8", f"='TT12-2021'!G{r_rate_qlda}/100", "đồng", "=ROUND(D20*(F8+F15)*0.8,0)", 0, "=F20+G20", "=ROUND(D20*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18))*0.8,0)", "sec"),
+        (20, "III", "CHI PHÍ QUẢN LÝ DỰ ÁN", "TT38/2026 PL VIII × (XD+TB-NT) × k_tự × k_TB × k_KV", f"='TT38-2026'!H{r_qlda}/100", "đồng", "=ROUND(D20*(F8+F15-F60-F61)*F62*F63*F64,0)", 0, "=F20+G20", f"=ROUND(D20*{I_QLDA_BASE}*F62*{I_K_TB}*F64,0)", "sec"),
 
-        (22, "IV", "CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG", "Tổng chi phí tư vấn", "", "đồng", "=SUM(F23:F28)", "=SUM(G23:G28)", "=SUM(H23:H28)", "=SUM(I23:I28)", "sec"),
+        (22, "IV", "CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG", "Tổng chi phí tư vấn (TT38/2026 & NĐ 214/2025)", "", "đồng", "=F23+F24+F25+F26+F27+F32+F37+F42", "=G23+G24+G25+G26+G27+G32+G37+G42", "=H23+H24+H25+H26+H27+H32+H37+H42", "=I23+I24+I25+I26+I27+I32+I37+I42", "sec"),
         (23, "4.1", "Chi phí khảo sát địa hình / hiện trạng", "Dự toán khảo sát", "", "đồng", tv_d["ks"], "=ROUND(F23*0.1,0)", "=F23+G23", "=H23", "input"),
-        (24, "4.2", "Chi phí lập Báo cáo Kinh tế - Kỹ thuật", "Link Sheet TV!E6", "", "đồng", "=TV!E6", "=TV!F6", "=TV!G6", "=ROUND((XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18))*TV!D6,0)+ROUND(ROUND((XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18))*TV!D6,0)*0.1,0)", "link"),
-        (25, "4.3", "Chi phí thẩm tra thiết kế xây dựng", "TT12/2021 × Gxd", f"='TT12-2021'!G{r_rate_tttk}/100", "đồng", "=MAX(2000000,ROUND(D25*F8,0))", "=ROUND(F25*0.1,0)", "=F25+G25", "=MAX(2000000,ROUND(D25*(XD!G6+SUM(F10:F13)),0))+ROUND(MAX(2000000,ROUND(D25*(XD!G6+SUM(F10:F13)),0))*0.1,0)", "norm"),
-        (26, "4.4", "Chi phí thẩm tra dự toán xây dựng", "TT12/2021 × Gxd", f"='TT12-2021'!G{r_rate_ttdt}/100", "đồng", "=MAX(2000000,ROUND(D26*F8,0))", "=ROUND(F26*0.1,0)", "=F26+G26", "=MAX(2000000,ROUND(D26*(XD!G6+SUM(F10:F13)),0))+ROUND(MAX(2000000,ROUND(D26*(XD!G6+SUM(F10:F13)),0))*0.1,0)", "norm"),
-        (27, "4.5", "Chi phí lập, đánh giá HSMT & thẩm định KQLCNT", "NĐ 24/2024 (2 gói thầu)", "", "đồng", tv_d["hsmt"], 0, "=F27+G27", "=H27", "input"),
-        (28, "4.6", "Chi phí giám sát thi công xây dựng", "TT12/2021 × Gxd", f"='TT12-2021'!G{r_rate_gs}/100", "đồng", "=ROUND(D28*F8,0)", "=ROUND(F28*0.1,0)", "=F28+G28", "=ROUND(D28*(XD!G6+SUM(F10:F13)),0)+ROUND(ROUND(D28*(XD!G6+SUM(F10:F13)),0)*0.1,0)", "norm"),
+        (24, "4.2", "Chi phí lập Báo cáo Kinh tế - Kỹ thuật", "Link Sheet TV (TT38/2026 Bảng 2)", "", "đồng", "=TV!E6", "=TV!F6", "=TV!G6", f"=ROUND({I_QLDA_BASE}*TV!D6*TV!D7,0)+ROUND(ROUND({I_QLDA_BASE}*TV!D6*TV!D7,0)*0.1,0)", "link"),
+        (25, "4.3", "Chi phí thẩm định thiết kế xây dựng", "TT38 Bảng 3 × (Gxd-NT) × 1,2 × k_nott", f"='TT38-2026'!H{r_tttk}/100", "đồng", "=ROUND(D25*(F8-F60)*1.2*F65,0)", "=ROUND(F25*0.1,0)", "=F25+G25", f"=ROUND(D25*{I_XL_BASE}*1.2*F65,0)+ROUND(ROUND(D25*{I_XL_BASE}*1.2*F65,0)*0.1,0)", "norm"),
+        (26, "4.4", "Chi phí thẩm định dự toán xây dựng", "TT38 Bảng 4 × (Gxd-NT) × 1,2 × k_nott × 1,2", f"='TT38-2026'!H{r_ttdt}/100", "đồng", "=ROUND(D26*(F8-F60)*1.2*F65*1.2,0)", "=ROUND(F26*0.1,0)", "=F26+G26", f"=ROUND(D26*{I_XL_BASE}*1.2*F65*1.2,0)+ROUND(ROUND(D26*{I_XL_BASE}*1.2*F65*1.2,0)*0.1,0)", "norm"),
 
-        (30, "V", "CHI PHÍ KHÁC", "Tổng chi phí khác", "", "đồng", "=SUM(F31:F34)", "=SUM(G31:G34)", "=SUM(H31:H34)", "=SUM(I31:I34)", "sec"),
-        (31, "5.1", "Chi phí bảo hiểm công trình trong thời gian XD", "0,25% × (Gxd + Gtb)", 0.0025, "đồng", "=ROUND(D31*(F8+F15),0)", "=ROUND(F31*0.1,0)", "=F31+G31", "=ROUND(D31*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0)+ROUND(ROUND(D31*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0)*0.1,0)", "norm"),
-        (32, "5.2", "Chi phí thẩm tra, phê duyệt quyết toán vốn ĐT", "0,40% × (Gxd + Gtb)", 0.004, "đồng", "=MAX(4000000,ROUND(D32*(F8+F15),0))", 0, "=F32+G32", "=MAX(4000000,ROUND(D32*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0))", "norm"),
-        (33, "5.3", "Chi phí kiểm tra, nghiệm thu, đóng điện bàn giao", "1,50% × (Gxd + Gtb)", 0.015, "đồng", "=MAX(8000000,ROUND(D33*(F8+F15),0))", "=ROUND(F33*0.1,0)", "=F33+G33", "=MAX(8000000,ROUND(D33*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0))+ROUND(MAX(8000000,ROUND(D33*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0))*0.1,0)", "norm"),
-        (34, "5.4", "Chi phí lãi vay trong thời gian xây dựng", "3,50% × (Gxd + Gtb)", 0.035, "đồng", "=ROUND(D34*(F8+F15),0)", 0, "=F34+G34", "=ROUND(D34*(XD!G6+SUM(F10:F13)+TB!G6+SUM(F17:F18)),0)", "norm"),
+        (27, "4.5", "Lập, thẩm định HSMT & đánh giá HSDT — Gói tư vấn", "TT38/2026 & NĐ 214/2025 (04/8/2025)", "", "đồng", "=SUM(F28:F31)", "=SUM(G28:G31)", "=SUM(H28:H31)", "=SUM(I28:I31)", "sub"),
+        (28, "4.5.1", " - Lập HSMT gói tư vấn (min 3.000.000)", "0,816% × Gtv × 45%", hsmt_tv_dec, "đồng", "=IF(F72=0,0,MAX(3000000,ROUND(D28*F74*0.45,0)))", 0, "=F28+G28", "=H28", "norm"),
+        (29, "4.5.2", " - Đánh giá HSDT gói tư vấn (min 3.000.000)", "0,816% × Gtv × 55%", hsmt_tv_dec, "đồng", "=IF(F72=0,0,MAX(3000000,ROUND(D29*F74*0.55,0)))", 0, "=F29+G29", "=H29", "norm"),
+        (30, "4.5.3", " - Thẩm định HSMT gói tư vấn (min 2.000.000)", "0,10% × Gtv", hsmt_td_dec, "đồng", "=IF(F72=0,0,MAX(2000000,ROUND(D30*F74,0)))", 0, "=F30+G30", "=H30", "norm"),
+        (31, "4.5.4", " - Thẩm định KQLCNT gói tư vấn (min 3.000.000)", "0,10% × Gtv", hsmt_td_dec, "đồng", "=IF(F72=0,0,MAX(3000000,ROUND(D31*F74,0)))", 0, "=F31+G31", "=H31", "norm"),
 
-        (36, "VI", "CHI PHÍ DỰ PHÒNG (5%)", "5% × (I+II+III+IV+V)", 0.05, "đồng", "=ROUND(D36*(F6+F8+F15+F20+F22+F30),0)", "=ROUND(D36*(G6+G8+G15+G20+G22+G30),0)", "=F36+G36", "=ROUND(D36*(I6+I8+I15+I20+I22+I30),0)", "sec"),
-        (38, "", "TỔNG CỘNG DỰ TOÁN XÂY DỰNG CÔNG TRÌNH", "Tổng mức đầu tư", "", "đồng", "=F6+F8+F15+F20+F22+F30+F36", "=G6+G8+G15+G20+G22+G30+G36", "=F38+G38", "=I6+I8+I15+I20+I22+I30+I36", "tot"),
+        (32, "4.6", "Lập, thẩm định HSMT & đánh giá HSDT — Gói xây lắp", "TT38 Bảng 5 & NĐ 214/2025 (04/8/2025)", "", "đồng", "=SUM(F33:F36)", "=SUM(G33:G36)", "=SUM(H33:H36)", "=SUM(I33:I36)", "sub"),
+        (33, "4.6.1", " - Lập HSMT thi công XD (min 3.000.000)", "TT38 × (Gxd-NT) × 45%", f"='TT38-2026'!H{r_hxl}/100", "đồng", "=MAX(3000000,ROUND(D33*(F8-F60)*0.45,0))", 0, "=F33+G33", f"=MAX(3000000,ROUND(D33*{I_XL_BASE}*0.45,0))", "norm"),
+        (34, "4.6.2", " - Đánh giá HSDT thi công XD (min 3.000.000)", "TT38 × (Gxd-NT) × 55%", f"='TT38-2026'!H{r_hxl}/100", "đồng", "=MAX(3000000,ROUND(D34*(F8-F60)*0.55,0))", 0, "=F34+G34", f"=MAX(3000000,ROUND(D34*{I_XL_BASE}*0.55,0))", "norm"),
+        (35, "4.6.3", " - Thẩm định HSMT thi công XD (min 2.000.000)", "0,10% × (Gxd-NT)", hsmt_td_dec, "đồng", "=MAX(2000000,ROUND(D35*(F8-F60),0))", 0, "=F35+G35", f"=MAX(2000000,ROUND(D35*{I_XL_BASE},0))", "norm"),
+        (36, "4.6.4", " - Thẩm định KQLCNT thi công XD (min 3.000.000)", "0,10% × (Gxd-NT)", hsmt_td_dec, "đồng", "=MAX(3000000,ROUND(D36*(F8-F60),0))", 0, "=F36+G36", f"=MAX(3000000,ROUND(D36*{I_XL_BASE},0))", "norm"),
+
+        (37, "4.7", "Lập, thẩm định HSMT & đánh giá HSDT — Gói VTTB", "TT38 Bảng 6 & NĐ 214/2025 (04/8/2025)", "", "đồng", "=SUM(F38:F41)", "=SUM(G38:G41)", "=SUM(H38:H41)", "=SUM(I38:I41)", "sub"),
+        (38, "4.7.1", " - Lập HSMT mua sắm VTTB (min 3.000.000)", "TT38 × (Gtb-TN-NT) × 45%", f"='TT38-2026'!H{r_htb}/100", "đồng", "=MAX(3000000,ROUND(D38*(F15-F18-F61)*0.45,0))", 0, "=F38+G38", f"=MAX(3000000,ROUND(D38*{I_TB_BASE}*0.45,0))", "norm"),
+        (39, "4.7.2", " - Đánh giá HSDT mua sắm VTTB (min 3.000.000)", "TT38 × (Gtb-TN-NT) × 55%", f"='TT38-2026'!H{r_htb}/100", "đồng", "=MAX(3000000,ROUND(D39*(F15-F18-F61)*0.55,0))", 0, "=F39+G39", f"=MAX(3000000,ROUND(D39*{I_TB_BASE}*0.55,0))", "norm"),
+        (40, "4.7.3", " - Thẩm định HSMT mua sắm VTTB (min 2.000.000)", "0,10% × (Gtb-TN-NT)", hsmt_td_dec, "đồng", "=MAX(2000000,ROUND(D40*(F15-F18-F61),0))", 0, "=F40+G40", f"=MAX(2000000,ROUND(D40*{I_TB_BASE},0))", "norm"),
+        (41, "4.7.4", " - Thẩm định KQLCNT mua sắm VTTB (min 3.000.000)", "0,10% × (Gtb-TN-NT)", hsmt_td_dec, "đồng", "=MAX(3000000,ROUND(D41*(F15-F18-F61),0))", 0, "=F41+G41", f"=MAX(3000000,ROUND(D41*{I_TB_BASE},0))", "norm"),
+
+        (42, "4.8", "Chi phí giám sát (TT38/2026/TT-BXD PL VIII)", "Bảng 7, Bảng 8 & Bảng 15", "", "đồng", "=SUM(F43:F45)", "=SUM(G43:G45)", "=SUM(H43:H45)", "=SUM(I43:I45)", "sub"),
+        (43, "4.8.1", " - Chi phí giám sát thi công xây dựng", "TT38 Bảng 7 × (Gxd-NT)", f"='TT38-2026'!H{r_gs_xd}/100", "đồng", "=ROUND(D43*(F8-F60),0)", "=ROUND(F43*0.1,0)", "=F43+G43", f"=ROUND(D43*{I_XL_BASE},0)+ROUND(ROUND(D43*{I_XL_BASE},0)*0.1,0)", "norm"),
+        (44, "4.8.2", " - Chi phí giám sát lắp đặt thiết bị", "TT38 Bảng 8 × (Gtb-TN-NT)", f"='TT38-2026'!H{r_gs_tb}/100", "đồng", "=ROUND(D44*(F15-F18-F61),0)", "=ROUND(F44*0.1,0)", "=F44+G44", f"=ROUND(D44*{I_TB_BASE},0)+ROUND(ROUND(D44*{I_TB_BASE},0)*0.1,0)", "norm"),
+        (45, "4.8.3", " - Chi phí giám sát khảo sát xây dựng", "TT38 Bảng 15 × CPKS", f"='TT38-2026'!H{r_gs_ks}/100", "đồng", "=ROUND(D45*F23,0)", "=ROUND(F45*0.1,0)", "=F45+G45", "=H45", "norm"),
+
+        (47, "V", "CHI PHÍ KHÁC", "Tổng chi phí khác", "", "đồng", "=SUM(F48:F52)", "=SUM(G48:G52)", "=SUM(H48:H52)", "=SUM(I48:I52)", "sec"),
+        (48, "5.1", "Chi phí bảo hiểm công trình (mặc định tắt)", "CV 1000/VN-ĐL3 (02/3/2005) × k_BH", bh_rate_dec, "đồng", "=ROUND(D48*(F8+F15)*F66,0)", "=ROUND(F48*0.1,0)", "=F48+G48", f"=ROUND(D48*({I_XD_BT}+{I_TB_BT})*F66,0)+ROUND(ROUND(D48*({I_XD_BT}+{I_TB_BT})*F66,0)*0.1,0)", "norm"),
+        (49, "5.2", "Chi phí thẩm tra, phê duyệt quyết toán vốn ĐT", "NĐ 193/2026/NĐ-CP × X × 0,5 × 0,7", f"='TT38-2026'!H{r_qt}/100", "đồng", "=ROUND(D49*F75*0.5*0.7,0)", 0, "=F49+G49", f"=ROUND(H49*{I_SCALE},0)", "norm"),
+        (50, "5.3", "Chi phí kiểm toán độc lập", "NĐ 193/2026/NĐ-CP × X (VAT 10%)", f"='TT38-2026'!H{r_kt}/100", "đồng", "=IF(F67=0,0,ROUND(D50*F75,0))", "=ROUND(F50*0.1,0)", "=F50+G50", f"=ROUND(H50*{I_SCALE},0)", "norm"),
+        (51, "5.4", "Chi phí nghiệm thu, đóng điện bàn giao TBA", "VB 9225/BCT-TCNL (05/10/2011) × Gxd", nt_rate_dec, "đồng", "=ROUND(D51*F8,0)", "=ROUND(F51*0.1,0)", "=F51+G51", f"=ROUND(D51*{I_XD_BT},0)+ROUND(ROUND(D51*{I_XD_BT},0)*0.1,0)", "norm"),
+        (52, "5.5", "Chi phí lãi vay ngân hàng trong thời gian XD", "Vốn vay × lãi suất/năm × tháng/12", "=F71", "đồng", "=ROUND(F76*F71,0)", 0, "=F52+G52", f"=ROUND(H52*{I_SCALE},0)", "norm"),
+
+        (54, "VI", f"CHI PHÍ DỰ PHÒNG ({dp_rate_dec*100:g}%)", "5% × (0+I+II+III+IV+V)", dp_rate_dec, "đồng", "=ROUND(D54*(F6+F8+F15+F20+F22+F47),0)", "=ROUND(D54*(G6+G8+G15+G20+G22+G47),0)", "=F54+G54", "=ROUND(D54*(I6+I8+I15+I20+I22+I47),0)", "sec"),
+        (56, "", "TỔNG CỘNG DỰ TOÁN XÂY DỰNG CÔNG TRÌNH", "Tổng mức đầu tư", "", "đồng", "=F6+F8+F15+F20+F22+F47+F54", "=G6+G8+G15+G20+G22+G47+G54", "=F56+G56", "=I6+I8+I15+I20+I22+I47+I54", "tot"),
     ]
 
     for rr, stt, name, desc, rate, unit, f_bt, f_vat, f_at, f_new, kind in th_rows:
@@ -1246,8 +1350,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         ws_th.cell(rr, 3, desc).alignment = AL_L
         if rate != "":
             cr = ws_th.cell(rr, 4, rate)
-            cr.alignment = AL_R; cr.number_format = NUM_PCT
-            cr.font = F_LINK if isinstance(rate, str) and "!" in rate else F_INPUT
+            cr.alignment = AL_R; cr.number_format = "0.000%" if rr in (48,) else NUM_PCT
+            cr.font = F_LINK if isinstance(rate, str) and "!" in rate else (F_NORM if isinstance(rate, str) and rate.startswith("=") else F_INPUT)
         ws_th.cell(rr, 5, unit).alignment = AL_C
         c_f = ws_th.cell(rr, 6, f_bt)
         c_g = ws_th.cell(rr, 7, f_vat)
@@ -1260,6 +1364,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             cell.border = B_TOT if kind == "tot" else B_ALL
             if kind == "sec":
                 cell.fill = FILL_SEC; cell.font = F_SEC
+            elif kind == "sub":
+                cell.fill = FILL_ALT; cell.font = F_BOLD
             elif kind == "tot":
                 cell.fill = FILL_TOT; cell.font = F_BOLD
             elif kind == "link":
@@ -1269,31 +1375,67 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             else:
                 cell.font = F_NORM
 
-    # BẢNG 2B: BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD & TB (TRƯỚC THUẾ VAT)
-    # Đặt từ dòng 40 trở xuống để giữ nguyên toàn bộ tọa độ Dòng 1..38 liên kết sang Sheet TDT / TV / PTKTTC.
-    ws_th.cell(40, 1, "2B").alignment = AL_C
-    ws_th.cell(40, 2, "BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD & TB (TRƯỚC THUẾ VAT)").font = F_SEC
-    ws_th.merge_cells(start_row=40, start_column=2, end_row=40, end_column=9)
+    # Helper / Parameters Block (Rows 58..76 — ZERO circular references!)
+    ws_th.cell(58, 1, "TS").alignment = AL_C
+    ws_th.cell(58, 2, "THAM SỐ TÙY CHỌN & CƠ SỞ TÍNH KHÉP KÍN (Ô XANH CÓ THỂ CHỈNH — KHÔNG VÒNG LẶP EXCEL)").font = F_SEC
+    ws_th.merge_cells(start_row=58, start_column=2, end_row=58, end_column=9)
     for col in range(1, 10):
-        ws_th.cell(40, col).fill = FILL_SEC; ws_th.cell(40, col).border = B_ALL
+        ws_th.cell(58, col).fill = FILL_SEC; ws_th.cell(58, col).border = B_ALL
+
+    helper_rows = [
+        (60, "H1", "Tổng chi phí nhà tạm phần Xây dựng (NT_xd)", "Link Sheet XD (F15+F30+F45+F60)", "=XD!F15+XD!F30+XD!F45+XD!F60", NUM_VND, F_LINK),
+        (61, "H2", "Tổng chi phí nhà tạm phần Thiết bị (NT_tb)", "Link Sheet TB (F15+F30)", "=TB!F15+TB!F30", NUM_VND, F_LINK),
+        (62, "H3", "Hệ số chủ đầu tư tự QLDA (k_tựQLDA)", "0,8 (tự QLDA) hoặc 1,0 (thuê tư vấn)", q_f["k_self"], "0.00", F_INPUT),
+        (63, "H4", "Hệ số thiết bị ≥ 50% (Gxd + Gtb) (k_TB)", "Tự động theo TT38/2026 PL VIII", "=IF((F8+F15)>0,IF(F15/(F8+F15)>=0.5,0.8,1),1)", "0.00", F_BOLD),
+        (64, "H5", "Hệ số địa bàn QLDA (k_KV)", "1,0 thường | 1,1 (≥2 tỉnh) | 1,35 (ĐBKK)", q_f["k_area"], "0.000", F_INPUT),
+        (65, "H6", "Hệ số không thuê TV thẩm tra TK/DT (k_nott)", "0,8 (không thuê TV) hoặc 1,0 (thuê TV)", k_td_nott_val, "0.00", F_INPUT),
+        (66, "H7", "Bật/tắt bảo hiểm công trình (CV 1000/VN-ĐL3)", "0 = tắt (mặc định theo mẫu Măng Đen) | 1 = bật", k_bh_on_val, "0", F_INPUT),
+        (67, "H8", "Bật/tắt kiểm toán độc lập (NĐ 193/2026)", "1 = bật | 0 = tắt", k_kt_on_val, "0", F_INPUT),
+        (68, "H9", "Tỷ lệ vốn vay thương mại", "Mẫu Măng Đen: 70%", loan_ratio_dec, "0.0%", F_INPUT),
+        (69, "H10", "Lãi suất vay ngân hàng (%/năm)", "Mẫu Măng Đen: 8,5%/năm", loan_rate_dec, "0.00%", F_INPUT),
+        (70, "H11", "Thời gian vay / thi công (tháng)", "Mẫu Măng Đen: 8 tháng", loan_months_val, "0.0", F_INPUT),
+        (71, "H12", "Hệ số lãi vay gộp (k_lv)", "Tỷ lệ vay × Lãi suất/năm × Tháng/12", "=F68*F69*F70/12", "0.0000%", F_BOLD),
+        (72, "H13", "Bật/tắt tổ chức gói thầu HSMT tư vấn", "1 = có đấu thầu TV | 0 = không", k_hsmt_tv_on_val, "0", F_INPUT),
+        (73, "H14", "Ước tính sơ bộ TMĐT chưa DP - ½ BT (tra Bảng 13/14)", "Tránh vòng lặp Excel", "=ROUND((F6+G6+F8+G8+F15+G15+F20+F23+G23+F24+G24+F25+G25+F26+G26+F32+F37+F42+G42+F48+G48+F51+G51-0.5*H6)/(1-F71-0.015),0)", NUM_VND, F_NORM),
+        (74, "H15", "Giá gói thầu tư vấn (Gtv = GS + Kiểm toán)", "Dùng cho HSMT gói TV (mục 4.5)", f"=F42+IF(F67=0,0,ROUND(('TT38-2026'!H{r_kt}/100)*F73,0))", NUM_VND, F_NORM),
+        (75, "H16", "Cơ sở TMĐT - DP - ½ BT (nghiệm khép kín X_at)", "Dùng cho Quyết toán & Kiểm toán", f"=ROUND(((F6+G6+F8+G8+F15+G15+F20+F23+G23+F24+G24+F25+G25+F26+G26+F32+F37+F42+G42+F48+G48+F51+G51-0.5*H6)*(1-F71)+F71*(F6+F8+F15+F20+F23+F24+F25+F26+F32+F37+F42+F48+F51)+F27)/(1-F71-('TT38-2026'!H{r_qt}/100)*0.35-IF(F67=0,0,'TT38-2026'!H{r_kt}/100)*1.1+0.1*F71*IF(F67=0,0,'TT38-2026'!H{r_kt}/100)),0)", NUM_VND, F_BOLD),
+        (76, "H17", "Cơ sở TMĐT trước thuế chưa DP (nghiệm khép kín X_bt)", "Dùng cho Lãi vay (mục 5.5)", "=ROUND((F6+F8+F15+F20+F23+F24+F25+F26+F27+F32+F37+F42+F48+F51+F49+F50)/(1-F71),0)", NUM_VND, F_BOLD),
+    ]
+    for rr, sym, lbl, note, val, nfmt, fnt in helper_rows:
+        ws_th.cell(rr, 1, sym).alignment = AL_C
+        ws_th.cell(rr, 2, lbl).alignment = AL_L
+        ws_th.cell(rr, 3, note).alignment = AL_L
+        c_v = ws_th.cell(rr, 6, val)
+        c_v.alignment = AL_R; c_v.number_format = nfmt; c_v.font = fnt
+        for col in range(1, 10):
+            ws_th.cell(rr, col).border = B_ALL
+            if col != 6:
+                ws_th.cell(rr, col).font = F_NOTE if col == 3 else F_NORM
+
+    # BẢNG 2B: BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD & TB (TRƯỚC THUẾ VAT)
+    ws_th.cell(78, 1, "2B").alignment = AL_C
+    ws_th.cell(78, 2, "BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD & TB (TRƯỚC THUẾ VAT)").font = F_SEC
+    ws_th.merge_cells(start_row=78, start_column=2, end_row=78, end_column=9)
+    for col in range(1, 10):
+        ws_th.cell(78, col).fill = FILL_SEC; ws_th.cell(78, col).border = B_ALL
         if col == 1:
-            ws_th.cell(40, col).font = F_SEC
-    ws_th.cell(41, 2, "Kiểm chứng 100% tính khớp giữa Bảng kê VTTB (MS-LD + ctiet mong-tdia) và Dự toán (XD + TB).").font = F_NOTE
-    style_header_row(ws_th, 42, [
+            ws_th.cell(78, col).font = F_SEC
+    ws_th.cell(79, 2, "Kiểm chứng 100% tính khớp giữa Bảng kê VTTB (MS-LD + ctiet mong-tdia) và Dự toán (XD + TB).").font = F_NOTE
+    style_header_row(ws_th, 80, [
         "STT", "Hạng mục đối chiếu (trước VAT)", "Nguồn Bảng kê / Sheet gốc", "",
         "ĐVT", "Số liệu Bảng kê (VNĐ)", "Đưa vào Dự toán (VNĐ)", "Chênh lệch (VNĐ)", "Ghi chú / Đánh giá đối chiếu"
     ])
     rec_rows = [
-        (43, "1", "Thiết bị điện chính (MBA, FCO, CSV, Tủ hạ áp, TI & công tơ)", "MS-LD (Phần A) ↔ TB!F6", "đồng", f"='MS-LD'!I{msld_tb_tot_row}", "=TB!F6", "=F43-G43", '=IF(H43=0,"KHỚP 0 đ (100%)","LỆCH")', "norm"),
-        (44, "2", "Vật liệu điện (Cáp TA/HA, sứ, kẹp, cốt, tiếp địa cột CT-TBA, biển báo)", "MS-LD (Phần B) → XD!F6", "đồng", f"='MS-LD'!I{msld_vl_tot_row}", f"='MS-LD'!I{msld_vl_tot_row}", "=F44-G44", "Cộng chung với mục (3) vào XD!F6", "norm"),
-        (45, "3", "Vật liệu & kết cấu Xây dựng (Cột, xà thép, móng BT, tiếp địa, hàng rào)", "ctiet mong-tdia → XD!F6", "đồng", f"='ctiet mong-tdia'!I{mong_tot_row}", f"='ctiet mong-tdia'!I{mong_tot_row}", "=F45-G45", "Cộng chung với mục (2) vào XD!F6", "norm"),
-        (46, "A", "Tổng Vật liệu Xây dựng + Điện đầu vào phần XD (Mục 2 + Mục 3)", "Khớp Sheet XD!F6", "đồng", "=F44+F45", "=XD!F6", "=F46-G46", '=IF(H46=0,"KHỚP XD!F6 (100%)","LỆCH")', "tot"),
-        (47, "B", "TỔNG BẢNG KÊ VTTB TOÀN TRẠM (Thiết bị 1 + Vật liệu 2 + Xây dựng 3)", "BOM Toàn trạm = TB!F6 + XD!F6", "đồng", "=F43+F44+F45", "=G43+G46", "=F47-G47", '=IF(H47=0,"CHÊNH LỆCH = 0 đ","LỆCH")', "tot"),
-        (48, "4", "Chi phí lắp đặt, thí nghiệm & vận chuyển phần Xây dựng (TT36+TT12+TT05+Hotline+VC)", "Sheet XD (F10:F13)", "đồng", "—", "=SUM(F10:F13)", 0, "Cộng vào Mục I (Gxd) ở bảng trên", "norm"),
-        (49, "5", "Chi phí lắp đặt, thí nghiệm & vận chuyển phần Thiết bị (TT36+TT05+VC)", "Sheet TB (F17:F18)", "đồng", "—", "=SUM(F17:F18)", 0, "Cộng vào Mục II (Gtb) ở bảng trên", "norm"),
-        (50, "C", "Đối chiếu Tổng chi phí Xây dựng Gxd (A + 4) ↔ Dòng I (F8)", "Tong hop!F8", "đồng", "=G46+G48", "=F8", "=F50-G50", '=IF(H50=0,"KHỚP Gxd (0 đ)","LỆCH")', "norm"),
-        (51, "D", "Đối chiếu Tổng chi phí Thiết bị Gtb (1 + 5) ↔ Dòng II (F15)", "Tong hop!F15", "đồng", "=G43+G49", "=F15", "=F51-G51", '=IF(H51=0,"KHỚP Gtb (0 đ)","LỆCH")', "norm"),
-        (52, "E", "TỔNG GIÁ TRỊ XÂY DỰNG + THIẾT BỊ (Gxd + Gtb) TRƯỚC THUẾ VAT", "Tong hop!F8 + Tong hop!F15", "đồng", "=F50+F51", "=F8+F15", "=F52-G52", '=IF(H52=0,"KHỚP 100% (0 đ)","LỆCH")', "tot"),
+        (81, "1", "Thiết bị điện chính (MBA, FCO, CSV, Tủ hạ áp, TI & công tơ)", "MS-LD (Phần A) ↔ TB!F6", "đồng", f"='MS-LD'!I{msld_tb_tot_row}", "=TB!F6", "=F81-G81", '=IF(H81=0,"KHỚP 0 đ (100%)","LỆCH")', "norm"),
+        (82, "2", "Vật liệu điện (Cáp TA/HA, sứ, kẹp, cốt, tiếp địa cột CT-TBA, biển báo)", "MS-LD (Phần B) → XD!F6", "đồng", f"='MS-LD'!I{msld_vl_tot_row}", f"='MS-LD'!I{msld_vl_tot_row}", "=F82-G82", "Cộng chung với mục (3) vào XD!F6", "norm"),
+        (83, "3", "Vật liệu & kết cấu Xây dựng (Cột, xà thép, móng BT, tiếp địa, hàng rào)", "ctiet mong-tdia → XD!F6", "đồng", f"='ctiet mong-tdia'!I{mong_tot_row}", f"='ctiet mong-tdia'!I{mong_tot_row}", "=F83-G83", "Cộng chung với mục (2) vào XD!F6", "norm"),
+        (84, "A", "Tổng Vật liệu Xây dựng + Điện đầu vào phần XD (Mục 2 + Mục 3)", "Khớp Sheet XD!F6", "đồng", "=F82+F83", "=XD!F6", "=F84-G84", '=IF(H84=0,"KHỚP XD!F6 (100%)","LỆCH")', "tot"),
+        (85, "B", "TỔNG BẢNG KÊ VTTB TOÀN TRẠM (Thiết bị 1 + Vật liệu 2 + Xây dựng 3)", "BOM Toàn trạm = TB!F6 + XD!F6", "đồng", "=F81+F82+F83", "=G81+G84", "=F85-G85", '=IF(H85=0,"CHÊNH LỆCH = 0 đ","LỆCH")', "tot"),
+        (86, "4", "Chi phí lắp đặt, XD, TN & vận chuyển phần XD (ĐM36+TT38+TT05+Hotline+VC)", "Sheet XD (F10:F13)", "đồng", "—", "=SUM(F10:F13)", 0, "Cộng vào Mục I (Gxd) ở bảng trên", "norm"),
+        (87, "5", "Chi phí lắp đặt, thí nghiệm & vận chuyển phần Thiết bị (ĐM36+TT05+VC)", "Sheet TB (F17:F18)", "đồng", "—", "=SUM(F17:F18)", 0, "Cộng vào Mục II (Gtb) ở bảng trên", "norm"),
+        (88, "C", "Đối chiếu Tổng chi phí Xây dựng Gxd (A + 4) ↔ Dòng I (F8)", "Tong hop!F8", "đồng", "=G84+G86", "=F8", "=F88-G88", '=IF(H88=0,"KHỚP Gxd (0 đ)","LỆCH")', "norm"),
+        (89, "D", "Đối chiếu Tổng chi phí Thiết bị Gtb (1 + 5) ↔ Dòng II (F15)", "Tong hop!F15", "đồng", "=G81+G87", "=F15", "=F89-G89", '=IF(H89=0,"KHỚP Gtb (0 đ)","LỆCH")', "norm"),
+        (90, "E", "TỔNG GIÁ TRỊ XÂY DỰNG + THIẾT BỊ (Gxd + Gtb) TRƯỚC THUẾ VAT", "Tong hop!F8 + Tong hop!F15", "đồng", "=F88+F89", "=F8+F15", "=F90-G90", '=IF(H90=0,"KHỚP 100% (0 đ)","LỆCH")', "tot"),
     ]
     for rr, stt, name, src, unit, f_bom, f_bud, f_diff, f_note, kind in rec_rows:
         ws_th.cell(rr, 1, stt).alignment = AL_C
@@ -1316,7 +1458,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                 cell.fill = FILL_TOT; cell.font = F_BOLD
             else:
                 cell.font = F_BOLD if (col == 8) else F_NORM
-    setup_sheet(ws_th, {"A": 7, "B": 46, "C": 27, "D": 12, "E": 8, "F": 18, "G": 18, "H": 18, "I": 24})
+    setup_sheet(ws_th, {"A": 7, "B": 48, "C": 36, "D": 12, "E": 8, "F": 18, "G": 18, "H": 18, "I": 24})
 
     # ==========================================================================
     # SHEET 1: TDT (Bảng 1: Tổng hợp Tổng dự toán — Exact EVNCPC Format!)
@@ -1325,7 +1467,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_tdt["A1"].font = F_SUB
     ws_tdt["A2"] = inp.get("consultant", "ĐƠN VỊ TƯ VẤN THIẾT KẾ ĐIỆN").upper()
     ws_tdt["A2"].font = F_NORM
-    ws_tdt["A3"] = "BẢNG 1: TỔNG HỢP TỔNG DỰ TOÁN XÂY DỰNG TRẠM BIẾN ÁP"
+    ws_tdt["A3"] = "BẢNG 1: TỔNG HỢP TỔNG DỰ TOÁN XÂY DỰNG TRẠM BIẾN ÁP (TT38/2026/TT-BXD)"
     ws_tdt["A3"].font = F_TITLE
     ws_tdt["A4"] = proj_title
     ws_tdt["A4"].font = F_SUB
@@ -1344,8 +1486,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         (3, "CHI PHÍ THIẾT BỊ", 15),
         (4, "CHI PHÍ QUẢN LÝ DỰ ÁN", 20),
         (5, "CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG", 22),
-        (6, "CHI PHÍ KHÁC", 30),
-        (7, "CHI PHÍ DỰ PHÒNG", 36),
+        (6, "CHI PHÍ KHÁC", 47),
+        (7, "CHI PHÍ DỰ PHÒNG", 54),
     ]
     for idx, (stt, label, th_r) in enumerate(tdt_links, start=8):
         ws_tdt.cell(idx, 1, stt).alignment = AL_C

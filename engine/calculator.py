@@ -18,8 +18,275 @@ from .catalog import (
     LABOR_RATES_TT37,
     MACHINE_RATES_VND,
     INSTALL_NORMS_CATALOG,
+    TT38_2026_TABLES,
+    TT38_DEFAULTS,
+    interp_tt38,
     excel_round,
 )
+
+
+def extract_tt38_options(params: Dict[str, Any]) -> Dict[str, Any]:
+    """Chuẩn hóa các tham số tùy chọn TT38/2026, NĐ 214/2025, NĐ 193/2026, CV 1000, VB 9225."""
+    def _bool(k: str) -> bool:
+        v = params.get(k)
+        return TT38_DEFAULTS[k] if v is None else bool(v)
+
+    def _float(k: str, min_v: float = 0.0) -> float:
+        v = params.get(k)
+        if v is None or v == "":
+            return float(TT38_DEFAULTS[k])
+        try:
+            return max(min_v, float(v))
+        except (TypeError, ValueError):
+            return float(TT38_DEFAULTS[k])
+
+    return {
+        "qlda_self_managed": _bool("qlda_self_managed"),
+        "qlda_special_region": _bool("qlda_special_region"),
+        "qlda_multi_province": _bool("qlda_multi_province"),
+        "td_no_consultant_check": _bool("td_no_consultant_check"),
+        "bcktkt_renovation": _bool("bcktkt_renovation"),
+        "hsmt_tv_rate_pct": _float("hsmt_tv_rate_pct"),
+        "hsmt_td_rate_pct": _float("hsmt_td_rate_pct"),
+        "hsmt_lap_share": float(TT38_DEFAULTS["hsmt_lap_share"]),
+        "hsmt_dg_share": float(TT38_DEFAULTS["hsmt_dg_share"]),
+        "hsmt_lap_min": int(TT38_DEFAULTS["hsmt_lap_min"]),
+        "hsmt_dg_min": int(TT38_DEFAULTS["hsmt_dg_min"]),
+        "hsmt_td_hsmt_min": int(TT38_DEFAULTS["hsmt_td_hsmt_min"]),
+        "hsmt_td_kq_min": int(TT38_DEFAULTS["hsmt_td_kq_min"]),
+        "include_hsmt_tuvan": _bool("include_hsmt_tuvan"),
+        "include_audit": _bool("include_audit"),
+        "qt_k_audited": float(TT38_DEFAULTS["qt_k_audited"]),
+        "qt_k_approval": float(TT38_DEFAULTS["qt_k_approval"]),
+        "include_insurance": _bool("include_insurance"),
+        "insurance_rate_pct": _float("insurance_rate_pct"),
+        "nt_tba_rate_pct": _float("nt_tba_rate_pct"),
+        "loan_ratio_pct": _float("loan_ratio_pct"),
+        "loan_rate_yr_pct": _float("loan_rate_yr_pct"),
+        "loan_months": _float("loan_months"),
+        "contingency_pct": _float("contingency_pct"),
+    }
+
+
+def calc_tt38_budget(
+    xd_bt: float,
+    tb_bt: float,
+    xd_vat: float,
+    tb_vat: float,
+    nt_xd: float = 0.0,
+    nt_tb: float = 0.0,
+    tn_tb: float = 0.0,
+    gpmb_bt: float = 0.0,
+    gpmb_vat: float = 0.0,
+    cp_ks: float | None = None,
+    nt_override_bt: float | None = None,
+    opts: Dict[str, Any] | None = None,
+) -> Dict[str, Any]:
+    """
+    Tính tổng hợp dự toán theo:
+      - TT38/2026/TT-BXD ngày 26/6/2026 (Phụ lục VIII — QLDA & Tư vấn ĐTXD)
+      - NĐ 214/2025/NĐ-CP ngày 04/8/2025 (Chi phí LCNT / HSMT / HSDT)
+      - NĐ 193/2026/NĐ-CP ngày 01/6/2026 (Kiểm toán, thẩm tra phê duyệt quyết toán)
+      - VB 9225/BCT-TCNL ngày 05/10/2011 (Nghiệm thu đóng điện bàn giao)
+      - CV 1000/VN-ĐL3 ngày 02/3/2005 (Bảo hiểm công trình — mặc định tắt 0%)
+    Giải đồng thời khép kín (không vòng lặp) cho Quyết toán, Kiểm toán, Lãi vay và HSMT TV.
+    """
+    o = {**TT38_DEFAULTS, **(opts or {})}
+
+    base_xl = max(0.0, xd_bt - nt_xd)
+    base_tb = max(0.0, tb_bt - tn_tb - nt_tb)
+    base_qlda = max(0.0, xd_bt + tb_bt - nt_xd - nt_tb)
+    g_xd_tb = xd_bt + tb_bt
+    tb_ratio = (tb_bt / g_xd_tb) if g_xd_tb > 0 else 0.0
+
+    # --- III. Chi phí quản lý dự án (TT38/2026 PL VIII) ---
+    r_qlda = interp_tt38(base_qlda / 1e9, TT38_2026_TABLES["qlda"]["thresholds"], TT38_2026_TABLES["qlda"]["rates"])
+    k_qlda_self = 0.8 if o["qlda_self_managed"] else 1.0
+    k_qlda_tb = 0.8 if tb_ratio >= 0.5 else 1.0
+    k_qlda_special = 1.35 if o["qlda_special_region"] else 1.0
+    k_qlda_multi = 1.1 if o["qlda_multi_province"] else 1.0
+    k_qlda_area = k_qlda_special * k_qlda_multi
+    k_qlda_total = k_qlda_self * k_qlda_tb * k_qlda_area
+    qlda = excel_round((r_qlda / 100.0) * base_qlda * k_qlda_total)
+
+    # --- IV. Chi phí tư vấn ĐTXD ---
+    tv_ks = excel_round(cp_ks if cp_ks is not None else max(12_000_000, 0.018 * g_xd_tb))
+    r_bcktkt = interp_tt38(base_qlda / 1e9, TT38_2026_TABLES["bcktkt"]["thresholds"], TT38_2026_TABLES["bcktkt"]["rates"])
+    k_bcktkt = 1.15 if o["bcktkt_renovation"] else 1.0
+    tv_bcktkt = excel_round((r_bcktkt / 100.0) * base_qlda * k_bcktkt)
+
+    # Thẩm định thiết kế & dự toán: % × (Gxd - NT) × 1,2 × k_nott (dự toán thêm × 1,2; bỏ ép min 2tr)
+    r_tttk = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["tttk"]["thresholds"], TT38_2026_TABLES["tttk"]["rates"])
+    r_ttdt = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["ttdt"]["thresholds"], TT38_2026_TABLES["ttdt"]["rates"])
+    k_td_nott = 0.8 if o["td_no_consultant_check"] else 1.0
+    tv_tttk = excel_round((r_tttk / 100.0) * base_xl * 1.2 * k_td_nott)
+    tv_ttdt = excel_round((r_ttdt / 100.0) * base_xl * 1.2 * k_td_nott * 1.2)
+
+    # Giám sát (3 dòng theo mẫu Măng Đen)
+    r_gs_xd = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["gs_xd"]["thresholds"], TT38_2026_TABLES["gs_xd"]["rates"])
+    r_gs_tb = interp_tt38(base_tb / 1e9, TT38_2026_TABLES["gs_tb"]["thresholds"], TT38_2026_TABLES["gs_tb"]["rates"])
+    r_gs_ks = interp_tt38(tv_ks / 1e9, TT38_2026_TABLES["gs_ks"]["thresholds"], TT38_2026_TABLES["gs_ks"]["rates"])
+    tv_gs_xd = excel_round((r_gs_xd / 100.0) * base_xl)
+    tv_gs_tb = excel_round((r_gs_tb / 100.0) * base_tb)
+    tv_gs_ks = excel_round((r_gs_ks / 100.0) * tv_ks)
+    tv_gs_total = tv_gs_xd + tv_gs_tb + tv_gs_ks
+
+    # HSMT / HSDT (TT38 Bảng 5, 6 & NĐ 214/2025/NĐ-CP — không tính VAT)
+    r_hsmt_xl = interp_tt38(base_xl / 1e9, TT38_2026_TABLES["hsmt_xl"]["thresholds"], TT38_2026_TABLES["hsmt_xl"]["rates"])
+    r_hsmt_tb = interp_tt38(base_tb / 1e9, TT38_2026_TABLES["hsmt_tb"]["thresholds"], TT38_2026_TABLES["hsmt_tb"]["rates"])
+    r_hsmt_tv = float(o["hsmt_tv_rate_pct"])
+    r_hsmt_td = float(o["hsmt_td_rate_pct"]) / 100.0
+
+    def _calc_hsmt_pkg(base_val: float, rate_pct: float, enabled: bool = True) -> Dict[str, int]:
+        if not enabled or base_val <= 0:
+            return {"base": 0, "lap": 0, "dg": 0, "td_hsmt": 0, "td_kq": 0, "total": 0}
+        lap = excel_round(max(o["hsmt_lap_min"], (rate_pct / 100.0) * base_val * o["hsmt_lap_share"]))
+        dg = excel_round(max(o["hsmt_dg_min"], (rate_pct / 100.0) * base_val * o["hsmt_dg_share"]))
+        td_hsmt = excel_round(max(o["hsmt_td_hsmt_min"], r_hsmt_td * base_val))
+        td_kq = excel_round(max(o["hsmt_td_kq_min"], r_hsmt_td * base_val))
+        return {
+            "base": excel_round(base_val),
+            "lap": lap, "dg": dg, "td_hsmt": td_hsmt, "td_kq": td_kq,
+            "total": lap + dg + td_hsmt + td_kq,
+        }
+
+    hsmt_xl = _calc_hsmt_pkg(base_xl, r_hsmt_xl, True)
+    hsmt_tb = _calc_hsmt_pkg(base_tb, r_hsmt_tb, True)
+
+    # --- V. Chi phí khác (phần cố định trước QT/KT/Lãi vay) ---
+    khac_bh = excel_round((o["insurance_rate_pct"] / 100.0) * g_xd_tb) if o["include_insurance"] else 0
+    khac_nt = excel_round(nt_override_bt if nt_override_bt is not None else (o["nt_tba_rate_pct"] / 100.0) * xd_bt)
+    gpmb_at = gpmb_bt + gpmb_vat
+
+    # Giải hệ tuyến tính khép kín cho Quyết toán (NĐ 193/2026), Kiểm toán (NĐ 193/2026),
+    # Lãi vay (p_loan × r_yr × months/12 × TMĐT_bt_noDP) và HSMT gói tư vấn (GS + KT)
+    k_lv = (o["loan_ratio_pct"] / 100.0) * (o["loan_rate_yr_pct"] / 100.0) * (o["loan_months"] / 12.0)
+    tv_vat_fixed = sum(excel_round(0.10 * x) for x in (tv_ks, tv_bcktkt, tv_tttk, tv_ttdt, tv_gs_xd, tv_gs_tb, tv_gs_ks))
+    khac_vat_fixed = excel_round(0.10 * khac_bh) + excel_round(0.10 * khac_nt)
+    a_bt = gpmb_bt + xd_bt + tb_bt + qlda + tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + hsmt_xl["total"] + hsmt_tb["total"] + tv_gs_total + khac_bh + khac_nt
+    a_vat = gpmb_vat + xd_vat + tb_vat + tv_vat_fixed + khac_vat_fixed
+    a_at = a_bt + a_vat
+
+    # Hội tụ nhanh cho tỷ lệ Bảng 13/14 (phụ thuộc TMĐT_noDP) & HSMT gói tư vấn (phụ thuộc KT)
+    tmdt_nodp_est = a_at / max(0.2, 1.0 - k_lv - 0.015)
+    kt_est = 0.0
+    hsmt_tv = _calc_hsmt_pkg(tv_gs_total, r_hsmt_tv, o["include_hsmt_tuvan"])
+    r_qt = interp_tt38(max(0.0, tmdt_nodp_est - 0.5 * gpmb_at) / 1e9, TT38_2026_TABLES["quyet_toan"]["thresholds"], TT38_2026_TABLES["quyet_toan"]["rates"])
+    r_kt = interp_tt38(max(0.0, tmdt_nodp_est - 0.5 * gpmb_at) / 1e9, TT38_2026_TABLES["kiem_toan"]["thresholds"], TT38_2026_TABLES["kiem_toan"]["rates"])
+    x_base = tmdt_nodp_est - 0.5 * gpmb_at
+    tmdt_bt_nodp = a_bt / max(0.2, 1.0 - k_lv)
+
+    for _ in range(8):
+        k_qt = (r_qt / 100.0) * o["qt_k_audited"] * o["qt_k_approval"]
+        k_kt = (r_kt / 100.0) if o["include_audit"] else 0.0
+        den = 1.0 - k_lv - k_qt - 1.10 * k_kt + 0.10 * k_lv * k_kt
+        num = (a_at - 0.5 * gpmb_at) * (1.0 - k_lv) + k_lv * a_bt + hsmt_tv["total"]
+        x_base = max(0.0, num / den) if den > 0.05 else max(0.0, a_at - 0.5 * gpmb_at)
+        tmdt_bt_nodp = (a_bt + hsmt_tv["total"] + (k_qt + k_kt) * x_base) / max(0.05, 1.0 - k_lv)
+        new_r_qt = interp_tt38(x_base / 1e9, TT38_2026_TABLES["quyet_toan"]["thresholds"], TT38_2026_TABLES["quyet_toan"]["rates"])
+        new_r_kt = interp_tt38(x_base / 1e9, TT38_2026_TABLES["kiem_toan"]["thresholds"], TT38_2026_TABLES["kiem_toan"]["rates"])
+        new_kt_est = excel_round(k_kt * x_base)
+        new_hsmt_tv = _calc_hsmt_pkg(tv_gs_total + new_kt_est, r_hsmt_tv, o["include_hsmt_tuvan"])
+        if new_r_qt == r_qt and new_r_kt == r_kt and new_hsmt_tv["total"] == hsmt_tv["total"]:
+            kt_est = new_kt_est
+            break
+        r_qt, r_kt, kt_est, hsmt_tv = new_r_qt, new_r_kt, new_kt_est, new_hsmt_tv
+
+    khac_qt = excel_round((r_qt / 100.0) * x_base * o["qt_k_audited"] * o["qt_k_approval"])
+    khac_kt = excel_round((r_kt / 100.0) * x_base) if o["include_audit"] else 0
+    khac_laivay = excel_round(k_lv * tmdt_bt_nodp)
+
+    tv_hsmt = hsmt_tv["total"] + hsmt_xl["total"] + hsmt_tb["total"]
+    tuvan = tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + tv_hsmt + tv_gs_total
+    tuvan_vat = tv_vat_fixed
+
+    khac = khac_bh + khac_qt + khac_kt + khac_nt + khac_laivay
+    khac_vat = khac_vat_fixed + excel_round(0.10 * khac_kt)
+
+    subtotal = gpmb_bt + xd_bt + tb_bt + qlda + tuvan + khac
+    dp_rate = float(o["contingency_pct"]) / 100.0
+    duphong = excel_round(dp_rate * subtotal)
+    duphong_vat = excel_round(dp_rate * (gpmb_vat + xd_vat + tb_vat + tuvan_vat + khac_vat))
+    before_tax = subtotal + duphong
+    vat = gpmb_vat + xd_vat + tb_vat + tuvan_vat + khac_vat + duphong_vat
+    after_tax = before_tax + vat
+
+    return {
+        "gpmb_before_tax": excel_round(gpmb_bt),
+        "gpmb_after_tax": excel_round(gpmb_at),
+        "xd_before_tax": excel_round(xd_bt),
+        "xd_after_tax": excel_round(xd_bt) + excel_round(xd_vat),
+        "tb_before_tax": excel_round(tb_bt),
+        "tb_after_tax": excel_round(tb_bt) + excel_round(tb_vat),
+        "nt_xd": excel_round(nt_xd),
+        "nt_tb": excel_round(nt_tb),
+        "tn_tb": excel_round(tn_tb),
+        "tb_ratio_pct": round(tb_ratio * 100.0, 2),
+        "qlda": qlda,
+        "qlda_factors": {
+            "self_managed": o["qlda_self_managed"],
+            "k_self": k_qlda_self,
+            "k_tb": k_qlda_tb,
+            "special_region": o["qlda_special_region"],
+            "multi_province": o["qlda_multi_province"],
+            "k_area": round(k_qlda_area, 4),
+            "k_total": round(k_qlda_total, 4),
+        },
+        "tuvan": tuvan,
+        "tuvan_vat": tuvan_vat,
+        "khac": khac,
+        "khac_vat": khac_vat,
+        "duphong": duphong,
+        "duphong_vat": duphong_vat,
+        "total_before_tax": excel_round(before_tax),
+        "vat": excel_round(vat),
+        "total_after_tax": excel_round(after_tax),
+        "rates": {
+            "qlda": r_qlda,
+            "bcktkt": r_bcktkt,
+            "tttk": r_tttk,
+            "ttdt": r_ttdt,
+            "hsmt_tv": r_hsmt_tv,
+            "hsmt_xl": r_hsmt_xl,
+            "hsmt_tb": r_hsmt_tb,
+            "gs": r_gs_xd,
+            "gs_xd": r_gs_xd,
+            "gs_tb": r_gs_tb,
+            "gs_ks": r_gs_ks,
+            "qt": r_qt,
+            "kt": r_kt,
+            "bh": o["insurance_rate_pct"],
+            "nt_tba": o["nt_tba_rate_pct"],
+            "k_lv": round(k_lv, 6),
+        },
+        "tv_detail": {
+            "ks": tv_ks,
+            "bcktkt": tv_bcktkt,
+            "tttk": tv_tttk,
+            "ttdt": tv_ttdt,
+            "hsmt": tv_hsmt,
+            "hsmt_tv": hsmt_tv,
+            "hsmt_xl": hsmt_xl,
+            "hsmt_tb": hsmt_tb,
+            "gs": tv_gs_total,
+            "gs_xd": tv_gs_xd,
+            "gs_tb": tv_gs_tb,
+            "gs_ks": tv_gs_ks,
+        },
+        "khac_detail": {
+            "bh": khac_bh,
+            "qt": khac_qt,
+            "kt": khac_kt,
+            "nt": khac_nt,
+            "laivay": khac_laivay,
+        },
+        "solver": {
+            "x_qt_kt_base": excel_round(x_base),
+            "tmdt_bt_nodp": excel_round(tmdt_bt_nodp),
+            "k_lv": round(k_lv, 6),
+        },
+        "options": o,
+    }
 
 
 STANDARD_KVA_LIST = sorted(MBA_CATALOG.keys())
@@ -1104,7 +1371,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     # Ghi nhận riêng trọng lượng thép xà & giá đỡ (trước khi cộng thép tiếp địa) để tính định mức lắp xà TT36
     crossarm_steel_only_kg = total_steel_kg
 
-    # Móng bê tông (theo dõi chi tiết đào đất, bê tông lót, bê tông móng, cốt thép cho định mức TT12)
+    # Móng bê tông (theo dõi chi tiết đào đất, bê tông lót, bê tông móng, cốt thép cho định mức TT38/2026)
     exc_fnd_m3 = 0.0
     bt_lot_m3 = 0.0
     bt_main_m3 = 0.0
@@ -1175,7 +1442,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         fence_len = 16.0 if station_type == "bet_kiosk" else 14.0
         add_civil("civil_fence", "Hàng rào lưới B40 khung thép bảo vệ trạm biến áp + cửa khóa", "HR-TBA", "Mét", fence_len, UNIT_PRICES_VND["fence_m"])
 
-    # 5. Tổng hợp dự toán chi tiết Nhân công lắp đặt, Máy thi công & Vận chuyển chuẩn EVNCPC (TT37 + TT12 + TT36 + TT05 + Hotline)
+    # 5. Tổng hợp dự toán chi tiết Nhân công lắp đặt, Máy thi công & Vận chuyển chuẩn EVNCPC (TT37 + TT38/2026 + ĐM36 + TT05 + Hotline)
     cost_tb_buy = sum(x["total"] for x in bom_electrical if x["category"] == "TB")
     cost_tb_buy_new = sum(x["total_new"] for x in bom_electrical if x["category"] == "TB")
     cost_vl_elec = sum(x["total"] for x in bom_electrical if x["category"] == "VL")
@@ -1234,17 +1501,19 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "link_mult": link_mult,
         })
 
-    # --- PHẦN I: TT12 (Xây dựng móng cột, móng TC, rãnh & cọc tiếp địa) ---
+    # --- PHẦN I: TT38/2026 (Xây dựng móng cột, móng TC, đào/đắp đất & rãnh tiếp địa) ---
     add_install_task("XD_DAO_MONG", exc_fnd_m3)
     add_install_task("XD_BT_LOT", bt_lot_m3)
     add_install_task("XD_BT_MONG", bt_main_m3)
     add_install_task("XD_COT_THEP", rebar_fnd_kg)
-    add_install_task("XD_DAP_DAT", max(0.0, exc_fnd_m3 - (bt_lot_m3 + bt_main_m3)))
+    dap_dat_m3 = max(0.0, exc_fnd_m3 - (bt_lot_m3 + bt_main_m3)) + (g_spec["excavation_m3"] if grounding_type != "SHARED" else 0.0)
+    add_install_task("XD_DAP_DAT", dap_dat_m3)
     if grounding_type != "SHARED":
         add_install_task("XD_RANH_TD", g_spec["excavation_m3"])
-        add_install_task("XD_COC_TD", g_spec["rod_count"])
 
-    # --- PHẦN II: TT36 (Dựng cột BTLT, Lắp xà mạ kẽm, Sứ, Dây TA, Tủ hạ thế, Cáp, Cốt, CT-TBA, Hàng rào) ---
+    # --- PHẦN II: ĐM36 / TT36 (Dựng cột BTLT, Lắp xà, Đóng cọc tiếp địa, Sứ, Dây TA, Tủ hạ thế, Cáp, Cốt, CT-TBA, Hàng rào) ---
+    if grounding_type != "SHARED":
+        add_install_task("XD_COC_TD", g_spec["rod_count"])
     total_new_poles = (civil_by_id["civil_poles"]["qty"] if "civil_poles" in civil_by_id else 0) + (
         civil_by_id["civil_approach_poles"]["qty"] if "civil_approach_poles" in civil_by_id else 0
     )
@@ -1386,7 +1655,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         }
 
     xd_tt36 = calc_install_block(*sum_sec("TT36"), vc=vc_xd_total)
-    xd_tt12 = calc_install_block(*sum_sec("TT12"), vc=0.0)
+    xd_tt38 = calc_install_block(*sum_sec("TT38"), vc=0.0)
     xd_tt05 = calc_install_block(*sum_sec("TT05"), vc=0.0)
     xd_hotline = calc_install_block(*sum_sec("HOTLINE"), vc=0.0)
 
@@ -1406,83 +1675,29 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "total_vc": vc_xd_total + vc_tb_total,
     }
 
-    xd_before_tax = excel_round(cost_vl_elec + cost_civil_mat + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
+    xd_before_tax = excel_round(cost_vl_elec + cost_civil_mat + xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
     tb_before_tax = excel_round(cost_tb_buy + tb_install["before_tax"] + tb_test["before_tax"])
-    xd_before_tax_new = excel_round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
+    xd_before_tax_new = excel_round(cost_vl_elec_new + cost_civil_mat_new + xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"])
     tb_before_tax_new = excel_round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"])
 
-    def interp_tt12(val_ty: float, pts: List[Tuple[float, float]]) -> float:
-        if val_ty <= pts[0][0]:
-            return pts[0][1]
-        if val_ty >= pts[-1][0]:
-            return pts[-1][1]
-        for i in range(len(pts) - 1):
-            x0, y0 = pts[i]
-            x1, y1 = pts[i + 1]
-            if x0 <= val_ty <= x1:
-                return excel_round(y0 - (y0 - y1) / (x1 - x0) * (val_ty - x0), 3)
-        return pts[-1][1]
+    nt_xd_total = xd_tt36["nt"] + xd_tt38["nt"] + xd_tt05["nt"] + xd_hotline["nt"]
+    nt_tb_total = tb_install["nt"] + tb_test["nt"]
+    tn_tb_total = tb_test["before_tax"]
+    tt38_opts = extract_tt38_options(params)
 
     def summarize_budget(xd_bt: float, tb_bt: float, xd_mat_bt: float, tb_mat_bt: float) -> Dict[str, Any]:
-        g_ty = (xd_bt + tb_bt) / 1e9
-        xd_ty = xd_bt / 1e9
-        r_qlda = interp_tt12(g_ty, [(10, 3.557), (20, 3.018), (50, 2.694), (100, 2.082)])
-        r_bcktkt = interp_tt12(g_ty, [(1, 6.7), (3, 4.8), (7, 4.3), (15, 3.8)])
-        r_tttk = interp_tt12(xd_ty, [(10, 0.29), (20, 0.252), (50, 0.192)])
-        r_ttdt = interp_tt12(xd_ty, [(10, 0.28), (20, 0.242), (50, 0.184)])
-        r_gs = interp_tt12(xd_ty, [(10, 3.285), (20, 2.84), (50, 2.38)])
-
-        qlda = excel_round((r_qlda / 100.0) * (xd_bt + tb_bt) * 0.8)
-        tv_ks = excel_round(max(12_000_000, 0.018 * (xd_bt + tb_bt)))
-        tv_bcktkt = excel_round((r_bcktkt / 100.0) * (xd_bt + tb_bt))
-        tv_tttk = excel_round(max(2_000_000, (r_tttk / 100.0) * xd_bt))
-        tv_ttdt = excel_round(max(2_000_000, (r_ttdt / 100.0) * xd_bt))
-        tv_hsmt = 11_000_000 * 2  # Lập + đánh giá + thẩm định HSMT gói XL & VTTB theo NĐ 24/2024
-        tv_gs = excel_round((r_gs / 100.0) * xd_bt)
-        tuvan = tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + tv_hsmt + tv_gs
-        # Match Tong hop!G22 = SUM(G23:G28) where each row rounds 10% VAT individually
-        tuvan_vat = sum(excel_round(0.10 * x) for x in (tv_ks, tv_bcktkt, tv_tttk, tv_ttdt, tv_gs))
-
-        khac_bh = excel_round(0.0025 * (xd_bt + tb_bt))
-        khac_qt = excel_round(max(4_000_000, 0.004 * (xd_bt + tb_bt)))
-        khac_nt = excel_round(max(8_000_000, 0.015 * (xd_bt + tb_bt)))
-        khac_laivay = excel_round(0.035 * (xd_bt + tb_bt))
-        khac = khac_bh + khac_qt + khac_nt + khac_laivay
-        khac_vat = excel_round(0.10 * khac_bh) + excel_round(0.10 * khac_nt)
-
         # Match Tong hop!G8 & Tong hop!G15 per-row 10% VAT rounding
         xd_vat = sum(excel_round(0.10 * x) for x in (
-            xd_mat_bt, xd_tt36["before_tax"], xd_tt12["before_tax"], xd_tt05["before_tax"], xd_hotline["before_tax"]
+            xd_mat_bt, xd_tt36["before_tax"], xd_tt38["before_tax"], xd_tt05["before_tax"], xd_hotline["before_tax"]
         ))
         tb_vat = sum(excel_round(0.10 * x) for x in (
             tb_mat_bt, tb_install["before_tax"], tb_test["before_tax"]
         ))
-
-        subtotal = xd_bt + tb_bt + qlda + tuvan + khac
-        duphong = excel_round(0.05 * subtotal)
-        duphong_vat = excel_round(0.05 * (xd_vat + tb_vat + tuvan_vat + khac_vat))
-        before_tax = subtotal + duphong
-        vat = xd_vat + tb_vat + tuvan_vat + khac_vat + duphong_vat
-        after_tax = before_tax + vat
-        return {
-            "xd_before_tax": excel_round(xd_bt),
-            "xd_after_tax": excel_round(xd_bt) + xd_vat,
-            "tb_before_tax": excel_round(tb_bt),
-            "tb_after_tax": excel_round(tb_bt) + tb_vat,
-            "qlda": qlda,
-            "tuvan": tuvan,
-            "tuvan_vat": tuvan_vat,
-            "khac": khac,
-            "khac_vat": khac_vat,
-            "duphong": duphong,
-            "duphong_vat": duphong_vat,
-            "total_before_tax": excel_round(before_tax),
-            "vat": vat,
-            "total_after_tax": excel_round(after_tax),
-            "rates": {"qlda": r_qlda, "bcktkt": r_bcktkt, "tttk": r_tttk, "ttdt": r_ttdt, "gs": r_gs},
-            "tv_detail": {"ks": tv_ks, "bcktkt": tv_bcktkt, "tttk": tv_tttk, "ttdt": tv_ttdt, "hsmt": tv_hsmt, "gs": tv_gs},
-            "khac_detail": {"bh": khac_bh, "qt": khac_qt, "nt": khac_nt, "laivay": khac_laivay},
-        }
+        return calc_tt38_budget(
+            xd_bt=xd_bt, tb_bt=tb_bt, xd_vat=xd_vat, tb_vat=tb_vat,
+            nt_xd=nt_xd_total, nt_tb=nt_tb_total, tn_tb=tn_tb_total,
+            opts=tt38_opts,
+        )
 
     budget_active = summarize_budget(xd_before_tax, tb_before_tax, cost_vl_elec + cost_civil_mat, cost_tb_buy)
     budget_all_new = summarize_budget(xd_before_tax_new, tb_before_tax_new, cost_vl_elec_new + cost_civil_mat_new, cost_tb_buy_new)
@@ -1811,13 +2026,13 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 "bom_civil_total": cost_civil_mat,
                 "bom_grand_total": cost_tb_buy + cost_vl_elec + cost_civil_mat,
                 "xd_materials_total": cost_vl_elec + cost_civil_mat,
-                "xd_install_and_vc": xd_tt36["before_tax"] + xd_tt12["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"],
+                "xd_install_and_vc": xd_tt36["before_tax"] + xd_tt38["before_tax"] + xd_tt05["before_tax"] + xd_hotline["before_tax"],
                 "xd_before_tax": xd_before_tax,
                 "tb_materials_total": cost_tb_buy,
                 "tb_install_test_vc": tb_install["before_tax"] + tb_test["before_tax"],
                 "tb_before_tax": tb_before_tax,
             },
-            "xd_blocks": {"tt36": xd_tt36, "tt12": xd_tt12, "tt05": xd_tt05, "hotline": xd_hotline},
+            "xd_blocks": {"tt36": xd_tt36, "tt38": xd_tt38, "tt05": xd_tt05, "hotline": xd_hotline},
             "tb_blocks": {"install": tb_install, "test": tb_test},
             "install_tasks": install_tasks,
             "install_summary": install_summary,
