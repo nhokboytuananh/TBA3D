@@ -46,10 +46,10 @@ export class SubstationScene3D {
     pmrem.dispose();
 
     // Lighting
-    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x475569, 0.75);
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b4859, 0.82);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+    this.sunLight = new THREE.DirectionalLight(0xfff7e6, 2.35);
     this.sunLight.position.set(14, 22, 14);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
@@ -63,24 +63,25 @@ export class SubstationScene3D {
     this.sunLight.shadow.bias = -0.0005;
     this.scene.add(this.sunLight);
 
-    this.fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+    this.fillLight = new THREE.DirectionalLight(0x93c5fd, 0.62);
     this.fillLight.position.set(-12, 8, -10);
     this.scene.add(this.fillLight);
 
-    // Realistic Sky dome
+    // Crisp architectural daylight Sky dome & subtle horizon fog
     this.sky = new Sky();
     this.sky.scale.setScalar(180);
     const skyUniforms = this.sky.material.uniforms;
-    skyUniforms['turbidity'].value = 3.5;
-    skyUniforms['rayleigh'].value = 1.6;
-    skyUniforms['mieCoefficient'].value = 0.004;
-    skyUniforms['mieDirectionalG'].value = 0.82;
-    const sunPos = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(40));
+    skyUniforms['turbidity'].value = 2.1;
+    skyUniforms['rayleigh'].value = 2.15;
+    skyUniforms['mieCoefficient'].value = 0.003;
+    skyUniforms['mieDirectionalG'].value = 0.78;
+    const sunPos = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(56), THREE.MathUtils.degToRad(38));
     skyUniforms['sunPosition'].value.copy(sunPos);
     this.scene.add(this.sky);
+    this.scene.fog = new THREE.FogExp2(0xd8e6f4, 0.0075);
 
     // Blueprint grid helper (for CAD Dark Studio mode)
-    this.cadGrid = new THREE.GridHelper(32, 32, 0x38bdf8, 0x1e293b);
+    this.cadGrid = new THREE.GridHelper(32, 32, 0x38bdf8, 0x162033);
     this.cadGrid.position.y = 0.01;
     this.cadGrid.visible = false;
     this.scene.add(this.cadGrid);
@@ -298,8 +299,11 @@ export class SubstationScene3D {
       const isStudio = this.state.theme === 'studio';
       this.sky.visible = !isStudio;
       this.cadGrid.visible = isStudio;
-      this.scene.background = isStudio ? new THREE.Color(0x0b1220) : null;
-      this.hemiLight.intensity = isStudio ? 0.95 : 0.75;
+      this.scene.background = isStudio ? new THREE.Color(0x080c14) : null;
+      this.scene.fog = isStudio
+        ? new THREE.FogExp2(0x080c14, 0.011)
+        : new THREE.FogExp2(0xd8e6f4, 0.0075);
+      this.hemiLight.intensity = isStudio ? 0.96 : 0.82;
     }
 
     if (needsRebuild && this.lastResult) {
@@ -363,12 +367,12 @@ export class SubstationScene3D {
       return Math.max(distV, distH) * pad + depthSpan * 0.22;
     };
 
-    // Dead-center directly on core substation geometric center (no artificial left bias!)
+    // Dead-center directly on core substation geometric center with clean top headroom
     const isoDir = new THREE.Vector3(0.32, 0.14, 0.937).normalize();
     const isoW = sz.x * 0.94 + sz.z * 0.32;
     const isoH = sz.y * 0.98;
     const isoD = sz.x * 0.32 + sz.z * 0.94;
-    const isoDist = calcFitDist(Math.max(isoW, 3.6), Math.max(isoH, 6.2), isoD, 1.05);
+    const isoDist = calcFitDist(Math.max(isoW, 3.6), Math.max(isoH, 6.2), isoD, 1.12);
 
     const frontDist = calcFitDist(Math.max(sz.x, 3.4), Math.max(sz.y, 6.0), sz.z, 1.06);
     const sideDist = calcFitDist(Math.max(sz.z, 3.0), Math.max(sz.y, 6.0), sz.x, 1.08);

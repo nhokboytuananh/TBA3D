@@ -3,9 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SubstationCAD 3D — Phần mềm thiết kế Trạm Biến Áp 22/35kV 3D trực quan, bản vẽ 2D CAD A3, bảng kê VTTB và dự toán chuẩn EVNCPC." />
   <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230284c7'/%3E%3Ctext x='2' y='12' font-size='9' fill='white' font-family='sans-serif'%3E3D%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/styles.css?v=20261217_cad3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261217_cad5" />
   <script type="importmap">
   {
     "imports": {
@@ -101,14 +105,17 @@
           <span data-lucide="search" data-size="14"></span>
           <input type="text" id="paramSearch" class="param-search-inp" placeholder="Tìm thông số (Ksd, tiếp địa, gió...)" />
         </div>
-        <div class="left-tools-row">
-          <button type="button" class="jump-pill" data-jump="sec_1">1.Thông tin</button>
-          <button type="button" class="jump-pill" data-jump="sec_2">2.Phụ tải</button>
-          <button type="button" class="jump-pill" data-jump="sec_3">3.Trạm 3D</button>
-          <button type="button" class="jump-pill" data-jump="sec_4">4.Móng/TĐ</button>
-          <span style="flex:1"></span>
-          <button type="button" id="btnToggleAllSecs" class="jump-pill" title="Thu gọn hoặc mở tất cả 4 mục"><span data-lucide="chevrons-up-down" data-size="12"></span>Mở hết</button>
-          <button type="button" id="btnResetAllDefaults" class="jump-pill jump-pill-danger" title="Khôi phục toàn bộ cấu hình về mặc định gốc của Preset"><span data-lucide="rotate-ccw" data-size="11"></span>Mặc định</button>
+        <div class="left-tools-stack">
+          <div class="jump-pills-grid" role="group" aria-label="Nhảy nhanh tới mục thông số">
+            <button type="button" class="jump-pill" data-jump="sec_1">1. Thông tin</button>
+            <button type="button" class="jump-pill" data-jump="sec_2">2. Phụ tải</button>
+            <button type="button" class="jump-pill" data-jump="sec_3">3. Trạm 3D</button>
+            <button type="button" class="jump-pill" data-jump="sec_4">4. Móng/TĐ</button>
+          </div>
+          <div class="left-tools-actions">
+            <button type="button" id="btnToggleAllSecs" class="jump-pill jump-pill-util" title="Thu gọn hoặc mở tất cả 4 mục"><span data-lucide="chevrons-up-down" data-size="12"></span><span>Mở hết</span></button>
+            <button type="button" id="btnResetAllDefaults" class="jump-pill jump-pill-danger" title="Khôi phục toàn bộ cấu hình về mặc định gốc của Preset"><span data-lucide="rotate-ccw" data-size="11"></span><span>Mặc định gốc</span></button>
+          </div>
         </div>
       </div>
 
@@ -162,9 +169,9 @@
               <div class="field"><label>CN Đề án</label><input type="text" id="inp_sign_project_lead" placeholder="VD: Trần Văn B" /></div>
             </div>
             <div class="grid-3">
-              <div class="field"><label>CN Thiết kế</label><input type="text" id="inp_sign_design_lead" placeholder="VD: Lê Thị C" /></div>
-              <div class="field"><label>Thiết kế</label><input type="text" id="inp_sign_designer" placeholder="VD: Phạm Văn D" /></div>
-              <div class="field"><label>Năm TK (2020–2035)</label><input type="text" id="inp_design_year" placeholder="2026" /></div>
+              <div class="field"><label>CN Thiết kế</label><input type="text" id="inp_sign_design_lead" placeholder="Lê Thị C" /></div>
+              <div class="field"><label>Thiết kế</label><input type="text" id="inp_sign_designer" placeholder="Phạm Văn D" /></div>
+              <div class="field"><label title="Năm thiết kế (2020–2035)">Năm TK</label><input type="text" id="inp_design_year" placeholder="2026" title="Năm thiết kế (2020–2035)" /></div>
             </div>
           </div>
         </details>
@@ -396,10 +403,12 @@
       <!-- TAB 1: 3D STUDIO -->
       <div id="view3d" class="view-pane active">
         <div class="viewport-bar-top">
-          <div id="hudTitle" class="viewport-title-chip">SubstationCAD 3D — Đang khởi tạo...</div>
+          <div class="viewport-title-stack">
+            <div id="hudTitle" class="viewport-title-chip">SubstationCAD 3D — Đang khởi tạo...</div>
+            <p id="hudSub" class="viewport-subtitle">Đang tải thông số trạm...</p>
+          </div>
           <div class="viewport-bar-controls">
-            <label for="camPresetSelect" style="font-size:11.5px;color:var(--text-dim);font-weight:700;">Góc nhìn:</label>
-            <select id="camPresetSelect" class="cam-select" title="Chọn góc nhìn 3D (hoặc bấm phím 1–8)">
+            <select id="camPresetSelect" class="cam-select" aria-label="Chọn góc nhìn 3D" title="Chọn góc nhìn 3D (hoặc bấm phím 1–8)">
               <option value="iso">1. 3D Tổng thể (1 / R)</option>
               <option value="front">2. Mặt đứng (2)</option>
               <option value="side">3. Mặt cạnh (3)</option>
@@ -409,8 +418,8 @@
               <option value="cabinet">7. Tủ hạ áp (7)</option>
               <option value="subsurface">8. Móng &amp; Tiếp địa (8)</option>
             </select>
-            <button type="button" id="btnResetCamera3d" class="btn btn-sm" title="Căn giữa &amp; đặt lại góc nhìn 3D (Phím R)"><span data-lucide="rotate-ccw" data-size="13"></span>Căn giữa</button>
-            <button type="button" id="btnCapturePngTop" class="btn btn-sm btn-primary" title="Chụp ảnh góc nhìn 3D hiện tại (.png)"><span data-lucide="camera" data-size="13"></span>Chụp 3D</button>
+            <button type="button" id="btnResetCamera3d" class="btn btn-sm" title="Căn giữa &amp; đặt lại góc nhìn 3D (Phím R)"><span data-lucide="rotate-ccw" data-size="13"></span><span>Căn giữa</span></button>
+            <button type="button" id="btnCapturePngTop" class="btn btn-sm btn-primary" title="Chụp ảnh góc nhìn 3D hiện tại (.png)"><span data-lucide="camera" data-size="13"></span><span>Chụp 3D</span></button>
           </div>
         </div>
 
@@ -419,9 +428,6 @@
           <div id="viewportLoader" class="viewport-loader">
             <div class="spinner-ring"></div>
             <div>Đang dựng mô hình 3D &amp; tính toán thông số EVN...</div>
-          </div>
-          <div class="hud-top-left">
-            <p id="hudSub">Đang tải thông số trạm...</p>
           </div>
           <div class="viewport-hint"><span data-lucide="mouse" data-size="12"></span>Kéo trái xoay • Kéo phải pan • Cuộn zoom • Phím 1–8 • R căn giữa</div>
 
@@ -436,15 +442,15 @@
           </div>
         </div>
 
-        <div class="viewport-bar-bot">
+        <div class="viewport-bar-bot" role="toolbar" aria-label="Điều khiển hiển thị 3D">
           <button id="togTheme" type="button" class="sim-toggle"><span data-lucide="sun" data-size="13"></span><span>Nền Ngày</span></button>
           <button id="togXray" type="button" class="sim-toggle"><span data-lucide="layers" data-size="13"></span><span>Xuyên đất</span></button>
-          <button id="togDoor" type="button" class="sim-toggle"><span data-lucide="door-open" data-size="13"></span><span>Mở cửa Tủ</span></button>
+          <button id="togDoor" type="button" class="sim-toggle"><span data-lucide="door-open" data-size="13"></span><span>Cửa Tủ</span></button>
           <button id="togFco" type="button" class="sim-toggle on"><span data-lucide="zap" data-size="13"></span><span>FCO: ĐÓNG</span></button>
           <button id="togFlow" type="button" class="sim-toggle on"><span data-lucide="sparkles" data-size="13"></span><span>Dòng điện</span></button>
           <button id="togThermal" type="button" class="sim-toggle"><span data-lucide="thermometer" data-size="13"></span><span>Nhiệt MBA</span></button>
           <button id="togDims" type="button" class="sim-toggle on"><span data-lucide="ruler" data-size="13"></span><span>Cao trình</span></button>
-          <button id="togSafety" type="button" class="sim-toggle"><span data-lucide="shield-alert" data-size="13"></span><span>An toàn điện</span></button>
+          <button id="togSafety" type="button" class="sim-toggle"><span data-lucide="shield-alert" data-size="13"></span><span>An toàn</span></button>
           <button id="togContext" type="button" class="sim-toggle on"><span data-lucide="trees" data-size="13"></span><span>Cảnh quan</span></button>
         </div>
       </div>
@@ -472,24 +478,27 @@
             <button type="button" class="btn btn-sm" data-sheet="bom_civil">BV-16B: KL XD</button>
           </div>
           <div class="cad-action-bar">
-            <div class="zoom-group" role="group" aria-label="Điều hướng tờ bản vẽ">
-              <button id="btnCadPrevSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ trước"><span data-lucide="chevron-left" data-size="13"></span></button>
-              <span id="cadSheetCounter" class="cad-sheet-counter">Tờ 3/17</span>
-              <button id="btnCadNextSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ tiếp theo"><span data-lucide="chevron-right" data-size="13"></span></button>
+            <div class="cad-action-group">
+              <div class="zoom-group" role="group" aria-label="Điều hướng tờ bản vẽ">
+                <button id="btnCadPrevSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ trước"><span data-lucide="chevron-left" data-size="13"></span></button>
+                <span id="cadSheetCounter" class="cad-sheet-counter">Tờ 3/17</span>
+                <button id="btnCadNextSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ tiếp theo"><span data-lucide="chevron-right" data-size="13"></span></button>
+              </div>
+              <button id="btnCadPaper" type="button" class="btn btn-sm" title="Chuyển chế độ hiển thị: Nền giấy màu / In đen trắng A3 / Nền tối CAD"><span data-lucide="file" data-size="13"></span><span>Nền giấy A3</span></button>
+              <div class="zoom-group" role="group" aria-label="Phóng to thu nhỏ bản vẽ">
+                <button id="btnCadZoomOut" type="button" class="btn btn-sm" title="Thu nhỏ"><span data-lucide="minus" data-size="13"></span></button>
+                <button id="btnCadZoomFit" type="button" class="btn btn-sm" title="Phóng vừa tờ A3 theo khung nhìn">Vừa khung</button>
+                <button id="btnCadZoomReset" type="button" class="btn btn-sm" title="Xem kích thước thật 100% (chữ rõ nét)">100%</button>
+                <button id="btnCadZoomIn" type="button" class="btn btn-sm" title="Phóng to"><span data-lucide="plus" data-size="13"></span></button>
+              </div>
+              <button id="btnCadFullscreen" type="button" class="btn btn-sm" title="Xem bản vẽ 2D toàn màn hình"><span data-lucide="maximize-2" data-size="13"></span><span>Toàn MH</span></button>
             </div>
-            <button id="btnCadPaper" type="button" class="btn btn-sm" title="Chuyển chế độ hiển thị: Nền giấy màu / In đen trắng A3 / Nền tối CAD"><span data-lucide="file" data-size="13"></span><span>Nền giấy A3</span></button>
-            <div class="zoom-group" role="group" aria-label="Phóng to thu nhỏ bản vẽ">
-              <button id="btnCadZoomOut" type="button" class="btn btn-sm" title="Thu nhỏ"><span data-lucide="minus" data-size="13"></span></button>
-              <button id="btnCadZoomFit" type="button" class="btn btn-sm" title="Phóng vừa tờ A3 theo khung nhìn">Vừa khung</button>
-              <button id="btnCadZoomReset" type="button" class="btn btn-sm" title="Xem kích thước thật 100% (chữ rõ nét)">100%</button>
-              <button id="btnCadZoomIn" type="button" class="btn btn-sm" title="Phóng to"><span data-lucide="plus" data-size="13"></span></button>
+            <div class="cad-action-group cad-export-group">
+              <label class="cad-bw-chk" title="Xuất bộ PDF 17 tờ A3 dạng đen trắng chuẩn in ấn kỹ thuật (bỏ chọn để xuất có màu)"><input type="checkbox" id="chkPdfBw" checked /><span>In Đ&amp;T</span></label>
+              <button id="btnDownloadSvg" type="button" class="btn btn-sm"><span data-lucide="download" data-size="13"></span>SVG</button>
+              <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ 17 tờ bản vẽ A3 ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
+              <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
             </div>
-            <button id="btnCadFullscreen" type="button" class="btn btn-sm" title="Xem bản vẽ 2D toàn màn hình"><span data-lucide="maximize-2" data-size="13"></span><span>Toàn MH</span></button>
-            <span style="flex:1;min-width:6px;"></span>
-            <label class="cad-bw-chk" title="Xuất bộ PDF 17 tờ A3 dạng đen trắng chuẩn in ấn kỹ thuật (bỏ chọn để xuất có màu)"><input type="checkbox" id="chkPdfBw" checked /><span>In Đ&amp;T</span></label>
-            <button id="btnDownloadSvg" type="button" class="btn btn-sm"><span data-lucide="download" data-size="13"></span>SVG</button>
-            <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ 17 tờ bản vẽ A3 ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
-            <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
           </div>
         </div>
         <div id="cadSvgWrap" class="cad-svg-wrap"><div id="cadSvgInner" class="cad-svg-inner"></div></div>
@@ -687,6 +696,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261217_cad3"></script>
+  <script type="module" src="/js/main.js?v=20261217_cad4"></script>
 </body>
 </html>

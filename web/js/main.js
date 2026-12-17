@@ -24,6 +24,7 @@ import {
   toggleSparkle,
   emitCelebrationBurst,
 } from './fxSparkle.js';
+import { initInputSpotlight } from './inputSpotlight.js';
 import {
   apiGetCatalog,
   apiCalculate,
@@ -580,7 +581,7 @@ function applyResult(result) {
   const capInfoTxt = st.pole_cap?.enabled ? ` + Chụp +${st.pole_cap.height_m}m` : '';
   const appInfoTxt = st.approach_span?.enabled ? ` • Nhánh rẽ ${st.approach_span.span_m}m` : '';
   document.getElementById('hudSub').textContent =
-    `XT ${inp.feeder_name} • Cột ${inp.pole_number} (${st.pole_spec?.code || inp.pole_type}${capInfoTxt})${appInfoTxt} • Mang tải ${ls.load_pct}% • R_tđ = ${st.grounding.r_total_ohm} Ω`;
+    `XT ${inp.feeder_name} • Cột ${inp.pole_number} (${st.pole_spec?.code || inp.pole_type}${capInfoTxt})${appInfoTxt} • Mang tải ${fmtNum(ls.load_pct, 1)}% • R_tđ = ${fmtNum(st.grounding.r_total_ohm, 2)} Ω`;
 
   // Right Telemetry Cards
   const pFormula = ls.p_max_formula_kw ?? ls.p_max_kw;
@@ -624,11 +625,11 @@ function applyResult(result) {
 
   document.getElementById('kpiStt').textContent = `${fmtNum(ls.s_tt_kva)} kVA`;
   document.getElementById('kpiMba').textContent = `${elec.mba_kva} kVA (ĐX: ${ls.recommended_kva})`;
-  document.getElementById('kpiLoadPct').textContent = `${ls.load_pct}%`;
+  document.getElementById('kpiLoadPct').textContent = `${fmtNum(ls.load_pct, 1)}%`;
 
   const meter = document.getElementById('loadMeter');
   meter.style.width = `${Math.min(100, ls.load_pct)}%`;
-  meter.style.background = ls.load_pct > 90 ? '#ef4444' : (ls.load_pct > 75 ? '#f59e0b' : '#22c55e');
+  meter.style.background = ls.load_pct > 90 ? '#ef4444' : (ls.load_pct > 75 ? '#f59e0b' : '#10b981');
 
   // Top pinned critical alert banner at the very top of Right Panel
   const topBanner = document.getElementById('topAlertBanner');
@@ -652,30 +653,32 @@ function applyResult(result) {
     document.getElementById('viewportLoader')?.classList.add('hidden');
   });
 
-  document.getElementById('kpiI1').textContent = `${elec.i1_dm_a} A`;
-  document.getElementById('kpiI2').textContent = `${elec.i2_dm_a} A`;
+  document.getElementById('kpiI1').textContent = `${fmtNum(elec.i1_dm_a, 1)} A`;
+  document.getElementById('kpiI2').textContent = `${fmtNum(elec.i2_dm_a, 1)} A`;
   const kpiImaxEl = document.getElementById('kpiImax');
-  kpiImaxEl.textContent = `${elec.i2_max_overload_a} A`;
+  kpiImaxEl.textContent = `${fmtNum(elec.i2_max_overload_a, 1)} A`;
   kpiImaxEl.title = `Imax = I2đm (${elec.i2_dm_a}A) × k_qt (${elec.overload_factor ?? 1.4}) tại ${elec.voltage_lv_kv}kV (kiểm tra cáp ${elec.lv_cable_spec}, Icp=${elec.lv_cable_amp_total_a}A)`;
-  document.getElementById('kpiIsc').textContent = `${elec.i_sc_lv_ka} kA`;
+  document.getElementById('kpiIsc').textContent = `${fmtNum(elec.i_sc_lv_ka, 2)} kA`;
   document.getElementById('kpiFco').textContent = `${elec.fco_code.split(' ')[0]} / ${elec.fuse_code}`;
   const kpiMccbEl = document.getElementById('kpiMccb');
   kpiMccbEl.textContent = `AT-${elec.mccb_a}A / ${elec.ti_ratio}`;
   if (elec.mccb_imax_note) kpiMccbEl.title = elec.mccb_imax_note;
-  document.getElementById('kpiLvCable').textContent = elec.lv_cable_spec;
+  const kpiLvCableEl = document.getElementById('kpiLvCable');
+  kpiLvCableEl.textContent = String(elec.lv_cable_spec || '').replace(/-/g, '\u2011');
+  kpiLvCableEl.title = elec.lv_cable_spec;
   document.getElementById('kpiLoss').textContent = `${elec.po_w}W / ${elec.pk_w}W`;
-  document.getElementById('kpiEff').textContent = `${elec.efficiency_pct}% / ${elec.oil_temp_c}°C`;
+  document.getElementById('kpiEff').textContent = `${fmtNum(elec.efficiency_pct, 2)}% / ${fmtNum(elec.oil_temp_c, 1)}°C`;
 
   const gndEl = document.getElementById('kpiGnd');
-  gndEl.textContent = `${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'LỖI'})`;
-  gndEl.style.color = st.grounding.passed ? '#4ade80' : '#f87171';
+  gndEl.textContent = `${fmtNum(st.grounding.r_total_ohm, 2)} Ω (${st.grounding.passed ? 'ĐẠT' : 'LỖI'})`;
+  gndEl.style.color = st.grounding.passed ? '#6ee7b7' : '#fca5a5';
 
   const kpiSteelEl = document.getElementById('kpiSteel');
-  kpiSteelEl.textContent = `${fmtNum(st.total_steel_galv_kg, 2)} kg`;
+  kpiSteelEl.textContent = `${fmtNum(st.total_steel_galv_kg, 1)} kg`;
   kpiSteelEl.title = `Thép xà/giá đỡ: ${fmtNum(st.crossarm_steel_kg ?? st.total_steel_galv_kg, 2)} kg + Tiếp địa mạ kẽm: ${fmtNum(st.grounding_steel_kg ?? 0, 2)} kg (chưa gồm ${fmtNum(st.rebar_fnd_kg ?? 0, 2)} kg cốt thép móng CB300)`;
   document.getElementById('kpiConc').textContent = `${fmtNum(st.total_concrete_m3, 3)} m³`;
   const kpiWindEl = document.getElementById('kpiWind');
-  kpiWindEl.textContent = `${st.f_wind_mba_dan} daN (${st.moment_mba_danm} daN·m)`;
+  kpiWindEl.textContent = `${fmtNum(st.f_wind_mba_dan, 1)}\u00A0daN (${fmtNum(st.moment_mba_danm, 1)}\u00A0daN·m)`;
   kpiWindEl.title = `F_gió = Cx(${st.wind_drag_coeff ?? 1.2}) × W₀(${st.wind_pressure_dan} daN/m²) × S_thùng(${st.mba_wind_area_m2 ?? '-'} m²)`;
   animateCounter(document.getElementById('kpiBudget'), bg.active.total_after_tax, ' đ');
   animateCounter(document.getElementById('kpiSave'), bg.stock_savings, ' đ');
@@ -917,102 +920,108 @@ function renderBOMView(result) {
 
   const renderRows = (items, isCivil = false) => items.map((x) => `
     <tr>
-      <td>${x.stt}</td>
+      <td class="num" style="color:var(--text-dim);width:32px">${x.stt}</td>
       <td>
-        <strong>${x.name}</strong>
-        ${!isCivil ? `<span class="badge ${x.category === 'TB' ? 'badge-new' : 'badge-stock'}" style="margin-left:6px;font-size:9.5px;" title="${x.category === 'TB' ? 'Hạch toán vào Chi phí Thiết bị (Sheet TB)' : 'Vật liệu điện lắp đặt — hạch toán vào Chi phí Xây dựng (Sheet XD)'}">${x.category === 'TB' ? 'Thiết bị → TB' : 'Vật liệu → XD'}</span>` : ''}
-        ${x.note ? `<br><small style="color:#94a3b8">${x.note}</small>` : ''}
+        <div class="bom-item-head">
+          <strong>${x.name}</strong>
+          ${!isCivil ? `<span class="badge ${x.category === 'TB' ? 'badge-new' : 'badge-stock'}" title="${x.category === 'TB' ? 'Hạch toán vào Chi phí Thiết bị (Sheet TB)' : 'Vật liệu điện lắp đặt — hạch toán vào Chi phí Xây dựng (Sheet XD)'}">${x.category === 'TB' ? 'TB' : 'VL→XD'}</span>` : ''}
+        </div>
+        ${x.note ? `<span class="bom-item-note">${x.note}</span>` : ''}
       </td>
-      <td style="color:${isCivil ? '#fbbf24' : '#7dd3fc'};white-space:nowrap">${x.code}</td>
-      <td>${x.unit}</td>
+      <td class="bom-code-cell" style="color:${isCivil ? '#fcd34d' : '#7dd3fc'}">${x.code}</td>
+      <td style="white-space:nowrap;color:var(--text-secondary)">${x.unit}</td>
       <td class="num">
-        <input type="text" inputmode="decimal" class="bom-num-inp bom-qty-inp" data-id="${x.id}" value="${fmtDecClean(x.qty, 3)}" style="width:68px" title="Chỉnh sửa khối lượng" />
+        <input type="text" inputmode="decimal" class="bom-num-inp bom-qty-inp" data-id="${x.id}" value="${fmtDecClean(x.qty, 3)}" style="width:56px" title="Chỉnh sửa khối lượng" />
       </td>
       <td class="num">
-        <input type="text" inputmode="numeric" class="bom-num-inp bom-price-inp" data-id="${x.id}" value="${fmtVndRaw(x.catalog_price ?? x.unit_price)}" style="width:118px" title="Đơn giá mua mới (VNĐ — tự thêm dấu phân cách nghìn)" />
+        <input type="text" inputmode="numeric" class="bom-num-inp bom-price-inp" data-id="${x.id}" value="${fmtVndRaw(x.catalog_price ?? x.unit_price)}" style="width:96px" title="Đơn giá mua mới (VNĐ — tự thêm dấu phân cách nghìn)" />
       </td>
       <td class="num" style="white-space:nowrap">
-        <strong style="color:${x.is_stock ? '#4ade80' : '#e2e8f0'}">${fmtVnd(x.total)}</strong>
-        ${x.is_stock ? `<br><small style="color:#64748b;text-decoration:line-through">${fmtVnd(x.total_new ?? 0)}</small>` : ''}
+        <strong style="color:${x.is_stock ? '#6ee7b7' : '#f1f5f9'}">${fmtVnd(x.total)}</strong>
+        ${x.is_stock ? `<br><small style="color:var(--text-dim);text-decoration:line-through">${fmtVnd(x.total_new ?? 0)}</small>` : ''}
       </td>
       <td style="white-space:nowrap">
         <label class="bom-stock-wrap" title="Tích ô để chuyển sang VTTB Tồn kho (đơn giá = 0 đ); bỏ tích để Mua mới">
           <input type="checkbox" class="bom-stock-cb" data-id="${x.id}" ${x.is_stock ? 'checked' : ''} />
-          <span class="badge ${x.is_stock ? 'badge-stock' : 'badge-new'}">${x.is_stock ? 'Tồn kho (0đ)' : 'Mua mới'}</span>
+          <span class="badge ${x.is_stock ? 'badge-stock' : 'badge-new'}">${x.is_stock ? 'Tồn kho' : 'Mua mới'}</span>
         </label>
       </td>
     </tr>
   `).join('');
 
   el.innerHTML = `
-    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:6px;">BẢNG LIỆT KÊ VẬT TƯ - THIẾT BỊ TRẠM BIẾN ÁP (CHƯƠNG 5)</h2>
-    <p style="color:#94a3b8;margin-bottom:10px;">
-      Chọn trực tiếp từng vật tư <strong style="color:#4ade80">Tồn kho</strong> hay <strong style="color:#7dd3fc">Mua mới</strong>, chỉnh sửa số lượng & đơn giá — Dự toán, VAT và file Excel/Word sẽ tự động cập nhật theo!
-      Đang dùng tồn kho: <strong style="color:#4ade80">${stockCount}/${totalCount} hạng mục</strong> | Tổng thép mạ kẽm: <strong style="color:#fff">${bom.total_steel_kg} kg</strong> | Tổng bê tông: <strong style="color:#fff">${bom.total_concrete_m3} m³</strong>
-    </p>
-
-    <div class="bom-toolbar">
-      <button id="btnBomStockPreset" class="btn btn-sm btn-success">${icon('check-circle-2', 13)}Tồn kho chuẩn EVNCPC</button>
-      <button id="btnBomAllStockElec" class="btn btn-sm">${icon('square-check', 13)}Tồn kho toàn bộ Phần Điện</button>
-      <button id="btnBomAllNew" class="btn btn-sm btn-primary">${icon('shopping-cart', 13)}Mua mới 100% (Tất cả)</button>
-      <button id="btnBomResetAll" class="btn btn-sm">${icon('rotate-ccw', 13)}Khôi phục SL &amp; Đơn giá mặc định</button>
+    <div class="view-page-header">
+      <div>
+        <h2 class="view-page-title">${icon('package', 16)}BẢNG LIỆT KÊ VẬT TƯ - THIẾT BỊ TRẠM BIẾN ÁP (CHƯƠNG 5)</h2>
+        <p class="view-page-sub">
+          Chọn trực tiếp từng vật tư <strong style="color:#6ee7b7">Tồn kho</strong> hay <strong style="color:#7dd3fc">Mua mới</strong>, chỉnh sửa số lượng &amp; đơn giá — Dự toán, VAT và Excel/Word tự động cập nhật.
+          Tồn kho: <strong style="color:#6ee7b7">${stockCount}/${totalCount}</strong> · Thép mạ kẽm: <strong style="color:#f8fafc">${fmtNum(bom.total_steel_kg, 1)} kg</strong> · Bê tông: <strong style="color:#f8fafc">${fmtNum(bom.total_concrete_m3, 3)} m³</strong>
+        </p>
+      </div>
     </div>
 
-    <h3 class="budget-sec-title" style="color:#fbbf24;font-size:13px;margin:10px 0 4px;">I. PHẦN THIẾT BỊ VÀ VẬT LIỆU ĐIỆN</h3>
+    <div class="bom-toolbar">
+      <button id="btnBomStockPreset" class="btn btn-sm btn-success">${icon('check-circle-2', 13)}Tồn kho EVNCPC</button>
+      <button id="btnBomAllStockElec" class="btn btn-sm">${icon('square-check', 13)}Tồn kho Phần Điện</button>
+      <button id="btnBomAllNew" class="btn btn-sm btn-primary">${icon('shopping-cart', 13)}Mua mới 100%</button>
+      <button id="btnBomResetAll" class="btn btn-sm">${icon('rotate-ccw', 13)}Khôi phục mặc định</button>
+    </div>
+
+    <h3 class="budget-sec-title" style="color:#fcd34d;margin-top:8px;">I. PHẦN THIẾT BỊ VÀ VẬT LIỆU ĐIỆN</h3>
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table bom-table">
         <thead>
           <tr>
-            <th>STT</th><th>Vật tư - Thiết bị</th><th>Mã hiệu</th><th>ĐVT</th>
-            <th class="num">Số lượng</th><th class="num">Đơn giá mua mới</th><th class="num">Thành tiền thực chi</th><th>Nguồn: Mua mới / Tồn kho</th>
+            <th class="num">STT</th><th>Vật tư - Thiết bị</th><th>Mã hiệu</th><th>ĐVT</th>
+            <th class="num">SL</th><th class="num">Đơn giá (đ)</th><th class="num">Thực chi</th><th>Nguồn</th>
           </tr>
         </thead>
         <tbody>
           ${renderRows(bom.electrical, false)}
-          <tr style="background:#172540;font-weight:700">
-            <td colspan="6">TỔNG PHẦN ĐIỆN (Thực chi / Nếu mua mới 100%: ${fmtVnd(sumElecNew)})<br><small style="font-weight:400;color:#94a3b8">Gồm: Thiết bị chính (TB) = ${fmtVnd(rec.bom_elec_tb ?? 0)} | Vật liệu điện (VL → XD) = ${fmtVnd(rec.bom_elec_vl ?? 0)}</small></td>
-            <td class="num" style="color:#4ade80">${fmtVnd(sumElec)}</td><td></td>
+          <tr class="tot-row">
+            <td colspan="6">TỔNG PHẦN ĐIỆN (Mua mới 100%: ${fmtVnd(sumElecNew)})<br><small style="font-weight:500;color:var(--text-dim)">Thiết bị chính [TB]: ${fmtVnd(rec.bom_elec_tb ?? 0)} · Vật liệu điện [VL→XD]: ${fmtVnd(rec.bom_elec_vl ?? 0)}</small></td>
+            <td class="num" style="color:#6ee7b7">${fmtVnd(sumElec)}</td><td></td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <h3 class="budget-sec-title" style="color:#fbbf24;font-size:13px;margin:18px 0 4px;">II. PHẦN XÂY DỰNG (CỘT BTLT, XÀ MẠ KẼM, MÓNG, TIẾP ĐỊA)</h3>
+    <h3 class="budget-sec-title" style="color:#fcd34d;">II. PHẦN XÂY DỰNG (CỘT BTLT, XÀ MẠ KẼM, MÓNG, TIẾP ĐỊA)</h3>
     <div class="table-scroll">
-      <table class="data-table">
+      <table class="data-table bom-table">
         <thead>
           <tr>
-            <th>STT</th><th>Hạng mục xây dựng</th><th>Mã hiệu</th><th>ĐVT</th>
-            <th class="num">Khối lượng</th><th class="num">Đơn giá mua mới</th><th class="num">Thành tiền thực chi</th><th>Nguồn: Mua mới / Tồn kho</th>
+            <th class="num">STT</th><th>Hạng mục xây dựng</th><th>Mã hiệu</th><th>ĐVT</th>
+            <th class="num">KL</th><th class="num">Đơn giá (đ)</th><th class="num">Thực chi</th><th>Nguồn</th>
           </tr>
         </thead>
         <tbody>
           ${renderRows(bom.civil, true)}
-          <tr style="background:#172540;font-weight:700">
-            <td colspan="6">TỔNG PHẦN XÂY DỰNG (Thực chi / Nếu mua mới 100%: ${fmtVnd(sumCivilNew)})</td>
-            <td class="num" style="color:#4ade80">${fmtVnd(sumCivil)}</td><td></td>
+          <tr class="tot-row">
+            <td colspan="6">TỔNG PHẦN XÂY DỰNG (Mua mới 100%: ${fmtVnd(sumCivilNew)})</td>
+            <td class="num" style="color:#6ee7b7">${fmtVnd(sumCivil)}</td><td></td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <div class="pt-cfg-card info-card" style="margin-top:14px;">
-      <strong style="color:#7dd3fc;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">${icon('scale', 14)}GIẢI TRÌNH THÀNH PHẦN KHỐI LƯỢNG THÉP &amp; ĐỐI CHIẾU GIÁ TRỊ VTTB SANG DỰ TOÁN (KHỚP 100%)</strong>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-top:8px;font-size:12px;line-height:1.55;">
-        <div style="background:rgba(15,23,42,0.7);padding:9px 11px;border-radius:7px;border:1px solid var(--border);">
-          <div style="color:#fbbf24;font-weight:700;margin-bottom:4px;">1. Cơ cấu tổng khối lượng thép mạ kẽm (${fmtNum(bom.total_steel_kg, 2)} kg):</div>
+      <strong style="color:#7dd3fc;font-size:12.2px;display:inline-flex;align-items:center;gap:6px;">${icon('scale', 14)}GIẢI TRÌNH THÀNH PHẦN KHỐI LƯỢNG THÉP &amp; ĐỐI CHIẾU GIÁ TRỊ VTTB SANG DỰ TOÁN (KHỚP 100%)</strong>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:8px;font-size:11.8px;line-height:1.52;">
+        <div style="background:rgba(8,12,20,0.6);padding:9px 11px;border-radius:7px;border:1px solid var(--border);">
+          <div style="color:#fcd34d;font-weight:700;margin-bottom:4px;">1. Cơ cấu tổng khối lượng thép mạ kẽm (${fmtNum(bom.total_steel_kg, 2)} kg):</div>
           <div>• Thép hình xà, giá đỡ, chụp đầu cột (các dòng ĐVT = <code>Kg</code>): <strong>${fmtNum(steelCross, 2)} kg</strong></div>
           <div>• Thép cọc &amp; dây tiếp địa (dòng ĐVT = <code>Bộ</code>): <strong>${fmtNum(steelGnd, 2)} kg</strong></div>
-          <div style="color:#4ade80;font-weight:700;border-top:1px dashed var(--border);margin-top:4px;padding-top:4px;">
+          <div style="color:#6ee7b7;font-weight:700;border-top:1px solid var(--border);margin-top:5px;padding-top:5px;">
             → Cộng thép mạ kẽm: ${fmtNum(steelCross, 2)} + ${fmtNum(steelGnd, 2)} = <strong>${fmtNum(bom.total_steel_kg, 2)} kg</strong>
           </div>
-          <div style="color:#94a3b8;font-size:11px;margin-top:2px;">• Tham chiếu thêm: Cốt thép xây dựng móng cột (CB300): ${fmtNum(steelRebar, 2)} kg (hạch toán trong đơn giá móng Bê tông, không cộng vào thép xà/tiếp địa).</div>
+          <div style="color:var(--text-dim);font-size:10.8px;margin-top:3px;">• Tham chiếu: Cốt thép xây dựng móng cột (CB300): ${fmtNum(steelRebar, 2)} kg (đã gồm trong đơn giá móng Bê tông).</div>
         </div>
-        <div style="background:rgba(15,23,42,0.7);padding:9px 11px;border-radius:7px;border:1px solid var(--border);">
+        <div style="background:rgba(8,12,20,0.6);padding:9px 11px;border-radius:7px;border:1px solid var(--border);">
           <div style="color:#7dd3fc;font-weight:700;margin-bottom:4px;">2. Phân bổ VTTB Bảng kê (${fmtVnd(sumElec + sumCivil)}) → Dự toán:</div>
           <div>• Nhóm <strong>Thiết bị chính [TB]</strong> (Bảng I): <strong>${fmtVnd(rec.bom_elec_tb ?? 0)}</strong> → Vào mục <strong>Chi phí Thiết bị</strong></div>
           <div>• Nhóm <strong>Vật liệu điện [VL→XD]</strong> (Bảng I): <strong>${fmtVnd(rec.bom_elec_vl ?? 0)}</strong> + Phần XD (Bảng II): <strong>${fmtVnd(sumCivil)}</strong> = <strong>${fmtVnd(rec.xd_materials_total ?? 0)}</strong> → Vào mục <strong>Chi phí Xây dựng</strong></div>
-          <div style="color:#4ade80;font-weight:700;border-top:1px dashed var(--border);margin-top:4px;padding-top:4px;">
+          <div style="color:#6ee7b7;font-weight:700;border-top:1px solid var(--border);margin-top:5px;padding-top:5px;">
             → Khớp 100% trước lắp đặt/thí nghiệm/vận chuyển (chênh 0 đ).
           </div>
         </div>
@@ -1204,71 +1213,133 @@ function renderBudgetView(result) {
   }).join('');
 
   el.innerHTML = `
-    <h2 style="color:#38bdf8;font-size:16px;margin-bottom:8px;">BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (${nmShort})</h2>
-    <div class="norm-bar">
-      <div class="norm-bar-top">
+    <div class="view-page-header">
+      <div>
+        <h2 class="view-page-title">${icon('bar-chart-3', 16)}BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (${nmShort})</h2>
+        <p class="view-page-sub">
+          Nhấn <strong style="color:#6ee7b7">Xuất hồ sơ → Dự toán Excel (17 sheet)</strong> để tải bộ dự toán công thức sống đầy đủ <strong>15 bảng nội suy ${nmShort}</strong>.
+        </p>
+      </div>
+    </div>
+
+    <details class="budget-collapsible">
+      <summary>
         <div class="norm-bar-title">
-          ${icon('scale', 15)}
-          <span>Định mức theo <strong>${nmShort}</strong> — dữ liệu cập nhật đến ngày <strong>${nmUpd}</strong></span>
+          ${icon('scale', 14)}
+          <span>Định mức <strong>${nmShort}</strong> · cập nhật <strong>${nmUpd}</strong></span>
           <span class="norm-pill ${nmIsLatest ? 'norm-pill-ok' : 'norm-pill-arch'}">v${nmAppVer} · ${nmVid}</span>
         </div>
-        ${nmVersions.length ? `
-          <label class="norm-ver-wrap">
-            <span>Phiên bản định mức:</span>
-            <select id="selNormVersion" class="cam-select" title="Chọn bộ định mức (giữ bản cũ để tính lại hồ sơ đã phê duyệt)">
-              ${nmVersions.map((v) => `<option value="${v.id}" ${v.id === nmVid ? 'selected' : ''}>${v.label}</option>`).join('')}
-            </select>
-          </label>
-        ` : ''}
-      </div>
-      <div class="norm-actions-row">
-        <button type="button" id="btnExportNormTpl" class="btn btn-sm" title="Xuất toàn bộ định mức của phiên bản đang chọn ra file Excel mẫu chuẩn (khóa cấu trúc, chỉ mở ô số liệu)">
-          ${icon('download', 13)}Xuất file định mức mẫu (.xlsx)
-        </button>
-        <button type="button" id="btnImportNormExcel" class="btn btn-sm btn-primary" title="Chỉ nhận đúng file định mức mẫu chuẩn để đối chiếu và lưu thành phiên bản mới">
-          ${icon('upload', 13)}Nhập file định mức (.xlsx)
-        </button>
+        <span class="collapsible-caret">${icon('chevron-down', 13)}Phiên bản &amp; Cập nhật Excel mẫu</span>
+      </summary>
+      <div class="budget-collapsible-body">
+        <div class="norm-bar-top">
+          ${nmVersions.length ? `
+            <label class="norm-ver-wrap">
+              <span>Phiên bản định mức:</span>
+              <select id="selNormVersion" class="cam-select" title="Chọn bộ định mức (giữ bản cũ để tính lại hồ sơ đã phê duyệt)">
+                ${nmVersions.map((v) => `<option value="${v.id}" ${v.id === nmVid ? 'selected' : ''}>${v.label}</option>`).join('')}
+              </select>
+            </label>
+          ` : ''}
+          <div class="norm-actions-row">
+            <button type="button" id="btnExportNormTpl" class="btn btn-sm" title="Xuất toàn bộ định mức của phiên bản đang chọn ra file Excel mẫu chuẩn">
+              ${icon('download', 13)}Xuất định mức mẫu (.xlsx)
+            </button>
+            <button type="button" id="btnImportNormExcel" class="btn btn-sm btn-primary" title="Chỉ nhận đúng file định mức mẫu chuẩn để đối chiếu và lưu thành phiên bản mới">
+              ${icon('upload', 13)}Nhập định mức (.xlsx)
+            </button>
+          </div>
+        </div>
         <span class="norm-actions-hint">Chỉ nhận đúng file định mức mẫu chuẩn (từ chối file dự toán tự do).</span>
+        ${nmIsStale || !nmIsLatest ? `
+          <div class="norm-stale-banner">
+            ${icon('alert-triangle', 14)}
+            <span>${!nmIsLatest ? `Đang dùng <strong>bản lưu trữ cũ (${nmShort})</strong> — chỉ dùng để tính lại hồ sơ đã phê duyệt trước 01/07/2026.` : ''} ${nmIsStale ? `Dữ liệu định mức đã cập nhật cách đây <strong>${nmAgeMonths} tháng (&gt;12 tháng)</strong>. Vui lòng kiểm tra lại căn cứ pháp lý trước khi xuất hồ sơ.` : ''}</span>
+          </div>
+        ` : ''}
+        <details class="norm-details">
+          <summary>Căn cứ từng nhóm (${nmSources.length} văn bản · HL ${nmEff}), nhật ký thay đổi &amp; quy trình cập nhật</summary>
+          <div class="norm-details-body">
+            <div class="table-scroll table-auto-h" style="margin-top:6px;">
+              <table class="data-table" style="font-size:11.8px;">
+                <thead><tr><th>Nhóm định mức / đơn giá</th><th>Số hiệu văn bản</th><th>Ban hành</th><th>Hiệu lực</th></tr></thead>
+                <tbody>
+                  ${nmSources.map((s) => `<tr><td>${s.group}</td><td><strong>${s.doc_no}</strong></td><td>${s.issued_date}</td><td>${s.effective_date}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="norm-meta-grid">
+              <div>
+                <strong style="color:#7dd3fc;">Nhật ký phiên bản (${nmVid}):</strong>
+                <ul>${nmChangelog.map((c) => `<li>${c}</li>`).join('')}</ul>
+              </div>
+              <div>
+                <strong style="color:#6ee7b7;">Quy trình khi có Thông tư mới:</strong>
+                <ul>${nmWorkflow.map((w) => `<li>${w}</li>`).join('')}</ul>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
-      ${nmIsStale || !nmIsLatest ? `
-        <div class="norm-stale-banner">
-          ${icon('alert-triangle', 14)}
-          <span>${!nmIsLatest ? `Đang dùng <strong>bản lưu trữ cũ (${nmShort})</strong> — chỉ dùng để tính lại hồ sơ đã phê duyệt trước 01/07/2026.` : ''} ${nmIsStale ? `Dữ liệu định mức đã cập nhật cách đây <strong>${nmAgeMonths} tháng (&gt;12 tháng)</strong>. Vui lòng kiểm tra lại căn cứ pháp lý trước khi xuất hồ sơ.` : ''}</span>
-        </div>
-      ` : ''}
-      <details class="norm-details">
-        <summary>Căn cứ từng nhóm (${nmSources.length} văn bản · HL ${nmEff}), nhật ký thay đổi &amp; quy trình cập nhật Excel mẫu</summary>
-        <div class="norm-details-body">
-          <div class="table-scroll table-auto-h" style="margin-top:6px;">
-            <table class="data-table" style="font-size:12px;">
-              <thead><tr><th>Nhóm định mức / đơn giá</th><th>Số hiệu văn bản</th><th>Ban hành</th><th>Hiệu lực</th></tr></thead>
-              <tbody>
-                ${nmSources.map((s) => `<tr><td>${s.group}</td><td><strong>${s.doc_no}</strong></td><td>${s.issued_date}</td><td>${s.effective_date}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div class="norm-meta-grid">
-            <div>
-              <strong style="color:#7dd3fc;">Nhật ký phiên bản (${nmVid}):</strong>
-              <ul>${nmChangelog.map((c) => `<li>${c}</li>`).join('')}</ul>
-            </div>
-            <div>
-              <strong style="color:#86efac;">Quy trình khi có Thông tư mới:</strong>
-              <ul>${nmWorkflow.map((w) => `<li>${w}</li>`).join('')}</ul>
-            </div>
-          </div>
-        </div>
-      </details>
+    </details>
+
+    <div class="budget-summary-grid">
+      <div class="big-kpi kpi-primary">
+        <label>Tổng mức đầu tư áp dụng (Sau VAT)</label>
+        <div id="bigKpiActive" class="val">${fmtVnd(a.total_after_tax)}</div>
+        <div class="sub" style="color:#6ee7b7">${result.budget.use_inventory_stock ? 'Đang áp dụng tận dụng VTTB tồn kho' : 'Phương án mua sắm mới 100%'}</div>
+      </div>
+      <div class="big-kpi kpi-secondary">
+        <label>Tổng mức đầu tư mua mới 100%</label>
+        <div id="bigKpiNew" class="val">${fmtVnd(n.total_after_tax)}</div>
+        <div class="sub">Gồm MBA, FCO, CSV, Tủ hạ thế, Cáp mới</div>
+      </div>
+      <div class="big-kpi kpi-amber">
+        <label>Tiết kiệm từ VTTB tồn kho</label>
+        <div id="bigKpiSave" class="val">${fmtVnd(result.budget.stock_savings)}</div>
+        <div class="sub">Tổn thất MBA: ${fmtNum(result.electrical.annual_loss_kwh, 0)} kWh/năm</div>
+      </div>
     </div>
-    <p style="color:var(--text-secondary);font-size:12.5px;margin-bottom:12px;line-height:1.5;">
-      ${icon('lightbulb', 14)} Nhấn <strong style="color:#86efac">Xuất hồ sơ → Dự toán Excel (17 sheet)</strong> để tải bộ dự toán liên kết công thức sống đầy đủ <strong>15 bảng nội suy ${nmShort}</strong> (tách riêng trong <code>engine/norms/${nmVid}.json</code>). Sửa đơn giá, tỷ lệ hoặc chi phí khảo sát ngay bên dưới sẽ tự động tính lại toàn bộ!
-    </p>
-    <div class="pt-cfg-card info-card" style="margin-bottom:12px;">
+
+    <div class="table-scroll table-auto-h">
+      <table class="data-table">
+        <thead>
+          <tr><th class="num" style="width:36px">STT</th><th>Khoản mục chi phí</th><th class="num">Trước thuế</th><th class="num">Thuế VAT</th><th class="num">Sau thuế</th><th class="num">Mua mới 100%</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((r) => r.bt === null ? `
+            <tr class="${r.cls}" data-bkey="${r.key}">
+              <td class="num">${r.stt}</td>
+              <td colspan="5">${r.label}</td>
+            </tr>
+          ` : `
+            <tr class="${r.cls}" data-bkey="${r.key}">
+              <td class="num">${r.stt}</td>
+              <td>${r.label}</td>
+              <td class="num">${fmtVnd(r.bt)}</td>
+              <td class="num">${fmtVnd(r.vat)}</td>
+              <td class="num"><strong>${fmtVnd(r.at)}</strong></td>
+              <td class="num" style="color:var(--text-dim)">${fmtVnd(r.nw)}</td>
+            </tr>
+          `).join('')}
+          <tr class="tot-row" data-bkey="total">
+            <td></td>
+            <td>TỔNG CỘNG TỔNG DỰ TOÁN</td>
+            <td class="num">${fmtVnd(a.total_before_tax)}</td>
+            <td class="num">${fmtVnd(a.vat)}</td>
+            <td class="num" style="color:#6ee7b7">${fmtVnd(a.total_after_tax)}</td>
+            <td class="num" style="color:#7dd3fc">${fmtVnd(n.total_after_tax)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pt-cfg-card info-card" style="margin-top:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-        <strong style="color:#7dd3fc;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">${icon('scale', 14)}Tùy chọn hệ số &amp; chi phí theo TT38/2026/TT-BXD · NĐ 214/2025 · NĐ 193/2026 · VB 9225 · CV 1000/VN-ĐL3</strong>
-        <span style="font-size:12px;color:#fbbf24;">Tỷ trọng TB / (XD+TB) = <strong>${fmtNum(a.tb_ratio_pct ?? 0, 2)}%</strong> → k_TB = <strong>${fmtNum(qf.k_tb ?? 1, 1)}</strong></span>
+        <strong style="color:#7dd3fc;font-size:12.2px;display:inline-flex;align-items:center;gap:6px;">${icon('scale', 14)}Tùy chọn hệ số &amp; chi phí (TT38/2026 · NĐ 214/2025 · NĐ 193/2026 · VB 9225)</strong>
+        <span style="font-size:11.6px;color:#fcd34d;font-family:var(--font-mono);">TB/(XD+TB) = <strong>${fmtNum(a.tb_ratio_pct ?? 0, 2)}%</strong> → k_TB = <strong>${fmtNum(qf.k_tb ?? 1, 1)}</strong></span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:10px 18px;font-size:12.2px;color:var(--text-main);margin-bottom:10px;">
+      <div style="display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11.8px;color:var(--text-main);margin-bottom:10px;">
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_self_managed" ${opts.qlda_self_managed !== false ? 'checked' : ''} /> CĐT tự QLDA (×0,8)</label>
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_special_region" ${opts.qlda_special_region ? 'checked' : ''} /> Địa bàn ĐBKK (×1,35)</label>
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="qlda_multi_province" ${opts.qlda_multi_province ? 'checked' : ''} /> ≥ 2 tỉnh (×1,1)</label>
@@ -1277,15 +1348,15 @@ function renderBudgetView(result) {
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_audit" ${opts.include_audit !== false ? 'checked' : ''} /> Kiểm toán độc lập (NĐ 193/2026)</label>
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_insurance" ${opts.include_insurance ? 'checked' : ''} /> Bảo hiểm CT (CV 1000/VN-ĐL3)</label>
       </div>
-      <div class="pt-cfg-grid">
-        <div class="field" style="grid-column: span 2; min-width: 240px;">
-          <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span>Khảo sát — tạm tính (VNĐ, nhập thay khi có DTKS)</span>
-            ${ksIsCustom ? `<button type="button" id="btnResetKsAuto" class="sec-reset-btn" title="Quay về mức tạm tính tự động ${fmtVnd(ksAutoEst)}">Về tạm tính</button>` : ''}
-          </label>
-          <input type="text" inputmode="numeric" id="inp_cp_ks_custom" class="tt38-ks-inp" value="${ksIsCustom ? fmtVndRaw(tvd.ks || 0) : ''}" placeholder="Tạm tính: ${fmtVndRaw(ksAutoEst)} (để trống = tự động)" />
-          <small style="font-size:10.8px;color:var(--text-dim);">${ksIsCustom ? 'Đang dùng số nhập tay từ dự toán khảo sát chi tiết.' : `Tạm tính = max(12tr; 1,8% × (XD+TB)) = ${fmtVnd(ksAutoEst)}.`}</small>
-        </div>
+      <div class="field" style="margin-bottom:9px;">
+        <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span>Khảo sát — tạm tính (VNĐ, nhập thay khi có DTKS)</span>
+          ${ksIsCustom ? `<button type="button" id="btnResetKsAuto" class="sec-reset-btn" title="Quay về mức tạm tính tự động ${fmtVnd(ksAutoEst)}">Về tạm tính</button>` : ''}
+        </label>
+        <input type="text" inputmode="numeric" id="inp_cp_ks_custom" class="tt38-ks-inp" value="${ksIsCustom ? fmtVndRaw(tvd.ks || 0) : ''}" placeholder="Tạm tính: ${fmtVndRaw(ksAutoEst)} (để trống = tự động)" />
+        <small style="font-size:10.6px;color:var(--text-dim);">${ksIsCustom ? 'Đang dùng số nhập tay từ dự toán khảo sát chi tiết.' : `Tạm tính = max(12tr; 1,8% × (XD+TB)) = ${fmtVnd(ksAutoEst)}.`}</small>
+      </div>
+      <div class="pt-cfg-grid-even">
         <div class="field"><label>Tỷ lệ bảo hiểm (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="insurance_rate_pct" data-dec="3" value="${fmtDecClean(opts.insurance_rate_pct ?? 0.389, 3)}" /></div>
         <div class="field"><label>NT đóng điện TBA (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="nt_tba_rate_pct" data-dec="2" value="${fmtDecClean(opts.nt_tba_rate_pct ?? 1.45, 2)}" /></div>
         <div class="field"><label>Tỷ lệ vốn vay (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="loan_ratio_pct" data-dec="1" value="${fmtDecClean(opts.loan_ratio_pct ?? 70, 1)}" /></div>
@@ -1293,56 +1364,6 @@ function renderBudgetView(result) {
         <div class="field"><label>Thời gian vay (tháng)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="loan_months" data-dec="1" value="${fmtDecClean(opts.loan_months ?? 8, 1)}" /></div>
         <div class="field"><label>Dự phòng khối lượng (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="contingency_pct" data-dec="1" value="${fmtDecClean(opts.contingency_pct ?? 5, 1)}" /></div>
       </div>
-    </div>
-    <div class="budget-summary-grid">
-      <div class="big-kpi">
-        <label>Tổng mức đầu tư áp dụng (Sau VAT)</label>
-        <div id="bigKpiActive" class="val" style="color:#4ade80">${fmtVnd(a.total_after_tax)}</div>
-        <div class="sub">${result.budget.use_inventory_stock ? 'Đang áp dụng tận dụng VTTB tồn kho' : 'Phương án mua sắm mới 100%'}</div>
-      </div>
-      <div class="big-kpi">
-        <label>Tổng mức đầu tư nếu mua mới 100%</label>
-        <div id="bigKpiNew" class="val">${fmtVnd(n.total_after_tax)}</div>
-        <div class="sub" style="color:var(--text-secondary)">Bao gồm MBA, FCO, CSV, Tủ hạ thế, Cáp mới</div>
-      </div>
-      <div class="big-kpi">
-        <label>Giá trị tiết kiệm từ VTTB tồn kho</label>
-        <div id="bigKpiSave" class="val" style="color:#fbbf24">${fmtVnd(result.budget.stock_savings)}</div>
-        <div class="sub" style="color:#fde68a">Tổn thất điện năng năm MBA: ${fmtNum(result.electrical.annual_loss_kwh, 0)} kWh/năm</div>
-      </div>
-    </div>
-
-    <div class="table-scroll table-auto-h">
-      <table class="data-table">
-        <thead>
-          <tr><th>STT</th><th>Khoản mục chi phí</th><th class="num">Trước thuế</th><th class="num">Thuế VAT</th><th class="num">Sau thuế (Áp dụng)</th><th class="num">PA Mua mới 100%</th></tr>
-        </thead>
-        <tbody>
-          ${rows.map((r) => r.bt === null ? `
-            <tr class="${r.cls}" data-bkey="${r.key}">
-              <td>${r.stt}</td>
-              <td colspan="5">${r.label}</td>
-            </tr>
-          ` : `
-            <tr class="${r.cls}" data-bkey="${r.key}">
-              <td>${r.stt}</td>
-              <td>${r.label}</td>
-              <td class="num">${fmtVnd(r.bt)}</td>
-              <td class="num">${fmtVnd(r.vat)}</td>
-              <td class="num"><strong>${fmtVnd(r.at)}</strong></td>
-              <td class="num" style="color:var(--text-secondary)">${fmtVnd(r.nw)}</td>
-            </tr>
-          `).join('')}
-          <tr class="tot-row" data-bkey="total">
-            <td></td>
-            <td>TỔNG CỘNG TỔNG DỰ TOÁN</td>
-            <td class="num">${fmtVnd(a.total_before_tax)}</td>
-            <td class="num">${fmtVnd(a.vat)}</td>
-            <td class="num" style="color:#4ade80">${fmtVnd(a.total_after_tax)}</td>
-            <td class="num" style="color:#38bdf8">${fmtVnd(n.total_after_tax)}</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
 
     <h3 class="budget-sec-title" style="color:#93c5fd;">CHI TIẾT TƯ VẤN ĐTXD &amp; CHI PHÍ KHÁC (TT38/2026 · NĐ 214/2025 · NĐ 193/2026 · VB 9225)</h3>
@@ -1854,10 +1875,10 @@ function initPanelResizers() {
     btnHeaderRight.title = isOpen ? 'Thu gọn bảng Kết quả bên phải' : 'Mở lại bảng Kết quả bên phải';
   };
 
-  const DEFAULT_LEFT = window.innerWidth <= 1280 ? 318 : 392;
-  const DEFAULT_RIGHT = 332;
-  let lastLeftW = parseInt(localStorage.getItem('scad_left_w_v4') || String(DEFAULT_LEFT), 10) || DEFAULT_LEFT;
-  let lastRightW = parseInt(localStorage.getItem('scad_right_w_v4') || String(DEFAULT_RIGHT), 10) || DEFAULT_RIGHT;
+  const DEFAULT_LEFT = window.innerWidth <= 1280 ? 308 : 346;
+  const DEFAULT_RIGHT = 304;
+  let lastLeftW = parseInt(localStorage.getItem('scad_left_w_v5') || String(DEFAULT_LEFT), 10) || DEFAULT_LEFT;
+  let lastRightW = parseInt(localStorage.getItem('scad_right_w_v5') || String(DEFAULT_RIGHT), 10) || DEFAULT_RIGHT;
   let rafId = null;
 
   const notifyResize = () => {
@@ -1884,7 +1905,7 @@ function initPanelResizers() {
     if (!collapsed) {
       leftPanel.classList.remove('collapsed');
       lastLeftW = clamped;
-      if (save) localStorage.setItem('scad_left_w_v4', String(clamped));
+      if (save) localStorage.setItem('scad_left_w_v5', String(clamped));
     }
     if (btnLeft) btnLeft.innerHTML = icon(collapsed ? 'chevron-right' : 'chevron-left', 13);
     if (animated) {
@@ -1910,7 +1931,7 @@ function initPanelResizers() {
     if (!collapsed) {
       rightPanel.classList.remove('collapsed');
       lastRightW = clamped;
-      if (save) localStorage.setItem('scad_right_w_v4', String(clamped));
+      if (save) localStorage.setItem('scad_right_w_v5', String(clamped));
     }
     if (btnRight) btnRight.innerHTML = icon(collapsed ? 'chevron-left' : 'chevron-right', 13);
     if (animated && window.innerWidth > 1280) {
@@ -2015,6 +2036,7 @@ async function initApp() {
   hydrateIcons();
   installTapFeedback();
   initSparkleFX();
+  initInputSpotlight();
   initPanelResizers();
   // Init 3D viewport
   const canvasHost = document.getElementById('canvas3d');

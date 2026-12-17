@@ -1425,9 +1425,30 @@ function createSignageSet(poleX, zOff, inp, mats) {
 function createElevationMarker(x, y, z, text, colorHex = '#38bdf8') {
   const div = document.createElement('div');
   div.className = 'dim-label';
-  div.style.borderColor = colorHex;
-  div.style.color = colorHex;
-  div.textContent = text;
+  div.style.setProperty('--dot-color', colorHex);
+
+  const dot = document.createElement('span');
+  dot.className = 'dim-label-dot';
+  div.appendChild(dot);
+
+  const str = String(text || '').trim();
+  const match = str.match(/^([+±\-]?\d+(?:[.,]\d+)?m)\s+(.+)$/i);
+  if (match) {
+    const elev = document.createElement('span');
+    elev.className = 'dim-label-elev';
+    elev.textContent = match[1];
+    const desc = document.createElement('span');
+    desc.className = 'dim-label-desc';
+    desc.textContent = match[2];
+    div.appendChild(elev);
+    div.appendChild(desc);
+  } else {
+    const elev = document.createElement('span');
+    elev.className = 'dim-label-elev';
+    elev.textContent = str;
+    div.appendChild(elev);
+  }
+
   const obj = new CSS2DObject(div);
   obj.position.set(x, y, z);
   return obj;

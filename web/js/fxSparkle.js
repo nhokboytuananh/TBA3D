@@ -242,11 +242,11 @@ function updateGlowVisual() {
     return;
   }
   const hovering = Boolean(hoveredBtn) && !inQuietZone;
-  const scale = hovering ? 0.44 : 1.0;
-  const opacity = inQuietZone ? 0 : (hovering ? 0.92 : 0.72);
+  const scale = hovering ? 0.55 : 1.0;
+  const opacity = inQuietZone ? 0 : (hovering ? 0.42 : 0.34);
   glowEl.classList.toggle('is-hovering', hovering);
   glowEl.style.opacity = String(opacity);
-  glowEl.style.transform = `translate3d(${(pointerX - 110).toFixed(1)}px, ${(pointerY - 110).toFixed(1)}px, 0) scale(${scale})`;
+  glowEl.style.transform = `translate3d(${(pointerX - 80).toFixed(1)}px, ${(pointerY - 80).toFixed(1)}px, 0) scale(${scale})`;
 }
 
 function spawnTrailSparkle(x, y) {
