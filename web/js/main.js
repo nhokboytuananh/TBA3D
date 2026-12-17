@@ -39,23 +39,8 @@ import {
 } from './apiBridge.js';
 import {
   getDrawingSheetList,
-  renderCoverSheetSVG,
-  renderSitePlanSVG,
-  renderElevationSVG,
-  renderSingleLineSVG,
-  renderGroundingSVG,
-  renderGroundingWiringSVG,
-  renderCabinetSVG,
-  renderCabinetShellSVG,
-  renderArmMbaSVG,
-  renderArmFcoSVG,
-  renderArmCsvSVG,
-  renderArmTopSVG,
-  renderArmCabSVG,
-  renderArmClampSVG,
-  renderFoundationPlanSVG,
-  renderBomElecSheetSVG,
-  renderBomCivilSheetSVG,
+  renderDrawingSheetByKey,
+  renderAllActiveSvgs,
 } from './drawings2d.js';
 
 const fmtVnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' đ';
@@ -131,7 +116,7 @@ const SECTION_FIELDS = {
 let catalogData = null;
 let currentParams = null;
 let currentResult = null;
-let activeSheet2D = 'elev';
+let activeSheet2D = 'pl_cover';
 let cadPaperTheme = 'paper'; // 'paper' (nền trắng màu) | 'bw' (in đen trắng A3) | 'dark'
 let cadZoom = 1.0;
 let cadZoomMode = 'fit'; // 'fit' | 'manual'
@@ -797,57 +782,89 @@ function applyCadZoomUI() {
   if (btnFit) btnFit.classList.toggle('btn-primary', cadZoomMode === 'fit');
 }
 
-const CAD_SHEET_RENDERERS = {
-  cover: renderCoverSheetSVG,
-  site: renderSitePlanSVG,
-  elev: renderElevationSVG,
-  sld: renderSingleLineSVG,
-  gnd: renderGroundingSVG,
-  gnd_wire: renderGroundingWiringSVG,
-  cab: renderCabinetSVG,
-  cab_shell: renderCabinetShellSVG,
-  arm_mba: renderArmMbaSVG,
-  arm_fco: renderArmFcoSVG,
-  arm_csv: renderArmCsvSVG,
-  arm_top: renderArmTopSVG,
-  arm_cab: renderArmCabSVG,
-  arm_clamp: renderArmClampSVG,
-  fnd: renderFoundationPlanSVG,
-  bom_elec: renderBomElecSheetSVG,
-  bom_civil: renderBomCivilSheetSVG,
-};
-const CAD_SHEET_ORDER = Object.keys(CAD_SHEET_RENDERERS);
+let _lastSheetSig = '';
 
-function renderAll17Svgs(theme = 'paper') {
-  return CAD_SHEET_ORDER.map((k) => CAD_SHEET_RENDERERS[k](currentResult, theme));
+function getActiveSheetList() {
+  return currentResult ? getDrawingSheetList(currentResult) : [];
+}
+
+function rebuildCadSheetStrip() {
+  const strip = document.getElementById('cadSheetStrip');
+  const warnBanner = document.getElementById('cadSampleWarnBanner');
+  if (!strip || !currentResult) return;
+
+  const sheets = getActiveSheetList();
+  const sig = sheets.map((s) => `${s.key}:${s.no}`).join('|');
+  if (sig !== _lastSheetSig) {
+    _lastSheetSig = sig;
+    let html = '';
+    let prevGroup = null;
+    sheets.forEach((s) => {
+      if (prevGroup && prevGroup !== s.group) {
+        html += '<span class="cad-sheet-sep" aria-hidden="true"></span>';
+      }
+      prevGroup = s.group;
+      const kindCls = s.kind === 'sample'
+        ? 'cad-sheet-btn-sample'
+        : (s.kind === 'warning' ? 'cad-sheet-btn-warn' : 'cad-sheet-btn-supp');
+      const tip = s.kind === 'sample'
+        ? `${s.no} — ${s.title}${s.symbol ? ` (${s.symbol})` : ''} [Bản vẽ mẫu 2026, tr. ${s.pdf_page}]`
+        : `${s.no} — ${s.title}`;
+      html += `<button type="button" class="btn btn-sm ${kindCls}" data-sheet="${escHtml(s.key)}" title="${escHtml(tip)}">${escHtml(s.short)}</button>`;
+    });
+    strip.innerHTML = html;
+  }
+
+  // Update sample warnings banner (e.g. >400kVA cabinet or gian_2cot/bet_kiosk)
+  if (warnBanner) {
+    const warns = currentResult.sample_drawings?.warnings || [];
+    if (warns.length > 0) {
+      warnBanner.hidden = false;
+      warnBanner.innerHTML = warns.map((w) => `<div class="cad-warn-line">⚠ ${escHtml(w.msg)}</div>`).join('');
+    } else {
+      warnBanner.hidden = true;
+      warnBanner.innerHTML = '';
+    }
+  }
 }
 
 function updateCadSheetStripActive() {
-  const btns = [...document.querySelectorAll('[data-sheet]')];
+  const sheets = getActiveSheetList();
+  const btns = [...document.querySelectorAll('#cadSheetStrip [data-sheet]')];
   btns.forEach((b) => b.classList.toggle('btn-primary', b.dataset.sheet === activeSheet2D));
   const activeBtn = btns.find((b) => b.dataset.sheet === activeSheet2D);
   activeBtn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
   const counter = document.getElementById('cadSheetCounter');
-  const idx = Math.max(0, CAD_SHEET_ORDER.indexOf(activeSheet2D));
-  if (counter) counter.textContent = `Tờ ${idx + 1}/${CAD_SHEET_ORDER.length}`;
+  const idx = Math.max(0, sheets.findIndex((s) => s.key === activeSheet2D));
+  const cur = sheets[idx];
+  if (counter) {
+    counter.textContent = cur ? `Tờ ${idx + 1}/${sheets.length} (${cur.no})` : `Tờ 0/${sheets.length}`;
+  }
 }
 
 function render2DSheet() {
   if (!currentResult) return;
+  rebuildCadSheetStrip();
+  const sheets = getActiveSheetList();
+  if (sheets.length > 0 && !sheets.some((s) => s.key === activeSheet2D)) {
+    const firstSample = sheets.find((s) => s.kind === 'sample');
+    activeSheet2D = firstSample ? firstSample.key : sheets[0].key;
+  }
   const host = document.getElementById('cadSvgInner') || document.getElementById('cadSvgWrap');
-  const fn = CAD_SHEET_RENDERERS[activeSheet2D] || renderElevationSVG;
-  host.innerHTML = fn(currentResult, cadPaperTheme);
+  host.innerHTML = renderDrawingSheetByKey(activeSheet2D, currentResult, cadPaperTheme);
   updateCadSheetStripActive();
   requestAnimationFrame(applyCadZoomUI);
 }
 
 async function exportDrawingsDxf() {
   if (!currentResult) return;
+  const sheets = getActiveSheetList();
   const isBw = Boolean(document.getElementById('chkPdfBw')?.checked);
-  showToast('Đang xuất trọn bộ 17 bản vẽ AutoCAD (.dxf) tỉ lệ 1:1 mm...');
-  const svgs = renderAll17Svgs(isBw ? 'bw' : 'paper');
+  showToast(`Đang xuất trọn bộ ${sheets.length} bản vẽ AutoCAD (.dxf) theo cấu hình...`);
+  const svgs = renderAllActiveSvgs(currentResult, isBw ? 'bw' : 'paper');
   const kva = currentResult.electrical?.mba_kva || 400;
-  const fname = `BoBanVe_TBA_${kva}kVA_17To_A3.dxf`;
+  const stCode = currentResult.inputs?.station_type || 'TBA';
+  const fname = `BoBanVe_${stCode}_${kva}kVA_${sheets.length}To_A3.dxf`;
   try {
     const blob = await apiExportDxfDrawings(svgs, readFormToParams(), fname, showToast);
     const url = URL.createObjectURL(blob);
@@ -856,7 +873,7 @@ async function exportDrawingsDxf() {
     a.download = fname;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Đã xuất bản vẽ CAD AutoCAD (.dxf) 17 tờ A3: ' + fname);
+    showToast(`Đã xuất bản vẽ CAD AutoCAD (.dxf) ${sheets.length} tờ A3: ${fname}`);
     emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
@@ -866,17 +883,19 @@ async function exportDrawingsDxf() {
 
 async function exportDrawingsPdf() {
   if (!currentResult) return;
+  const sheets = getActiveSheetList();
   const isBw = document.getElementById('chkPdfBw')?.checked ?? true;
   const modeLabel = isBw ? 'Đen/Trắng chuẩn in' : 'Màu vector';
-  showToast(`Đang kết xuất trọn bộ 17 bản vẽ A3 (${modeLabel}) PDF...`);
-  const svgs = renderAll17Svgs(isBw ? 'bw' : 'paper');
+  showToast(`Đang kết xuất trọn bộ ${sheets.length} bản vẽ A3 (${modeLabel}) PDF...`);
+  const svgs = renderAllActiveSvgs(currentResult, isBw ? 'bw' : 'paper');
   const kva = currentResult.electrical?.mba_kva || 400;
-  const fname = `BoBanVe_TBA_${kva}kVA_17To_A3${isBw ? '_DT' : ''}.pdf`;
+  const stCode = currentResult.inputs?.station_type || 'TBA';
+  const fname = `BoBanVe_${stCode}_${kva}kVA_${sheets.length}To_A3${isBw ? '_DT' : ''}.pdf`;
   try {
     const blob = await apiExportPdfDrawings(
       svgs,
       fname,
-      `Ho so Ban ve Thiet ke TBA ${kva}kVA (17 to A3) - ${currentResult.inputs?.substation_name || ''}`,
+      `Ho so Ban ve Thiet ke TBA ${kva}kVA (${sheets.length} to A3 theo mau 2026) - ${currentResult.inputs?.substation_name || ''}`,
       showToast
     );
     const url = URL.createObjectURL(blob);
@@ -885,7 +904,7 @@ async function exportDrawingsPdf() {
     a.download = fname;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Đã xuất trọn bộ 17 tờ bản vẽ A3 (${modeLabel}): ` + fname);
+    showToast(`Đã xuất trọn bộ ${sheets.length} tờ bản vẽ A3 (${modeLabel}): ${fname}`);
     emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
@@ -1789,7 +1808,7 @@ function renderSpecView(result) {
       <h3>BIÊN CHẾ HỒ SƠ BÁO CÁO KINH TẾ – KỸ THUẬT (03 TẬP)</h3>
       <ul>
         <li><strong>TẬP I: THUYẾT MINH – TỔ CHỨC XÂY DỰNG</strong> (Quyển I.1: Thuyết minh các giải pháp kỹ thuật [11 Chương] &amp; Quyển I.2: Tổ chức xây dựng [7 Chương]).</li>
-        <li><strong>TẬP II: CÁC BẢN VẼ</strong> (Bộ 17 tờ bản vẽ thi công khổ A3: BV-01 đến BV-16B, theo định hướng EVNCPC/QNPC).</li>
+        <li><strong>TẬP II: CÁC BẢN VẼ</strong> (Bộ ${getActiveSheetList().length} tờ bản vẽ khổ A3 theo bộ 51 bản vẽ mẫu EVNCPC / PC Quảng Ngãi 1/2026: TBA-101..TBA-139D &amp; tờ bổ sung PL-xx).</li>
         <li><strong>TẬP III: DỰ TOÁN &amp; PHÂN TÍCH KINH TẾ – TÀI CHÍNH</strong> (Bộ dự toán Excel 17 sheet liên kết công thức sống + PTKTTC).</li>
       </ul>
 
@@ -2233,21 +2252,25 @@ async function initApp() {
     });
   });
 
-  // 2D Sub-tabs + Paper Theme + Crisp Vector Zoom Controls (Vừa khung / 100%)
-  document.querySelectorAll('[data-sheet]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeSheet2D = btn.dataset.sheet;
-      render2DSheet();
-    });
+  // 2D Sub-tabs (event delegation for dynamic 2026 sample sheets) + Paper Theme + Vector Zoom
+  document.getElementById('cadSheetStrip')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-sheet]');
+    if (!btn) return;
+    activeSheet2D = btn.dataset.sheet;
+    render2DSheet();
   });
   document.getElementById('btnCadPrevSheet')?.addEventListener('click', () => {
-    const i = Math.max(0, CAD_SHEET_ORDER.indexOf(activeSheet2D));
-    activeSheet2D = CAD_SHEET_ORDER[(i - 1 + CAD_SHEET_ORDER.length) % CAD_SHEET_ORDER.length];
+    const sheets = getActiveSheetList();
+    if (!sheets.length) return;
+    const i = Math.max(0, sheets.findIndex((s) => s.key === activeSheet2D));
+    activeSheet2D = sheets[(i - 1 + sheets.length) % sheets.length].key;
     render2DSheet();
   });
   document.getElementById('btnCadNextSheet')?.addEventListener('click', () => {
-    const i = Math.max(0, CAD_SHEET_ORDER.indexOf(activeSheet2D));
-    activeSheet2D = CAD_SHEET_ORDER[(i + 1) % CAD_SHEET_ORDER.length];
+    const sheets = getActiveSheetList();
+    if (!sheets.length) return;
+    const i = Math.max(0, sheets.findIndex((s) => s.key === activeSheet2D));
+    activeSheet2D = sheets[(i + 1) % sheets.length].key;
     render2DSheet();
   });
   document.getElementById('btnCadPaper').addEventListener('click', (e) => {
@@ -2859,11 +2882,22 @@ async function initApp() {
   document.getElementById('btnDownloadSvg').addEventListener('click', () => {
     const svg = document.querySelector('#cadSvgWrap svg');
     if (!svg) return;
+    const sheets = getActiveSheetList();
+    const cur = sheets.find((s) => s.key === activeSheet2D);
+    const noSlug = (cur?.no || activeSheet2D).replace(/\s+/g, '');
+    const titleSlug = (cur?.title || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/Đ/g, 'D')
+      .replace(/đ/g, 'd')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 44);
     const blob = new Blob([svg.outerHTML], { type: 'image/svg+xml' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `BanVe_${activeSheet2D}_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.svg`;
+    a.download = `${noSlug}${titleSlug ? '_' + titleSlug : ''}.svg`;
     a.click();
     URL.revokeObjectURL(url);
   });

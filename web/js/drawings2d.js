@@ -29,6 +29,8 @@ import {
 } from './cadCore.js';
 
 export { getDrawingSheetList } from './cadCore.js';
+export { renderSampleSheetSVG, renderWarningSheetSVG } from './cadSampleSheets.js';
+import { renderSampleSheetSVG, renderWarningSheetSVG } from './cadSampleSheets.js';
 export {
   renderSitePlanSVG,
   renderCabinetShellSVG,
@@ -39,6 +41,7 @@ export {
   renderArmCabSVG,
   renderArmClampSVG,
 } from './cadFabrication.js';
+import { renderSitePlanSVG } from './cadFabrication.js';
 
 // Local helpers kept lean (shared primitives live in cadCore.js)
 
@@ -127,70 +130,83 @@ function svgElevMarker(xLineEnd, yGeom, yLabel, text, color, p) {
 }
 
 // =========================================================================
-// SHEET BV-01: BÌA & DANH MỤC HỒ SƠ BẢN VẼ THI CÔNG (DYNAMIC 17 TỜ A3)
+// SHEET PL-01: BÌA & DANH MỤC HỒ SƠ BẢN VẼ (TỜ BỔ SUNG CHƯƠNG TRÌNH — ĐỘNG)
 // =========================================================================
 export function renderCoverSheetSVG(result, paperTheme = 'paper') {
   const p = getCadPalette(paperTheme);
   const inp = result.inputs;
   const elec = result.electrical;
   const st = result.structural;
+  const sd = result.sample_drawings || {};
   const W = SHEET_W, H = SHEET_H;
   const vLabel = elec.voltage_label || `${elec.voltage_hv_kv}/${elec.voltage_lv_kv}kV`;
   const sheets = getDrawingSheetList(result);
-  const tocRows = sheets.map((s, i) => [String(i + 1).padStart(2, '0'), s.no, s.title, s.scale, 'A3']);
+  const sampleCount = sheets.filter((s) => s.kind === 'sample').length;
+  const suppCount = sheets.filter((s) => s.kind !== 'sample').length;
 
+  const tocRows = sheets.map((s, i) => {
+    const srcTag = s.kind === 'sample'
+      ? `Mẫu 2026 (tr. ${s.pdf_page})`
+      : (s.kind === 'warning' ? 'Cảnh báo thiếu mẫu' : 'Tờ bổ sung CT');
+    const titleDisp = s.symbol ? `${s.title} (${s.symbol})` : s.title;
+    return [String(i + 1).padStart(2, '0'), s.no, titleDisp, srcTag, s.scale || 'KTL'];
+  });
+
+  const compact = tocRows.length > 18;
   const tocTbl = svgWrappedTable(
-    52,
-    208,
-    `DANH MỤC CÁC BẢN VẼ TRONG HỒ SƠ (${sheets.length} TỜ KHỔ A3 — TIÊU CHUẨN EVNCPC/QNPC)`,
+    42,
+    182,
+    `DANH MỤC HỒ SƠ BẢN VẼ THEO CẤU HÌNH (${sheets.length} TỜ A3: ${sampleCount} TỜ MẪU 2026 + ${suppCount} TỜ BỔ SUNG / CẢNH BÁO)`,
     [
-      { label: 'STT', w: 46, align: 'center' },
-      { label: 'KÝ HIỆU', w: 86, align: 'center', bold: true, color: (pl) => pl.hvRed },
-      { label: 'TÊN BẢN VẼ THIẾT KẾ', w: 890, align: 'left', bold: true },
-      { label: 'TỶ LỆ', w: 102, align: 'center' },
-      { label: 'KHỔ GIẤY', w: 92, align: 'center' },
+      { label: 'STT', w: 40, align: 'center' },
+      { label: 'SỐ BẢN VẼ', w: 102, align: 'center', bold: true, color: (pl) => pl.hvRed },
+      { label: 'TÊN BẢN VẼ & KÝ HIỆU', w: 800, align: 'left', bold: true },
+      { label: 'PHÂN LOẠI / NGUỒN', w: 196, align: 'center', color: (pl, v) => (String(v).startsWith('Mẫu') ? pl.gndGreen : (String(v).startsWith('Cảnh') ? pl.warnAmber : pl.inkMuted)) },
+      { label: 'TỶ LỆ', w: 98, align: 'center' },
     ],
     tocRows,
     p,
-    { fontSize: 9.0, headFs: 8.6, minRowH: 22.5, headH: 25 }
+    { fontSize: compact ? 7.8 : 8.4, headFs: 8.2, minRowH: compact ? 16.5 : 19.5, headH: 22 }
   );
 
   return `
-  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-sheet-no="PL-01" data-sheet-title="BÌA &amp; DANH MỤC BẢN VẼ (TỜ BỔ SUNG CHƯƠNG TRÌNH)" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
     ${cadDefs(p)}
     <rect x="0" y="0" width="${W}" height="${H}" fill="${p.bg}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="${LW.border}"/>
     <rect x="16" y="16" width="${W - 32}" height="${H - 32}" fill="none" stroke="${p.frame}" stroke-width="0.9"/>
 
-    <text x="${W / 2}" y="54" fill="${p.ink}" font-size="16" font-weight="800" text-anchor="middle">${esc((inp.investor || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG').toUpperCase())}</text>
-    <text x="${W / 2}" y="76" fill="${p.inkMid}" font-size="13.5" font-weight="700" text-anchor="middle">${esc((inp.consultant || 'CÔNG TY ĐIỆN LỰC / ĐƠN VỊ TƯ VẤN').toUpperCase())}</text>
-    <line x1="440" y1="86" x2="880" y2="86" stroke="${p.frame}" stroke-width="1.3"/>
+    <text x="${W / 2}" y="46" fill="${p.ink}" font-size="14.5" font-weight="800" text-anchor="middle">${esc((inp.investor || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG').toUpperCase())}</text>
+    <text x="${W / 2}" y="66" fill="${p.inkMid}" font-size="12.5" font-weight="700" text-anchor="middle">${esc((inp.consultant || 'CÔNG TY ĐIỆN LỰC QUẢNG NGÃI').toUpperCase())}</text>
+    <line x1="440" y1="74" x2="880" y2="74" stroke="${p.frame}" stroke-width="1.2"/>
 
-    <text x="${W / 2}" y="118" fill="${p.hvRed}" font-size="19" font-weight="800" text-anchor="middle">HỒ SƠ BẢN VẼ THIẾT KẾ BẢN VẼ THI CÔNG (TKBVTC)</text>
-    <text x="${W / 2}" y="144" fill="${p.lvBlue}" font-size="14" font-weight="800" text-anchor="middle">CÔNG TRÌNH: ${esc((inp.project_name || '').toUpperCase())}</text>
-    <text x="${W / 2}" y="168" fill="${p.ink}" font-size="11.5" font-weight="700" text-anchor="middle">
-      Trạm: ${esc(inp.substation_name)} | Công suất: ${elec.mba_kva}kVA - ${esc(vLabel)} | Cột: ${esc(inp.pole_type)} (XT ${esc(inp.feeder_name)} / Cột ${esc(inp.pole_number)})
+    <text x="${W / 2}" y="102" fill="${p.hvRed}" font-size="17" font-weight="800" text-anchor="middle">BÌA &amp; DANH MỤC HỒ SƠ BẢN VẼ (TỜ BỔ SUNG CHƯƠNG TRÌNH — PL-01)</text>
+    <text x="${W / 2}" y="125" fill="${p.lvBlue}" font-size="13" font-weight="800" text-anchor="middle">CÔNG TRÌNH: ${esc((inp.project_name || '').toUpperCase())}</text>
+    <text x="${W / 2}" y="147" fill="${p.ink}" font-size="10.8" font-weight="700" text-anchor="middle">
+      Trạm: ${esc(inp.substation_name)} | ${elec.mba_kva}kVA - ${esc(vLabel)} | Cột: ${esc(inp.pole_type)} (Nhóm ${esc(sd.pole_bucket || '12m')}) | Tiếp địa: ${esc(st.grounding?.code || st.grounding?.type || '')}
     </text>
-    <text x="${W / 2}" y="188" fill="${p.inkMuted}" font-size="10.2" text-anchor="middle">Địa điểm: ${esc(inp.location || '')} | Số hiệu hồ sơ: ${esc(inp.project_code || '')}</text>
+    <text x="${W / 2}" y="166" fill="${p.inkMuted}" font-size="9.6" text-anchor="middle">
+      Các tờ đánh số TBA-101..TBA-139D trích theo bộ 51 bản vẽ định hướng EVNCPC / PC Quảng Ngãi (Tháng 1/2026). Các tờ PL-xx là tờ bổ sung của chương trình.
+    </text>
 
     ${tocTbl.svg}
 
-    <g transform="translate(52, 686)" font-size="9.5" fill="${p.inkMid}">
-      <rect x="0" y="0" width="676" height="122" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.0"/>
-      <text x="14" y="20" fill="${p.ink}" font-weight="800">THÔNG SỐ KỸ THUẬT CHỦ YẾU &amp; CĂN CỨ TIÊU CHUẨN:</text>
-      <text x="14" y="40">• Máy biến áp: ${elec.mba_kva} kVA - ${esc(vLabel)}, lõi ${elec.core_type === 'amorphous' ? 'Amorphous' : 'tôn silic'}, ${esc(elec.vector_group)} | FCO: ${esc(elec.fco_code)} (${esc(elec.fuse_code)}) | CSV: ${esc(elec.la_code)}.</text>
-      <text x="14" y="59">• Tủ điện hạ thế: KT (${esc(elec.cabinet_size_mm)}) mm, AT tổng ${elec.mccb_a}A, 03 TI ${esc(elec.ti_ratio)}, ${inp.outgoing_feeders || 4} lộ ra | R_tđ = ${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'CHƯA ĐẠT'}).</text>
-      <text x="14" y="78">• Kết cấu: Cột ${esc(inp.pole_type)}, tổng thép mạ kẽm ${st.total_steel_galv_kg} kg (xà ${st.crossarm_steel_kg} + TĐ ${st.grounding_steel_kg}), BT móng ${st.total_concrete_m3} m³, thép CB300 ${st.rebar_fnd_kg} kg.</text>
-      <text x="14" y="97">• Tiêu chuẩn: TCVN 5408:2007 (mạ ≥80µm), SS400 JIS G3101, E42 h=6mm, Bulông ≥5.6 TCVN 1916:1995, QCVN 26:2025/BCT.</text>
-      <text x="14" y="113">• Dự toán: ${esc(result.norm_meta?.short_doc || 'TT38/2026/TT-BXD')} — Tổng mức đầu tư sau VAT: ${Math.round(result.budget?.active?.total_after_tax || 0).toLocaleString('vi-VN')} VNĐ.</text>
+    <g transform="translate(42, 686)" font-size="9.0" fill="${p.inkMid}">
+      <rect x="0" y="0" width="690" height="122" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.0"/>
+      <text x="14" y="19" fill="${p.ink}" font-weight="800">THÔNG SỐ KỸ THUẬT CHỦ YẾU &amp; ĐỐI CHIẾU BỘ BẢN VẼ MẪU 2026:</text>
+      <text x="14" y="38">• Máy biến áp: ${elec.mba_kva} kVA - ${esc(vLabel)}, ${esc(elec.vector_group)} | FCO: ${esc(elec.fco_code)} (${esc(elec.fuse_code)}) | CSV: ${esc(elec.la_code)}.</text>
+      <text x="14" y="56">• Vỏ tủ hạ thế: ${elec.mba_kva <= 400 ? `KT mẫu TBA-139 (thân 1200×1400×400, nóc 1300)` : `KT tính toán ${esc(elec.cabinet_size_mm)} mm — CHƯA CÓ BẢN VẼ MẪU > 400kVA`} | R_tđ = ${st.grounding.r_total_ohm} Ω.</text>
+      <text x="14" y="74">• Kết cấu thép mạ kẽm: Tổng ${st.total_steel_galv_kg} kg (Xà &amp; dây TĐ cột: ${st.crossarm_steel_kg} kg + TĐ ngầm: ${st.grounding_steel_kg} kg), BT móng ${st.total_concrete_m3} m³.</text>
+      <text x="14" y="92">• Tiêu chuẩn gia công mẫu: TCVN 5408:2007 (mạ ≥80µm), Que hàn E42 h=6mm, Thép SS400 JIS G3101, Bu lông ≥5.6 TCVN 1916:1995.</text>
+      <text x="14" y="110">• Lưu ý: Tờ PL-01..PL-06B là tờ bổ sung hỗ trợ quản lý dự án của chương trình, không đội tên/số của bộ bản vẽ mẫu TBA-101..TBA-139D.</text>
     </g>
 
-    ${cadTitleBlock(inp, 'DANH MỤC HỒ SƠ BẢN VẼ THIẾT KẾ', 'BV-01', 'KTL', p, W, H)}
+    ${cadTitleBlock(inp, 'BÌA & DANH MỤC BẢN VẼ (TỜ BỔ SUNG CT)', 'PL-01', 'KTL', p, W, H)}
   </svg>`;
 }
 
 // =========================================================================
-// SHEET Đ-02: MẶT ĐỨNG CHÍNH + MẶT ĐỨNG CẠNH BỐ TRÍ TBA (AUTOCAD A3 QUALITY)
+// SHEET PL-03: MẶT ĐỨNG CHÍNH + MẶT ĐỨNG CẠNH BỐ TRÍ TBA (TỜ BỔ SUNG CT)
 // =========================================================================
 export function renderElevationSVG(result, paperTheme = 'paper') {
   const p = getCadPalette(paperTheme);
@@ -224,14 +240,14 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   const cabD = g.cabinet_dims_m.d * sc;
 
   const cxFront = 340;
-  const isDual = g.station_type === 'treo_2cot_hinh2' || g.station_type === 'gian_2cot' || g.station_type === 'treo_cot_doi_ngang_16m';
+  const isDual = g.station_type === 'treo_2cot_hinh2' || g.station_type === 'gian_2cot' || g.station_type === 'treo_cot_doi_ngang_16m' || g.station_type === 'treo_cot_doi_doc';
   const spPx = g.pole_spacing_m * sc;
   const p1X = isDual ? cxFront - spPx / 2 : cxFront;
   const p2X = isDual ? cxFront + spPx / 2 : cxFront;
   const mbaX =
-    g.station_type === 'treo_cot_doi_ngang_16m' ? p2X + 1.02 * sc :
+    (g.station_type === 'treo_cot_doi_ngang_16m' || g.station_type === 'treo_cot_doi_doc') ? p2X + 1.02 * sc :
     g.station_type === 'treo_2cot_hinh2' ? p2X + 0.96 * sc :
-    (g.station_type === 'treo_1cot' ? cxFront + 0.92 * sc : cxFront);
+    ((g.station_type === 'treo_1cot' || g.station_type === 'treo_cot_sat') ? cxFront + 0.92 * sc : cxFront);
   const sidePoleX = 1075;
 
   const st = result.structural || {};
@@ -2356,10 +2372,10 @@ function renderBomSingleSheet(result, paperTheme, sectionKind) {
   const isElec = sectionKind === 'elec';
   const rowsSrc = isElec ? (bom.electrical || []) : (bom.civil || []);
   const fmtVnd = (v) => Math.round(Number(v) || 0).toLocaleString('vi-VN');
-  const sheetNo = isElec ? 'BV-16A' : 'BV-16B';
+  const sheetNo = isElec ? 'PL-06A' : 'PL-06B';
   const sheetTitle = isElec
-    ? `BẢNG TỔNG HỢP KHỐI LƯỢNG VẬT TƯ - THIẾT BỊ PHẦN ĐIỆN (${elec.mba_kva}kVA)`
-    : `BẢNG TỔNG HỢP KHỐI LƯỢNG PHẦN XÂY DỰNG & CHỈ TIÊU DỰ TOÁN (${elec.mba_kva}kVA)`;
+    ? `BẢNG TỔNG HỢP KHỐI LƯỢNG VẬT TƯ - THIẾT BỊ PHẦN ĐIỆN (TỜ BỔ SUNG CT — ${elec.mba_kva}kVA)`
+    : `BẢNG TỔNG HỢP KHỐI LƯỢNG PHẦN XÂY DỰNG & DỰ TOÁN (TỜ BỔ SUNG CT — ${elec.mba_kva}kVA)`;
 
   // ZERO truncation: full A3 width (1248px) wrapped table!
   const tblRows = rowsSrc.map((it, idx) => [
@@ -2375,7 +2391,7 @@ function renderBomSingleSheet(result, paperTheme, sectionKind) {
   const tbl = svgWrappedTable(
     36,
     68,
-    isElec ? 'I. PHẦN THIẾT BỊ & VẬT LIỆU ĐIỆN TRUNG - HẠ ÁP (ĐỒNG BỘ BẢNG KÊ VTTB & DỰ TOÁN)' : 'II. PHẦN XÂY DỰNG (CỘT BTLT, XÀ MẠ KẼM, MÓNG, TIẾP ĐỊA — ĐỒNG BỘ BẢNG KÊ & DỰ TOÁN)',
+    isElec ? 'I. PHẦN THIẾT BỊ & VẬT LIỆU ĐIỆN TRUNG - HẠ ÁP (ĐỒNG BỘ BẢNG KÊ VTTB & DỰ TOÁN)' : 'II. PHẦN XÂY DỰNG (CỘT, XÀ MẠ KẼM THEO MẪU 2026, MÓNG, TIẾP ĐỊA — ĐỒNG BỘ BẢNG KÊ & DỰ TOÁN)',
     [
       { label: 'TT', w: 38, align: 'center' },
       { label: 'Tên vật tư - Thiết bị / Quy cách (đầy đủ)', w: 500, align: 'left', bold: true },
@@ -2391,22 +2407,22 @@ function renderBomSingleSheet(result, paperTheme, sectionKind) {
   );
 
   return `
-  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
+  <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" data-sheet-no="${sheetNo}" data-sheet-title="${esc(sheetTitle)}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
     ${svgSheetFrame(p, `${sheetTitle} (${vLabel})`, sheetNo, W, H)}
     ${tbl.svg}
 
     <!-- Bottom Left Summary Box matching Budget & BOM 100%! -->
     <g transform="translate(36, 686)" font-size="9.4" fill="${p.ink}">
       <rect x="0" y="0" width="690" height="122" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.1"/>
-      <text x="14" y="20" fill="${p.dimCyan}" font-weight="800">TỔNG HỢP CHỈ TIÊU KHỐI LƯỢNG &amp; DỰ TOÁN (ĐỒNG BỘ 100% VỚI TAB DỰ TOÁN &amp; BẢNG KÊ):</text>
-      <text x="14" y="42">• Tổng thép mạ kẽm (Xà ${st.crossarm_steel_kg ?? st.total_steel_galv_kg} kg + Tiếp địa ${st.grounding_steel_kg ?? 0} kg): <tspan fill="${p.lvBlue}" font-weight="800">${st.total_steel_galv_kg} kg</tspan> (Thép móng CB300: ${st.rebar_fnd_kg ?? 0} kg)</text>
-      <text x="14" y="61">• Tổng khối lượng bê tông móng cột &amp; móng thanh chống: <tspan fill="${p.lvBlue}" font-weight="800">${st.total_concrete_m3} m³</tspan> (Móng ${esc(st.foundation_spec?.code || 'MT-5')})</text>
-      <text x="14" y="80">• Hệ thống tiếp địa (${esc(st.grounding.type)} — ${st.grounding.rod_count} cọc): <tspan fill="${st.grounding.passed ? p.gndGreen : p.hvRed}" font-weight="800">R_tđ = ${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'CHƯA ĐẠT'})</tspan></text>
+      <text x="14" y="20" fill="${p.dimCyan}" font-weight="800">TỔNG HỢP CHỈ TIÊU KHỐI LƯỢNG &amp; DỰ TOÁN (ĐỒNG BỘ 100% VỚI CATALOG MẪU &amp; DỰ TOÁN):</text>
+      <text x="14" y="42">• Tổng thép mạ kẽm (Xà &amp; dây TĐ cột ${st.crossarm_steel_kg ?? st.total_steel_galv_kg} kg + TĐ ngầm ${st.grounding_steel_kg ?? 0} kg): <tspan fill="${p.lvBlue}" font-weight="800">${st.total_steel_galv_kg} kg</tspan></text>
+      <text x="14" y="61">• Tổng khối lượng bê tông móng cột &amp; móng TC-MBA (TBA-129): <tspan fill="${p.lvBlue}" font-weight="800">${st.total_concrete_m3} m³</tspan> (Móng ${esc(st.foundation_spec?.code || 'MT-5')})</text>
+      <text x="14" y="80">• Hệ thống tiếp địa (${esc(st.grounding.code || st.grounding.type)} — ${st.grounding.rod_count} cọc/giếng): <tspan fill="${st.grounding.passed ? p.gndGreen : p.hvRed}" font-weight="800">R_tđ = ${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'CHƯA ĐẠT'})</tspan></text>
       <text x="14" y="99">• TMĐT áp dụng (Sau VAT): <tspan fill="${p.hvRed}" font-weight="800">${bg ? fmtVnd(bg.total_after_tax) + ' VNĐ' : '-'}</tspan> | Tiết kiệm tồn kho: ${fmtVnd(result.budget?.stock_savings || 0)} VNĐ</text>
-      <text x="14" y="114" fill="${p.inkMuted}" font-size="8.1">Căn cứ định mức: ${esc(result.norm_meta?.short_doc || 'TT38/2026/TT-BXD')} — cập nhật ${esc(result.norm_meta?.updated_date_vn || '')} (${esc(result.norm_meta?.version_id || '')}).</text>
+      <text x="14" y="114" fill="${p.inkMuted}" font-size="8.1">Tờ bổ sung của chương trình (${sheetNo}) — Căn cứ định mức: ${esc(result.norm_meta?.short_doc || 'TT38/2026/TT-BXD')}.</text>
     </g>
 
-    ${cadTitleBlock(inp, isElec ? `KHỐI LƯỢNG PHẦN ĐIỆN TBA ${elec.mba_kva}kVA` : `KHỐI LƯỢNG PHẦN XÂY DỰNG TBA ${elec.mba_kva}kVA`, sheetNo, 'KTL', p, W, H)}
+    ${cadTitleBlock(inp, isElec ? `KHỐI LƯỢNG ĐIỆN (BỔ SUNG CT)` : `KHỐI LƯỢNG XÂY DỰNG (BỔ SUNG CT)`, sheetNo, 'KTL', p, W, H)}
   </svg>`;
 }
 
@@ -2421,3 +2437,69 @@ export function renderBomCivilSheetSVG(result, paperTheme = 'paper') {
 export function renderBomSheetSVG(result, paperTheme = 'paper') {
   return renderBomCivilSheetSVG(result, paperTheme);
 }
+
+function tagSvgMetadata(svgStr, sheetNo, sheetTitle) {
+  if (!svgStr || typeof svgStr !== 'string') return svgStr;
+  if (svgStr.includes('data-sheet-no=')) return svgStr;
+  return svgStr.replace('<svg ', `<svg data-sheet-no="${esc(sheetNo)}" data-sheet-title="${esc(sheetTitle)}" `);
+}
+
+/**
+ * Unified dynamic sheet renderer for ALL active sheets (2026 sample sheets TBA-101..139D,
+ * warning sheets CB-01/CB-02, and clearly marked program supplemental sheets PL-01..PL-06B).
+ */
+export function renderDrawingSheetByKey(sheetKey, result, paperTheme = 'paper') {
+  if (!result) return '';
+  if (String(sheetKey || '').startsWith('sample:')) {
+    const sheetId = sheetKey.slice('sample:'.length);
+    return renderSampleSheetSVG(sheetId, result, paperTheme);
+  }
+  if (sheetKey === 'warn_station' || sheetKey === 'warn_cabinet') {
+    return renderWarningSheetSVG(sheetKey, result, paperTheme);
+  }
+  const sheetMeta = getDrawingSheetList(result).find((s) => s.key === sheetKey) || { no: sheetKey, title: '' };
+  let raw = '';
+  switch (sheetKey) {
+    case 'pl_cover':
+    case 'cover':
+      raw = renderCoverSheetSVG(result, paperTheme);
+      break;
+    case 'pl_site_plan':
+    case 'site':
+      raw = renderSitePlanSVG(result, paperTheme);
+      break;
+    case 'pl_elevation':
+    case 'elev':
+      raw = renderElevationSVG(result, paperTheme);
+      break;
+    case 'pl_foundation':
+    case 'fnd':
+      raw = renderFoundationPlanSVG(result, paperTheme);
+      break;
+    case 'pl_grounding_legacy':
+    case 'gnd':
+      raw = renderGroundingSVG(result, paperTheme);
+      break;
+    case 'pl_bom_elec':
+    case 'bom_elec':
+      raw = renderBomElecSheetSVG(result, paperTheme);
+      break;
+    case 'pl_bom_civil':
+    case 'bom_civil':
+      raw = renderBomCivilSheetSVG(result, paperTheme);
+      break;
+    default:
+      raw = renderCoverSheetSVG(result, paperTheme);
+      break;
+  }
+  return tagSvgMetadata(raw, sheetMeta.no, sheetMeta.title);
+}
+
+/**
+ * Render ALL active sheets in order for PDF / DXF export.
+ */
+export function renderAllActiveSvgs(result, paperTheme = 'bw') {
+  const sheets = getDrawingSheetList(result);
+  return sheets.map((s) => renderDrawingSheetByKey(s.key, result, paperTheme));
+}
+

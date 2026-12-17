@@ -9,8 +9,14 @@ Grounded directly in real design documents from:
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Dict, Any, List
 from .norms_loader import load_norm_pack, interp_norm_rate
+from .sample_drawings import (
+    get_tc_foundation_spec,
+    get_sample_cabinet_400_dims,
+    get_sample_grounding_catalog,
+)
 
 _DEFAULT_NORM_PACK = load_norm_pack()
+_SAMPLE_CAB_400_DIMS = get_sample_cabinet_400_dims()
 
 
 def excel_round(val: float, ndigits: int = 0):
@@ -154,6 +160,12 @@ MBA_CATALOG: Dict[int, Dict[str, Any]] = {
         "busbar_spec": "120x10 (x2)", "cabinet_size": [2000, 1500, 800],
     },
 }
+
+# Đồng bộ kích thước vỏ tủ đến 400 kVA theo đúng bản vẽ mẫu TBA-139 / TBA-139C (1200×1400×400, nóc 1300).
+# Các cấp công suất > 400 kVA giữ kích thước riêng, tuyệt đối không mượn vỏ tủ 400 kVA.
+for _kva, _mba_row in MBA_CATALOG.items():
+    if _kva <= 400:
+        _mba_row["cabinet_size"] = list(_SAMPLE_CAB_400_DIMS)
 
 # Quy cách cột BTLT ly tâm chuẩn TCVN 5847:2016 (đường kính ngọn & gốc, độ chôn sâu)
 POLE_SPECS: Dict[str, Dict[str, Any]] = {
@@ -368,12 +380,7 @@ FOUNDATION_CATALOG: Dict[str, Dict[str, Any]] = {
         "bt_lot_m3": 0.65, "bt_mong_m3": 3.65, "bt_chen_m3": 0.168, "rebar_kg": 62.5,
         "excavation_m3": 18.5,
     },
-    "MONG-TC": {
-        "code": "M-TC", "name": "Móng thanh chống MBA (BT B12.5)",
-        "length_mm": 1100, "width_mm": 500, "depth_mm": 900,
-        "bt_lot_m3": 0.055, "bt_mong_m3": 0.34, "bt_chen_m3": 0.0, "rebar_kg": 0.0,
-        "excavation_m3": 0.72,
-    },
+    "MONG-TC": get_tc_foundation_spec(),
     "BE-TRAM-KIOSK": {
         "code": "BT-KIOSK", "name": "Bệ móng bê tông cốt thép trạm bệt / Kiosk + hố thu dầu",
         "length_mm": 4200, "width_mm": 2800, "depth_mm": 1200,
@@ -382,18 +389,19 @@ FOUNDATION_CATALOG: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# Quy cách hệ tiếp địa (từ bản vẽ Tiepdia-LR6.pdf, Tiepdia-LR8.pdf, sheet ctiet mong-tdia)
+# Quy cách hệ tiếp địa: ưu tiên chuẩn bộ 51 bản vẽ mẫu 2026 (TBA-120..122A) + giữ tương thích mã cũ
 GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
     "SHARED": {
-        "code": "Dùng chung", "name": "Dùng chung lưới tiếp địa TBA hiện hữu (chỉ lắp CT-TBA trên cột)",
+        "code": "Dùng chung", "name": "Dùng chung lưới tiếp địa TBA hiện hữu (chỉ lắp dây tiếp địa trên cột)",
         "rod_count": 0, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 0,
         "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
         "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
         "aux_desc": "", "aux_steel_kg": 0.0,
         "steel_kg": 0.0, "excavation_m3": 0.0, "util_factor": 1.0,
     },
+    **get_sample_grounding_catalog(),
     "LR-6": {
-        "code": "LR-6", "name": "Hệ thống tiếp địa 6 cọc L63x6 dài 2,5m (LR-6)",
+        "code": "LR-6", "name": "Hệ thống tiếp địa 6 cọc L63x6 dài 2,5m (LR-6 — mã cũ)",
         "rod_count": 6, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 25.0,
         "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
         "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
@@ -401,7 +409,7 @@ GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
         "steel_kg": 111.48, "excavation_m3": 8.80, "util_factor": 0.72,
     },
     "LR-8": {
-        "code": "LR-8", "name": "Hệ thống tiếp địa 8 cọc L63x6 dài 2,5m (LR-8)",
+        "code": "LR-8", "name": "Hệ thống tiếp địa 8 cọc L63x6 dài 2,5m (LR-8 — mã cũ)",
         "rod_count": 8, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 35.0,
         "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
         "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.888, "wire_galv_factor": 1.0,
@@ -409,7 +417,7 @@ GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
         "steel_kg": 150.06, "excavation_m3": 11.35, "util_factor": 0.67,
     },
     "LR-10": {
-        "code": "LR-10", "name": "Hệ thống tiếp địa 10 cọc L63x6 dài 2,5m (LR-10)",
+        "code": "LR-10", "name": "Hệ thống tiếp địa 10 cọc L63x6 dài 2,5m (LR-10 — mã cũ)",
         "rod_count": 10, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 45.0,
         "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
         "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
@@ -417,7 +425,7 @@ GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
         "steel_kg": 188.77, "excavation_m3": 14.87, "util_factor": 0.63,
     },
     "LR-12": {
-        "code": "LR-12", "name": "Hệ thống tiếp địa 12 cọc L63x6 dài 2,5m (LR-12)",
+        "code": "LR-12", "name": "Hệ thống tiếp địa 12 cọc L63x6 dài 2,5m (LR-12 — mã cũ)",
         "rod_count": 12, "rod_len_m": 2.5, "rod_spacing_m": 5.0, "wire_len_m": 55.0,
         "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.04,
         "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.89, "wire_galv_factor": 1.0,
@@ -425,7 +433,7 @@ GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
         "steel_kg": 227.41, "excavation_m3": 23.23, "util_factor": 0.59,
     },
     "RL-4C": {
-        "code": "RL-4C", "name": "Hệ thống tiếp địa lặp lại 4 cọc L63x6 dài 2,0m (RL-4C)",
+        "code": "RL-4C", "name": "Hệ thống tiếp địa lặp lại 4 cọc L63x6 dài 2,0m (RL-4C — mã cũ)",
         "rod_count": 4, "rod_len_m": 2.0, "rod_spacing_m": 4.0, "wire_len_m": 15.0,
         "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.0,
         "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.888, "wire_galv_factor": 1.0,
@@ -433,7 +441,7 @@ GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
         "steel_kg": 59.08, "excavation_m3": 5.20, "util_factor": 0.78,
     },
     "RL-40": {
-        "code": "RL-40", "name": "Hệ thống tiếp địa vùng núi đá 40 cọc L63x6×2m (2 hàng × 20 cọc, dài 57m)",
+        "code": "RL-40", "name": "Hệ thống tiếp địa vùng núi đá 40 cọc L63x6×2m (RL-40 — mã cũ)",
         "rod_count": 40, "rod_len_m": 2.0, "rod_spacing_m": 3.0, "wire_len_m": 134.0,
         "rod_profile": "L63x63x6", "rod_kg_m": 5.72, "rod_galv_factor": 1.0,
         "wire_profile": "Thép tròn Φ12 mạ kẽm", "wire_kg_m": 0.888, "wire_galv_factor": 1.0,
@@ -533,12 +541,12 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "show_existing_tba": False,
         "top_crossarm": "DT-10T",
         "foundation_type": "MT-5",
-        "grounding_type": "LR-6",
+        "grounding_type": "TDG-3C",
         "soil_resistivity": 65.0,
         "elevation_mba_m": 4.0,
         "elevation_fco_m": 8.0,
         "elevation_la_m": 9.0,
-        "elevation_cabinet_m": 1.4,
+        "elevation_cabinet_m": 1.5,
         "lv_cable_length_m": 8.0,
         "hv_cable_length_m": 18.0,
         "overload_factor": 1.4,
@@ -580,12 +588,12 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "show_existing_tba": False,
         "top_crossarm": "DT-10T",
         "foundation_type": "MT-5",
-        "grounding_type": "LR-6",
+        "grounding_type": "TDG-3C",
         "soil_resistivity": 70.0,
         "elevation_mba_m": 4.0,
-        "elevation_fco_m": 8.0,
-        "elevation_la_m": 9.0,
-        "elevation_cabinet_m": 1.2,
+        "elevation_fco_m": 8.7,
+        "elevation_la_m": 10.2,
+        "elevation_cabinet_m": 1.5,
         "lv_cable_length_m": 8.0,
         "hv_cable_length_m": 21.0,
         "overload_factor": 1.4,
@@ -726,7 +734,7 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "top_crossarm": "NG",
         "la_mount": "mba_lid",
         "foundation_type": "MTD-5",
-        "grounding_type": "RL-40",
+        "grounding_type": "TD-38",
         "soil_resistivity": 280.0,
         "elevation_mba_m": 4.0,
         "elevation_fco_m": 10.7,
@@ -781,7 +789,7 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "approach_tap_crossarm": True,
         "top_crossarm": "NG",
         "foundation_type": "MT-5",
-        "grounding_type": "LR-6",
+        "grounding_type": "TDG-3C",
         "soil_resistivity": 65.0,
         "elevation_mba_m": 4.2,
         "elevation_fco_m": 8.2,

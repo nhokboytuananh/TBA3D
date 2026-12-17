@@ -26,6 +26,8 @@ def build() -> None:
     py_engine_dst.mkdir(parents=True, exist_ok=True)
     for py_file in sorted((ROOT / "engine").glob("*.py")):
         shutil.copy2(py_file, py_engine_dst / py_file.name)
+    for json_file in sorted((ROOT / "engine").glob("*.json")):
+        shutil.copy2(json_file, py_engine_dst / json_file.name)
     norms_src = ROOT / "engine" / "norms"
     if norms_src.exists():
         norms_dst = py_engine_dst / "norms"

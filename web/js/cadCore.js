@@ -394,7 +394,7 @@ export const STD_NOTES_CABINET = [
  * Render a clean, auto-wrapped engineering notes box (A3 text >= 8.3px ≈ 2.65mm!).
  */
 export function svgNotesBox(x, y, width, title, notes, p, maxChars = 84, fontSize = 8.4) {
-  let cy = 22;
+  let cy = 26.5;
   const lineH = fontSize + 3.2;
   const blocks = [];
   notes.forEach((n) => {
@@ -577,33 +577,320 @@ export function buildEvnSteelBomTable(x, y, title, pieces, targetGalvKg, p, colW
 }
 
 /**
- * Single source of truth for the complete 17-sheet construction drawing set (BV-01 → BV-16B).
+ * Exact EVNCPC / PC Quảng Ngãi 2026 Sample Title Block (Style A & Style B)
+ * matching all 51 pages of BẢN VẼ ĐỊNH HƯỚNG (Tháng 1/2026).
+ */
+export function cadSampleTitleBlock(sheetMeta, catalogMeta, inp, p, w = SHEET_W, h = SHEET_H) {
+  const bw = 576, bh = 144;
+  const bx = w - 16 - bw, by = h - 16 - bh;
+  const style = sheetMeta?.title_block_style === 'B' ? 'B' : 'A';
+  const org1 = catalogMeta?.org_top || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG';
+  const org2 = catalogMeta?.org_sub || 'CÔNG TY ĐIỆN LỰC QUẢNG NGÃI';
+  const docType = catalogMeta?.doc_type || 'BẢN VẼ ĐỊNH HƯỚNG';
+  const stage = catalogMeta?.stage || 'BCKT-KT';
+  const dateLabel = catalogMeta?.date_label || 'Tháng 1/2026';
+  const dateShort = catalogMeta?.date_short || '1/2026';
+
+  const drawNo = sheetMeta?.drawing_no || sheetMeta?.no || '';
+  const titleText = String(sheetMeta?.title || '').trim();
+  const symText = String(sheetMeta?.symbol || '').trim();
+  const titleLines = wrapTextLines(titleText, 27, 2);
+
+  const signRoles = style === 'B'
+    ? [
+        ['P.Giám đốc', (inp?.sign_director || '').trim()],
+        ['CN đề án', (inp?.sign_project_lead || '').trim()],
+        ['Chủ trì TK', (inp?.sign_design_lead || '').trim()],
+        ['Người vẽ', (inp?.sign_designer || '').trim()],
+      ]
+    : [
+        ['P.Giám đốc', (inp?.sign_director || '').trim()],
+        ['C.N.D.A', (inp?.sign_project_lead || '').trim()],
+        ['C.T.T.K', (inp?.sign_design_lead || '').trim()],
+        ['Thiết kế', (inp?.sign_designer || '').trim()],
+      ];
+
+  const leftW = 266;
+  const rightW = bw - leftW;
+  const rightCx = leftW + rightW / 2;
+
+  const bottomRightCells = style === 'B'
+    ? `
+      <line x1="${leftW}" y1="112" x2="${bw}" y2="112" stroke="${p.frame}" stroke-width="1.0"/>
+      <line x1="${leftW + 96}" y1="112" x2="${leftW + 96}" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
+      <line x1="${leftW + 196}" y1="112" x2="${leftW + 196}" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
+      <text x="${leftW + 48}" y="125" fill="${p.inkMuted}" font-size="7.6" font-weight="700" text-anchor="middle">Tờ số:</text>
+      <text x="${leftW + 48}" y="138" fill="${p.ink}" font-size="9.4" font-weight="800" text-anchor="middle">${esc(sheetMeta?.pdf_page ? String(sheetMeta.pdf_page) : '01')}</text>
+      <text x="${leftW + 146}" y="125" fill="${p.inkMuted}" font-size="7.6" font-weight="700" text-anchor="middle">Ngày:</text>
+      <text x="${leftW + 146}" y="138" fill="${p.ink}" font-size="9.2" font-weight="800" text-anchor="middle">${esc(dateShort)}</text>
+      <text x="${leftW + 253}" y="125" fill="${p.inkMuted}" font-size="7.6" font-weight="700" text-anchor="middle">Ký hiệu:</text>
+      <text x="${leftW + 253}" y="138" fill="${p.hvRed}" font-size="9.8" font-weight="800" text-anchor="middle">${esc(drawNo)}</text>
+    `
+    : `
+      <line x1="${leftW}" y1="104" x2="${bw}" y2="104" stroke="${p.frame}" stroke-width="1.0"/>
+      <line x1="${leftW}" y1="126" x2="${bw}" y2="126" stroke="${p.frame}" stroke-width="0.9"/>
+      <line x1="${leftW + 92}" y1="104" x2="${leftW + 92}" y2="126" stroke="${p.frame}" stroke-width="0.9"/>
+      <line x1="${leftW + 178}" y1="104" x2="${leftW + 178}" y2="126" stroke="${p.frame}" stroke-width="0.9"/>
+      <text x="${leftW + 46}" y="118.5" fill="${p.ink}" font-size="8.4" font-weight="700" text-anchor="middle">Tỷ lệ: ${esc(sheetMeta?.scale || 'KTL')}</text>
+      <text x="${leftW + 135}" y="118.5" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle">${esc(stage)}</text>
+      <text x="${leftW + 244}" y="118.5" fill="${p.hvRed}" font-size="9.2" font-weight="800" text-anchor="middle">Bản vẽ số: ${esc(drawNo)}</text>
+      <text x="${rightCx}" y="139" fill="${p.ink}" font-size="8.8" font-weight="700" text-anchor="middle">${esc(dateLabel)}</text>
+    `;
+
+  return `
+  <g transform="translate(${bx}, ${by})" font-family="'Segoe UI', Arial, sans-serif">
+    <rect x="0" y="0" width="${bw}" height="${bh}" fill="${p.bg}" stroke="${p.frame}" stroke-width="${LW.outline}"/>
+    <line x1="${leftW}" y1="0" x2="${leftW}" y2="${bh}" stroke="${p.frame}" stroke-width="1.4"/>
+    <!-- Top Left: EVNCPC / PC Quang Ngai -->
+    <line x1="0" y1="40" x2="${leftW}" y2="40" stroke="${p.frame}" stroke-width="1.1"/>
+    <text x="${leftW / 2}" y="16" fill="${p.ink}" font-size="8.9" font-weight="800" text-anchor="middle">${esc(org1)}</text>
+    <text x="${leftW / 2}" y="31.5" fill="${p.ink}" font-size="8.7" font-weight="800" text-anchor="middle">${esc(org2)}</text>
+
+    <!-- Signer rows (Style A or B) -->
+    <line x1="84" y1="40" x2="84" y2="${bh}" stroke="${p.frame}" stroke-width="0.85"/>
+    <line x1="178" y1="40" x2="178" y2="${bh}" stroke="${p.frame}" stroke-width="0.85"/>
+    ${signRoles.map(([role, name], idx) => {
+      const yTop = 40 + idx * 26;
+      const lineSvg = idx > 0 ? `<line x1="0" y1="${yTop}" x2="${leftW}" y2="${yTop}" stroke="${p.frame}" stroke-width="0.75"/>` : '';
+      return `
+        ${lineSvg}
+        <text x="6" y="${yTop + 17}" fill="${p.ink}" font-size="8.4" font-weight="700">${esc(role)}</text>
+        <text x="131" y="${yTop + 17}" fill="${name ? p.ink : p.inkMuted}" font-size="8.2" font-weight="${name ? '700' : '400'}" text-anchor="middle">${esc(name || '')}</text>
+      `;
+    }).join('')}
+
+    <!-- Top Right: BẢN VẼ ĐỊNH HƯỚNG -->
+    <line x1="${leftW}" y1="26" x2="${bw}" y2="26" stroke="${p.frame}" stroke-width="1.0"/>
+    <text x="${rightCx}" y="17.5" fill="${p.ink}" font-size="10.2" font-weight="800" text-anchor="middle">${esc(docType)}</text>
+
+    <!-- Middle Right: Exact Drawing Title + Symbol -->
+    ${titleLines.map((ln, idx) => {
+      const baseY = symText ? (titleLines.length === 1 ? 57 : 49 + idx * 16) : (titleLines.length === 1 ? 68 : 57 + idx * 18);
+      return `<text x="${rightCx}" y="${baseY}" fill="${p.ink}" font-size="${ln.length > 26 ? 10.6 : 12.2}" font-weight="800" text-anchor="middle">${esc(ln)}</text>`;
+    }).join('')}
+    ${symText ? `<text x="${rightCx}" y="${titleLines.length === 1 ? 82 : 89}" fill="${p.hvRed}" font-size="11.6" font-weight="800" text-anchor="middle">${esc(symText)}</text>` : ''}
+
+    ${bottomRightCells}
+  </g>`;
+}
+
+/**
+ * Render exact PDF BẢNG KÊ NGUYÊN VẬT LIỆU from sample_drawings_catalog.json without rescaling!
+ */
+export function svgSampleBomTable(x, y, bom, p, opts = {}) {
+  if (!bom || !Array.isArray(bom.rows)) return { svg: '', height: 0 };
+  const hasUnit = Boolean(bom.has_unit_col);
+  const scaleW = opts.colWScale ?? 1.0;
+  const fs = opts.fontSize ?? 8.0;
+  const headFs = opts.headFs ?? 7.8;
+  const lineH = fs + 2.6;
+  const padX = 4;
+
+  const colDefs = hasUnit
+    ? [
+        { label: bom.cols?.[0] || 'STT', w: Math.round(26 * scaleW), align: 'center' },
+        { label: bom.cols?.[1] || 'Tên chi tiết', w: Math.round(166 * scaleW), align: 'left' },
+        { label: bom.cols?.[2] || 'Quy cách', w: Math.round(92 * scaleW), align: 'center' },
+        { label: bom.cols?.[3] || 'KT (mm)', w: Math.round(58 * scaleW), align: 'center' },
+        { label: bom.cols?.[4] || 'ĐVT', w: Math.round(36 * scaleW), align: 'center' },
+        { label: bom.cols?.[5] || 'SL', w: Math.round(30 * scaleW), align: 'center' },
+        { label: bom.cols?.[6] || 'Đơn vị', w: Math.round(58 * scaleW), align: 'right' },
+        { label: bom.cols?.[7] || 'Toàn bộ', w: Math.round(62 * scaleW), align: 'right', bold: true },
+      ]
+    : [
+        { label: bom.cols?.[0] || 'STT', w: Math.round(28 * scaleW), align: 'center' },
+        { label: bom.cols?.[1] || 'Tên chi tiết', w: Math.round(182 * scaleW), align: 'left' },
+        { label: bom.cols?.[2] || 'Nguyên liệu và quy cách', w: Math.round(104 * scaleW), align: 'center' },
+        { label: bom.cols?.[3] || 'Kích thước (mm)', w: Math.round(62 * scaleW), align: 'center' },
+        { label: bom.cols?.[4] || 'SL', w: Math.round(32 * scaleW), align: 'center' },
+        { label: bom.cols?.[5] || 'Đơn vị', w: Math.round(58 * scaleW), align: 'right' },
+        { label: bom.cols?.[6] || 'Toàn bộ', w: Math.round(62 * scaleW), align: 'right', bold: true },
+      ];
+
+  const totalW = colDefs.reduce((s, c) => s + c.w, 0);
+  const titleH = 21;
+  const headH = 28;
+  const massStartIdx = colDefs.length - 2;
+  const massX = colDefs.slice(0, massStartIdx).reduce((s, c) => s + c.w, 0);
+  const massW = colDefs[massStartIdx].w + colDefs[massStartIdx + 1].w;
+
+  let curY = titleH + headH;
+  const rowSvgs = [];
+
+  bom.rows.forEach((rawRow, rIdx) => {
+    const cells = colDefs.map((_, ci) => String(rawRow[ci] ?? ''));
+    const wrapped = cells.map((val, ci) => {
+      const maxCh = Math.max(4, Math.floor((colDefs[ci].w - padX * 2) / (fs * 0.55)));
+      return wrapTextLines(val, maxCh, 4);
+    });
+    const maxL = Math.max(1, ...wrapped.map((w) => w.length));
+    const rowH = Math.max(opts.minRowH ?? 16.5, maxL * lineH + 4.5);
+    const bg = rIdx % 2 ? p.tblAltBg : p.bg;
+    let cx = 0;
+    const cSvg = wrapped.map((lines, ci) => {
+      const c = colDefs[ci];
+      const tx = c.align === 'center' ? cx + c.w / 2 : (c.align === 'right' ? cx + c.w - padX : cx + padX);
+      const anchor = c.align === 'center' ? 'middle' : (c.align === 'right' ? 'end' : 'start');
+      const sy = curY + (rowH - lines.length * lineH) / 2 + fs;
+      const div = ci > 0 ? `<line x1="${cx}" y1="${curY}" x2="${cx}" y2="${curY + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>` : '';
+      const txt = lines.map((ln, li) => `<text x="${tx}" y="${sy + li * lineH}" fill="${p.ink}" font-size="${fs}" font-weight="${c.bold ? '700' : '400'}" text-anchor="${anchor}">${esc(ln)}</text>`).join('');
+      cx += c.w;
+      return div + txt;
+    }).join('');
+    rowSvgs.push(`<rect x="0" y="${curY}" width="${totalW}" height="${rowH}" fill="${bg}" stroke="${p.inkMuted}" stroke-width="0.55"/>${cSvg}`);
+    curY += rowH;
+  });
+
+  // Exact bottom summary rows from PDF
+  const sm = bom.summary || {};
+  const sumLines = [];
+  if (sm.galv_kg !== undefined) {
+    sumLines.push([sm.galv_label || 'Khối lượng đã mạ kẽm: kg', fmtVn(sm.galv_kg, String(sm.galv_kg).includes('.') && String(sm.galv_kg).split('.')[1].length === 3 ? 3 : 2), false]);
+  }
+  if (sm.bare_kg !== undefined) {
+    sumLines.push([sm.bare_label || 'Khối lượng chưa mạ kẽm: kg', fmtVn(sm.bare_kg, String(sm.bare_kg).includes('.') && String(sm.bare_kg).split('.')[1].length === 3 ? 3 : 2), false]);
+  }
+  if (sm.total_kg !== undefined && sm.galv_kg === undefined) {
+    sumLines.push([sm.total_label || 'Tổng khối lượng: kg', fmtVn(sm.total_kg, 2), false]);
+  }
+  if (sm.cut_kg !== undefined) {
+    sumLines.push([sm.cut_label || 'Khối lượng cắt vát + đục lỗ: kg', fmtVn(sm.cut_kg, 2), false]);
+  }
+  if (sm.net_galv_kg !== undefined) {
+    const dec = String(sm.net_galv_kg).includes('.') && String(sm.net_galv_kg).split('.')[1].length === 3 ? 3 : 2;
+    const netText = sm.net_bare_kg !== undefined
+      ? `${fmtVn(sm.net_galv_kg, dec)} (chưa mạ: ${fmtVn(sm.net_bare_kg, dec)})`
+      : fmtVn(sm.net_galv_kg, dec);
+    sumLines.push([sm.net_label || 'Khối lượng tổng sau trừ: kg', netText, true]);
+  } else if (sm.net_kg !== undefined) {
+    sumLines.push([sm.net_label || 'Tổng khối lượng sau trừ: kg', fmtVn(sm.net_kg, 2), true]);
+  }
+
+  sumLines.forEach(([lbl, val, isFinal]) => {
+    const sh = 17.5;
+    rowSvgs.push(`
+      <rect x="0" y="${curY}" width="${totalW}" height="${sh}" fill="${isFinal ? p.tblHeadBg : p.tblAltBg}" stroke="${p.inkMuted}" stroke-width="${isFinal ? 0.85 : 0.55}"/>
+      <line x1="${massX}" y1="${curY}" x2="${massX}" y2="${curY + sh}" stroke="${p.inkMuted}" stroke-width="0.6"/>
+      <text x="${massX - 6}" y="${curY + 12}" fill="${p.ink}" font-size="${fs}" font-weight="${isFinal ? '800' : '700'}" text-anchor="end">${esc(lbl)}</text>
+      <text x="${totalW - 5}" y="${curY + 12}" fill="${isFinal ? p.hvRed : p.ink}" font-size="${fs + (isFinal ? 0.3 : 0)}" font-weight="800" text-anchor="end">${esc(val)}</text>
+    `);
+    curY += sh;
+  });
+
+  // Two-tier header with merged "Khối lượng (kg)" above last 2 columns
+  let hx = 0;
+  const headSvgs = colDefs.map((c, ci) => {
+    const isMass = ci >= massStartIdx;
+    const yTop = isMass ? titleH + 13 : titleH;
+    const hBox = isMass ? headH - 13 : headH;
+    const div = ci > 0 ? `<line x1="${hx}" y1="${ci === massStartIdx ? titleH : yTop}" x2="${hx}" y2="${titleH + headH}" stroke="${p.frame}" stroke-width="0.6"/>` : '';
+    const hLines = wrapTextLines(c.label, Math.max(4, Math.floor((c.w - 4) / (headFs * 0.55))), 2);
+    const sy = yTop + (hBox - hLines.length * (headFs + 1.5)) / 2 + headFs - 0.5;
+    const txt = hLines.map((ln, li) => `<text x="${hx + c.w / 2}" y="${sy + li * (headFs + 1.5)}" fill="${p.ink}" font-size="${isMass ? headFs - 0.3 : headFs}" font-weight="800" text-anchor="middle">${esc(ln)}</text>`).join('');
+    hx += c.w;
+    return div + txt;
+  }).join('');
+
+  return {
+    height: curY,
+    width: totalW,
+    svg: `
+    <g transform="translate(${x}, ${y})" font-family="'Segoe UI', Arial, sans-serif">
+      <rect x="0" y="0" width="${totalW}" height="${titleH}" fill="${p.tblHeadBg}" stroke="${p.frame}" stroke-width="1.0"/>
+      <text x="${totalW / 2}" y="14.5" fill="${p.ink}" font-size="${headFs + 1.4}" font-weight="800" text-anchor="middle">${esc(bom.title || 'BẢNG KÊ NGUYÊN VẬT LIỆU')}</text>
+      <rect x="0" y="${titleH}" width="${totalW}" height="${headH}" fill="${p.tblHeadBg}" stroke="${p.frame}" stroke-width="0.9"/>
+      <line x1="${massX}" y1="${titleH + 13}" x2="${totalW}" y2="${titleH + 13}" stroke="${p.frame}" stroke-width="0.6"/>
+      <text x="${massX + massW / 2}" y="${titleH + 10}" fill="${p.ink}" font-size="${headFs - 0.2}" font-weight="800" text-anchor="middle">Khối lượng (kg)</text>
+      ${headSvgs}
+      ${rowSvgs.join('')}
+      <rect x="0" y="0" width="${totalW}" height="${curY}" fill="none" stroke="${p.frame}" stroke-width="1.0"/>
+    </g>`,
+  };
+}
+
+/**
+ * Exact sample sheet Ghi chú box (only the notes from the PDF — zero invented bullets!).
+ */
+export function svgSampleNotes(x, y, width, notes, p, fontSize = 8.1) {
+  if (!Array.isArray(notes) || !notes.length) return { svg: '', height: 0 };
+  const maxCh = Math.max(36, Math.floor((width - 16) / (fontSize * 0.52)));
+  return svgNotesBox(x, y, width, 'Ghi chú:', notes, p, maxCh, fontSize);
+}
+
+/**
+ * Detail callout circle (1), (2), (3)... matching sample drawings.
+ */
+export function svgCalloutCircle(x, y, num, p, r = 8.5) {
+  return `
+    <g font-family="'Segoe UI', Arial, sans-serif">
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
+      <text x="${x}" y="${y + 3.2}" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle">${esc(num)}</text>
+    </g>`;
+}
+
+/**
+ * Chained horizontal dimensions (e.g. [750, 420, 420] or [588, 501, 238, 531]) with optional overall total.
+ */
+export function svgDimChainH(x0, segsMm, scalePxPerMm, y, p, opts = {}) {
+  if (!Array.isArray(segsMm) || !segsMm.length) return '';
+  const totalMm = opts.totalMm ?? segsMm.reduce((a, b) => a + Number(b || 0), 0);
+  const extY = opts.extFromY ?? null;
+  const dir = opts.labelDir ?? -1; // -1 = above line, +1 = below line
+  const fs = opts.fontSize ?? 7.8;
+  let cx = x0;
+  let out = '';
+  if (extY !== null) {
+    out += `<line x1="${cx}" y1="${extY}" x2="${cx}" y2="${y + dir * -4}" stroke="${p.dimCyan}" stroke-width="0.55" opacity="0.75"/>`;
+  }
+  segsMm.forEach((mm) => {
+    const w = Number(mm || 0) * scalePxPerMm;
+    const nx = cx + w;
+    if (extY !== null) {
+      out += `<line x1="${nx}" y1="${extY}" x2="${nx}" y2="${y + dir * -4}" stroke="${p.dimCyan}" stroke-width="0.55" opacity="0.75"/>`;
+    }
+    const labelY = dir < 0 ? y - 4 : y + 10.5;
+    out += `<line x1="${cx}" y1="${y}" x2="${nx}" y2="${y}" stroke="${p.dimCyan}" stroke-width="${LW.dim}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>`;
+    out += `<text x="${(cx + nx) / 2}" y="${labelY}" fill="${p.dimCyan}" font-size="${w < 22 ? fs - 1.0 : fs}" font-weight="700" text-anchor="middle">${esc(String(mm))}</text>`;
+    cx = nx;
+  });
+  if (opts.showTotal !== false && segsMm.length > 1) {
+    const ty = y + dir * 18;
+    out += svgDimH(x0, cx, ty, String(totalMm), p, dir < 0 ? -4 : 11, p.dimCyan, fs + 0.5);
+  }
+  return out;
+}
+
+/**
+ * Wrap any sheet SVG with standardized attributes (data-sheet-no, data-sheet-title)
+ * so PDF TOC bookmarks and DXF sheet labels match the exact sample drawing number & title.
+ */
+export function wrapSheetSvg(sheetNo, sheetTitle, innerSvg, w = SHEET_W, h = SHEET_H, extraAttrs = '') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" data-sheet-no="${esc(sheetNo)}" data-sheet-title="${esc(sheetTitle)}" ${extraAttrs}>${innerSvg}</svg>`;
+}
+
+/**
+ * Single source of truth for the active drawing sheet list (read directly from result.sample_drawings.sheets).
  */
 export function getDrawingSheetList(result) {
-  const elec = result?.electrical || {};
-  const st = result?.structural || {};
-  const g = result?.geometry || {};
-  const vLabel = elec.voltage_label || `${elec.voltage_hv_kv || 22}/${elec.voltage_lv_kv || 0.4}kV`;
-  const fndCode = st.foundation_spec?.code || 'MT-5';
-  const topCode = g.top_crossarm || result?.inputs?.top_crossarm || 'ĐT-10T';
-
+  const sdSheets = result?.sample_drawings?.sheets;
+  if (Array.isArray(sdSheets) && sdSheets.length > 0) {
+    return sdSheets.map((s) => ({
+      key: s.key,
+      kind: s.kind || 'sample',
+      sheet_id: s.sheet_id || null,
+      no: s.no,
+      short: s.short_label || `${s.no}`,
+      title: s.title,
+      symbol: s.symbol || '',
+      pdf_page: s.pdf_page || null,
+      category: s.category || '',
+      scale: s.scale || 'KTL',
+      group: s.group || s.kind || 'sample',
+    }));
+  }
+  // Safe fallback if sample_drawings hasn't arrived yet
   return [
-    { key: 'cover', no: 'BV-01', short: 'Bìa & DM', title: 'Bìa & Danh mục hồ sơ bản vẽ thi công TBA', scale: 'KTL' },
-    { key: 'site', no: 'BV-02', short: 'Mặt bằng', title: `Mặt bằng tổng thể bố trí TBA ${elec.mba_kva || 400}kVA (${vLabel})`, scale: '1:50' },
-    { key: 'elev', no: 'BV-03', short: 'Mặt đứng', title: `Mặt đứng chính & Mặt đứng cạnh bố trí TBA ${elec.mba_kva || 400}kVA`, scale: '1:50' },
-    { key: 'sld', no: 'BV-04', short: 'Nguyên lý', title: `Mặt cắt A-A & Sơ đồ nguyên lý TBA 3 pha ${elec.mba_kva || 400}kVA`, scale: 'KTL' },
-    { key: 'gnd', no: 'BV-05', short: 'Tiếp địa MB', title: `Mặt bằng tiếp địa ${st.grounding?.type || 'LR-6'}, Chi tiết A/B & Bảng khối lượng`, scale: '1:50' },
-    { key: 'gnd_wire', no: 'BV-06', short: 'Đấu TĐ cột', title: `Hệ dây nối tiếp địa trên cột ${g.pole_length_m || 12}m, Cờ nối đất & CSV`, scale: '1:50' },
-    { key: 'cab', no: 'BV-07', short: 'Tủ hạ thế', title: `Tủ điện hạ thế 3 pha ${elec.mba_kva || 400}kVA (${elec.cabinet_size_mm}) — Bố trí & Mặt cắt`, scale: '1:10' },
-    { key: 'cab_shell', no: 'BV-08', short: 'Vỏ tủ HT', title: `Chi tiết chế tạo Vỏ tủ điện hạ thế ${elec.mba_kva || 400}kVA & Bảng kê tôn`, scale: '1:10' },
-    { key: 'arm_mba', no: 'BV-09', short: 'Xà MBA', title: 'Chi tiết chế tạo Xà đỡ MBA & Thanh chống MBA (XĐ-MBA + TC-MBA)', scale: '1:20' },
-    { key: 'arm_fco', no: 'BV-10', short: 'Xà FCO', title: 'Chi tiết chế tạo Xà cầu chì tự rơi (XCC / FCO)', scale: '1:20' },
-    { key: 'arm_csv', no: 'BV-11', short: 'Xà CSV', title: 'Chi tiết chế tạo Xà sứ đỡ - Chống sét van (XSĐ-CSV + TĐ-CSV)', scale: '1:20' },
-    { key: 'arm_top', no: 'BV-12', short: 'Xà đỉnh', title: `Chi tiết chế tạo Xà đỡ sứ đỉnh cột đường dây (${topCode})`, scale: '1:20' },
-    { key: 'arm_cab', no: 'BV-13', short: 'Xà đỡ tủ', title: 'Chi tiết chế tạo Xà đỡ tủ điện hạ thế (XTĐ)', scale: '1:20' },
-    { key: 'arm_clamp', no: 'BV-14', short: 'Cổ dê/Cùm', title: 'Chi tiết Cổ dê ghép cột, Cùm giữ MBA & Tăng đơ (CDGC + TĐMBA)', scale: '1:10' },
-    { key: 'fnd', no: 'BV-15', short: 'Móng cột', title: `Mặt bằng & Mặt cắt Móng cột ${fndCode} + Móng thanh chống MBA`, scale: '1:25' },
-    { key: 'bom_elec', no: 'BV-16A', short: 'KL Điện', title: 'Bảng tổng hợp khối lượng Vật tư - Thiết bị Phần Điện', scale: 'KTL' },
-    { key: 'bom_civil', no: 'BV-16B', short: 'KL Xây dựng', title: 'Bảng tổng hợp khối lượng Phần Xây dựng & Chỉ tiêu Dự toán', scale: 'KTL' },
+    { key: 'pl_cover', kind: 'supplemental', no: 'PL-01', short: 'PL-01: Bìa & DM', title: 'BÌA & DANH MỤC BẢN VẼ', scale: 'KTL', group: 'supplemental' },
   ];
 }
+

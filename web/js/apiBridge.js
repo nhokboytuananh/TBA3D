@@ -114,6 +114,8 @@ async function ensurePyodideCore() {
         fetchToVfs(py, '/py/engine/norms/registry.json', '/app/engine/norms/registry.json'),
         fetchToVfs(py, '/py/engine/norms/tt38_2026_v1.json', '/app/engine/norms/tt38_2026_v1.json'),
         fetchToVfs(py, '/py/engine/norms/tt12_2021_legacy.json', '/app/engine/norms/tt12_2021_legacy.json'),
+        fetchToVfs(py, '/py/engine/sample_drawings_catalog.json', '/app/engine/sample_drawings_catalog.json'),
+        fetchToVfs(py, '/py/engine/sample_drawings.py', '/app/engine/sample_drawings.py'),
         fetchToVfs(py, '/py/engine/catalog.py', '/app/engine/catalog.py'),
         fetchToVfs(py, '/py/engine/calculator.py', '/app/engine/calculator.py'),
       ]);

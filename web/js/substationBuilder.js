@@ -1714,8 +1714,8 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     root.add(lvCab.group);
     animRefs.cabinetDoorPivots.push(lvCab.leftPivot, lvCab.rightPivot);
 
-  } else if (stype === 'treo_cot_doi_ngang_16m') {
-    // TRẠM TREO CỘT ĐÔI NGANG BTLT 16m — 35(22)/0,4kV (KHỚP 100% BẢN VẼ BV_P02 / BV_P03 / BV_P11!)
+  } else if (stype === 'treo_cot_doi_ngang_16m' || stype === 'treo_cot_doi_doc') {
+    // TRẠM TREO CỘT ĐÔI (NGANG / DỌC) BTLT — 22/35(22)/0,4kV
     const sp = g.pole_spacing_m || 0.96;
     const poleX1 = -sp / 2;
     const poleX2 = sp / 2;
@@ -1723,16 +1723,16 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     mbaX = poleX2 + 1.02;
     const phaseXs = [mbaX - 0.44, mbaX, mbaX + 0.44];
 
-    // 2 Cột BTLT-16 đứng sát nhau (960mm tâm-tâm) trên móng đôi MTD-5
+    // 2 Cột BTLT đứng sát nhau (960mm tâm-tâm) trên móng đôi MTD-5
     root.add(createBTLTPole(poleX1, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
-      title: `Cột BTLT đôi ngang trái (${inp.pole_type})`, code: inp.pole_type,
+      title: `Cột BTLT đôi trái (${inp.pole_type})`, code: inp.pole_type,
       specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m` : ''}, chôn ${g.pole_buried_m}m) | Khoảng cách tâm ${Math.round(sp * 1000)}mm`,
-      category: 'Kết cấu cột đôi 16m',
+      category: 'Kết cấu cột đôi',
     }, capOpts));
     root.add(createBTLTPole(poleX2, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
-      title: `Cột BTLT đôi ngang phải (${inp.pole_type})`, code: inp.pole_type,
+      title: `Cột BTLT đôi phải (${inp.pole_type})`, code: inp.pole_type,
       specs: `Vị trí cột ${inp.pole_number} — XT ${inp.feeder_name} | Móng đôi MTD-5`,
-      category: 'Kết cấu cột đôi 16m',
+      category: 'Kết cấu cột đôi',
     }, capOpts));
     root.add(createPoleFoundation(0, 0, g.foundation_type === 'MT-5' ? 'MT-5' : 'MTD-5', g.pole_buried_m, mats));
 
@@ -1743,20 +1743,19 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       root.add(tie);
     }
 
-    // Xà đỉnh cột XNGĐ-N (đặt vuông góc đường dây 35(22)kV dọc trục X!)
+    // Xà đỉnh cột XNGĐ-N (đặt vuông góc đường dây dọc trục X!)
     const topL = createTopLineCrossarm(poleX1, g.pole_above_m - 0.15, 0, g.top_crossarm, elec.voltage_hv_kv, mats, true);
     const topR = createTopLineCrossarm(poleX2, g.pole_above_m - 0.15, 0, g.top_crossarm, elec.voltage_hv_kv, mats, true);
     root.add(topL.group, topR.group);
     topWirePoints = topR.wirePoints;
 
-    // Tầng +12.2m: Xà sứ trung gian trên XD_STG_FCO_16 dẫn dây từ đường dây xuống FCO
+    // Tầng sứ trung gian trên dẫn dây từ đường dây xuống FCO
     const upPinY = Math.min(g.pole_above_m - 1.25, g.elev_fco_m + 1.45);
-    const upPin = createPinGuideCrossarm(poleX2, upPinY, 0, phaseXs, 'XD_STG_FCO_16', 'Xà sứ trung gian trên (XD_STG_FCO_16)', elec.voltage_hv_kv, mats, poleX1 - 0.25);
+    const upPin = createPinGuideCrossarm(poleX2, upPinY, 0, phaseXs, 'XĐSTG-2', 'Xà đỡ sứ trung gian cột đôi', elec.voltage_hv_kv, mats, poleX1 - 0.25);
     root.add(upPin.group);
     upperPinPoints = upPin.pinTops;
 
-    // Tầng +10.7m: Xà cầu chì tự rơi XD-FCO-16m (45.87 kg) bắc qua cả 2 cột vươn thẳng trên MBA
-    const fcoBarSpan = (phaseXs[2] + 0.18) - (poleX1 - 0.24);
+    // Tầng xà cầu chì tự rơi FCO bắc qua cả 2 cột vươn thẳng trên MBA
     const fcoTie = new THREE.Mesh(new THREE.BoxGeometry(sp + 0.48, 0.08, 0.26), mats.galvSteel);
     fcoTie.position.set(0, g.elev_fco_m, 0);
     root.add(fcoTie);
@@ -1766,9 +1765,9 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     fcoBotPoints = fcoRes.fcoBots;
     animRefs.fcoFusePivots.push(...fcoRes.fusePivots);
 
-    // Tầng +7.5m: XD_STG_MBA_16 (nếu CSV đặt trên nắp MBA TĐ-CSV) hoặc xà CSV riêng
+    // Tầng sứ trung gian dưới hoặc xà CSV riêng
     if (laMount === 'mba_lid') {
-      const midPin = createPinGuideCrossarm(poleX2, g.elev_la_m, 0, phaseXs, 'XD_STG_MBA_16', 'Xà sứ trung gian dẫn xuống MBA (XD_STG_MBA_16)', elec.voltage_hv_kv, mats, poleX1 - 0.25);
+      const midPin = createPinGuideCrossarm(poleX2, g.elev_la_m, 0, phaseXs, 'XĐSTG-2', 'Xà đỡ sứ trung gian dẫn xuống MBA', elec.voltage_hv_kv, mats, poleX1 - 0.25);
       root.add(midPin.group);
       midPinPoints = midPin.pinTops;
     } else {
@@ -1778,7 +1777,7 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       laTopPoints = laRes.laTops;
     }
 
-    // Tầng +4.0m: XĐMBA-2 + Chân chống đứng U160 + CMBA_16
+    // Tầng +4.0m: Xà đỡ MBA + Chân chống đứng U160 + Cùm giữ MBA
     root.add(createMBADoublePole16mSupport(poleX1, poleX2, mbaX, g.elev_mba_m, g.mba_dims_m, mats));
 
     const mbaRes = createTransformer3D(mbaX, g.elev_mba_m, 0, g.mba_dims_m, elec, mats, { thermalMode, loadPct: result.load_summary.load_pct, laMount });
@@ -1786,7 +1785,7 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     hvTargetPoints = mbaRes.hvPoints;
     lvStartPoints = mbaRes.lvPoints;
 
-    // Tầng +1.5m: Giá đỡ tủ XTD-16 & Tủ điện hạ thế đặt phía ĐỐI DIỆN cột đôi (-X, chuẩn BV_P02!)
+    // Tầng +1.5m: Giá đỡ tủ & Tủ điện hạ thế đặt phía ĐỐI DIỆN cột đôi (-X)
     cabPos.set(poleX1 - (g.cabinet_dims_m.w / 2 + 0.28), g.elev_cab_m, 0.10);
     const xtdBracket = new THREE.Group();
     for (const by of [cabPos.y + 0.12, cabPos.y + g.cabinet_dims_m.h - 0.16]) {
@@ -1795,25 +1794,25 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       xtdBracket.add(arm);
     }
     root.add(tagPart(xtdBracket, {
-      title: 'Giá đỡ tủ điện hạ thế cột 16m (XTD-16)',
-      code: 'XTD-16',
-      specs: 'Thép L63x63x6 mạ kẽm (23,53 kg) lắp tủ hạ thế đối diện phía MBA',
+      title: 'Xà đỡ tủ điện cột đôi',
+      code: stype === 'treo_cot_doi_doc' ? 'XĐTD-2D' : 'XĐTD-2',
+      specs: 'Thép L70x70x7 mạ kẽm lắp tủ hạ thế đối diện phía MBA',
       category: 'Phần Xây dựng — Giá đỡ tủ hạ áp',
     }));
     const lvCab = createLVCabinet3D(cabPos.x, cabPos.y, cabPos.z, g.cabinet_dims_m, elec, g.outgoing_feeders, mats, doorOpen);
     root.add(lvCab.group);
     animRefs.cabinetDoorPivots.push(lvCab.leftPivot, lvCab.rightPivot);
 
-  } else if (stype === 'treo_1cot') {
-    // Trạm treo trên 1 cột BTLT đơn (xà đỉnh vuông góc đường dây dọc X, xà CSV/FCO vươn thẳng trên MBA)
+  } else if (stype === 'treo_1cot' || stype === 'treo_cot_sat') {
+    // Trạm treo trên 1 cột đơn BTLT hoặc Cột sắt
     mainPoleX = 0;
     mbaX = 0.92;
     const phaseXs = [mbaX - 0.44, mbaX + 0.02, mbaX + 0.48];
 
     root.add(createBTLTPole(0, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
-      title: `Cột BTLT đơn (${inp.pole_type})`, code: inp.pole_type,
+      title: stype === 'treo_cot_sat' ? `Cột sắt (${inp.pole_type})` : `Cột BTLT đơn (${inp.pole_type})`, code: inp.pole_type,
       specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m = ${g.pole_above_m}m` : ''}, chôn ${g.pole_buried_m}m)`,
-      category: 'Kết cấu cột BTLT',
+      category: stype === 'treo_cot_sat' ? 'Kết cấu cột sắt' : 'Kết cấu cột BTLT',
     }, capOpts));
     root.add(createPoleFoundation(0, 0, 'MT-5', g.pole_buried_m, mats));
 
@@ -2168,7 +2167,7 @@ export function buildSubstationAssembly(result, mats, options = {}) {
         }
       }
     });
-  } else if (stype === 'treo_cot_doi_ngang_16m' && topWirePoints.length >= 3) {
+  } else if ((stype === 'treo_cot_doi_ngang_16m' || stype === 'treo_cot_doi_doc') && topWirePoints.length >= 3) {
     // Trạm treo cột đôi ngang 16m — 35(22)/0,4kV: Đường dây chạy dọc X hoặc đấu nhánh rẽ từ trụ gần nhất
     const lineSpan = 16;
     if (g.has_approach_span) {
@@ -2307,7 +2306,7 @@ export function buildSubstationAssembly(result, mats, options = {}) {
 
   // 6. Cáp hạ thế lộ tổng luồn trong ống bảo vệ Φ105 từ cực hạ áp MBA vòng ra sau -> vào đáy tủ hạ thế
   if (stype !== 'bet_kiosk' && lvStartPoints.length >= 2) {
-    if (stype === 'treo_cot_doi_ngang_16m') {
+    if (stype === 'treo_cot_doi_ngang_16m' || stype === 'treo_cot_doi_doc') {
       // Trạm cột đôi ngang 16m: Cáp hạ thế từ MBA đi vòng gọn phía sau 2 cột BTLT sang tủ hạ thế ở phía đối diện (-X)!
       const lvMid = lvStartPoints[1].clone();
       const rearZ = -0.34;

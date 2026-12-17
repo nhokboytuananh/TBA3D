@@ -623,17 +623,23 @@ def _collect_all_sheets(svg_pages: List[str]) -> List[_DxfSceneCollector]:
     large_items = [it for it in parsed if sheet_dims(it)[1] > 4500.0]
 
     placed: Dict[int, Tuple[float, float]] = {}
+    cols_per_row = 6
     cur_x = 0.0
-    row1_max_h = 0.0
-    for it in small_items:
+    cur_y = 0.0
+    row_max_h = 0.0
+    for pos_i, it in enumerate(small_items):
         idx = it[0]
         fw, fh = sheet_dims(it)
-        placed[idx] = (cur_x, 0.0)
+        if pos_i > 0 and pos_i % cols_per_row == 0:
+            cur_x = 0.0
+            cur_y -= (row_max_h + 750.0)
+            row_max_h = 0.0
+        placed[idx] = (cur_x, cur_y)
         cur_x += fw + 550.0
-        row1_max_h = max(row1_max_h, fh)
+        row_max_h = max(row_max_h, fh)
 
     cur_x2 = 0.0
-    row2_y = (row1_max_h + 1800.0) if small_items else 0.0
+    row2_y = (max(sheet_dims(it)[1] for it in small_items) + 1800.0) if small_items else 0.0
     for it in large_items:
         idx = it[0]
         fw, _ = sheet_dims(it)
@@ -649,11 +655,14 @@ def _collect_all_sheets(svg_pages: List[str]) -> List[_DxfSceneCollector]:
             "POLY",
             ([(ox, oy), (ox + fw, oy), (ox + fw, oy + fh), (ox, oy + fh)], "KHUNG_GIAY_A3", True),
         ))
-        scale_tag = "TY LE CAD 1:1 (DLI = mm thuc te)" if mm_per_px else "KHUNG A3 CHUAN (1:10)"
+        scale_tag = "TY LE CAD 1:1 (DLI = mm thuc te)" if mm_per_px else "KHUNG A3 CHUAN"
+        sheet_no = (root.attrib.get("data-sheet-no") or f"TO-{idx + 1:02d}").strip()
+        sheet_title = (root.attrib.get("data-sheet-title") or "").strip()
+        hdr_label = f"TO {idx + 1:02d}: {sheet_no}" + (f" — {sheet_title}" if sheet_title else "") + f" ({scale_tag})"
         hdr_h = max(45.0, fh * 0.017)
         collector.primitives.append((
             "TEXT",
-            (f"TO {idx + 1:02d} (BV-{idx + 1:02d} — {scale_tag})", ox + hdr_h, oy + fh + hdr_h * 0.45, hdr_h, 0.0, "start", "KHUNG_GIAY_A3"),
+            (hdr_label, ox + hdr_h, oy + fh + hdr_h * 0.45, hdr_h, 0.0, "start", "KHUNG_GIAY_A3"),
         ))
         collector.walk(root, _mat_identity(), {})
         scenes.append(collector)

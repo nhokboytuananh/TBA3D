@@ -1,0 +1,5627 @@
+{
+  "meta": {
+    "org_top": "TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG",
+    "org_sub": "CÔNG TY ĐIỆN LỰC QUẢNG NGÃI",
+    "doc_type": "BẢN VẼ ĐỊNH HƯỚNG",
+    "stage": "BCKT-KT",
+    "date_label": "Tháng 1/2026",
+    "date_short": "1/2026",
+    "total_pdf_pages": 51,
+    "unique_sheets": 50,
+    "duplicate_pages": [
+      {
+        "page": 18,
+        "duplicate_of": "TBA-113",
+        "note": "Trùng số TBA-113 trang 17, không có bảng kê."
+      }
+    ]
+  },
+  "std_notes": {
+    "steel_4": [
+      "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+      "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+      "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+      "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+    ],
+    "tdg_2": [
+      "- Tùy thuộc vào địa hình có thể bố trí các lỗ khoan không theo thiết kế nhưng phải đảm bảo khoảng cách giữa các cọc là 10m và không làm tăng chiều dài dây liên kết cọc.",
+      "- Sau khi thả ống hàn kiên kết các cọc, lắp đặt dây tiếp địa lấp đất đầm chặt từng lớp 20cm."
+    ],
+    "tdg_1c": [
+      "- Tùy thuộc vào địa hình có thể bố trí các lỗ khoan không theo thiết kế nhưng phải đảm bảo khoảng cách giữa các cọc là 10m và không làm tăng chiều dài dây liên kết cọc.",
+      "- Sau khi thả ống hàn kiên kết các cọc, lắp đặt dây tiếp địa lấp đất đầm chặt từng lớp 20cm.",
+      "- Các chi tiết tiếp địa được mạ kẽm nhúng nóng, độ dày lớp mạ ≥ 80µm"
+    ],
+    "td_tram": [
+      "- Tất cả các vỏ kim loại của thiết bị, trung tính MBA, các xà, giá đỡ bằng thép đều phải nối vào hệ thống nối đất chung của trạm bằng dây nối đất.",
+      "- Điện trở nối đất của hệ thống phải đảm bảo theo quy phạm.",
+      "- Tại các mối hàn chôn trong đất phải được sơn chống rỉ.",
+      "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+      "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+      "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+      "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+    ],
+    "cabinet_2": [
+      "1. Vỏ tủ được làm bằng tole dày 2mm .",
+      "2. Toàn bộ vỏ tủ được sơn tĩnh điện."
+    ],
+    "cabinet_139a": [
+      "1. Cửa trước, cửa trong, nóc đều được làm bằng tole dày 2mm .",
+      "2. Toàn bộ vỏ tủ được sơn tĩnh điện.",
+      "3. Lỗ lắp niêm chì khoan trên nắp trong của tủ phải phù hợp với lỗ khoan trên thân tủ."
+    ]
+  },
+  "sheets": {
+    "TBA-101": {
+      "id": "TBA-101",
+      "pdf_page": 1,
+      "drawing_no": "TBA-101",
+      "title": "THANH CHỐNG MBA",
+      "symbol": "TC-MBA",
+      "short_label": "TBA-101: TC-MBA",
+      "title_block_style": "A",
+      "category": "tc_mba",
+      "geom": {
+        "height_mm": 4000,
+        "column_profile": "U160x68x5",
+        "top_plate": {
+          "profile": "L70x70x7",
+          "len_mm": 610,
+          "segs": [
+            40,
+            90,
+            350,
+            90,
+            40
+          ],
+          "holes": "4 lỗ Ø16-30",
+          "top_segs": [
+            225,
+            160,
+            225
+          ]
+        },
+        "bot_plate": {
+          "profile": "L70x70x7",
+          "len_mm": 600,
+          "segs": [
+            100,
+            400,
+            100
+          ],
+          "holes": "2 lỗ Ø22",
+          "bot_segs": [
+            220,
+            160,
+            220
+          ]
+        },
+        "ubolt": "Bulong U 14-200-90"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "TÊN GỌI",
+          "QUY CÁCH",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh chống xà",
+            "U160x68x5",
+            "4000",
+            "1",
+            "61,02",
+            "61,02"
+          ],
+          [
+            "2",
+            "Thanh lắp vào xà",
+            "L70x70x7",
+            "610",
+            "1",
+            "3,86",
+            "3,86"
+          ],
+          [
+            "3",
+            "Thanh lắp vào móng",
+            "L70x70x7",
+            "600",
+            "1",
+            "3,79",
+            "3,79"
+          ],
+          [
+            "4",
+            "Bulong U + đai ốc + 2 vòng đệm",
+            "U 14x200 x90",
+            "490",
+            "2",
+            "0,47",
+            "0,93"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm: kg",
+          "galv_kg": 72.39,
+          "bare_label": "Khối lượng chưa mạ kẽm: kg",
+          "bare_kg": 69.61,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.6,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 71.79,
+          "net_bare_kg": 69.01
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-102": {
+      "id": "TBA-102",
+      "pdf_page": 2,
+      "drawing_no": "TBA-102",
+      "title": "XÀ ĐỠ FCO CỘT ĐÔI",
+      "symbol": "XĐFCO - 2",
+      "short_label": "TBA-102: Xà FCO đôi",
+      "title_block_style": "A",
+      "category": "arm_fco",
+      "geom": {
+        "variant": "dual",
+        "bar_len_mm": 1850,
+        "profile": "L70x70x7",
+        "qty_bars": 2,
+        "top_spans": [
+          750,
+          420,
+          420
+        ],
+        "brace_h_mm": 400,
+        "bar_top_segs": [
+          40,
+          750,
+          1020,
+          40
+        ],
+        "bar_top_holes": "5φ18",
+        "bar_side_segs": [
+          588,
+          501,
+          238,
+          531
+        ],
+        "bar_side_holes": "φ16 + 2φ18-30",
+        "brace_diag_mm": 637,
+        "brace_inner_mm": 602,
+        "brace_base_segs": [
+          30,
+          242,
+          30
+        ],
+        "brace_base_mm": 302,
+        "fco_plate_mm": 726,
+        "fco_plate_segs": [
+          40,
+          70,
+          506,
+          70,
+          40
+        ],
+        "fco_plate_angle": "15°"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "1850",
+            "2",
+            "13,65",
+            "27,30"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L50x50x5",
+            "939",
+            "1",
+            "3,54",
+            "3,54"
+          ],
+          [
+            "3",
+            "Thanh bắt FCO",
+            "-8x80",
+            "726",
+            "3",
+            "3,65",
+            "10,94"
+          ],
+          [
+            "4",
+            "Thanh bắt chống xà",
+            "L50x50x5",
+            "302",
+            "1",
+            "1,14",
+            "1,14"
+          ],
+          [
+            "5",
+            "Bu lông M16",
+            "M14",
+            "50",
+            "7",
+            "0,15",
+            "1,03"
+          ],
+          [
+            "6",
+            "Bu lông M16",
+            "M16",
+            "500",
+            "4",
+            "0,96",
+            "3,83"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 49.69,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 47.78,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 1.5,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 48.2,
+          "net_bare_kg": 46.3
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-103": {
+      "id": "TBA-103",
+      "pdf_page": 3,
+      "drawing_no": "TBA-103",
+      "title": "XÀ FCO CỘT ĐƠN",
+      "symbol": "XĐ-FCO-1",
+      "short_label": "TBA-103: Xà FCO đơn",
+      "title_block_style": "A",
+      "category": "arm_fco",
+      "geom": {
+        "variant": "single",
+        "bar_len_mm": 1850,
+        "profile": "L70x70x7",
+        "qty_bars": 2,
+        "top_spans": [
+          750,
+          420,
+          560
+        ],
+        "brace_h_mm": 400,
+        "bar_top_segs": [
+          40,
+          750,
+          1020,
+          40
+        ],
+        "bar_top_holes": "5φ18",
+        "bar_side_segs": [
+          588,
+          501,
+          238,
+          531
+        ],
+        "bar_side_holes": "φ16 + 2φ18-30",
+        "brace_diag_mm": 637,
+        "brace_inner_mm": 602,
+        "brace_base_segs": [
+          30,
+          242,
+          30
+        ],
+        "brace_base_mm": 302,
+        "fco_plate_mm": 510,
+        "fco_plate_segs": [
+          40,
+          70,
+          290,
+          70,
+          40
+        ],
+        "fco_plate_angle": "15°"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "1850",
+            "2",
+            "13,652",
+            "27,304"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L50x50x5",
+            "939",
+            "1",
+            "3,538",
+            "3,538"
+          ],
+          [
+            "3",
+            "Thanh bắt FCO",
+            "-8x80",
+            "510",
+            "3",
+            "2,562",
+            "7,686"
+          ],
+          [
+            "4",
+            "Thanh bắt chống xà",
+            "L50x50x5",
+            "302",
+            "1",
+            "1,138",
+            "1,138"
+          ],
+          [
+            "5",
+            "Bu lông M16",
+            "M14",
+            "50",
+            "7",
+            "0,147",
+            "1,029"
+          ],
+          [
+            "6",
+            "Bu lông M16",
+            "M16",
+            "420",
+            "4",
+            "0,740",
+            "2,960"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 45.4,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 43.66,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 1.5,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 43.9,
+          "net_bare_kg": 42.16
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-103A": {
+      "id": "TBA-103A",
+      "pdf_page": 4,
+      "drawing_no": "TBA-103A",
+      "title": "XÀ FCO CỘT ĐƠN",
+      "symbol": "XĐ-FCO-1-16m",
+      "short_label": "TBA-103A: Xà FCO 16m",
+      "title_block_style": "A",
+      "category": "arm_fco",
+      "geom": {
+        "variant": "single_16m",
+        "bar_len_mm": 1850,
+        "profile": "L70x70x7",
+        "qty_bars": 2,
+        "top_spans": [
+          750,
+          420,
+          560
+        ],
+        "brace_h_mm": 400,
+        "bar_top_segs": [
+          40,
+          750,
+          1020,
+          40
+        ],
+        "bar_top_holes": "5φ18",
+        "bar_side_segs": [
+          588,
+          501,
+          248,
+          521
+        ],
+        "bar_side_holes": "φ16 + 2φ18-30",
+        "brace_diag_mm": 637,
+        "brace_inner_mm": 602,
+        "brace_base_segs": [
+          30,
+          252,
+          30
+        ],
+        "brace_base_mm": 312,
+        "fco_plate_mm": 520,
+        "fco_plate_segs": [
+          40,
+          70,
+          300,
+          70,
+          40
+        ],
+        "fco_plate_angle": "15°"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "1850",
+            "2",
+            "13,652",
+            "27,304"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L50x50x5",
+            "949",
+            "1",
+            "3,575",
+            "3,575"
+          ],
+          [
+            "3",
+            "Thanh bắt FCO",
+            "-8x80",
+            "520",
+            "3",
+            "2,612",
+            "7,836"
+          ],
+          [
+            "4",
+            "Thanh bắt chống xà",
+            "L50x50x5",
+            "312",
+            "1",
+            "1,176",
+            "1,176"
+          ],
+          [
+            "5",
+            "Bu lông M16",
+            "M14",
+            "50",
+            "7",
+            "0,147",
+            "1,029"
+          ],
+          [
+            "6",
+            "Bu lông M16",
+            "M16",
+            "420",
+            "4",
+            "0,740",
+            "2,960"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 45.635,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 43.88,
+          "cut_label": "Khối lượng cắt vát + đục lỗ (kg)",
+          "cut_kg": 1.5,
+          "net_label": "Khối lượng sau giảm trừ (kg)",
+          "net_galv_kg": 44.135,
+          "net_bare_kg": 42.38
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-104": {
+      "id": "TBA-104",
+      "pdf_page": 5,
+      "drawing_no": "TBA-104",
+      "title": "XÀ ĐỠ FCO CỘT II",
+      "symbol": "XĐS-TG-II",
+      "short_label": "TBA-104: Xà FCO cột II",
+      "title_block_style": "B",
+      "category": "arm_fco",
+      "anomaly": "Trang 5 PDF gốc ghi tên 'XÀ ĐỠ FCO CỘT II' nhưng ký hiệu là 'XĐS-TG-II' (trùng ký hiệu TBA-107). Giữ nguyên theo mẫu.",
+      "geom": {
+        "variant": "hinh2",
+        "bar_len_mm": 3000,
+        "pole_spacing_mm": 2600,
+        "profile": "L70x70x7",
+        "qty_bars": 2,
+        "plan_segs": [
+          800,
+          700,
+          700,
+          800
+        ],
+        "bar_top_segs": [
+          60,
+          280,
+          810,
+          700,
+          810,
+          280,
+          60
+        ],
+        "bar_top_holes": "16 lỗ φ18 + 2 lỗ φ18",
+        "bar_side_segs": [
+          800,
+          700,
+          700,
+          800
+        ],
+        "bar_side_holes": "3 lỗ φ22",
+        "plate_mm": 100,
+        "plate_h_mm": 70,
+        "plate_hole": "lỗ φ22"
+      },
+      "bom": {
+        "title": "BẢNG KÊ VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "Stt",
+          "Tên chi tiết",
+          "Mã hiệu",
+          "Kích thước (mm)",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "3000",
+            "Thanh",
+            "2",
+            "22,17",
+            "44,34"
+          ],
+          [
+            "2",
+            "Tấm ốp sứ",
+            "L70x70x7",
+            "100",
+            "Tấm",
+            "6",
+            "0,74",
+            "4,43"
+          ],
+          [
+            "3",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "300",
+            "bộ",
+            "4",
+            "0,54",
+            "2,14"
+          ],
+          [
+            "4",
+            "Gu dông, đai ốc, vòng đệm",
+            "M16",
+            "300",
+            "bộ",
+            "2",
+            "0,58",
+            "1,15"
+          ]
+        ],
+        "summary": {
+          "galv_label": "KL tổng cộng đã mạ kẽm (kg):",
+          "galv_kg": 54.2,
+          "bare_label": "KL tổng cộng chưa mạ kẽm (kg):",
+          "bare_kg": 52.07,
+          "cut_label": "Khối lượng lỗ + vát góc (kg):",
+          "cut_kg": 0.85,
+          "net_label": "Khối lượng tổng sau trừ (kg):",
+          "net_galv_kg": 53.35,
+          "net_bare_kg": 51.22
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "DZTA-105": {
+      "id": "DZTA-105",
+      "pdf_page": 6,
+      "drawing_no": "DZTA - 105",
+      "title": "XÀ ĐỠ SỨ TRUNG GIAN",
+      "symbol": "XĐSTG - 2",
+      "short_label": "DZTA-105: Xà STG đôi",
+      "title_block_style": "A",
+      "category": "arm_stg",
+      "geom": {
+        "variant": "dual",
+        "bar_len_mm": 1350,
+        "ins_bar_len_mm": 1700,
+        "profile": "L70x70x7",
+        "bar1_segs": [
+          30,
+          513,
+          561,
+          247
+        ],
+        "bar1_holes": "2φ18 + φ18-25",
+        "bar2_h_mm": 450,
+        "bar2_base_segs": [
+          30,
+          524,
+          30
+        ],
+        "bar2_diag_mm": 742,
+        "bar3_top_segs": [
+          40,
+          540,
+          1080,
+          40
+        ],
+        "bar3_top_holes": "3φ22",
+        "bar3_side_segs": [
+          855,
+          310,
+          535
+        ],
+        "bar3_side_holes": "2φ18-20",
+        "plate_mm": 70
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "1350",
+            "2",
+            "9,96",
+            "19,92"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L50x50x5",
+            "1326",
+            "2",
+            "5,00",
+            "9,99"
+          ],
+          [
+            "3",
+            "Thanh xà bắt sứ",
+            "L70x70x7",
+            "1700",
+            "1",
+            "12,55",
+            "12,55"
+          ],
+          [
+            "4",
+            "Tấm bắt sứ đứng",
+            "L70x70x7",
+            "70",
+            "3",
+            "0,52",
+            "1,55"
+          ],
+          [
+            "5",
+            "Bu lông M16",
+            "M16",
+            "50",
+            "2",
+            "0,20",
+            "0,41"
+          ],
+          [
+            "6",
+            "Bu lông M16",
+            "M16",
+            "100",
+            "2",
+            "0,27",
+            "0,54"
+          ],
+          [
+            "7",
+            "Bu lông M16",
+            "M16",
+            "400",
+            "4",
+            "0,42",
+            "1,68"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm: kg",
+          "galv_kg": 48.5,
+          "bare_label": "Khối lượng chưa mạ kẽm: kg",
+          "bare_kg": 46.6,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.8,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 47.7,
+          "net_bare_kg": 45.8
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "DZTA-106": {
+      "id": "DZTA-106",
+      "pdf_page": 7,
+      "drawing_no": "DZTA - 106",
+      "title": "XÀ ĐỠ SỨ TRUNG GIAN CỘT ĐƠN",
+      "symbol": "XĐ_STG_1",
+      "short_label": "DZTA-106: Xà STG đơn",
+      "title_block_style": "A",
+      "category": "arm_stg",
+      "geom": {
+        "variant": "single",
+        "bar_len_mm": 1126,
+        "ins_bar_len_mm": 1700,
+        "profile": "L70x70x7",
+        "bar1_segs": [
+          30,
+          289,
+          561,
+          247
+        ],
+        "bar1_holes": "2φ18 + φ18-25",
+        "bar2_h_mm": 450,
+        "bar2_base_mm": 348,
+        "bar2_diag_mm": 675,
+        "bar2_span_mm": 940,
+        "bar3_top_segs": [
+          40,
+          540,
+          1080,
+          40
+        ],
+        "bar3_top_holes": "3φ22",
+        "bar3_side_segs": [
+          535,
+          310,
+          855
+        ],
+        "bar3_side_holes": "2φ18-20",
+        "plate_mm": 80
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "1126",
+            "2",
+            "8,309",
+            "16,618"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L50x50x5",
+            "1090",
+            "2",
+            "4,107",
+            "8,214"
+          ],
+          [
+            "3",
+            "Thanh xà bắt sứ",
+            "L70x70x7",
+            "1700",
+            "1",
+            "12,545",
+            "12,545"
+          ],
+          [
+            "4",
+            "Tấm bắt sứ đứng",
+            "L70x70x7",
+            "70",
+            "3",
+            "0,517",
+            "1,551"
+          ],
+          [
+            "5",
+            "Bu lông M16",
+            "M16",
+            "50",
+            "2",
+            "0,203",
+            "0,406"
+          ],
+          [
+            "6",
+            "Bu lông M16",
+            "M16",
+            "100",
+            "2",
+            "0,270",
+            "0,540"
+          ],
+          [
+            "7",
+            "Bu lông M16",
+            "M16",
+            "400",
+            "4",
+            "0,420",
+            "1,680"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 43.22,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 41.55,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.8,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 42.42,
+          "net_bare_kg": 40.75
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (4) được hàn vào chi tiết (3)"
+      ]
+    },
+    "TBA-107": {
+      "id": "TBA-107",
+      "pdf_page": 8,
+      "drawing_no": "TBA-107",
+      "title": "XÀ ĐỠ SỨ TRUNG GIAN CỘT II",
+      "symbol": "XĐS-TG-II",
+      "short_label": "TBA-107: Xà STG cột II",
+      "title_block_style": "B",
+      "category": "arm_stg",
+      "geom": {
+        "variant": "hinh2",
+        "bar_len_mm": 3000,
+        "pole_spacing_mm": 2600,
+        "profile": "L70x70x7",
+        "plan_segs": [
+          800,
+          700,
+          700,
+          800
+        ],
+        "bar_segs": [
+          30,
+          280,
+          460,
+          700,
+          700,
+          460,
+          280,
+          30
+        ],
+        "bar_holes": "3 lỗ Ø22 + 12 lỗ Ø18",
+        "colie_r_mm": 120,
+        "colie_len_mm": 540
+      },
+      "bom": {
+        "title": "BẢNG KÊ KHỐI LƯỢNG VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "Stt",
+          "Tên chi tiết",
+          "Quy cách",
+          "Kích thước (mm)",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà 1",
+            "L70x70x7",
+            "3000",
+            "Thanh",
+            "1",
+            "22,17",
+            "22,17"
+          ],
+          [
+            "2",
+            "Tấm ốp bắt sứ",
+            "L70x70x7",
+            "100",
+            "Tấm",
+            "3",
+            "0,74",
+            "2,22"
+          ],
+          [
+            "3",
+            "Cô li ê",
+            "- 6x60",
+            "400",
+            "Tấm",
+            "2",
+            "1,00",
+            "2,00"
+          ],
+          [
+            "4",
+            "Bu lông",
+            "M16",
+            "200",
+            "Bộ",
+            "4",
+            "0,85",
+            "3,38"
+          ]
+        ],
+        "summary": {
+          "galv_label": "KL tổng cộng đã mạ kẽm (kg):",
+          "galv_kg": 25.77,
+          "bare_label": "KL tổng cộng chưa mạ kẽm (kg):",
+          "bare_kg": 24.75,
+          "cut_label": "Khối lượng lỗ + vát góc (kg):",
+          "cut_kg": 0.58,
+          "net_label": "Khối lượng tổng sau trừ (kg):",
+          "net_galv_kg": 25.19,
+          "net_bare_kg": 24.17
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-108": {
+      "id": "TBA-108",
+      "pdf_page": 9,
+      "drawing_no": "TBA-108",
+      "title": "XÀ ĐỠ MBA CỘT ĐÔI",
+      "symbol": "XĐMBA-2",
+      "short_label": "TBA-108: Xà MBA đôi",
+      "title_block_style": "A",
+      "category": "arm_mba",
+      "geom": {
+        "variant": "dual",
+        "bar_len_mm": 2000,
+        "profile": "U160x64x5,5",
+        "brace_h_mm": 1400,
+        "bar1_top_segs": [
+          50,
+          50,
+          650,
+          950,
+          300
+        ],
+        "bar1_top_holes": "6φ20 + φ18",
+        "bar1_bot_segs": [
+          1200,
+          100,
+          100,
+          100,
+          200,
+          100,
+          100,
+          100
+        ],
+        "bar1_bot_holes": "7φ18",
+        "mba_seat_mm": 850,
+        "mba_seat_segs": [
+          100,
+          225,
+          200,
+          225,
+          100
+        ],
+        "brace_len_mm": 2710,
+        "brace_diag_mm": 1786,
+        "brace_base_mm": 924,
+        "clamp_arm_mm": 460,
+        "clamp_mba_mm": 600,
+        "step_mm": 445,
+        "stiffener_mm": 500
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "Số hiệu",
+          "Tên chi tiết",
+          "Ng. vật liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà chính",
+            "U160x64x5,5",
+            "2000",
+            "2",
+            "28,00",
+            "56,00"
+          ],
+          [
+            "2",
+            "Thanh đỡ MBA",
+            "U100x42x4,5",
+            "850",
+            "2",
+            "5,95",
+            "11,90"
+          ],
+          [
+            "3",
+            "Thanh chống xà",
+            "L70x7",
+            "2710",
+            "2",
+            "20,00",
+            "40,00"
+          ],
+          [
+            "4",
+            "Thanh cùm xà đỡ MBA",
+            "L70x7",
+            "460",
+            "2",
+            "3,40",
+            "6,79"
+          ],
+          [
+            "5",
+            "Thanh cùm MBA",
+            "L70x7",
+            "600",
+            "2",
+            "4,43",
+            "8,86"
+          ],
+          [
+            "6",
+            "Thanh thao tác",
+            "L70x7",
+            "445",
+            "1",
+            "3,28",
+            "3,28"
+          ],
+          [
+            "7",
+            "Thah đỡ tăng cường",
+            "U100x42x4,5",
+            "500",
+            "4",
+            "3,50",
+            "14,00"
+          ],
+          [
+            "8",
+            "Gu giông, đai ốc, vòng đệm",
+            "M16x400",
+            "400",
+            "4",
+            "0,87",
+            "3,47"
+          ],
+          [
+            "9",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16x700",
+            "700",
+            "4",
+            "1,22",
+            "4,88"
+          ],
+          [
+            "10",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16x400",
+            "400",
+            "6",
+            "0,80",
+            "4,79"
+          ],
+          [
+            "11",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16x50",
+            "50",
+            "4",
+            "0,15",
+            "0,60"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm: kg",
+          "galv_kg": 160.753,
+          "bare_label": "Khối lượng chưa mạ kẽm: kg",
+          "bare_kg": 154.57,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 2.33,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 158.4,
+          "net_bare_kg": 152.24
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-108A": {
+      "id": "TBA-108A",
+      "pdf_page": 10,
+      "drawing_no": "TBA-108A",
+      "title": "XÀ ĐỠ MBA CỘT ĐÔI 16",
+      "symbol": "XĐMBA-16",
+      "short_label": "TBA-108A: Xà MBA đôi 16m",
+      "title_block_style": "A",
+      "category": "arm_mba",
+      "geom": {
+        "variant": "dual_16m",
+        "bar_len_mm": 2000,
+        "profile": "U160x64x5,5",
+        "brace_h_mm": 1400,
+        "bar1_top_segs": [
+          50,
+          50,
+          650,
+          950,
+          300
+        ],
+        "bar1_top_holes": "6φ20 + φ18",
+        "bar1_bot_segs": [
+          1200,
+          100,
+          100,
+          100,
+          200,
+          100,
+          100,
+          100
+        ],
+        "bar1_bot_holes": "7φ18",
+        "mba_seat_mm": 850,
+        "mba_seat_segs": [
+          100,
+          225,
+          200,
+          225,
+          100
+        ],
+        "brace_len_mm": 2710,
+        "brace_diag_mm": 1786,
+        "brace_base_mm": 924,
+        "clamp_arm_mm": 460,
+        "clamp_mba_mm": 600,
+        "step_mm": 445,
+        "stiffener_mm": 500
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "Số hiệu",
+          "Tên chi tiết",
+          "Ng. vật liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà chính",
+            "U160x64x5,5",
+            "2000",
+            "2",
+            "28,00",
+            "56,00"
+          ],
+          [
+            "2",
+            "Thanh đỡ MBA",
+            "U100x42x4,5",
+            "850",
+            "2",
+            "5,95",
+            "11,90"
+          ],
+          [
+            "3",
+            "Thanh chống xà",
+            "L70x7",
+            "2710",
+            "2",
+            "20,00",
+            "40,00"
+          ],
+          [
+            "4",
+            "Thanh cùm xà đỡ MBA",
+            "L70x7",
+            "460",
+            "2",
+            "3,40",
+            "6,79"
+          ],
+          [
+            "5",
+            "Thanh cùm MBA",
+            "L70x7",
+            "600",
+            "2",
+            "4,43",
+            "8,86"
+          ],
+          [
+            "6",
+            "Thanh thao tác",
+            "L70x7",
+            "445",
+            "1",
+            "3,28",
+            "3,28"
+          ],
+          [
+            "7",
+            "Thah đỡ tăng cường",
+            "U100x42x4,5",
+            "500",
+            "4",
+            "3,50",
+            "14,00"
+          ],
+          [
+            "8",
+            "Gu giông, đai ốc, vòng đệm",
+            "M16x400",
+            "400",
+            "4",
+            "0,87",
+            "3,47"
+          ],
+          [
+            "9",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16x750",
+            "750",
+            "4",
+            "1,31",
+            "5,23"
+          ],
+          [
+            "10",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16x400",
+            "400",
+            "6",
+            "0,80",
+            "4,79"
+          ],
+          [
+            "11",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16x50",
+            "50",
+            "4",
+            "0,15",
+            "0,60"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm: kg",
+          "galv_kg": 161.115,
+          "bare_label": "Khối lượng chưa mạ kẽm: kg",
+          "bare_kg": 154.92,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 2.33,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 158.8,
+          "net_bare_kg": 152.59
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (7) được hàn vào chi tiết (1)"
+      ]
+    },
+    "TBA-109": {
+      "id": "TBA-109",
+      "pdf_page": 11,
+      "drawing_no": "TBA-109",
+      "title": "XÀ ĐỠ MBA CỘT ĐƠN",
+      "symbol": "XĐ_MBA_1",
+      "short_label": "TBA-109: Xà MBA đơn",
+      "title_block_style": "A",
+      "category": "arm_mba",
+      "geom": {
+        "variant": "single",
+        "bar_len_mm": 1300,
+        "profile": "U160x64x5,5",
+        "brace_h_mm": 1225,
+        "bar1_top_segs": [
+          40,
+          300,
+          600,
+          360
+        ],
+        "bar1_top_holes": "4φ20-30 + φ20",
+        "bar1_bot_segs": [
+          200,
+          1015
+        ],
+        "bar1_bot_holes": "3 lỗ φ18 (100+288+100+100)",
+        "brace_len_mm": 1986,
+        "brace_diag_mm": 1395,
+        "brace_span_mm": 1137,
+        "brace_base_mm": 391,
+        "clamp_arm_mm": 400,
+        "clamp_mba_mm": 600,
+        "step_mm": 492,
+        "mba_seat_mm": 850,
+        "mba_seat_segs": [
+          100,
+          151,
+          348,
+          151,
+          100
+        ]
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "Số hiệu",
+          "Tên chi tiết",
+          "Ng. vật liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà đỡ MBA",
+            "U160x64x5,5",
+            "1300",
+            "2",
+            "18,200",
+            "36,400"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L70x7",
+            "1986",
+            "2",
+            "14,656",
+            "29,312"
+          ],
+          [
+            "3",
+            "Thanh đỡ xà (4 thanh)",
+            "L70x7",
+            "400",
+            "4",
+            "2,952",
+            "11,808"
+          ],
+          [
+            "3b",
+            "Ốp chống xoay cùm xà MBA",
+            "L50x5",
+            "70",
+            "8",
+            "0,264",
+            "2,112"
+          ],
+          [
+            "4",
+            "Thanh cùm MBA",
+            "L70x7",
+            "600",
+            "2",
+            "4,428",
+            "8,856"
+          ],
+          [
+            "5",
+            "Giá đỡ thao tác",
+            "L63x6",
+            "492",
+            "1",
+            "2,814",
+            "2,814"
+          ],
+          [
+            "6",
+            "Thanh đỡ MBA",
+            "U100x42x4,5",
+            "850",
+            "2",
+            "5,950",
+            "11,900"
+          ],
+          [
+            "7",
+            "Ốp chống xoay",
+            "L50x5",
+            "150",
+            "4",
+            "0,610",
+            "2,440"
+          ],
+          [
+            "8",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "100",
+            "4",
+            "0,270",
+            "1,080"
+          ],
+          [
+            "9",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "200",
+            "4",
+            "0,405",
+            "1,620"
+          ],
+          [
+            "10",
+            "Bu lông, đai ốc, vòng đệm",
+            "M18",
+            "380",
+            "10",
+            "0,953",
+            "9,530"
+          ],
+          [
+            "11",
+            "Gu giông",
+            "M18",
+            "380",
+            "1",
+            "1,028",
+            "1,028"
+          ],
+          [
+            "12",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "50",
+            "4",
+            "0,203",
+            "0,813"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm: kg",
+          "galv_kg": 124.501,
+          "bare_label": "Khối lượng chưa mạ kẽm: kg",
+          "bare_kg": 119.713,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 3.3,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 121.2,
+          "net_bare_kg": 116.41
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (7) được hàn vào chi tiết (1)"
+      ]
+    },
+    "TBA-110": {
+      "id": "TBA-110",
+      "pdf_page": 12,
+      "drawing_no": "TBA-110",
+      "title": "XÀ ĐỠ MBA CỘT II",
+      "symbol": "XĐMBA-II",
+      "short_label": "TBA-110: Xà MBA cột II",
+      "title_block_style": "B",
+      "category": "arm_mba",
+      "geom": {
+        "variant": "hinh2",
+        "bar_len_mm": 3000,
+        "pole_spacing_mm": 2600,
+        "profile": "U160x68x5",
+        "bar1_segs": [
+          50,
+          300,
+          615,
+          1070,
+          615,
+          300,
+          50
+        ],
+        "bar1_holes": "10 lỗ φ20",
+        "clamp_arm_mm": 460,
+        "clamp_arm_segs": [
+          80,
+          300,
+          80
+        ],
+        "clamp_arm_holes": "4 lỗ φ20",
+        "clamp_mba_mm": 600,
+        "clamp_mba_segs": [
+          60,
+          440,
+          40,
+          60
+        ],
+        "clamp_mba_holes": "lỗ φ20x35 + 2 lỗ φ20"
+      },
+      "bom": {
+        "title": "BẢNG KÊ VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Mã hiệu",
+          "Kích thước (mm)",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà chính",
+            "U160x68x5",
+            "3000",
+            "Thanh",
+            "2",
+            "46,51",
+            "93,02"
+          ],
+          [
+            "2",
+            "Thanh cùm đỡ xà MBA",
+            "L70x70x7",
+            "460",
+            "Thanh",
+            "4",
+            "3,40",
+            "13,60"
+          ],
+          [
+            "3",
+            "Thanh cùm MBA",
+            "L70x70x7",
+            "600",
+            "Thanh",
+            "2",
+            "4,44",
+            "8,87"
+          ],
+          [
+            "4",
+            "Gu gông, đai ốc, vòng đệm",
+            "M16",
+            "350",
+            "bộ",
+            "2",
+            "0,61",
+            "1,22"
+          ],
+          [
+            "5",
+            "Bu lông, ê cu, vòng đệm",
+            "M18",
+            "350",
+            "bộ",
+            "12",
+            "0,89",
+            "10,68"
+          ]
+        ],
+        "summary": {
+          "galv_label": "KL tổng cộng đã mạ kẽm (kg):",
+          "galv_kg": 132.61,
+          "bare_label": "KL tổng cộng chưa mạ kẽm (kg):",
+          "bare_kg": 127.39,
+          "cut_label": "Khối lượng lỗ + vát góc (kg):",
+          "cut_kg": 0.65,
+          "net_label": "Khối lượng tổng sau trừ (kg):",
+          "net_galv_kg": 131.96,
+          "net_bare_kg": 126.74
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-110A": {
+      "id": "TBA-110A",
+      "pdf_page": 13,
+      "drawing_no": "TBA-110A",
+      "title": "XÀ ĐỠ MBA CỘT ĐƠN",
+      "symbol": "XĐ_MBA_1_16m",
+      "short_label": "TBA-110A: Xà MBA 16m",
+      "title_block_style": "A",
+      "category": "arm_mba",
+      "geom": {
+        "variant": "single_16m",
+        "bar_len_mm": 1520,
+        "profile": "U160x64x5,5",
+        "brace_h_mm": 1225,
+        "bar1_top_segs": [
+          40,
+          320,
+          800,
+          360
+        ],
+        "bar1_top_holes": "4φ20-30 + φ20",
+        "bar1_bot_segs": [
+          220,
+          1215
+        ],
+        "bar1_bot_holes": "3 lỗ φ18 (100+288+100+100)",
+        "brace_len_mm": 2190,
+        "brace_diag_mm": 1599,
+        "brace_span_mm": 1537,
+        "brace_base_mm": 391,
+        "clamp_arm_mm": 420,
+        "clamp_mba_mm": 600,
+        "step_mm": 500,
+        "mba_seat_mm": 870,
+        "mba_seat_segs": [
+          100,
+          151,
+          368,
+          151,
+          100
+        ]
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "Số hiệu",
+          "Tên chi tiết",
+          "Ng. vật liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà đỡ MBA",
+            "U160x64x5,5",
+            "1520",
+            "2",
+            "21,280",
+            "42,560"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L70x7",
+            "2190",
+            "2",
+            "16,161",
+            "32,322"
+          ],
+          [
+            "3",
+            "Thanh đỡ xà (4 thanh)",
+            "L70x7",
+            "420",
+            "4",
+            "3,099",
+            "12,396"
+          ],
+          [
+            "3b",
+            "Ốp chống xoay cùm xà MBA",
+            "L50x5",
+            "70",
+            "8",
+            "0,264",
+            "2,112"
+          ],
+          [
+            "4",
+            "Thanh cùm MBA",
+            "L70x7",
+            "600",
+            "2",
+            "4,428",
+            "8,856"
+          ],
+          [
+            "5",
+            "Giá đỡ thao tác",
+            "L63x6",
+            "500",
+            "1",
+            "2,860",
+            "2,860"
+          ],
+          [
+            "6",
+            "Thanh đỡ MBA",
+            "U100x42x4,5",
+            "870",
+            "2",
+            "6,090",
+            "12,180"
+          ],
+          [
+            "7",
+            "Ốp chống xoay",
+            "L50x5",
+            "150",
+            "4",
+            "0,610",
+            "2,440"
+          ],
+          [
+            "8",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "100",
+            "4",
+            "0,270",
+            "1,080"
+          ],
+          [
+            "9",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "200",
+            "4",
+            "0,405",
+            "1,620"
+          ],
+          [
+            "10",
+            "Bu lông, đai ốc, vòng đệm",
+            "M18",
+            "380",
+            "10",
+            "0,953",
+            "9,530"
+          ],
+          [
+            "11",
+            "Gu giông",
+            "M18",
+            "380",
+            "1",
+            "1,028",
+            "1,028"
+          ],
+          [
+            "12",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "50",
+            "4",
+            "0,203",
+            "0,813"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm: kg",
+          "galv_kg": 134.989,
+          "bare_label": "Khối lượng chưa mạ kẽm: kg",
+          "bare_kg": 129.797,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 3.3,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 131.7,
+          "net_bare_kg": 126.5
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (7) được hàn vào chi tiết (1)"
+      ]
+    },
+    "TBA-111": {
+      "id": "TBA-111",
+      "pdf_page": 14,
+      "drawing_no": "TBA-111",
+      "title": "CÙM GIỮ MÁY BIẾN ÁP CỘT ĐÔI",
+      "symbol": "CGMBA-2",
+      "short_label": "TBA-111: Cùm MBA đôi",
+      "title_block_style": "A",
+      "category": "clamp_mba",
+      "geom": {
+        "variant": "dual",
+        "colie_r_mm": 105,
+        "colie_dev_mm": 430,
+        "colie_w_mm": 80,
+        "colie_t_mm": 8,
+        "stiffener_r_mm": 138,
+        "stiffener_mm": 100,
+        "bar_mm": 500,
+        "bar_holes": "Lỗ Ø18-52",
+        "turnbuckle_mm": 640,
+        "turnbuckle_body_mm": 220,
+        "turnbuckle_spec": "φ18"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Côlie",
+            "-8x80",
+            "430",
+            "2",
+            "2,16",
+            "4,32"
+          ],
+          [
+            "2",
+            "Tấm tăng cường",
+            "-5x80",
+            "100",
+            "8",
+            "0,31",
+            "2,51"
+          ],
+          [
+            "3",
+            "Tấm ốp thanh giữ máy",
+            "-6x40",
+            "500",
+            "4",
+            "0,94",
+            "3,77"
+          ],
+          [
+            "4",
+            "Móc treo U",
+            "MT6",
+            "60",
+            "8",
+            "0,40",
+            "3,20"
+          ],
+          [
+            "5",
+            "Tăng đơ",
+            "φ18",
+            "400",
+            "2",
+            "3,26",
+            "6,52"
+          ],
+          [
+            "6",
+            "Bu lông M18",
+            "M18",
+            "550",
+            "4",
+            "1,29",
+            "5,16"
+          ],
+          [
+            "7",
+            "Bu lông M16",
+            "M16",
+            "50",
+            "4",
+            "0,20",
+            "0,81"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 27.34,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 26.29,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 1.8,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 25.54,
+          "net_bare_kg": 24.49
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-112": {
+      "id": "TBA-112",
+      "pdf_page": 15,
+      "drawing_no": "TBA-112",
+      "title": "CÙM TREO MBA CỘT ĐƠN",
+      "symbol": "CMBA_1",
+      "short_label": "TBA-112: Cùm MBA đơn",
+      "title_block_style": "A",
+      "category": "clamp_mba",
+      "geom": {
+        "variant": "single",
+        "colie_r_mm": 125,
+        "colie_dev_mm": 430,
+        "colie_w_mm": 80,
+        "colie_t_mm": 8,
+        "stiffener_r_mm": 138,
+        "stiffener_mm": 100,
+        "bar_mm": 500,
+        "bar_holes": "Lỗ Ø20 + 2 Ø20x52 (235+235)",
+        "turnbuckle_mm": 560,
+        "turnbuckle_body_mm": 220,
+        "turnbuckle_spec": "φ18"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Côlie",
+            "-8x80",
+            "430",
+            "2",
+            "2,160",
+            "4,320"
+          ],
+          [
+            "2",
+            "Tấm tăng cường",
+            "-5x80",
+            "100",
+            "8",
+            "0,314",
+            "2,512"
+          ],
+          [
+            "3",
+            "Tấm ốp thanh giữ máy",
+            "-6x40",
+            "500",
+            "4",
+            "0,942",
+            "3,768"
+          ],
+          [
+            "4",
+            "Móc treo U",
+            "MT6",
+            "60",
+            "8",
+            "0,400",
+            "3,200"
+          ],
+          [
+            "5",
+            "Tăng đơ",
+            "φ18",
+            "400",
+            "2",
+            "3,260",
+            "6,520"
+          ],
+          [
+            "6",
+            "Bu lông M18",
+            "M18",
+            "150",
+            "4",
+            "0,443",
+            "1,772"
+          ],
+          [
+            "7",
+            "Bu lông M16",
+            "M16",
+            "50",
+            "4",
+            "0,203",
+            "0,812"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 23.82,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 22.9,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 1.8,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 22.02,
+          "net_bare_kg": 21.1
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-112A": {
+      "id": "TBA-112A",
+      "pdf_page": 16,
+      "drawing_no": "TBA-112A",
+      "title": "CÙM TREO MBA CỘT ĐƠN",
+      "symbol": "CMBA_1_16",
+      "short_label": "TBA-112A: Cùm MBA 16m",
+      "title_block_style": "A",
+      "category": "clamp_mba",
+      "geom": {
+        "variant": "single_16m",
+        "colie_r_mm": 135,
+        "colie_dev_mm": 460,
+        "colie_w_mm": 80,
+        "colie_t_mm": 8,
+        "stiffener_r_mm": 138,
+        "stiffener_mm": 100,
+        "bar_mm": 500,
+        "bar_holes": "Lỗ Ø20 + 2 Ø20x52 (235+235)",
+        "turnbuckle_mm": 560,
+        "turnbuckle_body_mm": 220,
+        "turnbuckle_spec": "φ18"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Côlie",
+            "-8x80",
+            "460",
+            "2",
+            "2,311",
+            "4,622"
+          ],
+          [
+            "2",
+            "Tấm tăng cường",
+            "-5x80",
+            "100",
+            "8",
+            "0,314",
+            "2,512"
+          ],
+          [
+            "3",
+            "Tấm ốp thanh giữ máy",
+            "-6x40",
+            "500",
+            "4",
+            "0,942",
+            "3,768"
+          ],
+          [
+            "4",
+            "Móc treo U",
+            "MT6",
+            "60",
+            "8",
+            "0,400",
+            "3,200"
+          ],
+          [
+            "5",
+            "Tăng đơ",
+            "φ18",
+            "400",
+            "2",
+            "3,260",
+            "6,520"
+          ],
+          [
+            "6",
+            "Bu lông M18",
+            "M18",
+            "150",
+            "4",
+            "0,443",
+            "1,772"
+          ],
+          [
+            "7",
+            "Bu lông M16",
+            "M16",
+            "50",
+            "4",
+            "0,203",
+            "0,812"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 24.134,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 23.206,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 1.8,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 22.3,
+          "net_bare_kg": 21.41
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-113": {
+      "id": "TBA-113",
+      "pdf_page": 17,
+      "drawing_no": "TBA-113",
+      "title": "CÙM GIỮ MBA CỘT HÌNH II",
+      "symbol": "",
+      "short_label": "TBA-113: Cùm MBA cột II",
+      "title_block_style": "B",
+      "category": "clamp_mba",
+      "anomaly": "Trang 17 và Trang 18 trong PDF mẫu trùng số TBA-113 (Trang 17 đầy đủ bảng kê, Trang 18 thiếu bảng kê).",
+      "geom": {
+        "variant": "hinh2",
+        "colie_r_mm": 125,
+        "colie_dev_mm": 430,
+        "colie_w_mm": 80,
+        "colie_t_mm": 8,
+        "stiffener_r_mm": 138,
+        "stiffener_mm": 100,
+        "bar_mm": 500,
+        "bar_holes": "Lỗ Ø20 + 2 Ø20x52 (235+235)",
+        "turnbuckle_mm": 392,
+        "turnbuckle_body_mm": 220,
+        "turnbuckle_spec": "φ18"
+      },
+      "bom": {
+        "title": "BẢNG KÊ CÁC CHI TIẾT",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Côlie",
+            "-80x8",
+            "430",
+            "4",
+            "2,12",
+            "8,47"
+          ],
+          [
+            "2",
+            "Tấm tăng cường",
+            "-80x5",
+            "100",
+            "16",
+            "0,31",
+            "5,02"
+          ],
+          [
+            "3",
+            "Tấm áp thanh giữ máy",
+            "-40x6",
+            "500",
+            "4",
+            "0,94",
+            "3,76"
+          ],
+          [
+            "4",
+            "Móc treo U",
+            "MT6",
+            "60",
+            "8",
+            "0,40",
+            "3,20"
+          ],
+          [
+            "5",
+            "Tăng đơ",
+            "φ18",
+            "400",
+            "2",
+            "3,26",
+            "6,52"
+          ],
+          [
+            "6",
+            "Bulông, êcu, Vòng đệm",
+            "M18",
+            "150",
+            "4",
+            "0,22",
+            "0,90"
+          ],
+          [
+            "7",
+            "Bulông, vòng đệm",
+            "M16",
+            "50",
+            "4",
+            "0,07",
+            "0,29"
+          ]
+        ],
+        "summary": {
+          "galv_label": "KL tổng cộng đã mạ kẽm (kg):",
+          "galv_kg": 29.32,
+          "bare_label": "KL tổng cộng chưa mạ kẽm (kg):",
+          "bare_kg": 28.17,
+          "cut_label": "Khối lượng lỗ + vát góc (kg):",
+          "cut_kg": 3.07,
+          "net_label": "Khối lượng tổng sau trừ (kg):",
+          "net_galv_kg": 26.25,
+          "net_bare_kg": 25.1
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-114": {
+      "id": "TBA-114",
+      "pdf_page": 19,
+      "drawing_no": "TBA-114",
+      "title": "XÀ ĐỠ TỦ ĐIỆN CỘT ĐÔI",
+      "symbol": "XTĐ-2",
+      "short_label": "TBA-114: Xà tủ đôi",
+      "title_block_style": "A",
+      "category": "arm_cab",
+      "geom": {
+        "variant": "dual",
+        "tier_spacing_mm": 620,
+        "profile": "L70x70x7",
+        "bar1_len_mm": 840,
+        "bar1_segs": [
+          70,
+          700,
+          70
+        ],
+        "bar1_holes": "6 lỗ Ø20 (40+30+30)",
+        "bar2_len_mm": null
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà 1",
+            "L70x70x7",
+            "840",
+            "4",
+            "6,20",
+            "24,80"
+          ],
+          [
+            "2",
+            "Bu lông M16",
+            "M16",
+            "350",
+            "4",
+            "0,66",
+            "2,65"
+          ],
+          [
+            "3",
+            "Bu lông M16",
+            "M16",
+            "100",
+            "4",
+            "0,27",
+            "1,08"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 29.67,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 28.53,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.4,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 29.3,
+          "net_bare_kg": 28.1
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-115": {
+      "id": "TBA-115",
+      "pdf_page": 20,
+      "drawing_no": "TBA-115",
+      "title": "XÀ ĐỠ TỦ ĐIỆN CỘT ĐƠN",
+      "symbol": "XTĐ-1",
+      "short_label": "TBA-115: Xà tủ đơn",
+      "title_block_style": "A",
+      "category": "arm_cab",
+      "geom": {
+        "variant": "single",
+        "tier_spacing_mm": 620,
+        "profile": "L70x70x7",
+        "bar1_len_mm": 800,
+        "bar1_segs": [
+          50,
+          175,
+          350,
+          175,
+          50
+        ],
+        "bar1_holes": "4 lỗ Ø20",
+        "bar2_len_mm": 450,
+        "bar2_segs": [
+          50,
+          350,
+          50
+        ],
+        "bar2_holes": "2 lỗ Ø20"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà 1",
+            "L70x70x7",
+            "800",
+            "2",
+            "5,904",
+            "11,808"
+          ],
+          [
+            "2",
+            "Thanh xà 2",
+            "L70x70x7",
+            "450",
+            "2",
+            "3,321",
+            "6,642"
+          ],
+          [
+            "3",
+            "Bu lông M16",
+            "M16",
+            "350",
+            "4",
+            "0,663",
+            "2,652"
+          ],
+          [
+            "4",
+            "Bu lông M16",
+            "M16",
+            "100",
+            "4",
+            "0,270",
+            "1,080"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 23.069,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 22.182,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.2,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 22.9,
+          "net_bare_kg": 21.98
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "DZTA-115A": {
+      "id": "DZTA-115A",
+      "pdf_page": 21,
+      "drawing_no": "DZTA - 115A",
+      "title": "XÀ ĐỠ TỦ ĐIỆN CỘT ĐƠN",
+      "symbol": "XTĐ-1-16",
+      "short_label": "DZTA-115A: Xà tủ 16m",
+      "title_block_style": "A",
+      "category": "arm_cab",
+      "geom": {
+        "variant": "single_16m",
+        "tier_spacing_mm": 620,
+        "profile": "L70x70x7",
+        "bar1_len_mm": 800,
+        "bar1_segs": [
+          50,
+          160,
+          380,
+          160,
+          50
+        ],
+        "bar1_holes": "4 lỗ Ø20",
+        "bar2_len_mm": 480,
+        "bar2_segs": [
+          50,
+          380,
+          50
+        ],
+        "bar2_holes": "2 lỗ Ø20"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà 1",
+            "L70x70x7",
+            "800",
+            "2",
+            "5,904",
+            "11,808"
+          ],
+          [
+            "2",
+            "Thanh xà 2",
+            "L70x70x7",
+            "480",
+            "2",
+            "3,542",
+            "7,084"
+          ],
+          [
+            "3",
+            "Bu lông M16",
+            "M16",
+            "350",
+            "4",
+            "0,663",
+            "2,652"
+          ],
+          [
+            "4",
+            "Bu lông M16",
+            "M16",
+            "100",
+            "4",
+            "0,270",
+            "1,080"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 23.529,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 22.624,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.2,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 23.3,
+          "net_bare_kg": 22.42
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-116": {
+      "id": "TBA-116",
+      "pdf_page": 22,
+      "drawing_no": "TBA-116",
+      "title": "XÀ ĐỠ TỦ ĐIỆN CỘT HÌNH II",
+      "symbol": "XTĐ - II",
+      "short_label": "TBA-116: Xà tủ cột II",
+      "title_block_style": "B",
+      "category": "arm_cab",
+      "geom": {
+        "variant": "hinh2",
+        "tier_spacing_mm": 620,
+        "pole_spacing_mm": 2600,
+        "profile": "L70x70x7",
+        "bar1_len_mm": 3020,
+        "bar1_segs": [
+          40,
+          340,
+          780,
+          700,
+          780,
+          340,
+          40
+        ],
+        "bar1_holes": "12 lỗ φ20",
+        "plan_segs": [
+          1160,
+          700,
+          1160
+        ],
+        "colie_r": "R=145(155)",
+        "colie_dev": "555(586)"
+      },
+      "bom": {
+        "title": "BẢNG KÊ CÁC CHI TIẾT",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà đỡ tủ điện",
+            "L 70x70x7",
+            "3020",
+            "2",
+            "22,32",
+            "44,64"
+          ],
+          [
+            "2a",
+            "Côliê -10,5",
+            "-60x6",
+            "555",
+            "2",
+            "1,57",
+            "3,14"
+          ],
+          [
+            "2b",
+            "Côliê - 12",
+            "-60x6",
+            "586",
+            "2",
+            "1,66",
+            "3,32"
+          ],
+          [
+            "3",
+            "Bulông, êcu, vòng đệm",
+            "M16",
+            "250",
+            "8",
+            "0,46",
+            "3,68"
+          ],
+          [
+            "4",
+            "Bulông, êcu, vòng đệm",
+            "M16",
+            "50",
+            "4",
+            "0,15",
+            "0,60"
+          ]
+        ],
+        "summary": {
+          "galv_label": "KL tổng cộng đã mạ kẽm (kg):",
+          "galv_kg": 57.65,
+          "bare_label": "KL tổng cộng chưa mạ kẽm (kg):",
+          "bare_kg": 55.38,
+          "cut_label": "Khối lượng lỗ + vát góc (kg):",
+          "cut_kg": 0.48,
+          "net_label": "Khối lượng tổng sau trừ (kg):",
+          "net_galv_kg": 57.17,
+          "net_bare_kg": 54.9
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Số trong ngoặc (...) dùng cho trụ 12m."
+      ]
+    },
+    "TBA-117": {
+      "id": "TBA-117",
+      "pdf_page": 23,
+      "drawing_no": "TBA-117",
+      "title": "THANH ĐỠ CHỐNG SÉT VAN TBA",
+      "symbol": "TĐ-CSV",
+      "short_label": "TBA-117: TĐ-CSV",
+      "title_block_style": "A",
+      "category": "arm_csv",
+      "geom": {
+        "bar_len_mm": 350,
+        "profile": "L50x50x5",
+        "segs": [
+          25,
+          300,
+          25
+        ],
+        "holes": "2 lỗ φ20"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L50x50x5",
+            "350",
+            "3",
+            "1,32",
+            "3,96"
+          ],
+          [
+            "2",
+            "Bu lông M16",
+            "M8",
+            "30",
+            "3",
+            "0,03",
+            "0,10"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 4.22,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 4.06,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.14,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 4.1,
+          "net_bare_kg": 3.9
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-118": {
+      "id": "TBA-118",
+      "pdf_page": 24,
+      "drawing_no": "TBA-118",
+      "title": "HỆ DÂY NỐI TIẾP ĐỊA TBA TRỤ 12M",
+      "symbol": "",
+      "short_label": "TBA-118: Dây TĐ 12m",
+      "title_block_style": "A",
+      "category": "gnd_wire",
+      "geom": {
+        "pole_m": 12,
+        "elevs_mm": [
+          10200,
+          8700,
+          6000,
+          4000,
+          3000,
+          0
+        ],
+        "lightning_wire_mm": 10500,
+        "work_wire_mm": 5000,
+        "csv_wire_mm": 5000,
+        "flag_qty": 8
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Vật liệu quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Dây nối tiếp địa chống sét",
+            "Φ 12",
+            "10.500",
+            "1",
+            "9,324",
+            "9,324"
+          ],
+          [
+            "2",
+            "Dây nối tiếp địa làm việc",
+            "Φ 12",
+            "5.000",
+            "1",
+            "4,440",
+            "4,440"
+          ],
+          [
+            "3",
+            "Dây nối tiếp địa CSV",
+            "Φ 12",
+            "5.000",
+            "1",
+            "4,440",
+            "4,440"
+          ],
+          [
+            "4",
+            "Dây nối tiếp (cờ nối đất)",
+            "Φ 6",
+            "200",
+            "8",
+            "0,044",
+            "0,355"
+          ],
+          [
+            "5",
+            "Khuy nối đất",
+            "100x40x4",
+            "100",
+            "8",
+            "0,126",
+            "1,008"
+          ],
+          [
+            "6",
+            "Ống nhựa HPDE Fi 20-2 mm",
+            "HPDE Fi 20-2 mm",
+            "3000",
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm",
+          "galv_kg": 20.35,
+          "bare_label": "Khối lượng chưa mạ kẽm",
+          "bare_kg": 19.57,
+          "cut_label": "Khối lượng cắt vát, đục lỗ",
+          "cut_kg": 0.8,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ",
+          "net_galv_kg": 19.55,
+          "net_bare_kg": 18.77
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Khi thay đổi cốt đặt xà phải điều chỉnh lỗ bu lông cho phù hợp."
+      ]
+    },
+    "TBA-119": {
+      "id": "TBA-119",
+      "pdf_page": 25,
+      "drawing_no": "TBA-119",
+      "title": "HỆ DÂY NỐI TIẾP ĐỊA TBA TRỤ 14M",
+      "symbol": "",
+      "short_label": "TBA-119: Dây TĐ 14m",
+      "title_block_style": "A",
+      "category": "gnd_wire",
+      "geom": {
+        "pole_m": 14,
+        "elevs_mm": [
+          12200,
+          10700,
+          8000,
+          6000,
+          4000,
+          3000,
+          0
+        ],
+        "lightning_wire_mm": 12500,
+        "work_wire_mm": 5000,
+        "csv_wire_mm": 5000,
+        "flag_qty": 8
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Vật liệu quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Dây nối tiếp địa chống sét",
+            "Φ 12",
+            "12.500",
+            "1",
+            "11,100",
+            "11,100"
+          ],
+          [
+            "2",
+            "Dây nối tiếp địa làm việc",
+            "Φ 12",
+            "5.000",
+            "1",
+            "4,440",
+            "4,440"
+          ],
+          [
+            "3",
+            "Dây nối tiếp địa CSV",
+            "Φ 12",
+            "5.000",
+            "1",
+            "4,440",
+            "4,440"
+          ],
+          [
+            "4",
+            "Dây nối tiếp (cờ nối đất)",
+            "Φ 6",
+            "200",
+            "8",
+            "0,044",
+            "0,355"
+          ],
+          [
+            "5",
+            "Khuy nối đất",
+            "100x40x4",
+            "100",
+            "8",
+            "0,126",
+            "1,008"
+          ],
+          [
+            "6",
+            "Ống nhựa HPDE Fi 20-2 mm",
+            "HPDE Fi 20-2 mm",
+            "3000",
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm",
+          "galv_kg": 22.2,
+          "bare_label": "Khối lượng chưa mạ kẽm",
+          "bare_kg": 21.34,
+          "cut_label": "Khối lượng cắt vát, đục lỗ",
+          "cut_kg": 0.6,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ",
+          "net_galv_kg": 21.6,
+          "net_bare_kg": 20.74
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Khi thay đổi cốt đặt xà phải điều chỉnh lỗ bu lông cho phù hợp."
+      ]
+    },
+    "TBA-119A": {
+      "id": "TBA-119A",
+      "pdf_page": 26,
+      "drawing_no": "TBA-119A",
+      "title": "HỆ DÂY NỐI TIẾP ĐỊA TBA TRỤ 16M",
+      "symbol": "",
+      "short_label": "TBA-119A: Dây TĐ 16m",
+      "title_block_style": "A",
+      "category": "gnd_wire",
+      "geom": {
+        "pole_m": 16,
+        "elevs_mm": [
+          15700,
+          13000,
+          10700,
+          8000,
+          4000,
+          3000,
+          0
+        ],
+        "lightning_wire_mm": 15700,
+        "work_wire_mm": 5000,
+        "csv_wire_mm": 5000,
+        "flag_qty": 10
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Vật liệu quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Dây nối tiếp địa chống sét",
+            "Φ 12",
+            "15.700",
+            "1",
+            "13,942",
+            "13,942"
+          ],
+          [
+            "2",
+            "Dây nối tiếp địa làm việc",
+            "Φ 12",
+            "5.000",
+            "1",
+            "4,440",
+            "4,440"
+          ],
+          [
+            "3",
+            "Dây nối tiếp địa CSV",
+            "Φ 12",
+            "5.000",
+            "1",
+            "4,440",
+            "4,440"
+          ],
+          [
+            "4",
+            "Dây nối tiếp (cờ nối đất)",
+            "Φ 6",
+            "200",
+            "10",
+            "0,044",
+            "0,444"
+          ],
+          [
+            "5",
+            "Khuy nối đất",
+            "100x40x4",
+            "100",
+            "10",
+            "0,126",
+            "1,260"
+          ],
+          [
+            "6",
+            "Ống nhựa HPDE Fi 20-2 mm",
+            "HPDE Fi 20-2 mm",
+            "3000",
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm",
+          "galv_kg": 25.51,
+          "bare_label": "Khối lượng chưa mạ kẽm",
+          "bare_kg": 24.53,
+          "cut_label": "Khối lượng cắt vát, đục lỗ",
+          "cut_kg": 0.8,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ",
+          "net_galv_kg": 24.71,
+          "net_bare_kg": 23.73
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Khi thay đổi cốt đặt xà phải điều chỉnh lỗ bu lông cho phù hợp."
+      ]
+    },
+    "TBA-120": {
+      "id": "TBA-120",
+      "pdf_page": 27,
+      "drawing_no": "TBA-120",
+      "title": "TIẾP ĐỊA GIẾNG",
+      "symbol": "TĐG-3C",
+      "short_label": "TBA-120: TĐG-3C",
+      "title_block_style": "A",
+      "category": "gnd_plan",
+      "geom": {
+        "type": "well",
+        "wells": 3,
+        "well_depth_m": 10,
+        "pipe_spec": "Φ42-6m dày 2,3mm",
+        "well_spacing_m": 10,
+        "aux_rods": 4,
+        "aux_rod_spacing_m": 3
+      },
+      "bom": {
+        "title": "BẢNG KÊ VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "Stt",
+          "Tên chi tiết",
+          "Quy cách",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Ống thép tráng kẽm",
+            "F42-6m, dày 2,3mm",
+            "ống",
+            "3",
+            "13,560",
+            "40,68"
+          ],
+          [
+            "2",
+            "Dây nối cọc tiếp địa mạ kẽm",
+            "F12",
+            "m",
+            "36",
+            "0,888",
+            "32,32"
+          ],
+          [
+            "3",
+            "Dây nối tiếp địa gốc mạ kẽm",
+            "F12",
+            "m",
+            "6",
+            "0,888",
+            "5,33"
+          ],
+          [
+            "4",
+            "cọc tiếp địa mạ kẽm - 2,5m",
+            "L63x63x6 -2000",
+            "cọc",
+            "4",
+            "11,440",
+            "45,76"
+          ],
+          [
+            "5",
+            "Khuy nối đất",
+            "-4x40 - 100",
+            "tấm",
+            "2",
+            "0,126",
+            "0,25"
+          ],
+          [
+            "6",
+            "Bu lông, êcu, vòng đệm",
+            "M16-50",
+            "bộ",
+            "2",
+            "0,147",
+            "0,29"
+          ]
+        ],
+        "summary": {
+          "total_kg": 124.6,
+          "cut_kg": 0.02,
+          "net_kg": 124.6
+        }
+      },
+      "notes": [
+        "- Tùy thuộc vào địa hình có thể bố trí các lỗ khoan không theo thiết kế nhưng phải đảm bảo khoảng cách giữa các cọc là 10m và không làm tăng chiều dài dây liên kết cọc.",
+        "- Sau khi thả ống hàn kiên kết các cọc, lắp đặt dây tiếp địa lấp đất đầm chặt từng lớp 20cm."
+      ]
+    },
+    "TBA-120A": {
+      "id": "TBA-120A",
+      "pdf_page": 28,
+      "drawing_no": "TBA-120A",
+      "title": "TIẾP ĐỊA GIẾNG",
+      "symbol": "TĐG-1C",
+      "short_label": "TBA-120A: TĐG-1C",
+      "title_block_style": "A",
+      "category": "gnd_plan",
+      "geom": {
+        "type": "well",
+        "wells": 1,
+        "well_depth_m": 10,
+        "pipe_spec": "Φ42-6m dày 2,3mm",
+        "well_spacing_m": 10,
+        "aux_rods": 0,
+        "offset_m": 1.0
+      },
+      "bom": {
+        "title": "BẢNG KÊ VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "Stt",
+          "Tên chi tiết",
+          "Quy cách",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Ống thép tráng kẽm",
+            "Φ42-6m, dày 2,3mm",
+            "ống",
+            "1",
+            "11,900",
+            "11,9"
+          ],
+          [
+            "2",
+            "Dây nối cọc tiếp địa mạ kẽm",
+            "Φ12",
+            "m",
+            "4,8",
+            "0,888",
+            "4,3"
+          ],
+          [
+            "3",
+            "Dây nối tiếp địa gốc mạ kẽm",
+            "Φ12",
+            "m",
+            "3",
+            "0,888",
+            "2,7"
+          ],
+          [
+            "4",
+            "Khuy nối đất",
+            "-4x40 - 100",
+            "tấm",
+            "1",
+            "0,126",
+            "0,1"
+          ],
+          [
+            "5",
+            "Bu lông, êcu, vòng đệm",
+            "M16-50",
+            "bộ",
+            "1",
+            "0,147",
+            "0,1"
+          ]
+        ],
+        "summary": {
+          "total_kg": 19.1,
+          "cut_kg": 0.02,
+          "net_kg": 19.1
+        }
+      },
+      "notes": [
+        "- Tùy thuộc vào địa hình có thể bố trí các lỗ khoan không theo thiết kế nhưng phải đảm bảo khoảng cách giữa các cọc là 10m và không làm tăng chiều dài dây liên kết cọc.",
+        "- Sau khi thả ống hàn kiên kết các cọc, lắp đặt dây tiếp địa lấp đất đầm chặt từng lớp 20cm.",
+        "- Các chi tiết tiếp địa được mạ kẽm nhúng nóng, độ dày lớp mạ ≥ 80µm"
+      ]
+    },
+    "TBA-121": {
+      "id": "TBA-121",
+      "pdf_page": 29,
+      "drawing_no": "TBA-121",
+      "title": "TIẾP ĐỊA GIẾNG",
+      "symbol": "TĐG-6C",
+      "short_label": "TBA-121: TĐG-6C",
+      "title_block_style": "A",
+      "category": "gnd_plan",
+      "geom": {
+        "type": "well",
+        "wells": 6,
+        "well_depth_m": 10,
+        "pipe_spec": "Φ42-6m dày 2,3mm",
+        "well_spacing_m": 10,
+        "aux_rods": 4,
+        "aux_rod_spacing_m": 3
+      },
+      "bom": {
+        "title": "BẢNG KÊ VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "Stt",
+          "Tên chi tiết",
+          "Quy cách",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Ống thép tráng kẽm",
+            "F42-6m, dày 2,3mm",
+            "ống",
+            "6",
+            "13,56",
+            "81,4"
+          ],
+          [
+            "2",
+            "Dây nối cọc tiếp địa mạ kẽm",
+            "F12",
+            "m",
+            "85",
+            "0,89",
+            "75,3"
+          ],
+          [
+            "3",
+            "Dây nối tiếp địa gốc mạ kẽm (2 dây)",
+            "F12",
+            "m",
+            "6",
+            "0,89",
+            "5,3"
+          ],
+          [
+            "5",
+            "Cọc tiếp địa",
+            "L63x63x6 -2000",
+            "Cọc",
+            "4",
+            "11,44",
+            "45,8"
+          ],
+          [
+            "4",
+            "Khuy nối đất",
+            "-4x40 - 100",
+            "tấm",
+            "2",
+            "0,13",
+            "0,3"
+          ],
+          [
+            "5",
+            "Bu lông, êcu, vòng đệm",
+            "M16-50",
+            "bộ",
+            "2",
+            "0,15",
+            "0,3"
+          ]
+        ],
+        "summary": {
+          "total_kg": 208.3,
+          "cut_kg": 0.02,
+          "net_kg": 208.3
+        }
+      },
+      "notes": [
+        "- Tùy thuộc vào địa hình có thể bố trí các lỗ khoan không theo thiết kế nhưng phải đảm bảo khoảng cách giữa các cọc là 10m và không làm tăng chiều dài dây liên kết cọc.",
+        "- Sau khi thả ống hàn kiên kết các cọc, lắp đặt dây tiếp địa lấp đất đầm chặt từng lớp 20cm."
+      ]
+    },
+    "TBA-122": {
+      "id": "TBA-122",
+      "pdf_page": 30,
+      "drawing_no": "TBA-122",
+      "title": "TIẾP ĐỊA GIẾNG",
+      "symbol": "TĐG-9C",
+      "short_label": "TBA-122: TĐG-9C",
+      "title_block_style": "A",
+      "category": "gnd_plan",
+      "geom": {
+        "type": "well",
+        "wells": 9,
+        "well_depth_m": 10,
+        "pipe_spec": "Φ42-6m dày 2,3mm",
+        "well_spacing_m": 10,
+        "aux_rods": 4,
+        "aux_rod_spacing_m": 3
+      },
+      "bom": {
+        "title": "BẢNG KÊ VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "Stt",
+          "Tên chi tiết",
+          "Quy cách",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Ống thép tráng kẽm",
+            "F42-6m, dày 2,3mm",
+            "ống",
+            "9",
+            "13,560",
+            "122,04"
+          ],
+          [
+            "2",
+            "Dây nối cọc tiếp địa mạ kẽm",
+            "F12",
+            "m",
+            "125",
+            "0,888",
+            "111,18"
+          ],
+          [
+            "3",
+            "Dây nối tiếp địa gốc mạ kẽm",
+            "F12",
+            "m",
+            "6",
+            "0,888",
+            "5,33"
+          ],
+          [
+            "4",
+            "Cọc tiếp địa",
+            "L63x63x6 -2000",
+            "Cọc",
+            "4",
+            "11,440",
+            "45,76"
+          ],
+          [
+            "5",
+            "Khuy nối đất",
+            "-4x40 - 100",
+            "tấm",
+            "2",
+            "0,126",
+            "0,25"
+          ],
+          [
+            "6",
+            "Bu lông, êcu, vòng đệm",
+            "M16-50",
+            "bộ",
+            "2",
+            "0,147",
+            "0,29"
+          ]
+        ],
+        "summary": {
+          "total_kg": 284.9,
+          "cut_kg": 0.02,
+          "net_kg": 284.8
+        }
+      },
+      "notes": [
+        "- Tùy thuộc vào địa hình có thể bố trí các lỗ khoan không theo thiết kế nhưng phải đảm bảo khoảng cách giữa các cọc là 10m và không làm tăng chiều dài dây liên kết cọc.",
+        "- Sau khi thả ống hàn kiên kết các cọc, lắp đặt dây tiếp địa lấp đất đầm chặt từng lớp 20cm."
+      ]
+    },
+    "TBA-122A": {
+      "id": "TBA-122A",
+      "pdf_page": 31,
+      "drawing_no": "TBA-122A",
+      "title": "TIẾP ĐỊA TRẠM;",
+      "symbol": "TĐ-(...)",
+      "short_label": "TBA-122A: TĐ Trạm",
+      "title_block_style": "A",
+      "category": "gnd_plan",
+      "geom": {
+        "type": "station_rods",
+        "rod_profile": "L63x63x6",
+        "rod_len_mm": 2000,
+        "rod_spacing_mm": 4000,
+        "trench_w_mm": 400,
+        "trench_d_mm": 700,
+        "tie_wire": "Φ12",
+        "down_wire": "Φ10"
+      },
+      "variants_bom": [
+        {
+          "code": "TĐ-24",
+          "title": "HỆ TIẾP ĐỊA 24 CỌC: TĐ-24",
+          "rods": 24,
+          "wire_mm": 84000,
+          "rod_kg": 274.56,
+          "wire_kg": 74.76,
+          "cap_kg": 14.87,
+          "bare_kg": 364.19,
+          "galv_kg": 379.36,
+          "cut_kg": 6.86,
+          "net_bare_kg": 357.33,
+          "net_galv_kg": 372.5
+        },
+        {
+          "code": "TĐ-32",
+          "title": "HỆ TIẾP ĐỊA 32 CỌC: TĐ-32",
+          "rods": 32,
+          "wire_mm": 116000,
+          "rod_kg": 366.08,
+          "wire_kg": 103.24,
+          "cap_kg": 18.304,
+          "bare_kg": 487.62,
+          "galv_kg": 507.94,
+          "cut_kg": 9.15,
+          "net_bare_kg": 478.47,
+          "net_galv_kg": 498.79
+        },
+        {
+          "code": "TĐ-38",
+          "title": "HỆ TIẾP ĐỊA 38 CỌC: TĐ-38",
+          "rods": 38,
+          "wire_mm": 140000,
+          "rod_kg": 434.72,
+          "wire_kg": 124.6,
+          "cap_kg": 21.736,
+          "bare_kg": 581.06,
+          "galv_kg": 605.26,
+          "cut_kg": 10.87,
+          "net_bare_kg": 570.19,
+          "net_galv_kg": 594.39
+        },
+        {
+          "code": "TĐ-48",
+          "title": "HỆ TIẾP ĐỊA 48 CỌC: TĐ-48",
+          "rods": 48,
+          "wire_mm": 180000,
+          "rod_kg": 549.12,
+          "wire_kg": 160.2,
+          "cap_kg": 27.456,
+          "bare_kg": 736.77,
+          "galv_kg": 767.47,
+          "cut_kg": 13.72,
+          "net_bare_kg": 723.05,
+          "net_galv_kg": 753.75
+        },
+        {
+          "code": "TĐ-60",
+          "title": "HỆ TIẾP ĐỊA 60 CỌC: TĐ-60",
+          "rods": 60,
+          "wire_mm": 228000,
+          "rod_kg": 686.4,
+          "wire_kg": 202.92,
+          "cap_kg": 34.32,
+          "bare_kg": 923.64,
+          "galv_kg": 962.13,
+          "cut_kg": 17.16,
+          "net_bare_kg": 906.48,
+          "net_galv_kg": 944.97
+        }
+      ],
+      "notes": [
+        "- Tất cả các vỏ kim loại của thiết bị, trung tính MBA, các xà, giá đỡ bằng thép đều phải nối vào hệ thống nối đất chung của trạm bằng dây nối đất.",
+        "- Điện trở nối đất của hệ thống phải đảm bảo theo quy phạm.",
+        "- Tại các mối hàn chôn trong đất phải được sơn chống rỉ.",
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-123": {
+      "id": "TBA-123",
+      "pdf_page": 32,
+      "drawing_no": "TBA-123",
+      "title": "MẶT CẮT - SƠ ĐỒ NGUYÊN LÝ TBA TRÊN CỘT ĐƠN",
+      "symbol": "",
+      "short_label": "TBA-123: SĐNL Cột đơn",
+      "title_block_style": "A",
+      "category": "sdnl",
+      "geom": {
+        "variant": "single",
+        "top_arm_label": "XNG",
+        "elevs": [
+          "9.000 (10.200)",
+          "7.500 (8.700)",
+          "4.000",
+          "1.500",
+          "00"
+        ],
+        "note": "Số trong ngoặc (...) dùng cho cột 12m."
+      },
+      "notes": [
+        "Số trong ngoặc (...) dùng cho cột 12m."
+      ]
+    },
+    "TBA-124": {
+      "id": "TBA-124",
+      "pdf_page": 33,
+      "drawing_no": "TBA-124",
+      "title": "MẶT CẮT - SƠ ĐỒ NGUYÊN LÝ TBA TRÊN CỘT ĐÔI",
+      "symbol": "",
+      "short_label": "TBA-124: SĐNL Cột đôi",
+      "title_block_style": "A",
+      "category": "sdnl",
+      "geom": {
+        "variant": "dual",
+        "top_arm_label": "XNGĐ-D",
+        "elevs": [
+          "12.200 (10.200)",
+          "10.700 (8.700)",
+          "4.000",
+          "1.500",
+          "00"
+        ],
+        "note": "Số trong ngoặc (...) dùng cho cột 12m."
+      },
+      "notes": [
+        "Số trong ngoặc (...) dùng cho cột 12m."
+      ]
+    },
+    "TBA-125": {
+      "id": "TBA-125",
+      "pdf_page": 34,
+      "drawing_no": "TBA-125",
+      "title": "SĐNL TBA Cột Hình II",
+      "symbol": "",
+      "short_label": "TBA-125: SĐNL Cột II",
+      "title_block_style": "B",
+      "category": "sdnl",
+      "geom": {
+        "variant": "hinh2",
+        "elevs": [
+          "12.200 (10.200)",
+          "10.700 (8.700)",
+          "9.200 (7.200)",
+          "4.000",
+          "1.500",
+          "00"
+        ],
+        "cab_arm_note": "Xà đỡ tủ điện cột Pi 2,6"
+      },
+      "notes": []
+    },
+    "TBA-126": {
+      "id": "TBA-126",
+      "pdf_page": 35,
+      "drawing_no": "TBA-126",
+      "title": "MẶT CẮT - SƠ ĐỒ NGUYÊN LÝ TBA TRÊN CỘT ĐÔI DỌC",
+      "symbol": "",
+      "short_label": "TBA-126: SĐNL Đôi dọc",
+      "title_block_style": "A",
+      "category": "sdnl",
+      "geom": {
+        "variant": "dual_long",
+        "top_arm_label": "XNGĐ-D",
+        "elevs": [
+          "12.200 (10.200)",
+          "10.700 (8.700)",
+          "4.000",
+          "1.500",
+          "00"
+        ],
+        "note": "Số trong ngoặc (...) dùng cho cột 12m."
+      },
+      "notes": [
+        "Số trong ngoặc (...) dùng cho cột 12m."
+      ]
+    },
+    "TBA-127": {
+      "id": "TBA-127",
+      "pdf_page": 36,
+      "drawing_no": "TBA-127",
+      "title": "MẶT CẮT - SƠ ĐỒ NGUYÊN LÝ TBA TRÊN CỘT SẮT",
+      "symbol": "",
+      "short_label": "TBA-127: SĐNL Cột sắt",
+      "title_block_style": "A",
+      "category": "sdnl",
+      "geom": {
+        "variant": "steel",
+        "elevs": [
+          "10000",
+          "9000",
+          "7500",
+          "4000",
+          "0,00"
+        ],
+        "arm_labels": [
+          "ĐZ22kV",
+          "Xà FCO-CS",
+          "Xà XĐSTG-CS",
+          "Xà XĐMBA-CS"
+        ]
+      },
+      "notes": []
+    },
+    "TBA-129": {
+      "id": "TBA-129",
+      "pdf_page": 37,
+      "drawing_no": "TBA-129",
+      "title": "MÓNG THANH CHỐNG MBA",
+      "symbol": "",
+      "short_label": "TBA-129: Móng TC-MBA",
+      "title_block_style": "A",
+      "category": "fnd_tc",
+      "anomaly": "Bộ mẫu nhảy số từ TBA-127 sang TBA-129 (không có số TBA-128).",
+      "geom": {
+        "length_mm": 600,
+        "width_mm": 600,
+        "depth_mm": 500,
+        "concrete_m3": 0.18,
+        "concrete_grade": "Bê tông M150 đá 2x4",
+        "bolt_spec": "Bulong, đai ốc M18x300",
+        "bolt_qty": 2,
+        "bolt_spacing_mm": 400,
+        "bolt_edge_mm": 100,
+        "bolt_protrude_mm": 50,
+        "bolt_embed_mm": 250,
+        "plan_x_segs": [
+          300,
+          300
+        ],
+        "plan_y_segs": [
+          100,
+          400,
+          100
+        ]
+      },
+      "notes": [
+        "- Khi lắp đất phải đầm chặt, từng lớp dày 20cm"
+      ]
+    },
+    "TBA-130": {
+      "id": "TBA-130",
+      "pdf_page": 38,
+      "drawing_no": "TBA-130",
+      "title": "XÀ ĐỠ MBA CỘT SẮT",
+      "symbol": "XĐMBA-CS",
+      "short_label": "TBA-130: Xà MBA sắt",
+      "title_block_style": "A",
+      "category": "arm_mba",
+      "geom": {
+        "variant": "steel",
+        "bar_len_mm": 2200,
+        "profile": "U160x68-5,0",
+        "brace_h_mm": 726,
+        "bar1_top_segs": [
+          40,
+          190,
+          600,
+          190,
+          816,
+          364
+        ],
+        "bar1_top_holes": "8 lỗ φ20 + lỗ φ18-30",
+        "bar1_bot_segs": [
+          1400,
+          100,
+          100,
+          100,
+          200,
+          100,
+          100,
+          100
+        ],
+        "bar1_bot_holes": "8 lỗ φ18",
+        "mba_seat_mm": 800,
+        "mba_seat_segs": [
+          130,
+          540,
+          130
+        ],
+        "brace_len_mm": 2680,
+        "brace_diag_mm": 1100,
+        "brace_base_mm": 1090,
+        "clamp_arm_mm": 260,
+        "clamp_mba_mm": 680,
+        "step_mm": 740
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": true,
+        "cols": [
+          "STT",
+          "TÊN GỌI",
+          "QUY CÁCH",
+          "Kích thước (mm)",
+          "Đ.V.T",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà chính đỡ MBA",
+            "U160x68-5,0",
+            "2200",
+            "Thanh",
+            "2",
+            "33,66",
+            "67,32"
+          ],
+          [
+            "2",
+            "Thanh đỡ MBA",
+            "U80x40-4,5",
+            "800",
+            "Thanh",
+            "2",
+            "5,64",
+            "11,28"
+          ],
+          [
+            "3",
+            "Thanh chống xà",
+            "L70x70x7",
+            "2680",
+            "Thanh",
+            "2",
+            "19,81",
+            "39,61"
+          ],
+          [
+            "4",
+            "Thanh cùm xà MBA+thanh chống",
+            "L70x70x7",
+            "260",
+            "Thanh",
+            "8",
+            "1,92",
+            "15,37"
+          ],
+          [
+            "5",
+            "Thanh cùm MBA",
+            "L70x70x7",
+            "680",
+            "Thanh",
+            "2",
+            "5,03",
+            "10,05"
+          ],
+          [
+            "6",
+            "Thanh đỡ thao tác",
+            "U80x40-4,5",
+            "740",
+            "Thanh",
+            "1",
+            "5,22",
+            "5,22"
+          ],
+          [
+            "7",
+            "Bu lông",
+            "M18",
+            "100",
+            "Bộ",
+            "6",
+            "0,19",
+            "1,16"
+          ],
+          [
+            "8",
+            "Bu lông",
+            "M18",
+            "200",
+            "Bộ",
+            "20",
+            "0,56",
+            "11,14"
+          ],
+          [
+            "9",
+            "Bu lông",
+            "M18",
+            "50",
+            "Bộ",
+            "2",
+            "0,15",
+            "0,29"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm",
+          "galv_kg": 167.9,
+          "bare_label": "Khối lượng chưa mạ kẽm",
+          "bare_kg": 161.44,
+          "cut_label": "Khối lượng cắt vát, đục lỗ",
+          "cut_kg": 3.4,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ",
+          "net_galv_kg": 164.5,
+          "net_bare_kg": 158.04
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (7) được hàn vào chi tiết (1)"
+      ]
+    },
+    "TBA-131": {
+      "id": "TBA-131",
+      "pdf_page": 39,
+      "drawing_no": "TBA-131",
+      "title": "XÀ ĐỠ TỦ ĐIỆN CỘT SẮT",
+      "symbol": "",
+      "short_label": "TBA-131: Xà tủ sắt",
+      "title_block_style": "A",
+      "category": "arm_cab",
+      "anomaly": "Hình vẽ ghi dài 1300mm nhưng bảng kê ghi 1.500mm; cột đã mạ/chưa mạ trong PDF cùng ghi 51,13 kg (sau trừ 50,53 kg).",
+      "geom": {
+        "variant": "steel",
+        "profile": "L70x70x7",
+        "bar1_len_mm": 1300,
+        "bar1_bom_mm": 1500,
+        "bar1_segs": [
+          50,
+          50,
+          160,
+          50,
+          50,
+          580,
+          50,
+          50,
+          160,
+          50,
+          50
+        ],
+        "bar1_holes": "10 lỗ Ø20",
+        "bar2_len_mm": 1300,
+        "bar2_bom_mm": 1500,
+        "bar2_segs": [
+          50,
+          50,
+          160,
+          50,
+          680,
+          50,
+          160,
+          50,
+          50
+        ],
+        "bar2_holes": "8 lỗ Ø20",
+        "plate_mm": 175
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Vật liệu quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà đỡ tủ điện",
+            "L70x70x7",
+            "1.500",
+            "2",
+            "11,005",
+            "22,010"
+          ],
+          [
+            "2",
+            "Thanh cùm xà đỡ tủ điện",
+            "L70x70x7",
+            "1.500",
+            "2",
+            "11,005",
+            "22,010"
+          ],
+          [
+            "3",
+            "Tấm ốp xà",
+            "-6x60",
+            "175",
+            "2",
+            "0,663",
+            "1,327"
+          ],
+          [
+            "4",
+            "Bulông, đai ốc, vòng đệm",
+            "M16",
+            "300",
+            "8",
+            "0,586",
+            "4,685"
+          ],
+          [
+            "5",
+            "Bulông, đai ốc, vòng đệm",
+            "M16",
+            "100",
+            "4",
+            "0,275",
+            "1,099"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm",
+          "galv_kg": 51.13,
+          "bare_label": "Khối lượng chưa mạ kẽm",
+          "bare_kg": 51.13,
+          "cut_label": "Khối lượng cắt vát, đục lỗ",
+          "cut_kg": 0.6,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ",
+          "net_galv_kg": 50.53,
+          "net_bare_kg": 50.53
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Tấm ốp (3) được hàn vào thanh xà đỡ tủ điện (1)."
+      ]
+    },
+    "TBA-132": {
+      "id": "TBA-132",
+      "pdf_page": 40,
+      "drawing_no": "TBA-132",
+      "title": "XÀ ĐỠ SỨ TRUNG GIAN TBA CỘT SẮT",
+      "symbol": "XĐSTG-CS",
+      "short_label": "TBA-132: Xà STG sắt",
+      "title_block_style": "A",
+      "category": "arm_stg",
+      "geom": {
+        "variant": "steel",
+        "bar_len_mm": 2000,
+        "clamp_len_mm": 940,
+        "profile": "L70x70x7",
+        "bar1_segs": [
+          1000,
+          1000
+        ],
+        "bar1_holes": "10 lỗ φ18",
+        "bar2_segs": [
+          30,
+          170,
+          540,
+          170,
+          30
+        ],
+        "bar2_holes": "10 lỗ φ18",
+        "plate_mm": 70,
+        "ins_bar_mm": 300
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "TÊN GỌI",
+          "QUY CÁCH",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "2000",
+            "1",
+            "14,78",
+            "14,78"
+          ],
+          [
+            "2",
+            "Thanh cùm xà",
+            "L70x70x7",
+            "940",
+            "1",
+            "6,95",
+            "6,95"
+          ],
+          [
+            "3",
+            "Tấm ốp bắt sứ đứng",
+            "L50x50x5",
+            "70",
+            "6",
+            "0,69",
+            "4,14"
+          ],
+          [
+            "4",
+            "Thanh bắt sứ đứng",
+            "L50x50x5",
+            "300",
+            "3",
+            "2,22",
+            "6,65"
+          ],
+          [
+            "5",
+            "Bu lông",
+            "M16",
+            "200",
+            "4",
+            "0,32",
+            "1,27"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm",
+          "galv_kg": 35.14,
+          "bare_label": "Khối lượng chưa mạ kẽm",
+          "bare_kg": 33.79,
+          "cut_label": "Khối lượng cắt vát, đục lỗ",
+          "cut_kg": 0.8,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ",
+          "net_galv_kg": 34.34,
+          "net_bare_kg": 32.99
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (7) được hàn vào chi tiết (1)"
+      ]
+    },
+    "TBA-133": {
+      "id": "TBA-133",
+      "pdf_page": 41,
+      "drawing_no": "TBA-133",
+      "title": "XÀ FCO TBA CỘT SẮT",
+      "symbol": "XFCO-CS",
+      "short_label": "TBA-133: Xà FCO sắt",
+      "title_block_style": "A",
+      "category": "arm_fco",
+      "anomaly": "Cột đã mạ/chưa mạ trong PDF cùng ghi 67,74 kg (sau trừ 66,24 kg).",
+      "geom": {
+        "variant": "steel",
+        "bar_len_mm": 2500,
+        "profile": "L70x70x7",
+        "qty_bars": 2,
+        "top_spans": [
+          560,
+          650,
+          1210
+        ],
+        "bar_top_segs": [
+          910,
+          680,
+          910
+        ],
+        "bar_top_holes": "4 lỗ φ20 + 3 lỗ φ18",
+        "bar_side_segs": [
+          600,
+          650,
+          1250
+        ],
+        "bar_side_holes": "3 lỗ φ18",
+        "fco_plate_mm": 950,
+        "fco_plate_segs": [
+          25,
+          65,
+          730,
+          65,
+          25
+        ],
+        "clamp_len_mm": 780
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "TÊN GỌI",
+          "QUY CÁCH",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "2500",
+            "2",
+            "18,48",
+            "36,95"
+          ],
+          [
+            "2",
+            "Tấm bắt FCO-CSV",
+            "-80x8",
+            "950",
+            "3",
+            "4,77",
+            "14,31"
+          ],
+          [
+            "3",
+            "Thanh cùm xà",
+            "L70x70x7",
+            "780",
+            "2",
+            "5,76",
+            "11,53"
+          ],
+          [
+            "4",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "200",
+            "4",
+            "1,02",
+            "4,08"
+          ],
+          [
+            "5",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "50",
+            "6",
+            "0,15",
+            "0,88"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm",
+          "galv_kg": 67.74,
+          "bare_label": "Khối lượng chưa mạ kẽm",
+          "bare_kg": 67.74,
+          "cut_label": "Khối lượng cắt vát, đục lỗ",
+          "cut_kg": 1.5,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ",
+          "net_galv_kg": 66.24,
+          "net_bare_kg": 66.24
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (7) được hàn vào chi tiết (1)"
+      ]
+    },
+    "TBA-134": {
+      "id": "TBA-134",
+      "pdf_page": 42,
+      "drawing_no": "TBA-134",
+      "title": "XÀ ĐỠ MBA CỘT ĐÔI DỌC",
+      "symbol": "XĐ_MBA_2-D",
+      "short_label": "TBA-134: Xà MBA đôi dọc",
+      "title_block_style": "A",
+      "category": "arm_mba",
+      "geom": {
+        "variant": "dual_long",
+        "bar_len_mm": 1300,
+        "profile": "U160x68x5",
+        "brace_h_mm": 1225,
+        "bar1_top_segs": [
+          40,
+          300,
+          600,
+          360
+        ],
+        "bar1_top_holes": "4φ20-30 + φ20",
+        "bar1_bot_segs": [
+          200,
+          1015
+        ],
+        "bar1_bot_holes": "3 lỗ φ18 (100+288+100+100)",
+        "brace_len_mm": 1986,
+        "brace_diag_mm": 1395,
+        "brace_span_mm": 1137,
+        "brace_base_mm": 391,
+        "clamp_arm_mm": 740,
+        "clamp_mba_mm": 600,
+        "step_mm": 700,
+        "mba_seat_mm": 1150,
+        "mba_seat_segs": [
+          100,
+          151,
+          648,
+          151,
+          100
+        ]
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "Số hiệu",
+          "Tên chi tiết",
+          "Ng. vật liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà đỡ MBA",
+            "U160x68x5",
+            "1300",
+            "2",
+            "19,890",
+            "39,780"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L80x8",
+            "1986",
+            "2",
+            "19,125",
+            "38,250"
+          ],
+          [
+            "3",
+            "Thanh đỡ xà (4 thanh)",
+            "L70x6",
+            "740",
+            "4",
+            "4,723",
+            "18,892"
+          ],
+          [
+            "4",
+            "Thanh cùm MBA",
+            "L70x6",
+            "600",
+            "2",
+            "3,830",
+            "7,660"
+          ],
+          [
+            "5",
+            "Giá đỡ thao tác",
+            "L63x6",
+            "700",
+            "1",
+            "4,004",
+            "4,004"
+          ],
+          [
+            "6",
+            "Thanh đỡ MBA",
+            "U100x68x4,5",
+            "1150",
+            "2",
+            "9,879",
+            "19,758"
+          ],
+          [
+            "7",
+            "Ốp chống xoay",
+            "L50x5",
+            "150",
+            "4",
+            "0,610",
+            "2,440"
+          ],
+          [
+            "8",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "100",
+            "4",
+            "0,270",
+            "1,080"
+          ],
+          [
+            "9",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "200",
+            "4",
+            "0,405",
+            "1,620"
+          ],
+          [
+            "10",
+            "Bu lông, đai ốc, vòng đệm",
+            "M18",
+            "700",
+            "10",
+            "1,800",
+            "18,000"
+          ],
+          [
+            "11",
+            "Gu giông",
+            "M18",
+            "700",
+            "1",
+            "2,040",
+            "2,040"
+          ],
+          [
+            "12",
+            "Bu lông, đai ốc, vòng đệm",
+            "M16",
+            "50",
+            "4",
+            "0,203",
+            "0,813"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm: kg",
+          "galv_kg": 160.51,
+          "bare_label": "Khối lượng chưa mạ kẽm: kg",
+          "bare_kg": 154.337,
+          "cut_label": "Khối lượng cắt vát, đục lỗ: kg",
+          "cut_kg": 3.3,
+          "net_label": "Khối lượng đã mạ kẽm sau trừ: kg",
+          "net_galv_kg": 157.21,
+          "net_bare_kg": 151.037
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương.",
+        "- Chi tiết (7) được hàn vào chi tiết (1)"
+      ]
+    },
+    "TBA-135": {
+      "id": "TBA-135",
+      "pdf_page": 43,
+      "drawing_no": "TBA-135",
+      "title": "XÀ ĐỠ TỦ ĐIỆN CỘT ĐÔI DỌC",
+      "symbol": "XTĐ-2-D",
+      "short_label": "TBA-135: Xà tủ đôi dọc",
+      "title_block_style": "A",
+      "category": "arm_cab",
+      "anomaly": "Bảng kê PDF gốc không in dòng cắt vát + tổng sau trừ (chỉ in tổng đã mạ 25,827 kg / chưa mạ 24,834 kg).",
+      "geom": {
+        "variant": "dual_long",
+        "tier_spacing_mm": 620,
+        "profile": "L70x70x7",
+        "bar1_len_mm": 800,
+        "bar1_segs": [
+          50,
+          175,
+          350,
+          175,
+          50
+        ],
+        "bar1_holes": "4 lỗ Ø20",
+        "bar2_len_mm": 450,
+        "bar2_segs": [
+          50,
+          350,
+          50
+        ],
+        "bar2_holes": "2 lỗ Ø20"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà 1",
+            "L70x70x7",
+            "800",
+            "2",
+            "5,904",
+            "11,808"
+          ],
+          [
+            "2",
+            "Thanh xà 2",
+            "L70x70x7",
+            "450",
+            "2",
+            "3,321",
+            "6,642"
+          ],
+          [
+            "3",
+            "Bu lông M16",
+            "M16",
+            "700",
+            "4",
+            "1,326",
+            "5,304"
+          ],
+          [
+            "4",
+            "Bu lông M16",
+            "M16",
+            "100",
+            "4",
+            "0,270",
+            "1,080"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 25.827,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 24.834,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": null,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 25.827,
+          "net_bare_kg": 24.834
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-136": {
+      "id": "TBA-136",
+      "pdf_page": 44,
+      "drawing_no": "TBA-136",
+      "title": "XÀ ĐỠ SỨ TRUNG GIAN CỘT ĐÔI DỌC",
+      "symbol": "XĐ_STG_2-D",
+      "short_label": "TBA-136: Xà STG đôi dọc",
+      "title_block_style": "A",
+      "category": "arm_stg",
+      "geom": {
+        "variant": "dual_long",
+        "bar_len_mm": 1126,
+        "ins_bar_len_mm": 1700,
+        "profile": "L70x70x7",
+        "bar1_segs": [
+          30,
+          289,
+          561,
+          247
+        ],
+        "bar1_holes": "2φ18 + φ18-25",
+        "bar2_h_mm": 450,
+        "bar2_base_mm": 348,
+        "bar2_diag_mm": 675,
+        "bar2_span_mm": 940,
+        "bar3_top_segs": [
+          40,
+          540,
+          1080,
+          40
+        ],
+        "bar3_top_holes": "3φ22",
+        "bar3_side_segs": [
+          535,
+          310,
+          855
+        ],
+        "bar3_side_holes": "2φ18-20",
+        "plate_mm": 80
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "1126",
+            "2",
+            "8,309",
+            "16,618"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L50x50x5",
+            "1090",
+            "2",
+            "4,107",
+            "8,214"
+          ],
+          [
+            "3",
+            "Thanh xà bắt sứ",
+            "L70x70x7",
+            "1700",
+            "1",
+            "12,545",
+            "12,545"
+          ],
+          [
+            "4",
+            "Tấm bắt sứ đứng",
+            "L70x70x7",
+            "70",
+            "3",
+            "0,517",
+            "1,551"
+          ],
+          [
+            "5",
+            "Bu lông M16",
+            "M16",
+            "50",
+            "2",
+            "0,203",
+            "0,406"
+          ],
+          [
+            "6",
+            "Bu lông M16",
+            "M16",
+            "100",
+            "2",
+            "0,270",
+            "0,540"
+          ],
+          [
+            "7",
+            "Bu lông M16",
+            "M16",
+            "600",
+            "4",
+            "1,072",
+            "4,288"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 45.928,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 44.162,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 0.8,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 45.128,
+          "net_bare_kg": 43.362
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-137": {
+      "id": "TBA-137",
+      "pdf_page": 45,
+      "drawing_no": "TBA-137",
+      "title": "XÀ FCO CỘT ĐÔI DỌC",
+      "symbol": "XĐ-FCO-2-D",
+      "short_label": "TBA-137: Xà FCO đôi dọc",
+      "title_block_style": "A",
+      "category": "arm_fco",
+      "geom": {
+        "variant": "dual_long",
+        "bar_len_mm": 2080,
+        "profile": "L70x70x7",
+        "qty_bars": 2,
+        "top_spans": [
+          750,
+          420,
+          560
+        ],
+        "brace_h_mm": 400,
+        "bar_top_segs": [
+          40,
+          750,
+          1020,
+          40
+        ],
+        "bar_top_holes": "5φ18",
+        "bar_side_segs": [
+          590,
+          490,
+          470,
+          530
+        ],
+        "bar_side_holes": "φ16 + 2φ18-30",
+        "brace_diag_mm": 637,
+        "brace_inner_mm": 602,
+        "brace_base_segs": [
+          30,
+          472,
+          30
+        ],
+        "brace_base_mm": 532,
+        "fco_plate_mm": 510,
+        "fco_plate_segs": [
+          40,
+          70,
+          290,
+          70,
+          40
+        ],
+        "fco_plate_angle": "15°"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Thanh xà",
+            "L70x70x7",
+            "2080",
+            "2",
+            "15,35",
+            "30,70"
+          ],
+          [
+            "2",
+            "Thanh chống xà",
+            "L50x50x5",
+            "1169",
+            "1",
+            "4,40",
+            "4,40"
+          ],
+          [
+            "3",
+            "Thanh bắt FCO",
+            "-8x80",
+            "510",
+            "3",
+            "2,56",
+            "7,69"
+          ],
+          [
+            "4",
+            "Thanh bắt chống xà",
+            "L50x50x5",
+            "532",
+            "1",
+            "2,00",
+            "2,00"
+          ],
+          [
+            "5",
+            "Bu lông M16",
+            "M14",
+            "50",
+            "7",
+            "0,15",
+            "1,03"
+          ],
+          [
+            "6",
+            "Bu lông M16",
+            "M16",
+            "420",
+            "4",
+            "0,74",
+            "2,96"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 50.73,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 48.78,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 1.5,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 49.23,
+          "net_bare_kg": 47.28
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-138": {
+      "id": "TBA-138",
+      "pdf_page": 46,
+      "drawing_no": "TBA-138",
+      "title": "CÙM TREO MBA CỘT ĐÔI DỌC",
+      "symbol": "CMBA_2-D",
+      "short_label": "TBA-138: Cùm đôi dọc",
+      "title_block_style": "A",
+      "category": "clamp_mba",
+      "geom": {
+        "variant": "dual_long",
+        "colie_r_mm": 105,
+        "colie_dev_mm": 430,
+        "colie_w_mm": 80,
+        "colie_t_mm": 8,
+        "stiffener_r_mm": 138,
+        "stiffener_mm": 100,
+        "bar_mm": 500,
+        "bar_holes": "Lỗ Ø18-52",
+        "turnbuckle_mm": 640,
+        "turnbuckle_body_mm": 220,
+        "turnbuckle_spec": "φ18"
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "has_unit_col": false,
+        "cols": [
+          "STT",
+          "Tên chi tiết",
+          "Nguyên v.liệu và quy cách",
+          "Kích thước (mm)",
+          "Số lượng",
+          "Đơn vị",
+          "Toàn bộ"
+        ],
+        "rows": [
+          [
+            "1",
+            "Côlie",
+            "-8x80",
+            "430",
+            "2",
+            "2,16",
+            "4,32"
+          ],
+          [
+            "2",
+            "Tấm tăng cường",
+            "-5x80",
+            "100",
+            "8",
+            "0,31",
+            "2,51"
+          ],
+          [
+            "3",
+            "Tấm ốp thanh giữ máy",
+            "-6x40",
+            "500",
+            "4",
+            "0,94",
+            "3,77"
+          ],
+          [
+            "4",
+            "Móc treo U",
+            "MT6",
+            "60",
+            "8",
+            "0,40",
+            "3,20"
+          ],
+          [
+            "5",
+            "Tăng đơ",
+            "φ18",
+            "400",
+            "2",
+            "3,26",
+            "6,52"
+          ],
+          [
+            "6",
+            "Bu lông M18",
+            "M18",
+            "550",
+            "4",
+            "1,29",
+            "5,17"
+          ],
+          [
+            "7",
+            "Bu lông M16",
+            "M16",
+            "50",
+            "4",
+            "0,20",
+            "0,81"
+          ]
+        ],
+        "summary": {
+          "galv_label": "Khối lượng đã mạ kẽm (kg) :",
+          "galv_kg": 27.36,
+          "bare_label": "Khối lượng chưa mạ kẽm (kg) :",
+          "bare_kg": 26.3,
+          "cut_label": "Khối lượng cắt vát + đục lỗ: kg",
+          "cut_kg": 1.8,
+          "net_label": "Khối lượng tổng sau trừ: kg",
+          "net_galv_kg": 25.6,
+          "net_bare_kg": 24.6
+        }
+      },
+      "notes": [
+        "- Toàn bộ các chi tiết của xà đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm, theo TCVN 5408:2007.",
+        "- Sử dụng que hàn E42 hoặc loại có tính năng kỹ thuật tương đương; chiều cao mối hàn h = 6 mm.",
+        "- Vật liệu thép sử dụng cho kết cấu xà và các chi tiết liên kết là thép SS400 theo JIS G3101 hoặc tương đương.",
+        "- Bu lông, đai ốc và vòng đệm sử dụng bu lông có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 hoặc tiêu chuẩn tương đương."
+      ]
+    },
+    "TBA-139": {
+      "id": "TBA-139",
+      "pdf_page": 47,
+      "drawing_no": "TBA-139",
+      "title": "BỐ TRÍ THIẾT BỊ TRONG TỦ ĐIỆN ĐẾN 400 KVA",
+      "symbol": "",
+      "short_label": "TBA-139: Bố trí tủ ≤400",
+      "title_block_style": "B",
+      "category": "cabinet",
+      "geom": {
+        "max_kva": 400,
+        "roof_w_mm": 1300,
+        "body_w_mm": 1200,
+        "total_h_mm": 1400,
+        "depth_mm": 400,
+        "roof_h_mm": 102,
+        "left_w_mm": 400,
+        "right_w_mm": 800,
+        "bracket_pitch_mm": 760,
+        "bracket_bot_mm": 200,
+        "bottom_left_holes": "6Φ35",
+        "bottom_right_holes": "4Φ60",
+        "material": "Tole dày 2mm sơn tĩnh điện"
+      },
+      "notes": [
+        "1. Vỏ tủ được làm bằng tole dày 2mm .",
+        "2. Toàn bộ vỏ tủ được sơn tĩnh điện."
+      ]
+    },
+    "TBA-139A": {
+      "id": "TBA-139A",
+      "pdf_page": 48,
+      "drawing_no": "TBA-139A",
+      "title": "CÁC CHI TIẾT VỎ TỦ ĐẾN 400KVA",
+      "symbol": "",
+      "short_label": "TBA-139A: Chi tiết vỏ tủ",
+      "title_block_style": "B",
+      "category": "cabinet",
+      "geom": {
+        "max_kva": 400,
+        "left_door": "-2x390x1270 (360×1240)",
+        "right_door": "-2x790x1270 (760×1240)",
+        "inner_right_door": "-2x760x1220 (730×1200)",
+        "roof_mm": "1300×510",
+        "bracket": "-4x200x225 (4 cái/tủ)",
+        "wood_ct": "-15x394x500 (1 tấm)",
+        "wood_ti": "-15x394x190 (1 tấm)",
+        "atn_rail": "L25x3x786 (4 thanh/tủ)"
+      },
+      "notes": [
+        "1. Cửa trước, cửa trong, nóc đều được làm bằng tole dày 2mm .",
+        "2. Toàn bộ vỏ tủ được sơn tĩnh điện.",
+        "3. Lỗ lắp niêm chì khoan trên nắp trong của tủ phải phù hợp với lỗ khoan trên thân tủ."
+      ]
+    },
+    "TBA-139B": {
+      "id": "TBA-139B",
+      "pdf_page": 49,
+      "drawing_no": "TBA-139B",
+      "title": "THÂN TỦ, ĐÁY, VÁCH NGĂN, CỬA TRONG BÊN TRÁI VỎ TỦ ĐẾN 400KVA",
+      "symbol": "",
+      "short_label": "TBA-139B: Thân/đáy tủ",
+      "title_block_style": "B",
+      "category": "cabinet",
+      "geom": {
+        "max_kva": 400,
+        "body_h_mm": 1255,
+        "body_w_mm": 1204,
+        "depth_mm": 400,
+        "top_vent_holes": "45 Lỗ Φ14 (22×50=1100)",
+        "inner_left_door": "-2x360x1220 (340×1200)",
+        "left_bay_mm": 360,
+        "divider_mm": 40,
+        "right_bay_mm": 760
+      },
+      "notes": [
+        "1. Vỏ tủ được làm bằng tole dày 2mm .",
+        "2. Toàn bộ vỏ tủ được sơn tĩnh điện."
+      ]
+    },
+    "TBA-139C": {
+      "id": "TBA-139C",
+      "pdf_page": 50,
+      "drawing_no": "TBA-139C",
+      "title": "BẢN VẼ TỔNG THỂ VỎ TỦ ĐẾN 400KVA",
+      "symbol": "",
+      "short_label": "TBA-139C: Tổng thể tủ",
+      "title_block_style": "B",
+      "category": "cabinet",
+      "geom": {
+        "max_kva": 400,
+        "roof_w_mm": 1300,
+        "body_w_mm": 1200,
+        "total_h_mm": 1400,
+        "depth_mm": 400,
+        "left_w_mm": 400,
+        "right_w_mm": 800,
+        "rail_left": "Thanh L25x3x399",
+        "rail_right": "Thanh L25x3x786",
+        "bracket_pitch_mm": 760,
+        "bracket_bot_mm": 200
+      },
+      "notes": [
+        "1. Vỏ tủ được làm bằng tole dày 2mm .",
+        "2. Toàn bộ vỏ tủ được sơn tĩnh điện."
+      ]
+    },
+    "TBA-139D": {
+      "id": "TBA-139D",
+      "pdf_page": 51,
+      "drawing_no": "TBA-139D",
+      "title": "BẢNG TỔNG KÊ VỎ TỦ ĐẾN 400KVA",
+      "symbol": "",
+      "short_label": "TBA-139D: Tổng kê vỏ tủ",
+      "title_block_style": "B",
+      "category": "cabinet",
+      "geom": {
+        "max_kva": 400,
+        "shell_total_kg": 144.171,
+        "other_total_kg": 8.71
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "section_a_kg": 144.171,
+        "section_b_kg": 8.71,
+        "rows_a": [
+          [
+            "1",
+            "Hông tủ (mặt sau+2mặt bên)",
+            "-2x1400",
+            "2,080",
+            "Tấm",
+            "01",
+            "45,718",
+            "45,718"
+          ],
+          [
+            "2",
+            "Gờ giữa",
+            "-2x70",
+            "1,355",
+            "Cái",
+            "01",
+            "1,489",
+            "1,489"
+          ],
+          [
+            "3",
+            "Gờ trên",
+            "-2x115",
+            "1,200",
+            "Cái",
+            "01",
+            "2,167",
+            "2,167"
+          ],
+          [
+            "4",
+            "Gờ dưới",
+            "-2x40",
+            "1,240",
+            "Cái",
+            "01",
+            "0,779",
+            "0,779"
+          ],
+          [
+            "5",
+            "Nóc (tấm chính / sườn / gân)",
+            "-2x630 / -2x105 / -2x60",
+            "1,300 / 510 / 77",
+            "Tấm",
+            "01/02/03",
+            "12,858",
+            "14,759"
+          ],
+          [
+            "6",
+            "Đáy",
+            "-2x440",
+            "1,240",
+            "Cái",
+            "01",
+            "8,567",
+            "8,567"
+          ],
+          [
+            "7",
+            "Vách ngăn",
+            "-2x430",
+            "1,355",
+            "Cái",
+            "01",
+            "9,148",
+            "9,148"
+          ],
+          [
+            "8",
+            "Cửa nhỏ trái",
+            "-2x390",
+            "1,270",
+            "Cái",
+            "01",
+            "7,776",
+            "7,776"
+          ],
+          [
+            "9",
+            "Cửa lớn phải",
+            "-2x790",
+            "1,270",
+            "Cái",
+            "01",
+            "15,752",
+            "15,752"
+          ],
+          [
+            "9a",
+            "Cửa lớn trong",
+            "-2x760",
+            "1220",
+            "Cái",
+            "01",
+            "14,557",
+            "14,557"
+          ],
+          [
+            "9b",
+            "Cửa nhỏ trong",
+            "-2x360",
+            "1220",
+            "Cái",
+            "01",
+            "6,895",
+            "6,895"
+          ],
+          [
+            "9c",
+            "Tay nắm cửa giữa",
+            "Φ6",
+            "300",
+            "Cái",
+            "02",
+            "0,067",
+            "0,134"
+          ],
+          [
+            "9d",
+            "Bách cố định cửa trong",
+            "L65x40x3",
+            "50",
+            "Cái",
+            "04",
+            "0,124",
+            "0,496"
+          ],
+          [
+            "9e",
+            "Gân tăng cường cửa lớn",
+            "-2x80",
+            "730",
+            "Cái",
+            "02",
+            "0,917",
+            "1,834"
+          ],
+          [
+            "10",
+            "Bách gá thanh bắt ATM tổng",
+            "L35x3",
+            "340",
+            "Thanh",
+            "02",
+            "0,56",
+            "1,12"
+          ],
+          [
+            "11",
+            "Bách gá thanh bắt ATM xuất tuyến",
+            "L35x3",
+            "295",
+            "Thanh",
+            "02",
+            "0,486",
+            "0,972"
+          ],
+          [
+            "12",
+            "Thanh lắp ATM di động",
+            "L25x3",
+            "786",
+            "Thanh",
+            "04",
+            "0,88",
+            "3,52"
+          ],
+          [
+            "13",
+            "Thanh lắp đai giữ cáp lộ xuất tuyến",
+            "L25x3",
+            "800",
+            "Thanh",
+            "01",
+            "0,896",
+            "0,896"
+          ],
+          [
+            "14",
+            "Thanh lắp tấm gỗ bắt công tơ",
+            "L25x3",
+            "400",
+            "Thanh",
+            "02",
+            "0,448",
+            "0,896"
+          ],
+          [
+            "15",
+            "Thanh lắp đai giữ cáp lộ tổng",
+            "L25x3",
+            "400",
+            "Thanh",
+            "01",
+            "0,448",
+            "0,448"
+          ],
+          [
+            "16",
+            "Bách bắt tấm gỗ lắp TI",
+            "L40x3",
+            "30",
+            "Cái",
+            "04",
+            "0,055",
+            "0,22"
+          ],
+          [
+            "17",
+            "Bách treo",
+            "-4x200",
+            "240",
+            "Cái",
+            "04",
+            "1,507",
+            "6,028"
+          ],
+          [
+            "18",
+            "Bản lề",
+            "",
+            "",
+            "Bộ",
+            "12",
+            "",
+            ""
+          ],
+          [
+            "19",
+            "Ổ khóa tay nắm",
+            "",
+            "",
+            "Bộ",
+            "02",
+            "",
+            ""
+          ],
+          [
+            "20",
+            "Roăng su lóng cửa+luồn cáp",
+            "",
+            "",
+            "m",
+            "8,7",
+            "",
+            ""
+          ],
+          [
+            "21",
+            "Bột sơn+Hoá chất PP",
+            "",
+            "",
+            "m²",
+            "13,61",
+            "",
+            ""
+          ]
+        ],
+        "rows_b": [
+          [
+            "1",
+            "Tấm phíp số 9 (lắp thanh cái)",
+            "-15x150",
+            "200",
+            "Tấm",
+            "02",
+            "",
+            ""
+          ],
+          [
+            "2",
+            "Thanh gỗ số 18 (lắp TI)",
+            "-15x395",
+            "190",
+            "Tấm",
+            "01",
+            "",
+            ""
+          ],
+          [
+            "3",
+            "Thanh gỗ số 19 (lắpCT)",
+            "-15x395",
+            "500",
+            "Tấm",
+            "01",
+            "",
+            ""
+          ],
+          [
+            "4",
+            "Đai giữ cáp lộ tổng + đệm su",
+            "-2x25",
+            "150",
+            "Cái",
+            "06",
+            "0,06",
+            "0,36"
+          ],
+          [
+            "5",
+            "Đai giữ cáp lộ XT + đệm su",
+            "-2x25",
+            "150",
+            "Cái",
+            "04",
+            "0,06",
+            "0,24"
+          ],
+          [
+            "6",
+            "Bulông + đai ốc + vòng đệm",
+            "M6x30",
+            "",
+            "Bộ",
+            "16",
+            "0,05",
+            "0,80"
+          ],
+          [
+            "7",
+            "Bulông + đai ốc + vòng đệm",
+            "M8x30",
+            "",
+            "Bộ",
+            "03",
+            "0,07",
+            "0,21"
+          ],
+          [
+            "8",
+            "Kính che lỗ kiểm tra công tơ",
+            "5 x 40",
+            "80",
+            "Cái",
+            "05",
+            "",
+            ""
+          ],
+          [
+            "9",
+            "Roăng su lóng kính che lỗ kiểm tra",
+            "",
+            "",
+            "m",
+            "0,5",
+            "",
+            ""
+          ],
+          [
+            "10",
+            "Thanh cái đồng 0,4KV",
+            "-5x40",
+            "650",
+            "Thanh",
+            "3",
+            "1,16",
+            "3,48"
+          ],
+          [
+            "11",
+            "Thanh trung tính đồng",
+            "-5x30",
+            "650",
+            "Thanh",
+            "1",
+            "0,87",
+            "0,87"
+          ],
+          [
+            "12",
+            "Thanh nối MCCB tổng",
+            "-5x25",
+            "230",
+            "Thanh",
+            "3",
+            "0,257",
+            "0,773"
+          ],
+          [
+            "13",
+            "Thanh nối MCCB xuất tuyến",
+            "-4x20",
+            "230",
+            "Thanh",
+            "12",
+            "0,165",
+            "1,98"
+          ],
+          [
+            "14",
+            "Áptômát lộ tổng",
+            "",
+            "",
+            "Cái",
+            "1",
+            "",
+            ""
+          ],
+          [
+            "15",
+            "Áptômát xuất tuyến",
+            "",
+            "",
+            "Cái",
+            "",
+            "",
+            ""
+          ]
+        ]
+      },
+      "notes": []
+    }
+  }
+}

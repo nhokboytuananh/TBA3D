@@ -24,6 +24,7 @@ from .catalog import (
     excel_round,
 )
 from .norms_loader import load_norm_pack, build_norm_meta
+from .sample_drawings import select_sample_drawings
 
 
 def extract_tt38_options(params: Dict[str, Any], default_opts: Dict[str, Any] | None = None) -> Dict[str, Any]:
@@ -365,20 +366,30 @@ def calculate_grounding_resistance(grounding_type: str, rho: float) -> Dict[str,
         }
 
     n = g["rod_count"]
-    L = g["rod_len_m"]  # 2.5m
-    t = 0.8 + L / 2.0   # Độ sâu trung tâm cọc = 2.05m
-    # Đường kính tương đương thép góc L63x6: d_eq = 0.95 * b = 0.95 * 0.063 ≈ 0.060m
-    d_eq = 0.060
-    # Điện trở 1 cọc đơn (công thức Dwight / tiêu chuẩn nối đất VN)
-    r_1c = (rho / (2.0 * math.pi * L)) * (
-        math.log((2.0 * L) / d_eq) + 0.5 * math.log((4.0 * t + L) / (4.0 * t - L))
-    )
-    eta_c = g["util_factor"]
-    r_coc_group = r_1c / (n * eta_c)
+    L = g["rod_len_m"]
+    if g.get("is_well"):
+        # Tiếp địa giếng khoan sâu 10m (ống thép mạ kẽm Ø42 dài 6m thả dưới đáy giếng) — TBA-120..122
+        wells = max(1, int(g.get("wells", 1)))
+        d_eq = 0.042
+        t = max(L / 2.0 + 1.0, float(g.get("well_depth_m", 10.0)) - L / 2.0)
+        r_1c = (rho / (2.0 * math.pi * L)) * (
+            math.log((2.0 * L) / d_eq) + 0.5 * math.log((4.0 * t + L) / (4.0 * t - L))
+        )
+        eta_c = g["util_factor"]
+        r_coc_group = r_1c / (wells * eta_c)
+    else:
+        t = 0.8 + L / 2.0   # Độ sâu trung tâm cọc
+        # Đường kính tương đương thép góc L63x6: d_eq = 0.95 * b = 0.95 * 0.063 ≈ 0.060m
+        d_eq = 0.060
+        r_1c = (rho / (2.0 * math.pi * L)) * (
+            math.log((2.0 * L) / d_eq) + 0.5 * math.log((4.0 * t + L) / (4.0 * t - L))
+        )
+        eta_c = g["util_factor"]
+        r_coc_group = r_1c / (max(1, n) * eta_c)
 
-    # Điện trở thanh nối ngang Φ12 chôn sâu h = 0.8m
+    # Điện trở thanh nối ngang Φ12 chôn sâu h = 0.7..0.8m
     Lt = max(g["wire_len_m"], 5.0)
-    h = 0.8
+    h = 0.7 if g.get("sample_sheet_id") else 0.8
     d_wire = 0.012
     r_wire = (rho / (2.0 * math.pi * Lt)) * math.log((2.0 * Lt * Lt) / (d_wire * h))
     eta_t = 0.65
@@ -389,6 +400,10 @@ def calculate_grounding_resistance(grounding_type: str, rho: float) -> Dict[str,
     r_design = r_total * 1.3
     return {
         "type": grounding_type,
+        "code": g.get("code", grounding_type),
+        "sample_sheet_id": g.get("sample_sheet_id"),
+        "is_well": bool(g.get("is_well", False)),
+        "wells": int(g.get("wells", 0)),
         "rod_count": n,
         "rod_len_m": L,
         "rod_spacing_m": g["rod_spacing_m"],
@@ -907,6 +922,15 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         mba_kva, mba["mccb_a"], i2_dm, cab_w, cab_h, cab_d, outgoing_feeders, branch_w_ov
     )
 
+    # Chọn danh mục bản vẽ mẫu 2026 (nguồn dữ liệu duy nhất từ engine/sample_drawings_catalog.json)
+    sample_drawings = select_sample_drawings(
+        station_type=station_type,
+        pole_length_m=pole_spec["length_m"],
+        grounding_type=grounding_type,
+        mba_kva=mba_kva,
+        la_mount=la_mount,
+    )
+
     # Cao trình & khoảng cách an toàn 3D/2D thực tế (cộng thêm chiều cao chụp đầu cột nếu có)
     pole_above_base = pole_spec["above_m"]
     pole_above = round(pole_above_base + pole_cap_height_m, 2)
@@ -915,7 +939,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         elev_fco = min(float(params.get("elevation_fco_m", pole_above - 1.9)), pole_above - 1.55)
         elev_la = min(float(params.get("elevation_la_m", elev_fco - 1.5)), elev_fco - 1.20)
         elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.2)), elev_la - 2.6)
-    elif station_type == "treo_cot_doi_ngang_16m":
+    elif station_type in ("treo_cot_doi_ngang_16m", "treo_cot_doi_doc"):
         elev_fco = min(float(params.get("elevation_fco_m", pole_above - 2.8)), pole_above - 2.0)
         elev_la = min(float(params.get("elevation_la_m", 7.5)), elev_fco - 1.8)
         elev_mba_clamped = min(float(params.get("elevation_mba_m", 4.0)), elev_la - 2.2)
@@ -923,26 +947,26 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         elev_la = min(float(params.get("elevation_la_m", pole_above - 1.0)), pole_above - 0.95)
         elev_fco = min(float(params.get("elevation_fco_m", elev_la - 1.0)), elev_la - 0.95)
         elev_mba_clamped = 0.55 if station_type == "bet_kiosk" else min(float(params.get("elevation_mba_m", 4.0)), elev_fco - 2.4)
-    elev_cab = 0.55 if station_type == "bet_kiosk" else float(params.get("elevation_cabinet_m", 1.2))
+    elev_cab = 0.55 if station_type == "bet_kiosk" else float(params.get("elevation_cabinet_m", 1.5))
     pole_spacing_m = (
-        0.96 if station_type == "treo_cot_doi_ngang_16m" else
-        2.4 if station_type == "treo_2cot_hinh2" else
+        0.96 if station_type in ("treo_cot_doi_ngang_16m", "treo_cot_doi_doc") else
+        2.6 if station_type == "treo_2cot_hinh2" else
         (2.8 if station_type == "gian_2cot" else 0.0)
     )
     fnd_key_resolved = (
         "BE-TRAM-KIOSK" if station_type == "bet_kiosk" else (
-            "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
+            "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m", "treo_cot_doi_doc") and params.get("foundation_type") == "MTD-5") else "MT-5"
         )
     )
     fnd_spec_resolved = FOUNDATION_CATALOG.get(fnd_key_resolved, FOUNDATION_CATALOG["MT-5"])
 
     frac_pole = min(1.0, max(0.0, (pole_above - elev_mba_clamped) / max(0.1, pole_spec["length_m"])))
     pole_r_at_mba_mm = (pole_spec["top_dia_mm"] / 2.0) + frac_pole * ((pole_spec["bot_dia_mm"] - pole_spec["top_dia_mm"]) / 2.0)
-    if station_type == "treo_1cot":
+    if station_type in ("treo_1cot", "treo_cot_sat"):
         mba_to_pole_mm = round(920.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
     elif station_type == "treo_2cot_hinh2":
         mba_to_pole_mm = round(960.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
-    elif station_type == "treo_cot_doi_ngang_16m":
+    elif station_type in ("treo_cot_doi_ngang_16m", "treo_cot_doi_doc"):
         mba_to_pole_mm = round(1020.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
     elif station_type == "gian_2cot":
         mba_to_pole_mm = round((pole_spacing_m * 1000.0) / 2.0 - pole_r_at_mba_mm - mba["tank_l"] / 2.0)
@@ -951,7 +975,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
 
     cab_to_mba_mm = (
         round((elev_mba_clamped - (elev_cab + cab_h / 1000.0)) * 1000.0)
-        if station_type in ("treo_1cot", "treo_2cot_hinh2", "gian_2cot") else None
+        if station_type in ("treo_1cot", "treo_2cot_hinh2", "gian_2cot", "treo_cot_sat") else None
     )
     fco_to_mba_top_mm = (
         round((elev_fco - (elev_mba_clamped + mba["total_h"] / 1000.0)) * 1000.0)
@@ -989,6 +1013,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
 
     # Cảnh báo kỹ thuật tự động (Design Rule Checks - DRC)
     warnings: List[Dict[str, str]] = []
+    warnings.extend(sample_drawings["warnings"])
     if s_tt > 0 and load_pct > 90.0:
         warnings.append({
             "level": "error",
@@ -1019,7 +1044,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "code": "STRUCT_1POLE",
             "msg": f"MBA {mba_kva} kVA (khối lượng {mba['mass_kg']} kg) đặt trên 1 cột đơn cần thanh chống TC-MBA hoặc chuyển sang trạm 2 cột / trạm giàn."
         })
-    if station_type in ("treo_1cot", "treo_2cot_hinh2") and mba_kva > 630:
+    if station_type in ("treo_1cot", "treo_2cot_hinh2", "treo_cot_doi_ngang_16m", "treo_cot_doi_doc", "treo_cot_sat") and mba_kva > 630:
         warnings.append({
             "level": "error",
             "code": "STRUCT_OVERWEIGHT",
@@ -1062,7 +1087,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "code": "POLE_FOOTING_COVER",
             "msg": f"Lớp bê tông bảo vệ từ mép cột đến mép móng chỉ còn {pole_to_footing_edge_mm}mm (< 200mm) với khoảng cách tim cột {pole_spacing_m:.2f}m.",
         })
-    req_pole_above_m = 12.2 if station_type == "treo_cot_doi_ngang_16m" else (11.0 if is_35kv else 9.4)
+    req_pole_above_m = 12.2 if station_type in ("treo_cot_doi_ngang_16m", "treo_cot_doi_doc") else (11.0 if is_35kv else 9.4)
     if station_type != "bet_kiosk" and pole_above < req_pole_above_m:
         warnings.append({
             "level": "warn",
@@ -1295,19 +1320,24 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     total_steel_kg = 0.0
     total_concrete_m3 = 0.0
 
-    # Cột BTLT
+    # Cột BTLT / Cột sắt
     pole_count = 0
-    if station_type == "treo_1cot":
+    if station_type in ("treo_1cot", "treo_cot_sat"):
         pole_count = 0 if use_existing_poles else 1
-    elif station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m"):
+    elif station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m", "treo_cot_doi_doc"):
         pole_count = 0 if use_existing_poles else 2
     elif station_type == "bet_kiosk":
         pole_count = 1  # 1 cột đầu vào cáp ngầm trung thế
 
     if pole_count > 0:
+        pole_label = (
+            f"Cột thép mạ kẽm nhúng nóng ({pole_spec['code']}, cao {pole_spec['length_m']}m)"
+            if station_type == "treo_cot_sat"
+            else f"Cột bê tông ly tâm dự ứng lực {pole_spec['code']} (cao {pole_spec['length_m']}m)"
+        )
         add_civil(
             "civil_poles",
-            f"Cột bê tông ly tâm dự ứng lực {pole_spec['code']} (cao {pole_spec['length_m']}m)",
+            pole_label,
             pole_spec["code"], "Cột", pole_count, pole_spec["price"],
             mass_kg=pole_count * pole_spec["mass_kg"]
         )
@@ -1324,7 +1354,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     pole_cap_count = 0
     pole_cap_mass_kg = 0.0
     if pole_cap_enabled and pole_cap_height_m > 0:
-        pole_cap_count = 2 if station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") else 1
+        pole_cap_count = 2 if station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m", "treo_cot_doi_doc") else 1
         cap_each_kg = excel_round(
             (cap_spec["base_clamp_kg"] + (pole_cap_height_m + cap_spec["sleeve_m"]) * cap_spec["steel_kg_per_m"]) * 1.04,
             2,
@@ -1339,58 +1369,48 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             note=f"{pole_cap_count} bộ chụp ({cap_each_kg} kg/bộ, đoạn lồng {cap_spec['sleeve_m']}m + nối {pole_cap_height_m:g}m)"
         )
 
-    # Xà thép mạ kẽm (hỗ trợ đầy đủ 5 kiểu kết cấu trạm chuẩn EVN)
-    if station_type == "treo_cot_doi_ngang_16m":
-        for arm_key in ["XDMBA-2", "XD-FCO-16m", "XD_STG_MBA_16", "XD_STG_FCO_16", "CMBA_16", "XTD-16"]:
-            arm = CROSSARM_CATALOG[arm_key]
-            m = arm["mass_galv_kg"]
+    # Xà thép mạ kẽm: lấy TRỰC TIẾP từ catalog bản vẽ mẫu 2026 (nguồn dữ liệu duy nhất) cho 5 kiểu trạm treo mẫu
+    if sample_drawings["station_has_sample"]:
+        for item in sample_drawings["steel_items"]:
+            m = float(item["net_galv_kg"])
             total_steel_kg += m
-            add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
-        if la_mount == "mba_lid":
-            arm = CROSSARM_CATALOG["TD-CSV"]
-            total_steel_kg += arm["mass_galv_kg"]
-            add_civil("civil_TD-CSV", arm["name"], arm["code"], "Kg", arm["mass_galv_kg"], steel_price, mass_kg=arm["mass_galv_kg"], note=arm["profile"])
-        else:
-            arm = CROSSARM_CATALOG["XSD-CSV-LT(1.0)"]
-            total_steel_kg += arm["mass_galv_kg"]
-            add_civil("civil_XSD-CSV-LT(1.0)", arm["name"], arm["code"], "Kg", arm["mass_galv_kg"], steel_price, mass_kg=arm["mass_galv_kg"], note=arm["profile"])
-    elif station_type != "bet_kiosk":
-        if la_mount == "mba_lid":
-            for arm_key in ["XCC-LT(2.0)", "TD-CSV"]:
-                arm = CROSSARM_CATALOG[arm_key]
-                m = arm["mass_galv_kg"]
-                total_steel_kg += m
-                add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
-        else:
-            for arm_key in ["XSD-CSV-LT(1.0)", "XCC-LT(2.0)"]:
-                arm = CROSSARM_CATALOG[arm_key]
-                m = arm["mass_galv_kg"]
-                total_steel_kg += m
-                add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
-
-        if station_type == "gian_2cot":
-            arm = CROSSARM_CATALOG["X-GIAN-2COT"]
-            m = arm["mass_galv_kg"]
-            total_steel_kg += m
-            add_civil("civil_gian_2cot", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
-        else:
-            for arm_key in ["XD-MBA-LT(4.0)", "TC-MBA", "TDMBA-LT"]:
-                arm = CROSSARM_CATALOG[arm_key]
-                m = arm["mass_galv_kg"]
-                total_steel_kg += m
-                add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
-
+            sid = item["sheet_id"]
+            sym = item["symbol"]
+            add_civil(
+                f"civil_sample_{sid}",
+                f"{item['title']} ({sym})",
+                item["drawing_no"],
+                "Kg",
+                m,
+                steel_price,
+                mass_kg=m,
+                note=f"Bản vẽ mẫu {item['drawing_no']} (tr. {item['pdf_page']}): {item['profile_summary']} — KL mạ kẽm sau trừ {m:g} kg",
+            )
         if not use_existing_poles and top_crossarm in CROSSARM_CATALOG:
             arm = CROSSARM_CATALOG[top_crossarm]
             m = arm["mass_galv_kg"]
             total_steel_kg += m
             add_civil(f"civil_top_{top_crossarm}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
-
         if station_type == "treo_2cot_hinh2" and not use_existing_poles:
             arm = CROSSARM_CATALOG["CDGC"]
             m = arm["mass_galv_kg"] * 2
             total_steel_kg += m
             add_civil("civil_cdgc", "Cổ dê ghép cột BTLT hình II (2 bộ)", arm["code"], "Kg", m, steel_price, mass_kg=m)
+    elif station_type == "gian_2cot":
+        for arm_key in (["XCC-LT(2.0)", "TD-CSV"] if la_mount == "mba_lid" else ["XSD-CSV-LT(1.0)", "XCC-LT(2.0)"]):
+            arm = CROSSARM_CATALOG[arm_key]
+            m = arm["mass_galv_kg"]
+            total_steel_kg += m
+            add_civil(f"civil_{arm_key}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+        arm = CROSSARM_CATALOG["X-GIAN-2COT"]
+        m = arm["mass_galv_kg"]
+        total_steel_kg += m
+        add_civil("civil_gian_2cot", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
+        if not use_existing_poles and top_crossarm in CROSSARM_CATALOG:
+            arm = CROSSARM_CATALOG[top_crossarm]
+            m = arm["mass_galv_kg"]
+            total_steel_kg += m
+            add_civil(f"civil_top_{top_crossarm}", arm["name"], arm["code"], "Kg", m, steel_price, mass_kg=m, note=arm["profile"])
     else:
         arm = CROSSARM_CATALOG["XSD-CSV-LT(1.0)"]
         total_steel_kg += arm["mass_galv_kg"]
@@ -1427,18 +1447,18 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         add_civil("civil_fnd_kiosk", fnd["name"], fnd["code"], "m3", vol, UNIT_PRICES_VND["concrete_m150_m3"] * 1.45,
                   note=f"BT móng {fnd['bt_mong_m3']}m³, lót {fnd['bt_lot_m3']}m³, cốt thép {fnd['rebar_kg']}kg")
     else:
-        if station_type in ("treo_1cot", "treo_2cot_hinh2", "treo_cot_doi_ngang_16m"):
+        if sample_drawings["station_has_sample"]:
             fnd_tc = FOUNDATION_CATALOG["MONG-TC"]
-            vol_tc = 0.36 if station_type == "treo_cot_doi_ngang_16m" else (fnd_tc["bt_mong_m3"] + fnd_tc["bt_lot_m3"])
+            vol_tc = fnd_tc["bt_mong_m3"] + fnd_tc["bt_lot_m3"]  # 0.18 m³ chính xác theo TBA-129
             total_concrete_m3 += vol_tc
             exc_fnd_m3 += fnd_tc["excavation_m3"]
             bt_lot_m3 += fnd_tc["bt_lot_m3"]
-            bt_main_m3 += max(0.0, vol_tc - fnd_tc["bt_lot_m3"])
-            add_civil("civil_fnd_tc", fnd_tc["name"], fnd_tc["code"], "Móng", 1, 2_850_000,
-                      note=f"BT M150/B12.5: {vol_tc:.3f}m³")
+            bt_main_m3 += fnd_tc["bt_mong_m3"]
+            add_civil("civil_fnd_tc", fnd_tc["name"], fnd_tc["code"], "Móng", 1, excel_round(vol_tc * UNIT_PRICES_VND["concrete_m150_m3"] + 450_000),
+                      note=f"Bản vẽ mẫu TBA-129: KT {fnd_tc['length_mm']}×{fnd_tc['width_mm']}×{fnd_tc['depth_mm']}mm, BT M150 đá 2x4 = {vol_tc:.2f}m³, {fnd_tc.get('bolt_qty', 2)}×{fnd_tc.get('bolt_spec', 'M18x300')}")
         extra_poles = approach_intermediate_poles if has_approach_span else 0
         if pole_count + extra_poles > 0:
-            fnd_key = "MTD-5" if (pole_count > 0 and station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m") and params.get("foundation_type") == "MTD-5") else "MT-5"
+            fnd_key = "MTD-5" if (pole_count > 0 and station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m", "treo_cot_doi_doc") and params.get("foundation_type") == "MTD-5") else "MT-5"
             fnd = FOUNDATION_CATALOG[fnd_key]
             fnd_qty = (1 if (pole_count > 0 and fnd_key == "MTD-5") else pole_count)
             vol = (fnd["bt_mong_m3"] + fnd["bt_lot_m3"] + fnd["bt_chen_m3"]) * fnd_qty
@@ -1463,18 +1483,27 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
                 add_civil("civil_approach_fnd", f"Móng cột trung gian nhánh rẽ MT-5 ({extra_poles} móng)", "MT-5", "Móng", extra_poles, fnd_i_cost,
                           note=f"Tổng BT: {vol_i:.2f} m³")
 
-    # Tiếp địa ngầm LR-6 / LR-8 / LR-10 / LR-12 / RL-4C / RL-40 (tính đồng bộ theo công thức cọc + dây)
+    # Tiếp địa ngầm (đồng bộ trực tiếp khối lượng từ catalog mẫu TBA-120..122A hoặc công thức mã cũ)
     g_spec = GROUNDING_CATALOG.get(grounding_type, GROUNDING_CATALOG["SHARED"])
-    g_rod_kg = excel_round(g_spec["rod_count"] * g_spec["rod_len_m"] * g_spec.get("rod_kg_m", 5.72) * g_spec.get("rod_galv_factor", 1.04), 2)
-    g_wire_kg = excel_round(g_spec["wire_len_m"] * g_spec.get("wire_kg_m", 0.89) * g_spec.get("wire_galv_factor", 1.0), 2)
-    g_aux_kg = excel_round(g_spec.get("aux_steel_kg", 0.0), 2)
     grounding_steel_kg = 0.0
     if grounding_type != "SHARED":
-        g_steel = excel_round(g_rod_kg + g_wire_kg + g_aux_kg, 2)
+        if g_spec.get("is_well") or g_spec.get("exact_net_galv_kg") is not None:
+            g_steel = excel_round(float(g_spec["steel_kg"]), 2)
+            g_note = (
+                f"Bản vẽ mẫu {g_spec.get('sample_sheet_id', '')}: {g_spec['code']} — "
+                f"KL thép mạ kẽm {g_steel:.2f} kg"
+                + (f" ({g_spec['aux_desc']})" if g_spec.get("aux_desc") else "")
+            )
+        else:
+            g_rod_kg = excel_round(g_spec["rod_count"] * g_spec["rod_len_m"] * g_spec.get("rod_kg_m", 5.72) * g_spec.get("rod_galv_factor", 1.04), 2)
+            g_wire_kg = excel_round(g_spec["wire_len_m"] * g_spec.get("wire_kg_m", 0.89) * g_spec.get("wire_galv_factor", 1.0), 2)
+            g_aux_kg = excel_round(g_spec.get("aux_steel_kg", 0.0), 2)
+            g_steel = excel_round(g_rod_kg + g_wire_kg + g_aux_kg, 2)
+            g_note = f"Thép mạ kẽm: {g_steel:.2f} kg (CT: {g_rod_kg:.2f} kg cọc + {g_wire_kg:.2f} kg dây Φ12" + (f" + {g_aux_kg:.2f} kg PK" if g_aux_kg > 0 else "") + " → TL_xa)"
         grounding_steel_kg = g_steel
         total_steel_kg += g_steel
         add_civil("civil_grounding", g_spec["name"], g_spec["code"], "Bộ", 1, excel_round(g_steel * steel_price + g_spec["rod_count"] * 45_000),
-                  mass_kg=g_steel, note=f"Thép mạ kẽm: {g_steel:.2f} kg (CT: {g_rod_kg:.2f} kg cọc + {g_wire_kg:.2f} kg dây Φ12" + (f" + {g_aux_kg:.2f} kg PK" if g_aux_kg > 0 else "") + " → TL_xa)")
+                  mass_kg=g_steel, note=g_note)
 
     # Hàng rào bảo vệ (nếu có)
     fence_len = 0.0
@@ -2106,4 +2135,5 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "norm_meta": norm_meta,
         "geometry": geometry,
         "load_profile": load_profile,
+        "sample_drawings": sample_drawings,
     }

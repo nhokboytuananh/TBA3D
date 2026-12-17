@@ -1809,3 +1809,44 @@ input[type="range"]:focus-visible {
   }
 }
 
+/* Dynamic 2026 Sample Drawing Sheet Strip & Warning Banner */
+.cad-sheet-sep {
+  display: inline-block;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: rgba(148, 163, 184, 0.35);
+  align-self: center;
+  flex-shrink: 0;
+}
+.cad-sheet-btn-sample:not(.btn-primary) {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+.cad-sheet-btn-supp:not(.btn-primary) {
+  opacity: 0.86;
+  border-style: dashed;
+}
+.cad-sheet-btn-warn:not(.btn-primary) {
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+}
+.cad-sample-warn-banner {
+  width: 100%;
+  margin-top: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fde68a;
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cad-sample-warn-banner[hidden] {
+  display: none !important;
+}
+
+

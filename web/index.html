@@ -61,7 +61,7 @@
         </button>
         <div id="exportDropdown" class="export-dropdown hidden">
           <button id="btnExportExcel" type="button" class="exp-item exp-hot"><span><span data-lucide="file-spreadsheet" data-size="15"></span>Dự toán Excel (17 sheet)</span><small>.xlsx</small></button>
-          <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="file-output" data-size="15"></span>Bộ 17 Bản vẽ A3 Vector</span><small>.pdf</small></button>
+          <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="file-output" data-size="15"></span>Bộ Bản vẽ A3 Vector (Mẫu 2026)</span><small>.pdf</small></button>
           <div class="export-sep"></div>
           <button id="btnExportDocx" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 1 (Giải pháp KT)</span><small>.docx</small></button>
           <button id="btnExportDocxTcxd" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 2 (TCXD)</span><small>.docx</small></button>
@@ -229,11 +229,17 @@
             <div class="field">
               <label>Kiểu kết cấu Trạm biến áp</label>
               <select id="inp_station_type">
-                <option value="treo_1cot">Trạm treo 1 cột BTLT đơn + Thanh chống</option>
-                <option value="treo_2cot_hinh2">Trạm treo 2 cột BTLT hình II + Thanh chống TC-MBA</option>
-                <option value="treo_cot_doi_ngang_16m">Trạm treo cột đôi ngang BTLT 16m — 35(22)/0,4kV</option>
-                <option value="gian_2cot">Trạm giàn 2 cột có sàn thao tác (320–1000kVA)</option>
-                <option value="bet_kiosk">Trạm bệt / Kiosk hợp bộ 3 ngăn (400–1600kVA)</option>
+                <optgroup label="Trạm treo có đủ bản vẽ mẫu 2026 (TBA-101..138)">
+                  <option value="treo_1cot">Trạm treo cột đơn BTLT (12m/14m/16m)</option>
+                  <option value="treo_cot_doi_ngang_16m">Trạm treo cột đôi BTLT (12m/14m/16m)</option>
+                  <option value="treo_2cot_hinh2">Trạm treo cột hình II (Pi 2,6m)</option>
+                  <option value="treo_cot_doi_doc">Trạm treo cột đôi dọc BTLT (TBA-126, 134–138)</option>
+                  <option value="treo_cot_sat">Trạm treo cột sắt (TBA-127, 130–133)</option>
+                </optgroup>
+                <optgroup label="Kiểu trạm mở rộng (chưa có tờ mẫu 2026)">
+                  <option value="gian_2cot">Trạm giàn 2 cột có sàn thao tác (320–1000kVA)</option>
+                  <option value="bet_kiosk">Trạm bệt / Kiosk hợp bộ 3 ngăn (400–1600kVA)</option>
+                </optgroup>
               </select>
             </div>
             <div class="field">
@@ -368,13 +374,28 @@
               <div class="field">
                 <label>Hệ thống tiếp địa</label>
                 <select id="inp_grounding_type">
-                  <option value="SHARED">Dùng chung (CT-TBA)</option>
-                  <option value="RL-4C">RL-4C (4 cọc L63x6×2m)</option>
-                  <option value="LR-6">LR-6 (6 cọc L63x6×2,5m)</option>
-                  <option value="LR-8">LR-8 (8 cọc L63x6×2,5m)</option>
-                  <option value="LR-10">LR-10 (10 cọc L63x6×2,5m)</option>
-                  <option value="LR-12">LR-12 (12 cọc L63x6×2,5m)</option>
-                  <option value="RL-40">RL-40 (40 cọc 2 hàng)</option>
+                  <option value="SHARED">Dùng chung (chỉ dây tiếp địa trên cột)</option>
+                  <optgroup label="Tiếp địa giếng mẫu 2026 (TBA-120..122)">
+                    <option value="TDG-1C">TĐG-1C — 1 giếng Ø42-6m sâu 10m (TBA-120A)</option>
+                    <option value="TDG-3C">TĐG-3C — 3 giếng + 4 cọc phụ (TBA-120)</option>
+                    <option value="TDG-6C">TĐG-6C — 6 giếng + 4 cọc phụ (TBA-121)</option>
+                    <option value="TDG-9C">TĐG-9C — 9 giếng + 4 cọc phụ (TBA-122)</option>
+                  </optgroup>
+                  <optgroup label="Tiếp địa trạm mẫu 2026 (TBA-122A)">
+                    <option value="TD-24">TĐ-24 — 24 cọc L63×6×2m (372,5 kg)</option>
+                    <option value="TD-32">TĐ-32 — 32 cọc L63×6×2m (498,79 kg)</option>
+                    <option value="TD-38">TĐ-38 — 38 cọc L63×6×2m (594,39 kg)</option>
+                    <option value="TD-48">TĐ-48 — 48 cọc L63×6×2m (753,75 kg)</option>
+                    <option value="TD-60">TĐ-60 — 60 cọc L63×6×2m (944,97 kg)</option>
+                  </optgroup>
+                  <optgroup label="Mã cũ (ngoài bộ mẫu 2026)">
+                    <option value="RL-4C">RL-4C (4 cọc L63x6×2m)</option>
+                    <option value="LR-6">LR-6 (6 cọc L63x6×2,5m)</option>
+                    <option value="LR-8">LR-8 (8 cọc L63x6×2,5m)</option>
+                    <option value="LR-10">LR-10 (10 cọc L63x6×2,5m)</option>
+                    <option value="LR-12">LR-12 (12 cọc L63x6×2,5m)</option>
+                    <option value="RL-40">RL-40 (40 cọc 2 hàng)</option>
+                  </optgroup>
                 </select>
               </div>
             </div>
@@ -455,33 +476,15 @@
         </div>
       </div>
 
-      <!-- TAB 2: 2D CAD DRAWINGS (17 EVNCPC/QNPC Construction Sheets) -->
+      <!-- TAB 2: 2D CAD DRAWINGS (Dynamic 2026 EVNCPC/PC Quảng Ngãi Sample Sheets + Supplemental) -->
       <div id="view2d" class="view-pane">
         <div class="subtab-bar cad-toolbar">
-          <div class="cad-sheet-strip" role="tablist" aria-label="Danh mục 17 tờ bản vẽ A3">
-            <button type="button" class="btn btn-sm" data-sheet="cover">BV-01: Bìa &amp; DM</button>
-            <button type="button" class="btn btn-sm" data-sheet="site">BV-02: Mặt bằng</button>
-            <button type="button" class="btn btn-sm btn-primary" data-sheet="elev">BV-03: Mặt đứng</button>
-            <button type="button" class="btn btn-sm" data-sheet="sld">BV-04: Nguyên lý</button>
-            <button type="button" class="btn btn-sm" data-sheet="gnd">BV-05: Tiếp địa</button>
-            <button type="button" class="btn btn-sm" data-sheet="gnd_wire">BV-06: Đấu TĐ</button>
-            <button type="button" class="btn btn-sm" data-sheet="cab">BV-07: Tủ HT</button>
-            <button type="button" class="btn btn-sm" data-sheet="cab_shell">BV-08: Vỏ tủ</button>
-            <button type="button" class="btn btn-sm" data-sheet="arm_mba">BV-09: Xà MBA</button>
-            <button type="button" class="btn btn-sm" data-sheet="arm_fco">BV-10: Xà FCO</button>
-            <button type="button" class="btn btn-sm" data-sheet="arm_csv">BV-11: Xà CSV</button>
-            <button type="button" class="btn btn-sm" data-sheet="arm_top">BV-12: Xà đỉnh</button>
-            <button type="button" class="btn btn-sm" data-sheet="arm_cab">BV-13: Xà đỡ tủ</button>
-            <button type="button" class="btn btn-sm" data-sheet="arm_clamp">BV-14: Cổ dê/Cùm</button>
-            <button type="button" class="btn btn-sm" data-sheet="fnd">BV-15: Móng cột</button>
-            <button type="button" class="btn btn-sm" data-sheet="bom_elec">BV-16A: KL Điện</button>
-            <button type="button" class="btn btn-sm" data-sheet="bom_civil">BV-16B: KL XD</button>
-          </div>
+          <div id="cadSheetStrip" class="cad-sheet-strip" role="tablist" aria-label="Danh mục bản vẽ A3 theo cấu hình"></div>
           <div class="cad-action-bar">
             <div class="cad-action-group">
               <div class="zoom-group" role="group" aria-label="Điều hướng tờ bản vẽ">
                 <button id="btnCadPrevSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ trước"><span data-lucide="chevron-left" data-size="13"></span></button>
-                <span id="cadSheetCounter" class="cad-sheet-counter">Tờ 3/17</span>
+                <span id="cadSheetCounter" class="cad-sheet-counter">Tờ 1/1</span>
                 <button id="btnCadNextSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ tiếp theo"><span data-lucide="chevron-right" data-size="13"></span></button>
               </div>
               <button id="btnCadPaper" type="button" class="btn btn-sm" title="Chuyển chế độ hiển thị: Nền giấy màu / In đen trắng A3 / Nền tối CAD"><span data-lucide="file" data-size="13"></span><span>Nền giấy A3</span></button>
@@ -494,12 +497,13 @@
               <button id="btnCadFullscreen" type="button" class="btn btn-sm" title="Xem bản vẽ 2D toàn màn hình"><span data-lucide="maximize-2" data-size="13"></span><span>Toàn MH</span></button>
             </div>
             <div class="cad-action-group cad-export-group">
-              <label class="cad-bw-chk" title="Xuất bộ PDF 17 tờ A3 dạng đen trắng chuẩn in ấn kỹ thuật (bỏ chọn để xuất có màu)"><input type="checkbox" id="chkPdfBw" checked /><span>In Đ&amp;T</span></label>
+              <label class="cad-bw-chk" title="Xuất bộ PDF A3 dạng đen trắng chuẩn in ấn kỹ thuật (bỏ chọn để xuất có màu)"><input type="checkbox" id="chkPdfBw" checked /><span>In Đ&amp;T</span></label>
               <button id="btnDownloadSvg" type="button" class="btn btn-sm"><span data-lucide="download" data-size="13"></span>SVG</button>
-              <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ 17 tờ bản vẽ A3 ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
+              <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ bản vẽ A3 theo cấu hình ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
               <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
             </div>
           </div>
+          <div id="cadSampleWarnBanner" class="cad-sample-warn-banner" hidden></div>
         </div>
         <div id="cadSvgWrap" class="cad-svg-wrap"><div id="cadSvgInner" class="cad-svg-inner"></div></div>
       </div>

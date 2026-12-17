@@ -2363,6 +2363,8 @@ def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA"
     Convert a list of engineering SVG sheets into a publication-grade multi-page
     ISO A3 Landscape (420×297mm) or A4 Landscape (297×210mm) Vector PDF via PyMuPDF.
     """
+    import html
+    import re
     import fitz
 
     out_pdf = fitz.open()
@@ -2373,9 +2375,12 @@ def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA"
         pg_w, pg_h = 1190.55, 841.89  # ISO A3 Landscape in points (420 × 297 mm)
         margin = 14.0
 
+    toc: List[List[Any]] = []
     for svg_str in svg_pages:
         if not svg_str or "<svg" not in svg_str:
             continue
+        m_no = re.search(r'data-sheet-no="([^"]+)"', svg_str)
+        m_ti = re.search(r'data-sheet-title="([^"]+)"', svg_str)
         svg_fixed = _expand_svg_patterns_for_pdf(svg_str)
         svg_bytes = svg_fixed.encode("utf-8")
         svg_doc = fitz.open(stream=svg_bytes, filetype="svg")
@@ -2387,6 +2392,16 @@ def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA"
         target_rect = fitz.Rect(margin, margin, pg_w - margin, pg_h - margin)
         page.show_pdf_page(target_rect, src_pdf, 0, keep_proportion=True)
         src_pdf.close()
+        if m_no or m_ti:
+            s_no = html.unescape((m_no.group(1) if m_no else f"TO-{len(out_pdf):02d}")).strip()
+            s_ti = html.unescape((m_ti.group(1) if m_ti else "")).strip()
+            toc.append([1, f"{s_no} — {s_ti}" if s_ti else s_no, len(out_pdf)])
+
+    if toc:
+        try:
+            out_pdf.set_toc(toc)
+        except Exception:
+            pass
 
     out_pdf.set_metadata({
         "title": title,
