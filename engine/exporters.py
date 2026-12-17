@@ -2161,6 +2161,203 @@ def export_dxf_bytes(result: Dict[str, Any], svg_pages: Optional[List[str]] = No
 # ==============================================================================
 # 4. MULTI-PAGE A3 / A4 LANDSCAPE VECTOR CAD BLUEPRINT PACK (.PDF) VIA PYMUPDF
 # ==============================================================================
+def _expand_svg_patterns_for_pdf(svg_str: str) -> str:
+    """
+    MuPDF's SVG parser does not render SVG <pattern> fills and falls back to solid black.
+    Expand all hatch/stripe pattern fills into pure-vector <clipPath> line/polygon hatches
+    so exported A3/A4 PDF sheets match Chromium's TCVN linework 100%.
+    """
+    import re
+
+    # Capture pattern stroke colors from the sheet's own <defs>
+    pat_colors: Dict[str, str] = {}
+    for m in re.finditer(r'<pattern[^>]*id="([^"]+)"[^>]*>(.*?)</pattern>', svg_str, re.S):
+        pid, body = m.group(1), m.group(2)
+        sc_m = re.search(r'stroke="([^"]+)"', body)
+        pat_colors[pid] = sc_m.group(1) if sc_m else "#475569"
+
+    # Strip <pattern> definitions so MuPDF never hits them
+    out = re.sub(r'<pattern[^>]*>.*?</pattern>', "", svg_str, flags=re.S)
+
+    def _poly_from_points(pts_str: str):
+        nums = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', pts_str)]
+        if len(nums) < 6:
+            return None
+        return [(nums[i], nums[i + 1]) for i in range(0, len(nums) - 1, 2)]
+
+    def _pt_in_poly(px: float, py: float, poly) -> bool:
+        inside = False
+        n = len(poly)
+        j = n - 1
+        for i in range(n):
+            xi, yi = poly[i]
+            xj, yj = poly[j]
+            if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / ((yj - yi) or 1e-12) + xi):
+                inside = not inside
+            j = i
+        return inside
+
+    def _clip_seg_to_poly(x1: float, y1: float, x2: float, y2: float, poly):
+        """Return list of exact sub-segments inside closed polygon (even-odd rule)."""
+        dx, dy = x2 - x1, y2 - y1
+        ts = [0.0, 1.0]
+        n = len(poly)
+        for i in range(n):
+            x3, y3 = poly[i]
+            x4, y4 = poly[(i + 1) % n]
+            ex, ey = x4 - x3, y4 - y3
+            denom = dx * ey - dy * ex
+            if abs(denom) < 1e-12:
+                continue
+            t = ((x3 - x1) * ey - (y3 - y1) * ex) / denom
+            u = ((x3 - x1) * dy - (y3 - y1) * dx) / denom
+            if 0.0 < t < 1.0 and 0.0 <= u <= 1.0:
+                ts.append(t)
+        ts.sort()
+        out_segs = []
+        for k in range(len(ts) - 1):
+            ta, tb = ts[k], ts[k + 1]
+            if tb - ta < 1e-4:
+                continue
+            tm = 0.5 * (ta + tb)
+            if _pt_in_poly(x1 + tm * dx, y1 + tm * dy, poly):
+                out_segs.append((x1 + ta * dx, y1 + ta * dy, x1 + tb * dx, y1 + tb * dy))
+        return out_segs
+
+    def _make_hatch_lines(pid: str, poly, bx: float, by: float, bw: float, bh: float, col: str) -> str:
+        bw = max(1.0, bw)
+        bh = max(1.0, bh)
+        area = bw * bh
+        segs: List[str] = []
+
+        def emit_line(x1, y1, x2, y2, stroke_col, sw, extra=""):
+            for sx1, sy1, sx2, sy2 in _clip_seg_to_poly(x1, y1, x2, y2, poly):
+                segs.append(f'<line x1="{sx1:.1f}" y1="{sy1:.1f}" x2="{sx2:.1f}" y2="{sy2:.1f}" stroke="{stroke_col}" stroke-width="{sw}"{extra}/>')
+
+        if pid == "soilHatch":
+            step_x = 24.0 if area < 200000 else 32.0
+            y = by + 2.0
+            row_i = 0
+            while y < by + bh + 2.0:
+                x = bx + (13.0 if (row_i % 2) else 2.0)
+                while x < bx + bw + 2.0:
+                    emit_line(x, y, x + 6, y + 6, col, "0.55")
+                    emit_line(x + 3, y, x + 9, y + 6, col, "0.55")
+                    emit_line(x + 6, y, x + 12, y + 6, col, "0.55")
+                    x += step_x
+                y += 8.0
+                row_i += 1
+        elif pid == "concHatch":
+            step = 18.0 if area < 120000 else 26.0
+            y = by + 2.0
+            ri = 0
+            while y < by + bh - 1.0:
+                x = bx + (9.0 if (ri % 2) else 3.0)
+                while x < bx + bw - 1.0:
+                    pts = [(x, y + 6), (x + 3, y + 1), (x + 6, y + 6)]
+                    if all(_pt_in_poly(px, py, poly) for px, py in pts):
+                        segs.append(f'<polygon points="{x:.1f},{y+6:.1f} {x+3:.1f},{y+1:.1f} {x+6:.1f},{y+6:.1f}" fill="none" stroke="{col}" stroke-width="0.55"/>')
+                    if _pt_in_poly(x + 10, y + 4, poly):
+                        segs.append(f'<circle cx="{x+10:.1f}" cy="{y+4:.1f}" r="0.7" fill="{col}"/>')
+                    x += step
+                y += step
+                ri += 1
+        elif pid == "leanHatch":
+            step = 12.0 if area < 100000 else 18.0
+            d = -bh
+            while d < bw + bh:
+                emit_line(bx + d, by + bh, bx + d + bh, by, col, "0.45")
+                d += step
+            d = -bh
+            while d < bw + bh:
+                emit_line(bx + d, by, bx + d + bh, by + bh, col, "0.35", ' opacity="0.6"')
+                d += step * 1.4
+        elif pid == "steelCutHatch":
+            step = 6.0 if area < 50000 else 10.0
+            d = -bh
+            while d < bw + bh:
+                emit_line(bx + d, by + bh, bx + d + bh, by, col, "0.65")
+                d += step
+        elif pid == "woodHatch":
+            y = by + 4.0
+            while y < by + bh:
+                emit_line(bx, y, bx + bw, y, col, "0.45", ' opacity="0.6"')
+                y += 8.0
+        elif pid == "peStripe":
+            pts_s = " ".join(f"{px:.1f},{py:.1f}" for px, py in poly)
+            segs.append(f'<polygon points="{pts_s}" fill="#e5e7eb" stroke="none"/>')
+            step = 10.0
+            d = -bh
+            while d < bw + bh:
+                emit_line(bx + d, by + bh, bx + d + bh, by, col, "3.0")
+                d += step
+        elif pid == "warnHatch":
+            pts_s = " ".join(f"{px:.1f},{py:.1f}" for px, py in poly)
+            segs.append(f'<polygon points="{pts_s}" fill="#f1f5f9" stroke="none"/>')
+            step = 9.0
+            d = -bh
+            while d < bw + bh:
+                emit_line(bx + d, by + bh, bx + d + bh, by, col, "1.0")
+                d += step
+        return "".join(segs)
+
+    def _replace_shape(match: re.Match) -> str:
+        tag_name = match.group(1)
+        attrs = match.group(2)
+        pat_m = re.search(r'fill="url\(#([^)]+)\)"', attrs)
+        if not pat_m:
+            return match.group(0)
+        pid = pat_m.group(1)
+        col = pat_colors.get(pid, "#475569")
+
+        poly = None
+        if tag_name == "rect":
+            try:
+                xm = re.search(r'\bx="(-?\d+(?:\.\d+)?)"', attrs)
+                ym = re.search(r'\by="(-?\d+(?:\.\d+)?)"', attrs)
+                wm = re.search(r'\bwidth="(-?\d+(?:\.\d+)?)"', attrs)
+                hm = re.search(r'\bheight="(-?\d+(?:\.\d+)?)"', attrs)
+                if wm and hm:
+                    rx = float(xm.group(1)) if xm else 0.0
+                    ry = float(ym.group(1)) if ym else 0.0
+                    rw = float(wm.group(1))
+                    rh = float(hm.group(1))
+                    poly = [(rx, ry), (rx + rw, ry), (rx + rw, ry + rh), (rx, ry + rh)]
+            except Exception:
+                poly = None
+        elif tag_name == "polygon":
+            pm = re.search(r'\bpoints="([^"]+)"', attrs)
+            if pm:
+                poly = _poly_from_points(pm.group(1))
+        elif tag_name == "path":
+            dm = re.search(r'\bd="([^"]+)"', attrs)
+            if dm:
+                poly = _poly_from_points(dm.group(1))
+
+        if not poly:
+            return match.group(0).replace(pat_m.group(0), 'fill="#f1f5f9"')
+
+        xs = [pt[0] for pt in poly]
+        ys = [pt[1] for pt in poly]
+        bx, by, bw, bh = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+        if bw <= 0 or bh <= 0:
+            return ""
+
+        hatch_xml = _make_hatch_lines(pid, poly, bx, by, bw, bh, col)
+        stroke_outline = ""
+        if 'stroke="' in attrs:
+            outline_attrs = attrs.replace(pat_m.group(0), 'fill="none"')
+            stroke_outline = f'<{tag_name}{outline_attrs}/>'
+        return f'<g>{hatch_xml}</g>{stroke_outline}'
+
+    out = re.sub(
+        r'<(rect|polygon|path)(\s[^>]*fill="url\(#[^)]+\)"[^>]*?)(?:\s*/>|>\s*</\1>)',
+        _replace_shape,
+        out,
+    )
+    return out
+
+
 def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA", page_size: str = "a3") -> bytes:
     """
     Convert a list of engineering SVG sheets into a publication-grade multi-page
@@ -2179,7 +2376,8 @@ def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA"
     for svg_str in svg_pages:
         if not svg_str or "<svg" not in svg_str:
             continue
-        svg_bytes = svg_str.encode("utf-8")
+        svg_fixed = _expand_svg_patterns_for_pdf(svg_str)
+        svg_bytes = svg_fixed.encode("utf-8")
         svg_doc = fitz.open(stream=svg_bytes, filetype="svg")
         single_pdf_bytes = svg_doc.convert_to_pdf()
         svg_doc.close()

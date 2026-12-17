@@ -1,0 +1,609 @@
+/**
+ * SubstationCAD 3D — Shared EVNCPC / QNPC A3 Construction Drafting Core
+ * Standardized per TCVN 8-20 / ISO 128, TCVN 5408:2007, SS400 JIS G3101, TCVN 1916:1995.
+ *   - Supports 3 palettes: 'paper' (color A3 screen), 'bw' (true B&W print A3!), 'dark' (Blueprint).
+ *   - Enforces ISO line weights, A3 text >= 2.5mm (~8.2px on 1320x840 -> 420x297mm),
+ *     zero-truncation wrapped tables, official 4-signer title block with location & sign box,
+ *     hatch patterns (soil/concrete/lean/steel/wood), weld symbols (E42, h=6mm),
+ *     and exact pole diameter interpolation.
+ */
+
+export const SHEET_W = 1320;
+export const SHEET_H = 840;
+
+// ISO 128 / TCVN 8-20 line-weight hierarchy (px at A3 1320x840 ≈ 0.318 mm/px)
+export const LW = {
+  border: 2.2,    // 0.70mm outer frame
+  outline: 1.9,   // 0.60mm nét bao đậm
+  visible: 1.25,  // 0.40mm nét thấy vừa
+  hidden: 0.85,   // 0.25mm nét khuất (dash 6,3)
+  center: 0.65,   // 0.20mm đường tâm (dash 14,3,2,3)
+  dim: 0.65,      // 0.20mm đường kích thước & chú thích mảnh
+  hatch: 0.55,    // 0.18mm hatch vật liệu
+};
+
+export function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function fmtVn(n, dec = 2) {
+  const num = Number(n) || 0;
+  return num.toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+export function fmtQty(n) {
+  const num = Number(n) || 0;
+  if (Math.abs(num - Math.round(num)) < 1e-6) return String(Math.round(num));
+  return num.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+}
+
+/**
+ * Wrap text into lines without EVER truncating the end (zero data loss!).
+ */
+export function wrapTextLines(str, maxChars = 42, maxLines = 12) {
+  const raw = String(str ?? '').trim().replace(/\s+/g, ' ');
+  if (!raw) return [''];
+  if (raw.length <= maxChars) return [raw];
+  const words = raw.split(' ');
+  const lines = [];
+  let cur = '';
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (w.length > maxChars && !cur) {
+      // Force-split an ultra-long token (e.g. model code) without losing characters
+      for (let k = 0; k < w.length; k += maxChars) {
+        if (lines.length < maxLines - 1) lines.push(w.slice(k, k + maxChars));
+        else { cur = w.slice(k); break; }
+      }
+      continue;
+    }
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length <= maxChars || !cur) {
+      cur = next;
+    } else if (lines.length < maxLines - 1) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/**
+ * Palettes: 'paper' (color screen on white), 'bw' (strict B&W print A3!), 'dark' (blueprint).
+ */
+export function getCadPalette(paperTheme = 'paper') {
+  if (paperTheme === 'bw') {
+    return {
+      mode: 'bw',
+      bg: '#ffffff',
+      frame: '#000000',
+      grid: '#e5e5e5',
+      ink: '#000000',
+      inkMid: '#1f1f1f',
+      inkMuted: '#404040',
+      steelFill: '#efefef',
+      poleFill: '#f7f7f7',
+      mbaFill: '#f2f2f2',
+      concFill: '#f4f4f4',
+      cabFill: '#fafafa',
+      ductFill: '#dfdfdf',
+      hvRed: '#000000',
+      lvBlue: '#000000',
+      gndGreen: '#000000',
+      dimCyan: '#1a1a1a',
+      warnAmber: '#000000',
+      tblHeadBg: '#e8e8e8',
+      tblAltBg: '#f7f7f7',
+      soilBg: '#ffffff',
+      phaseA: '#000000',
+      phaseB: '#262626',
+      phaseC: '#000000',
+      phaseN: '#404040',
+      peGreen: '#262626',
+      peYellow: '#737373',
+    };
+  }
+  if (paperTheme === 'paper') {
+    return {
+      mode: 'paper',
+      bg: '#ffffff',
+      frame: '#0f172a',
+      grid: '#e2e8f0',
+      ink: '#0f172a',
+      inkMid: '#334155',
+      inkMuted: '#475569',
+      steelFill: '#e2e8f0',
+      poleFill: '#f1f5f9',
+      mbaFill: '#e8eff5',
+      concFill: '#eceff3',
+      cabFill: '#f8fafc',
+      ductFill: '#cbd5e1',
+      hvRed: '#b91c1c',
+      lvBlue: '#0369a1',
+      gndGreen: '#15803d',
+      dimCyan: '#0284c7',
+      warnAmber: '#b45309',
+      tblHeadBg: '#e2e8f0',
+      tblAltBg: '#f8fafc',
+      soilBg: '#faf7f2',
+      phaseA: '#ca8a04',
+      phaseB: '#15803d',
+      phaseC: '#dc2626',
+      phaseN: '#1e293b',
+      peGreen: '#16a34a',
+      peYellow: '#eab308',
+    };
+  }
+  return {
+    mode: 'dark',
+    bg: '#0b1222',
+    frame: '#cbd5e1',
+    grid: '#1e293b',
+    ink: '#f1f5f9',
+    inkMid: '#cbd5e1',
+    inkMuted: '#94a3b8',
+    steelFill: '#334155',
+    poleFill: '#1e293b',
+    mbaFill: '#172e4a',
+    concFill: '#243044',
+    cabFill: '#1e293b',
+    ductFill: '#475569',
+    hvRed: '#f87171',
+    lvBlue: '#38bdf8',
+    gndGreen: '#4ade80',
+    dimCyan: '#38bdf8',
+    warnAmber: '#fbbf24',
+    tblHeadBg: '#172540',
+    tblAltBg: '#0f192d',
+    soilBg: '#111a2d',
+    phaseA: '#facc15',
+    phaseB: '#22c55e',
+    phaseC: '#ef4444',
+    phaseN: '#94a3b8',
+    peGreen: '#22c55e',
+    peYellow: '#facc15',
+  };
+}
+
+/**
+ * Shared SVG hatch & marker definitions (soil, concrete đá 2x4, lean concrete, steel section, wood).
+ */
+export function cadDefs(p) {
+  return `
+  <defs>
+    <!-- TCVN Đất tự nhiên: nhóm 3 vạch nghiêng đan xen -->
+    <pattern id="soilHatch" width="24" height="16" patternUnits="userSpaceOnUse">
+      <line x1="2" y1="2" x2="8" y2="8" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <line x1="5" y1="2" x2="11" y2="8" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <line x1="8" y1="2" x2="14" y2="8" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <line x1="13" y1="9" x2="19" y2="15" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <line x1="16" y1="9" x2="22" y2="15" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <line x1="19" y1="9" x2="24" y2="14" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+    </pattern>
+    <!-- Bê tông đá 2×4 -->
+    <pattern id="concHatch" width="18" height="18" patternUnits="userSpaceOnUse">
+      <polygon points="3,6 6,1 9,6" fill="none" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <polygon points="11,16 14,11 17,16" fill="none" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <circle cx="14" cy="4" r="0.8" fill="${p.inkMuted}"/>
+      <circle cx="5" cy="13" r="0.8" fill="${p.inkMuted}"/>
+      <circle cx="10" cy="8" r="0.6" fill="${p.inkMuted}"/>
+    </pattern>
+    <!-- Bê tông lót / cát đầm -->
+    <pattern id="leanHatch" width="10" height="10" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="10" x2="10" y2="0" stroke="${p.inkMuted}" stroke-width="${LW.hatch}"/>
+      <line x1="0" y1="0" x2="10" y2="10" stroke="${p.inkMuted}" stroke-width="${LW.hatch}" opacity="0.65"/>
+      <circle cx="5" cy="5" r="0.6" fill="${p.inkMuted}"/>
+    </pattern>
+    <!-- Thép mặt cắt (chéo 45° đều) -->
+    <pattern id="steelCutHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="${p.ink}" stroke-width="0.7"/>
+    </pattern>
+    <!-- Tấm gỗ / phíp lắp công tơ & TI -->
+    <pattern id="woodHatch" width="14" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0,4 Q7,1 14,4" fill="none" stroke="${p.inkMuted}" stroke-width="0.55" opacity="0.7"/>
+      <line x1="0" y1="7" x2="14" y2="7" stroke="${p.inkMuted}" stroke-width="0.4" opacity="0.5"/>
+    </pattern>
+    <pattern id="peStripe" width="10" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="5" height="6" fill="${p.peYellow}"/>
+      <rect x="5" width="5" height="6" fill="${p.peGreen}"/>
+    </pattern>
+    <pattern id="warnHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="${p.mode === 'bw' ? '#e5e5e5' : '#ef4444'}" fill-opacity="0.2"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="${p.hvRed}" stroke-width="1.4" opacity="0.85"/>
+    </pattern>
+    <marker id="dimTick" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <line x1="1.5" y1="8.5" x2="8.5" y2="1.5" stroke="${p.dimCyan}" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0,1.2 L9,5 L0,8.8 z" fill="${p.dimCyan}"/>
+    </marker>
+    <marker id="arrowInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,1.2 L9,5 L0,8.8 z" fill="${p.ink}"/>
+    </marker>
+  </defs>`;
+}
+
+/**
+ * Compute exact BTLT tapered pole diameter (mm) at height `hAboveGroundM` above ±0.00.
+ */
+export function poleDiaAt(st, hAboveGroundM) {
+  const ps = st?.pole_spec || {};
+  const lenM = Number(ps.length_m || 12);
+  const buriedM = Number(ps.buried_m || 2);
+  const topD = Number(ps.top_dia_mm || 190);
+  const botD = Number(ps.bot_dia_mm || 350);
+  const aboveM = Math.max(0.5, lenM - buriedM);
+  const fracFromTop = Math.max(0, Math.min(1.25, (aboveM - Number(hAboveGroundM || 0)) / lenM));
+  return Math.round(topD + (botD - topD) * fracFromTop);
+}
+
+/**
+ * Find exact steel crossarm mass (kg) from structural.crossarm_items by code prefix.
+ * Guarantees 100% synchronization with BOM & Cost Estimate!
+ */
+export function getCrossarmMassKg(st, codePrefixes, fallbackKg = 0) {
+  const items = st?.crossarm_items || [];
+  const prefs = Array.isArray(codePrefixes) ? codePrefixes : [codePrefixes];
+  const hit = items.find((it) => prefs.some((pf) => String(it.code || '').toUpperCase().startsWith(pf.toUpperCase())));
+  return hit ? Number(hit.mass_kg || 0) : fallbackKg;
+}
+
+export function getCrossarmItem(st, codePrefixes) {
+  const items = st?.crossarm_items || [];
+  const prefs = Array.isArray(codePrefixes) ? codePrefixes : [codePrefixes];
+  return items.find((it) => prefs.some((pf) => String(it.code || '').toUpperCase().startsWith(pf.toUpperCase()))) || null;
+}
+
+/**
+ * Standard EVNCPC construction sheet border + header bar.
+ */
+export function svgSheetFrame(p, title, sheetBadge = '', w = SHEET_W, h = SHEET_H) {
+  return `
+    ${cadDefs(p)}
+    <rect x="0" y="0" width="${w}" height="${h}" fill="${p.bg}"/>
+    <rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="${p.frame}" stroke-width="${LW.border}"/>
+    <rect x="16" y="16" width="${w - 32}" height="${h - 32}" fill="none" stroke="${p.frame}" stroke-width="0.9"/>
+    ${title ? `<text x="${w / 2}" y="44" fill="${p.ink}" font-size="14.5" font-weight="800" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif">${esc(title)}${sheetBadge ? ` — ${esc(sheetBadge)}` : ''}</text>
+    <line x1="36" y1="53" x2="${w - 36}" y2="53" stroke="${p.frame}" stroke-width="0.7" opacity="0.45"/>` : ''}
+  `;
+}
+
+/**
+ * Official EVNCPC 4-Signer Title Block (modeled on BAN-VE.pdf TBA-101..139D):
+ *  - Shows Organization (2 lines), Project Name + Location, Drawing Title, Sheet No, Scale, Date
+ *  - 4 signer rows: P. Giám đốc / CN đề án / Chủ trì TK / Thiết kế with dedicated Sign + Name cells
+ *  - Never leaves empty dot-filled lines everywhere; displays clean editable placeholders if blank.
+ */
+export function cadTitleBlock(inp, drawingTitle, sheetNo, scaleStr, p, w = SHEET_W, h = SHEET_H) {
+  const bw = 560, bh = 138;
+  const bx = w - 16 - bw, by = h - 16 - bh;
+  const org1 = (inp?.investor || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG').toUpperCase();
+  const org2 = (inp?.consultant || 'CÔNG TY ĐIỆN LỰC / ĐƠN VỊ TƯ VẤN').toUpperCase();
+  const projRaw = `CT: ${inp?.project_name || 'Xây dựng mới Trạm biến áp phân phối'}`;
+  const locRaw = inp?.location ? `Đ/Đ: ${inp.location}` : '';
+  const projLines = wrapTextLines(projRaw, 42, 2);
+  const titLines = wrapTextLines(drawingTitle.toUpperCase(), 31, 2);
+  const now = new Date();
+  const mmYyyy = `${String(now.getMonth() + 1).padStart(2, '0')}/${inp?.design_year || now.getFullYear()}`;
+  const codeBadge = inp?.project_code ? ` (${inp.project_code})` : '';
+
+  const signers = [
+    ['P. GIÁM ĐỐC', (inp?.sign_director || '').trim()],
+    ['CN ĐỀ ÁN', (inp?.sign_project_lead || '').trim()],
+    ['CHỦ TRÌ TK', (inp?.sign_design_lead || '').trim()],
+    ['THIẾT KẾ', (inp?.sign_designer || '').trim()],
+  ];
+
+  return `
+  <g transform="translate(${bx}, ${by})" font-family="'Segoe UI', Arial, sans-serif">
+    <rect x="0" y="0" width="${bw}" height="${bh}" fill="${p.bg}" stroke="${p.frame}" stroke-width="${LW.outline}"/>
+    <line x1="292" y1="0" x2="292" y2="${bh}" stroke="${p.frame}" stroke-width="1.4"/>
+    <line x1="0" y1="44" x2="${bw}" y2="44" stroke="${p.frame}" stroke-width="1.2"/>
+    <line x1="0" y1="60" x2="292" y2="60" stroke="${p.frame}" stroke-width="0.9"/>
+    <line x1="84" y1="44" x2="84" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
+    <line x1="176" y1="44" x2="176" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
+    <line x1="0" y1="79.5" x2="292" y2="79.5" stroke="${p.frame}" stroke-width="0.75"/>
+    <line x1="0" y1="99" x2="292" y2="99" stroke="${p.frame}" stroke-width="0.75"/>
+    <line x1="0" y1="118.5" x2="292" y2="118.5" stroke="${p.frame}" stroke-width="0.75"/>
+    <line x1="292" y1="108" x2="${bw}" y2="108" stroke="${p.frame}" stroke-width="1.0"/>
+    <line x1="382" y1="108" x2="382" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
+    <line x1="462" y1="108" x2="462" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
+
+    <!-- Top Left: Organization -->
+    <text x="146" y="18" fill="${p.ink}" font-size="${org1.length > 36 ? 8.4 : 9.4}" font-weight="800" text-anchor="middle">${esc(org1.slice(0, 46))}</text>
+    <text x="146" y="34" fill="${p.ink}" font-size="${org2.length > 36 ? 8.2 : 9.0}" font-weight="700" text-anchor="middle">${esc(org2.slice(0, 46))}</text>
+
+    <!-- Signer table header -->
+    <rect x="0.8" y="44.8" width="290.4" height="14.5" fill="${p.tblHeadBg}"/>
+    <text x="42" y="55" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">CHỨC DANH</text>
+    <text x="130" y="55" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">HỌ VÀ TÊN</text>
+    <text x="234" y="55" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">CHỮ KÝ</text>
+    ${signers.map(([role, name], idx) => {
+      const ty = 73.5 + idx * 19.5;
+      return `
+        <text x="6" y="${ty}" fill="${p.ink}" font-size="8.3" font-weight="700">${esc(role)}</text>
+        <text x="130" y="${ty}" fill="${name ? p.ink : p.inkMuted}" font-size="8.3" font-weight="${name ? '700' : '400'}" text-anchor="middle">${esc(name || '(chưa nhập)')}</text>
+        <text x="234" y="${ty}" fill="${p.inkMuted}" font-size="7.8" font-style="italic" text-anchor="middle"> </text>
+      `;
+    }).join('')}
+
+    <!-- Top Right: Project Name + Location -->
+    ${projLines.map((ln, idx) => `<text x="426" y="${projLines.length === 1 ? 18 : (13.5 + idx * 10.5)}" fill="${p.ink}" font-size="8.1" font-weight="700" text-anchor="middle">${esc(ln)}</text>`).join('')}
+    ${locRaw ? `<text x="426" y="38.5" fill="${p.inkMid}" font-size="7.9" font-weight="600" text-anchor="middle">${esc(locRaw.slice(0, 50))}</text>` : ''}
+
+    <!-- Middle Right: Drawing Title -->
+    <text x="426" y="57" fill="${p.inkMuted}" font-size="7.8" font-weight="700" text-anchor="middle">BẢN VẼ THI CÔNG${esc(codeBadge)}</text>
+    ${titLines.map((ln, idx) => {
+      const y = titLines.length === 1 ? 84 : (76 + idx * 16.5);
+      return `<text x="426" y="${y}" fill="${p.ink}" font-size="${ln.length > 29 ? 9.8 : 11.2}" font-weight="800" text-anchor="middle">${esc(ln)}</text>`;
+    }).join('')}
+
+    <!-- Bottom Right: Sheet No | Date | Scale -->
+    <text x="337" y="120" fill="${p.inkMuted}" font-size="7.4" font-weight="700" text-anchor="middle">KÝ HIỆU / TỜ</text>
+    <text x="337" y="132.5" fill="${p.hvRed}" font-size="9.6" font-weight="800" text-anchor="middle">${esc(sheetNo)}</text>
+    <text x="422" y="120" fill="${p.inkMuted}" font-size="7.4" font-weight="700" text-anchor="middle">NGÀY THÁNG</text>
+    <text x="422" y="132.5" fill="${p.ink}" font-size="9.1" font-weight="800" text-anchor="middle">${esc(mmYyyy)}</text>
+    <text x="511" y="120" fill="${p.inkMuted}" font-size="7.4" font-weight="700" text-anchor="middle">TỶ LỆ</text>
+    <text x="511" y="132.5" fill="${p.ink}" font-size="9.3" font-weight="800" text-anchor="middle">${esc(scaleStr)}</text>
+  </g>`;
+}
+
+/**
+ * Standard EVNCPC construction technical notes (auto-wrapped, min >= 2.5mm A3 readable text).
+ */
+export const STD_NOTES_STEEL = [
+  '1. Toàn bộ chi tiết thép của xà và phụ kiện liên kết đều được mạ kẽm nhúng nóng, chiều dày lớp mạ ≥ 80 µm theo TCVN 5408:2007.',
+  '2. Vật liệu thép kết cấu xà & tấm bản mã là thép SS400 theo JIS G3101 (hoặc tương đương); dung sai kích thước lỗ ±1 mm, khoảng cách mép ≥ 1,5×Ø lỗ.',
+  '3. Sử dụng que hàn E42 (hoặc tương đương); chiều cao mối hàn góc h = 6 mm, làm sạch xỉ hàn và sơn dặm kẽm nguội các vị trí bị trầy xước khi lắp dựng.',
+  '4. Bu lông, đai ốc, vòng đệm có cấp bền tối thiểu 5.6 theo TCVN 1916:1995 (mạ kẽm nhúng nóng). Khi thay đổi đường kính cột cần điều chỉnh lại kích thước cổ dê/lỗ bu lông.',
+  '5. Đảm bảo khoảng cách an toàn điện theo QCVN 26:2025/BCT & QĐ 2816/QĐ-EVNCPC; lắp đầy đủ biển tên trạm, biển cấm trèo và biển số cột.',
+];
+
+export const STD_NOTES_GROUND = [
+  '1. Tất cả vỏ kim loại thiết bị, trung tính MBA, các xà, giá đỡ thép đều nối vào hệ thống tiếp địa chung bằng dây nối đất theo thiết kế.',
+  '2. Cọc tiếp địa L63×63×6 (L=2,5m hoặc 2,0m) và thanh liên kết thép tròn Φ12 đều mạ kẽm nhúng nóng ≥ 80 µm (TCVN 5408:2007).',
+  '3. Mối hàn ngầm dùng que hàn E42, chiều cao h = 6 mm, chiều dài mối hàn ≥ 100 mm; bắt buộc sơn chống rỉ (bitum/nhựa đường) kín các mối hàn.',
+  '4. Bu lông nối cờ/khuy tiếp địa cấp bền ≥ 5.6 (TCVN 1916:1995); thép SS400 JIS G3101. Khi lấp rãnh phải đầm chặt từng lớp dày 200 mm.',
+  '5. Điện trở nối đất đo thực tế sau thi công phải đạt R_tđ ≤ 4,0 Ω (hệ tiếp địa chung MBA + chống sét van), đảm bảo an toàn theo QĐ 1299 / QCVN.',
+];
+
+export const STD_NOTES_FOUNDATION = [
+  '1. Bê tông móng cột B15 (M150 đá 2×4), bê tông lót B7.5 (M100) dày 100 mm; mác thép cốt chịu lực CB300 / thép đai CB240 theo TCVN 1651:2018.',
+  '2. Bulông neo móng thanh chống MBA cấp bền ≥ 5.6 (TCVN 1916:1995), mạ kẽm nhúng nóng ≥ 80 µm (TCVN 5408:2007); thép bản SS400 JIS G3101.',
+  '3. Que hàn E42, h = 6 mm khi nối cốt/thanh thép liên kết. Sai số vị trí tim cột ≤ ±10 mm; tim bulông neo móng TC-MBA ≤ ±2 mm.',
+  '4. Đáy hố móng phải đặt trên nền đất nguyên thổ đầm chặt; lấp đất hoàn trả từng lớp dày 200 mm, tưới ẩm đầm đạt K ≥ 0,90.',
+  '5. Đảm bảo khoảng cách an toàn điện, lắp biển báo nguy hiểm & biển số cột ngay sau khi dựng cột và đổ bê tông chèn.',
+];
+
+export const STD_NOTES_CABINET = [
+  '1. Vỏ tủ làm bằng tôn dày 2,0 mm (SS400 / JIS G3101), hàn kín bằng que E42 (h = 2–3 mm), toàn bộ vỏ tủ được xử lý bề mặt & sơn tĩnh điện ngoài trời màu ghi xám.',
+  '2. Cấp bảo vệ IP55 (roăng cao su EPDM kín cửa & lỗ luồn cáp); nóc tủ vát dốc chống đọng nước, có khe thông gió chắn côn trùng.',
+  '3. Trang bị đủ bản lề thép không gỉ, chốt cửa trong, ổ khóa tay nắm ngoài và 02 lỗ xỏ chì niêm phong riêng cho ngăn đo đếm.',
+  '4. Tấm gỗ ép / phíp cách điện dày 15 mm bắt công tơ & TI; bulông đồng/mạ kẽm cấp bền ≥ 5.6 (TCVN 1916:1995); đấu nối tiếp địa vỏ tủ qua dây M35.',
+  '5. Đảm bảo khoảng cách pha–pha và pha–đất ≥ 20 mm trong tủ 0,4 kV; dán sơ đồ nguyên lý, nhãn xuất tuyến & biển cảnh báo điện giật mặt trong cửa.',
+];
+
+/**
+ * Render a clean, auto-wrapped engineering notes box (A3 text >= 8.3px ≈ 2.65mm!).
+ */
+export function svgNotesBox(x, y, width, title, notes, p, maxChars = 84, fontSize = 8.4) {
+  let cy = 22;
+  const lineH = fontSize + 3.2;
+  const blocks = [];
+  notes.forEach((n) => {
+    const wrapped = wrapTextLines(n, maxChars, 4);
+    wrapped.forEach((ln) => {
+      blocks.push(`<text x="10" y="${cy}" fill="${p.inkMid}" font-size="${fontSize}">${esc(ln)}</text>`);
+      cy += lineH;
+    });
+    cy += 1.5;
+  });
+  const h = cy + 6;
+  return {
+    height: h,
+    svg: `
+    <g transform="translate(${x}, ${y})" font-family="'Segoe UI', Arial, sans-serif">
+      <rect x="0" y="0" width="${width}" height="${h}" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.0"/>
+      <text x="10" y="14" fill="${p.ink}" font-size="${fontSize + 0.8}" font-weight="800" text-decoration="underline">${esc(title)}</text>
+      ${blocks.join('')}
+    </g>`,
+  };
+}
+
+/**
+ * Auto-wrapping engineering table — NEVER truncates any cell text!
+ * Each col spec: { label, w, align: 'left'|'center'|'right', bold?, color? }
+ * Returns { svg, height }.
+ */
+export function svgWrappedTable(x, y, title, cols, rows, p, opts = {}) {
+  const fontSize = opts.fontSize ?? 8.4;
+  const headFs = opts.headFs ?? 8.5;
+  const padX = opts.padX ?? 6;
+  const lineH = fontSize + 3.0;
+  const totalW = cols.reduce((s, c) => s + c.w, 0);
+  const titleH = title ? 22 : 0;
+  const headH = opts.headH ?? 24;
+
+  let curY = titleH + headH;
+  const rowSvgs = [];
+
+  rows.forEach((r, rIdx) => {
+    const isSummary = Boolean(r._summary);
+    const cells = Array.isArray(r) ? r : r.cells;
+    const wrappedCols = cells.map((val, cIdx) => {
+      const cw = cols[cIdx].w - padX * 2;
+      const charW = fontSize * 0.56;
+      const maxCh = Math.max(4, Math.floor(cw / charW));
+      return wrapTextLines(String(val ?? ''), maxCh, 6);
+    });
+    const maxLines = Math.max(1, ...wrappedCols.map((l) => l.length));
+    const rowH = Math.max(opts.minRowH ?? 18, maxLines * lineH + 6);
+
+    const bg = isSummary ? p.tblHeadBg : (rIdx % 2 ? p.tblAltBg : p.bg);
+    let cx = 0;
+    const cellSvgs = wrappedCols.map((lines, cIdx) => {
+      const col = cols[cIdx];
+      const align = col.align || 'left';
+      const tx = align === 'center' ? cx + col.w / 2 : (align === 'right' ? cx + col.w - padX : cx + padX);
+      const anchor = align === 'center' ? 'middle' : (align === 'right' ? 'end' : 'start');
+      const startY = curY + (rowH - lines.length * lineH) / 2 + fontSize + 0.5;
+      const colFill = (isSummary ? p.ink : (col.color ? col.color(p, cells[cIdx]) : p.ink));
+      const fw = (isSummary || col.bold) ? '700' : '400';
+      const lineDiv = cIdx > 0 ? `<line x1="${cx}" y1="${curY}" x2="${cx}" y2="${curY + rowH}" stroke="${p.inkMuted}" stroke-width="0.5"/>` : '';
+      const txtSvg = lines.map((ln, li) => `<text x="${tx}" y="${startY + li * lineH}" fill="${colFill}" font-size="${fontSize}" font-weight="${fw}" text-anchor="${anchor}">${esc(ln)}</text>`).join('');
+      cx += col.w;
+      return lineDiv + txtSvg;
+    }).join('');
+
+    rowSvgs.push(`
+      <rect x="0" y="${curY}" width="${totalW}" height="${rowH}" fill="${bg}" stroke="${p.inkMuted}" stroke-width="${isSummary ? 0.9 : 0.55}"/>
+      ${cellSvgs}
+    `);
+    curY += rowH;
+  });
+
+  // Header cells
+  let hx = 0;
+  const headSvgs = cols.map((col, cIdx) => {
+    const lineDiv = cIdx > 0 ? `<line x1="${hx}" y1="${titleH}" x2="${hx}" y2="${titleH + headH}" stroke="${p.frame}" stroke-width="0.6"/>` : '';
+    const hLines = wrapTextLines(col.label, Math.max(4, Math.floor((col.w - 6) / (headFs * 0.56))), 2);
+    const startY = titleH + (headH - hLines.length * (headFs + 2)) / 2 + headFs;
+    const t = hLines.map((ln, li) => `<text x="${hx + col.w / 2}" y="${startY + li * (headFs + 2)}" fill="${p.ink}" font-size="${headFs}" font-weight="800" text-anchor="middle">${esc(ln)}</text>`).join('');
+    hx += col.w;
+    return lineDiv + t;
+  }).join('');
+
+  return {
+    height: curY,
+    svg: `
+    <g transform="translate(${x}, ${y})" font-family="'Segoe UI', Arial, sans-serif">
+      ${title ? `<rect x="0" y="0" width="${totalW}" height="${titleH}" fill="${p.tblHeadBg}" stroke="${p.frame}" stroke-width="1.1"/>
+        <text x="${totalW / 2}" y="15" fill="${p.ink}" font-size="${headFs + 1.2}" font-weight="800" text-anchor="middle">${esc(title)}</text>` : ''}
+      <rect x="0" y="${titleH}" width="${totalW}" height="${headH}" fill="${p.tblHeadBg}" stroke="${p.frame}" stroke-width="1.0"/>
+      ${headSvgs}
+      ${rowSvgs.join('')}
+      <rect x="0" y="0" width="${totalW}" height="${curY}" fill="none" stroke="${p.frame}" stroke-width="1.0"/>
+    </g>`,
+  };
+}
+
+/**
+ * Standard weld fillet symbol (triangle + tail flag + h=6mm E42).
+ */
+export function svgWeldSymbol(x, y, label, p, dir = 1) {
+  const lx = x + dir * 24;
+  const ex = lx + dir * 70;
+  const tx = lx + dir * 46;
+  return `
+    <g font-family="'Segoe UI', Arial, sans-serif">
+      <polyline points="${x},${y} ${lx},${y - 22} ${ex},${y - 22}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <polygon points="${lx + dir * 6},${y - 22} ${lx + dir * 16},${y - 22} ${lx + dir * 6},${y - 31}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <text x="${tx}" y="${y - 26}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">${esc(label || 'h=6 E42')}</text>
+    </g>`;
+}
+
+/**
+ * Horizontal & Vertical dimension lines (crisp TCVN 45-degree ticks!).
+ */
+export function svgDimH(x1, x2, y, label, p, offsetLabel = -5, color = null, fontSize = 8.8) {
+  const c = color || p.dimCyan;
+  return `
+    <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="${LW.dim}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+    <text x="${(x1 + x2) / 2}" y="${y + offsetLabel}" fill="${c}" font-size="${fontSize}" font-weight="700" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif">${esc(label)}</text>
+  `;
+}
+
+export function svgDimV(x, y1, y2, label, p, offsetLabel = -7, color = null, fontSize = 8.8) {
+  const c = color || p.dimCyan;
+  const ym = (y1 + y2) / 2;
+  return `
+    <line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="${LW.dim}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+    <text x="${x + offsetLabel}" y="${ym}" fill="${c}" font-size="${fontSize}" font-weight="700" text-anchor="middle" transform="rotate(-90 ${x + offsetLabel} ${ym})" font-family="'Segoe UI', Arial, sans-serif">${esc(label)}</text>
+  `;
+}
+
+/**
+ * Authoritative Steel Material Table matching EVNCPC TBA-110 format:
+ * Shows Galvanized total, Un-galvanized total (≈ / 1.041 per TCVN 5408 80µm), Cut/Hole deduction, Net total!
+ */
+export function buildEvnSteelBomTable(x, y, title, pieces, targetGalvKg, p, colWScale = 1.0) {
+  // Compute raw piece mass sum, scale cleanly so NET galvanized mass === targetGalvKg (0.01 kg parity with BOM!)
+  const rawSum = pieces.reduce((s, pc) => s + Number(pc.qty || 1) * Number(pc.unitKg || 0), 0);
+  const scale = targetGalvKg && rawSum > 0 ? (targetGalvKg / rawSum) : 1.0;
+
+  const rows = pieces.map((pc, idx) => {
+    const qty = Number(pc.qty || 1);
+    const uKg = Number(pc.unitKg || 0) * scale;
+    const tKg = uKg * qty;
+    return [
+      String(idx + 1),
+      pc.name,
+      pc.spec,
+      pc.dimMm,
+      pc.unit || 'Thanh',
+      String(qty),
+      fmtVn(uKg, 2),
+      fmtVn(tKg, 2),
+    ];
+  });
+  const totGalv = pieces.reduce((s, pc) => s + Number(pc.qty || 1) * Number(pc.unitKg || 0) * scale, 0);
+  const cutLoss = +(totGalv * 0.008).toFixed(2); // ~0.8% cắt vát & đục lỗ
+  const grossGalv = +(totGalv + cutLoss).toFixed(2);
+  const totBare = +(grossGalv / 1.041).toFixed(2); // lớp mạ kẽm nhúng nóng ~4.1%
+  const netBare = +(totBare - cutLoss).toFixed(2);
+
+  rows.push({ _summary: true, cells: ['', 'Tổng KL chưa mạ (kg)', '', '', '', '', 'Tổng đã mạ', fmtVn(grossGalv, 2)] });
+  rows.push({ _summary: true, cells: ['', 'Trừ cắt vát + đục lỗ', '', fmtVn(cutLoss, 2), 'kg', '', 'Chưa mạ', fmtVn(totBare, 2)] });
+  rows.push({ _summary: true, cells: ['', 'KL thực sau trừ (khớp BOM)', '', fmtVn(netBare, 2), 'kg', '', 'Sau trừ (mạ)', fmtVn(totGalv, 2)] });
+
+  const cols = [
+    { label: 'TT', w: Math.round(28 * colWScale), align: 'center' },
+    { label: 'Tên chi tiết', w: Math.round(166 * colWScale), align: 'left' },
+    { label: 'Quy cách', w: Math.round(92 * colWScale), align: 'center' },
+    { label: 'KT (mm)', w: Math.round(62 * colWScale), align: 'center' },
+    { label: 'ĐVT', w: Math.round(44 * colWScale), align: 'center' },
+    { label: 'SL', w: Math.round(34 * colWScale), align: 'center' },
+    { label: 'KL ĐV (kg)', w: Math.round(68 * colWScale), align: 'right' },
+    { label: 'KL TB (kg)', w: Math.round(70 * colWScale), align: 'right', bold: true },
+  ];
+  return svgWrappedTable(x, y, title, cols, rows, p, { fontSize: 8.3, headFs: 8.1, minRowH: 18, headH: 26 });
+}
+
+/**
+ * Single source of truth for the complete 17-sheet construction drawing set (BV-01 → BV-16B).
+ */
+export function getDrawingSheetList(result) {
+  const elec = result?.electrical || {};
+  const st = result?.structural || {};
+  const g = result?.geometry || {};
+  const vLabel = elec.voltage_label || `${elec.voltage_hv_kv || 22}/${elec.voltage_lv_kv || 0.4}kV`;
+  const fndCode = st.foundation_spec?.code || 'MT-5';
+  const topCode = g.top_crossarm || result?.inputs?.top_crossarm || 'ĐT-10T';
+
+  return [
+    { key: 'cover', no: 'BV-01', short: 'Bìa & DM', title: 'Bìa & Danh mục hồ sơ bản vẽ thi công TBA', scale: 'KTL' },
+    { key: 'site', no: 'BV-02', short: 'Mặt bằng', title: `Mặt bằng tổng thể bố trí TBA ${elec.mba_kva || 400}kVA (${vLabel})`, scale: '1:50' },
+    { key: 'elev', no: 'BV-03', short: 'Mặt đứng', title: `Mặt đứng chính & Mặt đứng cạnh bố trí TBA ${elec.mba_kva || 400}kVA`, scale: '1:50' },
+    { key: 'sld', no: 'BV-04', short: 'Nguyên lý', title: `Mặt cắt A-A & Sơ đồ nguyên lý TBA 3 pha ${elec.mba_kva || 400}kVA`, scale: 'KTL' },
+    { key: 'gnd', no: 'BV-05', short: 'Tiếp địa MB', title: `Mặt bằng tiếp địa ${st.grounding?.type || 'LR-6'}, Chi tiết A/B & Bảng khối lượng`, scale: '1:50' },
+    { key: 'gnd_wire', no: 'BV-06', short: 'Đấu TĐ cột', title: `Hệ dây nối tiếp địa trên cột ${g.pole_length_m || 12}m, Cờ nối đất & CSV`, scale: '1:50' },
+    { key: 'cab', no: 'BV-07', short: 'Tủ hạ thế', title: `Tủ điện hạ thế 3 pha ${elec.mba_kva || 400}kVA (${elec.cabinet_size_mm}) — Bố trí & Mặt cắt`, scale: '1:10' },
+    { key: 'cab_shell', no: 'BV-08', short: 'Vỏ tủ HT', title: `Chi tiết chế tạo Vỏ tủ điện hạ thế ${elec.mba_kva || 400}kVA & Bảng kê tôn`, scale: '1:10' },
+    { key: 'arm_mba', no: 'BV-09', short: 'Xà MBA', title: 'Chi tiết chế tạo Xà đỡ MBA & Thanh chống MBA (XĐ-MBA + TC-MBA)', scale: '1:20' },
+    { key: 'arm_fco', no: 'BV-10', short: 'Xà FCO', title: 'Chi tiết chế tạo Xà cầu chì tự rơi (XCC / FCO)', scale: '1:20' },
+    { key: 'arm_csv', no: 'BV-11', short: 'Xà CSV', title: 'Chi tiết chế tạo Xà sứ đỡ - Chống sét van (XSĐ-CSV + TĐ-CSV)', scale: '1:20' },
+    { key: 'arm_top', no: 'BV-12', short: 'Xà đỉnh', title: `Chi tiết chế tạo Xà đỡ sứ đỉnh cột đường dây (${topCode})`, scale: '1:20' },
+    { key: 'arm_cab', no: 'BV-13', short: 'Xà đỡ tủ', title: 'Chi tiết chế tạo Xà đỡ tủ điện hạ thế (XTĐ)', scale: '1:20' },
+    { key: 'arm_clamp', no: 'BV-14', short: 'Cổ dê/Cùm', title: 'Chi tiết Cổ dê ghép cột, Cùm giữ MBA & Tăng đơ (CDGC + TĐMBA)', scale: '1:10' },
+    { key: 'fnd', no: 'BV-15', short: 'Móng cột', title: `Mặt bằng & Mặt cắt Móng cột ${fndCode} + Móng thanh chống MBA`, scale: '1:25' },
+    { key: 'bom_elec', no: 'BV-16A', short: 'KL Điện', title: 'Bảng tổng hợp khối lượng Vật tư - Thiết bị Phần Điện', scale: 'KTL' },
+    { key: 'bom_civil', no: 'BV-16B', short: 'KL Xây dựng', title: 'Bảng tổng hợp khối lượng Phần Xây dựng & Chỉ tiêu Dự toán', scale: 'KTL' },
+  ];
+}

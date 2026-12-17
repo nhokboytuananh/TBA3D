@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230284c7'/%3E%3Ctext x='2' y='12' font-size='9' fill='white' font-family='sans-serif'%3E3D%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/styles.css?v=20261217_dt2" />
+  <link rel="stylesheet" href="/styles.css?v=20261217_cad3" />
   <script type="importmap">
   {
     "imports": {
@@ -50,14 +50,14 @@
       <input type="file" id="fileInput" accept=".pdf,.xlsx,.xls,.docx,.json" style="display:none" />
 
       <div class="menu-wrap export-menu-wrap">
-        <button id="btnExportMenu" class="btn btn-success" type="button" title="Xuất Excel, PDF 9 tờ A3, Word, DXF, GLB, JSON">
+        <button id="btnExportMenu" class="btn btn-success" type="button" title="Xuất Excel, PDF 17 tờ A3, Word, DXF, GLB, JSON">
           <span data-lucide="package" data-size="14"></span>
           <span>Xuất hồ sơ</span>
           <span data-lucide="chevron-down" data-size="13"></span>
         </button>
         <div id="exportDropdown" class="export-dropdown hidden">
           <button id="btnExportExcel" type="button" class="exp-item exp-hot"><span><span data-lucide="file-spreadsheet" data-size="15"></span>Dự toán Excel (17 sheet)</span><small>.xlsx</small></button>
-          <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="file-output" data-size="15"></span>Bộ 9 Bản vẽ A3 Vector</span><small>.pdf</small></button>
+          <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="file-output" data-size="15"></span>Bộ 17 Bản vẽ A3 Vector</span><small>.pdf</small></button>
           <div class="export-sep"></div>
           <button id="btnExportDocx" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 1 (Giải pháp KT)</span><small>.docx</small></button>
           <button id="btnExportDocxTcxd" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 2 (TCXD)</span><small>.docx</small></button>
@@ -449,29 +449,48 @@
         </div>
       </div>
 
-      <!-- TAB 2: 2D CAD DRAWINGS -->
+      <!-- TAB 2: 2D CAD DRAWINGS (17 EVNCPC/QNPC Construction Sheets) -->
       <div id="view2d" class="view-pane">
-        <div class="subtab-bar">
-          <button type="button" class="btn btn-sm btn-primary" data-sheet="elev">BV-02: Mặt đứng</button>
-          <button type="button" class="btn btn-sm" data-sheet="sld">BV-03: Nguyên lý</button>
-          <button type="button" class="btn btn-sm" data-sheet="gnd">BV-04: Tiếp địa</button>
-          <button type="button" class="btn btn-sm" data-sheet="gnd_wire">BV-05: Đấu TĐ</button>
-          <button type="button" class="btn btn-sm" data-sheet="cab">BV-06: Tủ hạ thế</button>
-          <button type="button" class="btn btn-sm" data-sheet="arm">BV-07: Chi tiết Xà</button>
-          <button type="button" class="btn btn-sm" data-sheet="fnd">BV-08: Móng cột</button>
-          <button type="button" class="btn btn-sm" data-sheet="bom">BV-09: Khối lượng</button>
-          <span style="flex:1;min-width:8px;"></span>
-          <button id="btnCadPaper" type="button" class="btn btn-sm" title="Chuyển nền giấy trắng AutoCAD / nền tối Blueprint"><span data-lucide="file" data-size="13"></span><span>Nền giấy A3</span></button>
-          <div class="zoom-group" role="group" aria-label="Phóng to thu nhỏ bản vẽ">
-            <button id="btnCadZoomOut" type="button" class="btn btn-sm" title="Thu nhỏ"><span data-lucide="minus" data-size="13"></span></button>
-            <button id="btnCadZoomFit" type="button" class="btn btn-sm" title="Phóng vừa tờ A3 theo khung nhìn">Vừa khung</button>
-            <button id="btnCadZoomReset" type="button" class="btn btn-sm" title="Xem kích thước thật 100% (chữ rõ nét)">100%</button>
-            <button id="btnCadZoomIn" type="button" class="btn btn-sm" title="Phóng to"><span data-lucide="plus" data-size="13"></span></button>
+        <div class="subtab-bar cad-toolbar">
+          <div class="cad-sheet-strip" role="tablist" aria-label="Danh mục 17 tờ bản vẽ A3">
+            <button type="button" class="btn btn-sm" data-sheet="cover">BV-01: Bìa &amp; DM</button>
+            <button type="button" class="btn btn-sm" data-sheet="site">BV-02: Mặt bằng</button>
+            <button type="button" class="btn btn-sm btn-primary" data-sheet="elev">BV-03: Mặt đứng</button>
+            <button type="button" class="btn btn-sm" data-sheet="sld">BV-04: Nguyên lý</button>
+            <button type="button" class="btn btn-sm" data-sheet="gnd">BV-05: Tiếp địa</button>
+            <button type="button" class="btn btn-sm" data-sheet="gnd_wire">BV-06: Đấu TĐ</button>
+            <button type="button" class="btn btn-sm" data-sheet="cab">BV-07: Tủ HT</button>
+            <button type="button" class="btn btn-sm" data-sheet="cab_shell">BV-08: Vỏ tủ</button>
+            <button type="button" class="btn btn-sm" data-sheet="arm_mba">BV-09: Xà MBA</button>
+            <button type="button" class="btn btn-sm" data-sheet="arm_fco">BV-10: Xà FCO</button>
+            <button type="button" class="btn btn-sm" data-sheet="arm_csv">BV-11: Xà CSV</button>
+            <button type="button" class="btn btn-sm" data-sheet="arm_top">BV-12: Xà đỉnh</button>
+            <button type="button" class="btn btn-sm" data-sheet="arm_cab">BV-13: Xà đỡ tủ</button>
+            <button type="button" class="btn btn-sm" data-sheet="arm_clamp">BV-14: Cổ dê/Cùm</button>
+            <button type="button" class="btn btn-sm" data-sheet="fnd">BV-15: Móng cột</button>
+            <button type="button" class="btn btn-sm" data-sheet="bom_elec">BV-16A: KL Điện</button>
+            <button type="button" class="btn btn-sm" data-sheet="bom_civil">BV-16B: KL XD</button>
           </div>
-          <button id="btnCadFullscreen" type="button" class="btn btn-sm" title="Xem bản vẽ 2D toàn màn hình"><span data-lucide="maximize-2" data-size="13"></span><span>Toàn MH</span></button>
-          <button id="btnDownloadSvg" type="button" class="btn btn-sm"><span data-lucide="download" data-size="13"></span>SVG</button>
-          <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ 9 tờ bản vẽ A3 ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
-          <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
+          <div class="cad-action-bar">
+            <div class="zoom-group" role="group" aria-label="Điều hướng tờ bản vẽ">
+              <button id="btnCadPrevSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ trước"><span data-lucide="chevron-left" data-size="13"></span></button>
+              <span id="cadSheetCounter" class="cad-sheet-counter">Tờ 3/17</span>
+              <button id="btnCadNextSheet" type="button" class="btn btn-sm" title="Tờ bản vẽ tiếp theo"><span data-lucide="chevron-right" data-size="13"></span></button>
+            </div>
+            <button id="btnCadPaper" type="button" class="btn btn-sm" title="Chuyển chế độ hiển thị: Nền giấy màu / In đen trắng A3 / Nền tối CAD"><span data-lucide="file" data-size="13"></span><span>Nền giấy A3</span></button>
+            <div class="zoom-group" role="group" aria-label="Phóng to thu nhỏ bản vẽ">
+              <button id="btnCadZoomOut" type="button" class="btn btn-sm" title="Thu nhỏ"><span data-lucide="minus" data-size="13"></span></button>
+              <button id="btnCadZoomFit" type="button" class="btn btn-sm" title="Phóng vừa tờ A3 theo khung nhìn">Vừa khung</button>
+              <button id="btnCadZoomReset" type="button" class="btn btn-sm" title="Xem kích thước thật 100% (chữ rõ nét)">100%</button>
+              <button id="btnCadZoomIn" type="button" class="btn btn-sm" title="Phóng to"><span data-lucide="plus" data-size="13"></span></button>
+            </div>
+            <button id="btnCadFullscreen" type="button" class="btn btn-sm" title="Xem bản vẽ 2D toàn màn hình"><span data-lucide="maximize-2" data-size="13"></span><span>Toàn MH</span></button>
+            <span style="flex:1;min-width:6px;"></span>
+            <label class="cad-bw-chk" title="Xuất bộ PDF 17 tờ A3 dạng đen trắng chuẩn in ấn kỹ thuật (bỏ chọn để xuất có màu)"><input type="checkbox" id="chkPdfBw" checked /><span>In Đ&amp;T</span></label>
+            <button id="btnDownloadSvg" type="button" class="btn btn-sm"><span data-lucide="download" data-size="13"></span>SVG</button>
+            <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ 17 tờ bản vẽ A3 ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
+            <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
+          </div>
         </div>
         <div id="cadSvgWrap" class="cad-svg-wrap"><div id="cadSvgInner" class="cad-svg-inner"></div></div>
       </div>
@@ -641,9 +660,9 @@
           <ul style="padding-left:18px;margin-top:5px;">
             <li><strong>Bước 1:</strong> Chọn Preset EVN mẫu hoặc nhập thủ công ở cột trái (Tên CT, phụ tải, Ksd/Kđt/Cosφ, kiểu cột, chụp đầu cột, dây nhánh rẽ).</li>
             <li><strong>Bước 2:</strong> Mở tab <strong>Đồ thị phụ tải</strong> để chỉnh lịch vận hành 24h (SX Chính 80–90% &amp; SX Thử 50–60%) và số ngày làm việc/tháng.</li>
-            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (BV-01 → BV-09).</li>
+            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (17 tờ BV-01 → BV-16B, có chế độ xem &amp; in đen trắng).</li>
             <li><strong>Bước 4:</strong> Hiệu chỉnh VTTB tồn kho/mua mới ở <strong>Bảng kê VTTB</strong>; kiểm tra NPV/IRR/Dòng tiền 15 năm trong <strong>Dự toán &amp; Kinh tế</strong>.</li>
-            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 17 sheet</strong>, <strong>PDF 9 tờ A3</strong>, <strong>DXF tỉ lệ 1:1 mm</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
+            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 17 sheet</strong>, <strong>PDF 17 tờ A3</strong>, <strong>DXF tỉ lệ 1:1 mm</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
           </ul>
         </div>
         <div style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.28);border-radius:8px;padding:11px 13px;">
@@ -668,6 +687,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261217_dt2"></script>
+  <script type="module" src="/js/main.js?v=20261217_cad3"></script>
 </body>
 </html>
