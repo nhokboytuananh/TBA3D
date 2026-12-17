@@ -6,9 +6,11 @@ Phần mềm thiết kế Trạm Biến Áp 3D trực quan chuẩn EVN / EVNCPC.
 import os
 import sys
 import copy
+import uuid
+import re
 from pathlib import Path
-from typing import Dict, Any
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from typing import Dict, Any, Optional
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import Response, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -47,8 +49,17 @@ from engine.exporters import (
     export_dxf_bytes,
     export_drawings_pdf_bytes,
 )
+from engine.norms_excel import (
+    export_norm_template_bytes,
+    parse_and_validate_norm_excel,
+)
+from engine.norms_loader import (
+    load_norm_registry,
+    save_norm_pack_to_disk,
+)
 
 app = FastAPI(title="SubstationCAD 3D — EVN Engineering Studio", version="1.0.0")
+_PENDING_NORM_IMPORTS: Dict[str, Dict[str, Any]] = {}
 
 app.add_middleware(
     CORSMiddleware,
@@ -75,6 +86,78 @@ def get_catalog() -> Dict[str, Any]:
 @app.post("/api/calculate")
 def api_calculate(params: Dict[str, Any]) -> Dict[str, Any]:
     return calculate_substation(params)
+
+
+@app.get("/api/norms/export-template")
+def api_export_norm_template(version_id: Optional[str] = None):
+    reg = load_norm_registry()
+    valid_ids = {v["id"] for v in reg.get("versions", [])}
+    vid = version_id if (version_id and version_id in valid_ids) else reg["default_version"]
+    content = export_norm_template_bytes(vid)
+    fname = f"DinhMuc_Mau_SubstationCAD3D_{vid}.xlsx"
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+@app.post("/api/norms/preview-excel")
+async def api_preview_norm_excel(
+    file: UploadFile = File(...),
+    base_version_id: Optional[str] = Form(None),
+) -> Dict[str, Any]:
+    name = (file.filename or "").lower()
+    if not name.endswith(".xlsx"):
+        return {
+            "ok": False,
+            "errors": ["Chỉ chấp nhận file định mức mẫu chuẩn định dạng .xlsx."],
+        }
+    raw = await file.read()
+    res = parse_and_validate_norm_excel(raw, base_version_id=base_version_id)
+    if not res.get("ok"):
+        return {
+            "ok": False,
+            "errors": res.get("errors", ["File không hợp lệ."]),
+            "base_version_id": res.get("base_version_id"),
+        }
+    token = uuid.uuid4().hex
+    if len(_PENDING_NORM_IMPORTS) > 16:
+        _PENDING_NORM_IMPORTS.pop(next(iter(_PENDING_NORM_IMPORTS)))
+    _PENDING_NORM_IMPORTS[token] = {
+        "pack": res["candidate_pack"],
+        "diff_count": int(res.get("diff_count", 0)),
+    }
+    return {
+        "ok": True,
+        "errors": [],
+        "commit_token": token,
+        "base_version_id": res["base_version_id"],
+        "new_version_id": res["new_version_id"],
+        "diff": res["diff"],
+        "diff_count": res["diff_count"],
+        "summary": res["summary"],
+    }
+
+
+@app.post("/api/norms/commit")
+def api_commit_norm_pack(payload: Dict[str, Any]) -> Dict[str, Any]:
+    token = str(payload.get("commit_token") or "").strip()
+    pending = _PENDING_NORM_IMPORTS.get(token) if token else None
+    if pending:
+        pack = pending["pack"]
+        diff_count = pending["diff_count"]
+    else:
+        raise HTTPException(status_code=400, detail="Phiên đối chiếu định mức đã hết hạn hoặc không hợp lệ. Vui lòng chọn lại file Excel mẫu.")
+    vid = str((pack.get("meta") or {}).get("id") or "").strip()
+    if not re.match(r"^[a-zA-Z0-9_-]{3,40}$", vid):
+        raise HTTPException(status_code=400, detail="Mã phiên bản định mức không hợp lệ.")
+    try:
+        norm_meta = save_norm_pack_to_disk(pack, diff_count=diff_count)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    _PENDING_NORM_IMPORTS.pop(token, None)
+    return {"ok": True, "norm_meta": norm_meta, "storage": "disk"}
 
 
 @app.post("/api/import-file")

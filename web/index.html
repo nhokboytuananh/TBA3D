@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230284c7'/%3E%3Ctext x='2' y='12' font-size='9' fill='white' font-family='sans-serif'%3E3D%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/styles.css?v=20261216_ui7" />
+  <link rel="stylesheet" href="/styles.css?v=20261217_normxl1" />
   <script type="importmap">
   {
     "imports": {
@@ -84,7 +84,7 @@
         </div>
       </div>
 
-      <button id="btnToggleRightPanel" class="btn mobile-only-btn" type="button" title="Mở bảng Kết quả bên phải">
+      <button id="btnToggleRightPanel" class="btn btn-right-toggle" type="button" title="Đóng / Mở bảng Kết quả bên phải" aria-expanded="true">
         <span data-lucide="panel-right" data-size="14"></span>
         <span>Kết quả</span>
       </button>
@@ -509,7 +509,7 @@
 
     <!-- RIGHT TELEMETRY & DRC INSPECTOR (Wider 332px, Single-line Titles) -->
     <aside class="panel-right">
-      <div style="display:flex;justify-content:space-between;align-items:center;" class="mobile-only-btn">
+      <div class="mobile-only-btn right-drawer-head">
         <strong style="font-size:12px;color:#7dd3fc;display:inline-flex;align-items:center;gap:5px;"><span data-lucide="bar-chart-3" data-size="14"></span>KẾT QUẢ TÍNH TOÁN</strong>
         <button type="button" id="btnCloseRightDrawer" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
       </div>
@@ -610,6 +610,23 @@
     </div>
   </div>
 
+  <!-- NORM EXCEL DIFF & VALIDATION MODAL -->
+  <input type="file" id="normExcelInput" accept=".xlsx" style="display:none" />
+  <div id="normDiffModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="normDiffModalTitle">
+    <div class="modal-box" style="width:min(880px,95vw);">
+      <div class="modal-head">
+        <h3 id="normDiffModalTitle"><span data-lucide="file-spreadsheet" data-size="16"></span>Kiểm tra &amp; Đối chiếu cập nhật định mức (.xlsx)</h3>
+        <button type="button" id="btnCloseNormDiffModal" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
+      </div>
+      <div id="normDiffModalBody" class="modal-body" style="font-size:12.6px;"></div>
+      <div class="modal-foot">
+        <span id="normDiffFootNote" style="font-size:11.6px;color:var(--text-dim);flex:1;"></span>
+        <button type="button" id="btnCancelNormDiff" class="btn">Hủy</button>
+        <button type="button" id="btnConfirmNormDiff" class="btn btn-success"><span data-lucide="check-circle-2" data-size="14"></span>Xác nhận lưu phiên bản mới</button>
+      </div>
+    </div>
+  </div>
+
   <!-- HELP MODAL -->
   <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
     <div class="modal-box">
@@ -650,6 +667,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261216_ui7"></script>
+  <script type="module" src="/js/main.js?v=20261217_normxl1"></script>
 </body>
 </html>

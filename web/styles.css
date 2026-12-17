@@ -174,6 +174,7 @@ html, body {
   box-shadow: var(--shadow-popover);
   display: flex; flex-direction: column; gap: 3px;
   transform-origin: top right;
+  will-change: opacity, transform;
 }
 .export-dropdown.hidden { display: none !important; }
 .export-dropdown .exp-item {
@@ -212,6 +213,12 @@ html, body {
 }
 
 .mobile-only-btn { display: none; }
+.btn-right-toggle { display: inline-flex; }
+.btn-right-toggle.is-active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #e0f2fe;
+}
 
 /* Unified shadcn-style Buttons */
 .btn {
@@ -414,6 +421,10 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; user-selec
 .panel-left.collapsed, .panel-right.collapsed {
   padding: 0; overflow: hidden; opacity: 0; pointer-events: none;
 }
+body.is-animating-panel .panel-left,
+body.is-animating-panel .panel-right {
+  overflow: hidden !important;
+}
 .panel-right > * { flex-shrink: 0; }
 
 details.section {
@@ -521,6 +532,7 @@ details.section:not([open]) summary { border-radius: 7px; border-bottom: none; }
 }
 .view-pane.active {
   opacity: 1; pointer-events: auto; visibility: visible; z-index: 2;
+  will-change: opacity, transform;
 }
 /* Keep 3D WebGL pane permanently laid out so switching tabs never unmounts or resets camera */
 #view3d {
@@ -731,6 +743,11 @@ details.section:not([open]) summary { border-radius: 7px; border-bottom: none; }
   width: min(740px, 95vw); max-height: 88vh; display: flex; flex-direction: column;
   box-shadow: var(--shadow-popover); overflow: hidden;
   transform-origin: center center;
+  will-change: opacity, transform;
+}
+.modal-foot {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+  padding: 11px 16px; border-top: 1px solid var(--border); background: #0c1425;
 }
 .modal-head {
   display: flex; align-items: center; justify-content: space-between;
@@ -925,6 +942,74 @@ details.section:not([open]) summary { border-radius: 7px; border-bottom: none; }
   font-size: 11.8px;
   color: var(--text-secondary);
   font-weight: 600;
+}
+.norm-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.norm-actions-hint {
+  font-size: 11.3px;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+.norm-err-box {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 8px;
+  padding: 11px 14px;
+  color: #fecaca;
+}
+.norm-err-box ul { padding-left: 18px; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.norm-diff-meta {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+@media (max-width: 720px) {
+  .norm-diff-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.norm-diff-meta div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.norm-diff-meta small { color: var(--text-dim); font-size: 10.6px; text-transform: uppercase; letter-spacing: 0.03em; }
+.norm-diff-meta strong { color: #f8fafc; font-size: 12.2px; overflow-wrap: anywhere; }
+.norm-diff-table { table-layout: fixed; width: 100%; }
+.norm-diff-table th, .norm-diff-table td {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.norm-diff-table td.diff-old {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+  text-decoration: line-through;
+  text-decoration-color: rgba(248, 113, 113, 0.55);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.norm-diff-table td.diff-new {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.1);
+  font-weight: 700;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.right-drawer-head { justify-content: space-between; align-items: center; }
+.norm-ok-note {
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.36);
+  color: #bbf7d0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12.2px;
+  display: flex; align-items: center; gap: 7px;
 }
 .norm-stale-banner {
   background: rgba(245, 158, 11, 0.14);

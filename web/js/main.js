@@ -26,6 +26,9 @@ import {
   apiExportPdfDrawings,
   apiExportLoadProfileDocx,
   apiImportFile,
+  apiExportNormTemplate,
+  apiPreviewNormExcel,
+  apiCommitNormPack,
 } from './apiBridge.js';
 import {
   renderCoverSheetSVG,
@@ -1188,6 +1191,15 @@ function renderBudgetView(result) {
           </label>
         ` : ''}
       </div>
+      <div class="norm-actions-row">
+        <button type="button" id="btnExportNormTpl" class="btn btn-sm" title="Xuất toàn bộ định mức của phiên bản đang chọn ra file Excel mẫu chuẩn (khóa cấu trúc, chỉ mở ô số liệu)">
+          ${icon('download', 13)}Xuất file định mức mẫu (.xlsx)
+        </button>
+        <button type="button" id="btnImportNormExcel" class="btn btn-sm btn-primary" title="Chỉ nhận đúng file định mức mẫu chuẩn để đối chiếu và lưu thành phiên bản mới">
+          ${icon('upload', 13)}Nhập file định mức (.xlsx)
+        </button>
+        <span class="norm-actions-hint">Chỉ nhận đúng file định mức mẫu chuẩn (từ chối file dự toán tự do).</span>
+      </div>
       ${nmIsStale || !nmIsLatest ? `
         <div class="norm-stale-banner">
           ${icon('alert-triangle', 14)}
@@ -1195,7 +1207,7 @@ function renderBudgetView(result) {
         </div>
       ` : ''}
       <details class="norm-details">
-        <summary>Căn cứ từng nhóm (${nmSources.length} văn bản · HL ${nmEff}), nhật ký thay đổi &amp; quy trình cập nhật JSON</summary>
+        <summary>Căn cứ từng nhóm (${nmSources.length} văn bản · HL ${nmEff}), nhật ký thay đổi &amp; quy trình cập nhật Excel mẫu</summary>
         <div class="norm-details-body">
           <div class="table-scroll table-auto-h" style="margin-top:6px;">
             <table class="data-table" style="font-size:12px;">
@@ -1573,6 +1585,32 @@ function renderBudgetView(result) {
     showToast(`Đã chuyển bộ định mức sang: ${e.target.selectedOptions?.[0]?.textContent || e.target.value}`);
   });
 
+  // Wire Export / Import standardized Norm Template Excel (.xlsx)
+  el.querySelector('#btnExportNormTpl')?.addEventListener('click', async () => {
+    const vid = nmVid || 'tt38_2026_v1';
+    try {
+      showToast('Đang xuất file định mức mẫu chuẩn (.xlsx)...');
+      const blob = await apiExportNormTemplate(vid, showToast);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `DinhMuc_Mau_SubstationCAD3D_${vid}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Đã tải mẫu định mức: DinhMuc_Mau_SubstationCAD3D_${vid}.xlsx`);
+    } catch (err) {
+      console.error(err);
+      showToast('Lỗi xuất mẫu định mức: ' + (err.message || err));
+    }
+  });
+  el.querySelector('#btnImportNormExcel')?.addEventListener('click', () => {
+    const inp = document.getElementById('normExcelInput');
+    if (inp) {
+      inp.value = '';
+      inp.click();
+    }
+  });
+
   // Wire editable survey cost override (B.5)
   const ksInp = el.querySelector('#inp_cp_ks_custom');
   if (ksInp) {
@@ -1753,6 +1791,16 @@ async function downloadBackendFile(endpoint, fallbackName) {
   }
 }
 
+let _toggleRightPanelFn = null;
+let _budgetCounterTimer = null;
+let _pendingNormToken = null;
+
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]));
+}
+
 function initPanelResizers() {
   const ws = document.querySelector('.workspace');
   const leftPanel = document.querySelector('.panel-left');
@@ -1761,7 +1809,18 @@ function initPanelResizers() {
   const resRight = document.getElementById('resizerRight');
   const btnLeft = document.getElementById('btnToggleLeft');
   const btnRight = document.getElementById('btnToggleRight');
+  const btnHeaderRight = document.getElementById('btnToggleRightPanel');
   if (!ws || !leftPanel || !rightPanel || !resLeft || !resRight) return;
+
+  const syncHeaderRightBtn = () => {
+    if (!btnHeaderRight) return;
+    const isOpen = window.innerWidth <= 1280
+      ? rightPanel.classList.contains('drawer-open')
+      : !rightPanel.classList.contains('collapsed');
+    btnHeaderRight.classList.toggle('is-active', isOpen);
+    btnHeaderRight.setAttribute('aria-expanded', String(isOpen));
+    btnHeaderRight.title = isOpen ? 'Thu gọn bảng Kết quả bên phải' : 'Mở lại bảng Kết quả bên phải';
+  };
 
   const DEFAULT_LEFT = window.innerWidth <= 1280 ? 318 : 392;
   const DEFAULT_RIGHT = 332;
@@ -1827,16 +1886,38 @@ function initPanelResizers() {
         ws, '--right-w', curW, clamped,
         () => {
           rightPanel.classList.toggle('collapsed', collapsed);
+          syncHeaderRightBtn();
           notifyResize();
         }
       );
+      if (!collapsed) syncHeaderRightBtn();
     } else {
       stopPanelAnimation('--right-w');
       ws.style.setProperty('--right-w', `${clamped}px`);
       rightPanel.classList.toggle('collapsed', collapsed);
+      syncHeaderRightBtn();
       notifyResize();
     }
   };
+
+  _toggleRightPanelFn = () => {
+    if (window.innerWidth <= 1280) {
+      const opening = !rightPanel.classList.contains('drawer-open');
+      if (opening) rightPanel.classList.remove('collapsed');
+      rightPanel.classList.toggle('drawer-open', opening);
+      syncHeaderRightBtn();
+      return;
+    }
+    const isCollapsed = rightPanel.classList.contains('collapsed') || getVarPx('--right-w', DEFAULT_RIGHT) <= 10;
+    rightPanel.classList.remove('drawer-open');
+    setRightWidth(isCollapsed ? (lastRightW || DEFAULT_RIGHT) : 0, false, true);
+  };
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 1280 && rightPanel.classList.contains('drawer-open')) {
+      rightPanel.classList.remove('drawer-open');
+    }
+    syncHeaderRightBtn();
+  });
 
   // Restore saved widths (instant on boot)
   setLeftWidth(lastLeftW, false, false);
@@ -1875,9 +1956,11 @@ function initPanelResizers() {
     handle.addEventListener('dblclick', (e) => {
       if (e.target.closest('.resizer-toggle')) return;
       if (side === 'left') {
-        setLeftWidth(leftPanel.classList.contains('collapsed') ? (lastLeftW || DEFAULT_LEFT) : DEFAULT_LEFT, true, true);
+        const isCol = leftPanel.classList.contains('collapsed') || getVarPx('--left-w', DEFAULT_LEFT) <= 10;
+        setLeftWidth(isCol ? (lastLeftW || DEFAULT_LEFT) : 0, false, true);
       } else {
-        setRightWidth(rightPanel.classList.contains('collapsed') ? (lastRightW || DEFAULT_RIGHT) : DEFAULT_RIGHT, true, true);
+        const isCol = rightPanel.classList.contains('collapsed') || getVarPx('--right-w', DEFAULT_RIGHT) <= 10;
+        setRightWidth(isCol ? (lastRightW || DEFAULT_RIGHT) : 0, false, true);
       }
     });
   };
@@ -2082,10 +2165,14 @@ async function initApp() {
         requestAnimationFrame(applyCadZoomUI);
       }
       if (targetId === 'viewBudget' && currentResult?.budget) {
-        const bg = currentResult.budget;
-        animateCounter(document.getElementById('bigKpiActive'), bg.active.total_after_tax, ' đ', 0, 0.72);
-        animateCounter(document.getElementById('bigKpiNew'), bg.all_new.total_after_tax, ' đ', 0, 0.72);
-        animateCounter(document.getElementById('bigKpiSave'), bg.stock_savings, ' đ', 0, 0.72);
+        clearTimeout(_budgetCounterTimer);
+        _budgetCounterTimer = setTimeout(() => {
+          const bg = currentResult?.budget;
+          if (!bg || !document.getElementById('viewBudget')?.classList.contains('active')) return;
+          animateCounter(document.getElementById('bigKpiActive'), bg.active.total_after_tax, ' đ', 0, 0.72);
+          animateCounter(document.getElementById('bigKpiNew'), bg.all_new.total_after_tax, ' đ', 0, 0.72);
+          animateCounter(document.getElementById('bigKpiSave'), bg.stock_savings, ' đ', 0, 0.72);
+        }, 130);
       }
     });
   });
@@ -2209,6 +2296,10 @@ async function initApp() {
 
   const rightPanelEl = document.querySelector('.panel-right');
   document.getElementById('btnToggleRightPanel')?.addEventListener('click', () => {
+    if (_toggleRightPanelFn) {
+      _toggleRightPanelFn();
+      return;
+    }
     if (!rightPanelEl) return;
     const opening = !rightPanelEl.classList.contains('drawer-open');
     if (opening) rightPanelEl.classList.remove('collapsed');
@@ -2216,6 +2307,128 @@ async function initApp() {
   });
   document.getElementById('btnCloseRightDrawer')?.addEventListener('click', () => {
     rightPanelEl?.classList.remove('drawer-open');
+    const hdrBtn = document.getElementById('btnToggleRightPanel');
+    if (hdrBtn) {
+      hdrBtn.classList.remove('is-active');
+      hdrBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // Norm Template Excel Import / Validation / Diff Preview Modal
+  const normModal = document.getElementById('normDiffModal');
+  const normModalBox = normModal?.querySelector('.modal-box');
+  const normBody = document.getElementById('normDiffModalBody');
+  const normFootNote = document.getElementById('normDiffFootNote');
+  const btnConfirmNorm = document.getElementById('btnConfirmNormDiff');
+  const closeNormModal = () => {
+    normModal?.classList.add('hidden');
+    _pendingNormToken = null;
+  };
+  document.getElementById('btnCloseNormDiffModal')?.addEventListener('click', closeNormModal);
+  document.getElementById('btnCancelNormDiff')?.addEventListener('click', closeNormModal);
+  normModal?.addEventListener('click', (e) => {
+    if (e.target === normModal) closeNormModal();
+  });
+
+  document.getElementById('normExcelInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !normModal || !normBody) return;
+    showToast(`Đang kiểm tra cấu trúc & đối chiếu file ${file.name}...`);
+    try {
+      const baseVid = currentResult?.norm_meta?.version_id || '';
+      const res = await apiPreviewNormExcel(file, baseVid, showToast);
+      if (!res.ok) {
+        _pendingNormToken = null;
+        if (btnConfirmNorm) btnConfirmNorm.style.display = 'none';
+        if (normFootNote) normFootNote.textContent = 'File không hợp lệ — chưa có thay đổi nào được áp dụng.';
+        const errs = res.errors || ['File không đúng định mức mẫu chuẩn.'];
+        normBody.innerHTML = `
+          <div class="norm-err-box">
+            <strong style="display:inline-flex;align-items:center;gap:6px;">${icon('alert-octagon', 15)}Từ chối nhập file: phát hiện ${errs.length} lỗi</strong>
+            <ul>${errs.map((msg) => `<li>${escHtml(msg)}</li>`).join('')}</ul>
+          </div>
+          <div style="font-size:12px;color:var(--text-secondary);">
+            Hãy bấm <strong>Xuất file định mức mẫu (.xlsx)</strong> để tải file chuẩn có khóa cấu trúc, chỉ chỉnh sửa các ô nền xanh nhạt rồi nhập lại.
+          </div>
+        `;
+      } else {
+        _pendingNormToken = res.commit_token;
+        if (btnConfirmNorm) {
+          btnConfirmNorm.style.display = 'inline-flex';
+          btnConfirmNorm.disabled = false;
+        }
+        const sum = res.summary || {};
+        const diffs = Array.isArray(res.diff) ? res.diff : [];
+        if (normFootNote) {
+          normFootNote.textContent = `Giữ nguyên phiên bản cũ (${escHtml(res.base_version_id)}) để quay lui bất kỳ lúc nào.`;
+        }
+        const diffHtml = diffs.length > 0 ? `
+          <div class="table-scroll" style="max-height:46vh;margin-top:4px;">
+            <table class="data-table norm-diff-table" style="font-size:12px;">
+              <thead>
+                <tr>
+                  <th style="width:17%;">Sheet</th>
+                  <th style="width:23%;">Mục / Khóa thay đổi</th>
+                  <th style="width:30%;">Giá trị cũ (${escHtml(res.base_version_id)})</th>
+                  <th style="width:30%;">Giá trị mới (${escHtml(res.new_version_id)})</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${diffs.map((d) => `
+                  <tr>
+                    <td><code>${escHtml(d.sheet)}</code></td>
+                    <td><strong>${escHtml(d.label)}</strong><br/><small style="color:var(--text-dim);">${escHtml(d.key)}</small></td>
+                    <td class="diff-old">${escHtml(d.old_val)}</td>
+                    <td class="diff-new">${escHtml(d.new_val)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="norm-ok-note">${icon('info', 15)}Không có ô số liệu hay căn cứ nào khác biệt so với bản gốc (${escHtml(res.base_version_id)}). Bạn vẫn có thể xác nhận để lưu thành bản sao phiên bản mới.</div>
+        `;
+        normBody.innerHTML = `
+          <div class="norm-diff-meta">
+            <div><small>Mã phiên bản mới</small><strong>${escHtml(sum.version_id)}</strong></div>
+            <div><small>Số hiệu văn bản</small><strong>${escHtml(sum.short_doc)}</strong></div>
+            <div><small>Ban hành / Hiệu lực</small><strong>${escHtml(sum.issued_date)} · ${escHtml(sum.effective_date)}</strong></div>
+            <div><small>Ngày cập nhật dữ liệu</small><strong>${escHtml(sum.updated_date)}</strong></div>
+            <div><small>Số ô thay đổi</small><strong style="color:#4ade80;">${diffs.length} ô</strong></div>
+          </div>
+          <div class="norm-ok-note">${icon('check-circle-2', 15)}Đã kiểm tra đạt đủ 5 sheet chuẩn, mã mẫu hợp lệ, mốc tăng dần, số không âm và căn cứ đầy đủ.</div>
+          ${diffHtml}
+        `;
+      }
+      normModal.classList.remove('hidden');
+      if (normModalBox) animatePopoverIn(normModalBox);
+    } catch (err) {
+      console.error(err);
+      showToast('Lỗi đọc file Excel định mức: ' + (err.message || err));
+    }
+  });
+
+  btnConfirmNorm?.addEventListener('click', async () => {
+    if (!_pendingNormToken) return;
+    btnConfirmNorm.disabled = true;
+    try {
+      const committed = await apiCommitNormPack(_pendingNormToken, showToast);
+      const newVid = committed.norm_meta?.version_id;
+      const newShort = committed.norm_meta?.short_doc || newVid;
+      const whereTxt = committed.storage === 'disk'
+        ? 'đã ghi vào engine/norms/ & CHANGELOG.md'
+        : 'đã lưu vào bộ nhớ trình duyệt (localStorage)';
+      closeNormModal();
+      if (!currentParams) currentParams = {};
+      if (newVid) currentParams.norm_version = newVid;
+      await runCalculation();
+      saveDraftToLocal(readFormToParams(), true);
+      showToast(`Đã áp dụng định mức mới ${newShort} (${newVid}) — ${whereTxt}!`);
+    } catch (err) {
+      btnConfirmNorm.disabled = false;
+      console.error(err);
+      showToast('Lỗi lưu phiên bản định mức: ' + (err.message || err));
+    }
   });
 
   // Sidebar Param Search + Jump Pills + Collapse All + Per-Section / All Defaults Reset
@@ -2385,6 +2598,8 @@ async function initApp() {
       document.getElementById('importModal')?.classList.add('hidden');
       document.getElementById('helpModal')?.classList.add('hidden');
       document.getElementById('confirmModal')?.classList.add('hidden');
+      document.getElementById('normDiffModal')?.classList.add('hidden');
+      _pendingNormToken = null;
       document.getElementById('exportDropdown')?.classList.add('hidden');
       document.getElementById('moreDropdown')?.classList.add('hidden');
       document.getElementById('presetPickerMenu')?.classList.add('hidden');

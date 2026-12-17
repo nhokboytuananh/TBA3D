@@ -60,19 +60,20 @@ export function animateTabEnter(paneEl, is3D = false) {
     ctrl = animate(
       paneEl,
       { opacity: [0, 1] },
-      { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }
+      { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
     );
   } else {
     paneEl.style.opacity = '0';
-    paneEl.style.transform = 'translateY(14px)';
+    paneEl.style.transform = 'translateY(18px)';
     void paneEl.offsetWidth;
     ctrl = animate(
       paneEl,
-      { opacity: [0, 1], transform: ['translateY(14px)', 'translateY(0px)'] },
+      { opacity: [0, 1], transform: ['translateY(18px)', 'translateY(0px)'] },
       {
         duration: 0.3,
-        ease: [0.25, 0.1, 0.25, 1],
+        ease: [0.4, 0, 0.2, 1],
         onComplete: () => {
+          paneEl.style.opacity = '1';
           paneEl.style.transform = '';
         },
       }
@@ -109,7 +110,7 @@ export function animatePanelWidth(ws, cssVar, fromPx, toPx, onDone) {
   document.body.classList.add('is-animating-panel');
   const ctrl = animate(fromPx, toPx, {
     duration: 0.3,
-    ease: [0.25, 0.1, 0.25, 1], // Balanced smooth curve so full panel slide is unmistakably visible
+    ease: [0.4, 0, 0.2, 1], // Balanced symmetric curve so full panel slide is unmistakably visible
     onUpdate: (latest) => {
       ws.style.setProperty(cssVar, `${Math.max(0, latest).toFixed(1)}px`);
     },
@@ -142,14 +143,14 @@ export function animatePopoverIn(el) {
     return;
   }
   el.style.opacity = '0';
-  el.style.transform = 'scale(0.92) translateY(-8px)';
+  el.style.transform = 'scale(0.90) translateY(-10px)';
   void el.offsetWidth;
   const ctrl = animate(
     el,
-    { opacity: [0, 1], transform: ['scale(0.92) translateY(-8px)', 'scale(1) translateY(0px)'] },
+    { opacity: [0, 1], transform: ['scale(0.90) translateY(-10px)', 'scale(1) translateY(0px)'] },
     {
-      duration: 0.22,
-      ease: [0.25, 0.1, 0.25, 1],
+      duration: 0.24,
+      ease: [0.4, 0, 0.2, 1],
       onComplete: () => {
         el.style.opacity = '1';
         el.style.transform = 'scale(1) translateY(0px)';

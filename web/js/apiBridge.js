@@ -78,7 +78,7 @@ async function detectBackendMode() {
 async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
   if (fetchedFiles.has(vfsPath)) return;
   const bust = urlPath.includes('?') ? '&' : '?';
-  const resp = await fetch(`${urlPath}${bust}v=20261216_ui7`, { cache: 'no-store' });
+  const resp = await fetch(`${urlPath}${bust}v=20261217_normxl1`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
   const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
   if (dir) {
@@ -117,6 +117,53 @@ async function ensurePyodideCore() {
         fetchToVfs(py, '/py/engine/catalog.py', '/app/engine/catalog.py'),
         fetchToVfs(py, '/py/engine/calculator.py', '/app/engine/calculator.py'),
       ]);
+
+      // Merge any custom norm packs imported via Excel template in static/Netlify browser storage
+      try {
+        const rawCustom = localStorage.getItem('scad_custom_norms_v1');
+        if (rawCustom) {
+          const store = JSON.parse(rawCustom);
+          if (store && store.packs && Array.isArray(store.order) && store.order.length > 0) {
+            const reg = JSON.parse(py.FS.readFile('/app/engine/norms/registry.json', { encoding: 'utf8' }));
+            const origDefault = reg.default_version;
+            const prevVersions = (reg.versions || []).map((v) => ({
+              ...v,
+              is_latest: false,
+              status: v.id === origDefault && v.status === 'active' ? 'previous' : v.status,
+            }));
+            const customEntries = [];
+            for (const vid of store.order) {
+              const pack = store.packs[vid];
+              if (!pack || !pack.meta) continue;
+              const fname = `${vid}.json`;
+              py.FS.writeFile(`/app/engine/norms/${fname}`, JSON.stringify(pack));
+              const m = pack.meta;
+              customEntries.push({
+                id: vid,
+                label: m.label || vid,
+                short_doc: m.short_doc || m.doc_no || vid,
+                doc_no: m.doc_no || '',
+                issued_date: m.issued_date || '',
+                effective_date: m.effective_date || '',
+                updated_date: m.updated_date || '',
+                status: 'previous',
+                is_latest: false,
+                file: fname,
+              });
+            }
+            if (customEntries.length > 0) {
+              customEntries[0].status = 'active';
+              customEntries[0].is_latest = true;
+              const seenIds = new Set(customEntries.map((e) => e.id));
+              reg.versions = [...customEntries, ...prevVersions.filter((v) => !seenIds.has(v.id))];
+              reg.default_version = customEntries[0].id;
+              py.FS.writeFile('/app/engine/norms/registry.json', JSON.stringify(reg));
+            }
+          }
+        }
+      } catch (mergeErr) {
+        console.warn('Custom norms merge skipped:', mergeErr);
+      }
 
       await py.runPythonAsync(`
 import sys, json
@@ -168,6 +215,7 @@ async function ensurePyFeature(feature, onStatus) {
     await Promise.all([
       fetchToVfs(py, '/py/engine/xlsx_cache.py', '/app/engine/xlsx_cache.py'),
       fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
+      fetchToVfs(py, '/py/engine/norms_excel.py', '/app/engine/norms_excel.py'),
     ]);
   } else if (feature === 'docx') {
     onStatus?.('Đang nạp thư viện Word (lxml + python-docx) & 02 file mẫu EVNCPC (~3 giây)...');
@@ -557,4 +605,116 @@ else:
 json.dumps(calculate_substation(p), ensure_ascii=False)
 `);
   return JSON.parse(outJson);
+}
+
+// ---------------------------------------------------------------------------
+// Norm Template Excel Export / Strict Preview-Diff / Commit New Version
+// ---------------------------------------------------------------------------
+let _pendingPyNormCandidate = null;
+
+export async function apiExportNormTemplate(versionId, onStatus) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const q = versionId ? `?version_id=${encodeURIComponent(versionId)}` : '';
+    const resp = await fetch(`/api/norms/export-template${q}`);
+    if (!resp.ok) throw new Error('Không xuất được file định mức mẫu (.xlsx)');
+    return resp.blob();
+  }
+  const py = await ensurePyFeature('excel', onStatus);
+  py.globals.set('_norm_exp_vid', versionId || '');
+  const pyBytes = await py.runPythonAsync(`
+from engine.norms_excel import export_norm_template_bytes
+bytes(export_norm_template_bytes(_norm_exp_vid or None))
+`);
+  const jsU8 = new Uint8Array(pyBytes.toJs({ create_proxies: false }));
+  pyBytes.destroy();
+  return new Blob([jsU8], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+export async function apiPreviewNormExcel(file, baseVersionId, onStatus) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (baseVersionId) fd.append('base_version_id', baseVersionId);
+    const resp = await fetch('/api/norms/preview-excel', { method: 'POST', body: fd });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ detail: 'Lỗi kiểm tra file định mức mẫu' }));
+      return { ok: false, errors: [err.detail || 'Lỗi kiểm tra file định mức mẫu'] };
+    }
+    return resp.json();
+  }
+
+  const name = (file.name || '').toLowerCase();
+  if (!name.endsWith('.xlsx')) {
+    return { ok: false, errors: ['Chỉ chấp nhận file định mức mẫu chuẩn định dạng .xlsx.'] };
+  }
+  const py = await ensurePyFeature('excel', onStatus);
+  const u8 = new Uint8Array(await file.arrayBuffer());
+  py.globals.set('_norm_upload_bytes', u8);
+  py.globals.set('_norm_base_vid', baseVersionId || '');
+  const outJson = await py.runPythonAsync(`
+import json
+from engine.norms_excel import parse_and_validate_norm_excel
+raw = bytes(_norm_upload_bytes.to_py())
+json.dumps(parse_and_validate_norm_excel(raw, base_version_id=_norm_base_vid or None), ensure_ascii=False)
+`);
+  const res = JSON.parse(outJson);
+  if (res.ok && res.candidate_pack) {
+    _pendingPyNormCandidate = {
+      pack: res.candidate_pack,
+      diffCount: res.diff_count || 0,
+    };
+    const token = 'py_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    res.commit_token = token;
+    _pendingPyNormCandidate.token = token;
+    delete res.candidate_pack;
+  }
+  return res;
+}
+
+export async function apiCommitNormPack(commitToken, onStatus) {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch('/api/norms/commit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ commit_token: commitToken }),
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ detail: 'Không lưu được phiên bản định mức mới' }));
+      throw new Error(err.detail || 'Không lưu được phiên bản định mức mới');
+    }
+    return resp.json();
+  }
+
+  if (!_pendingPyNormCandidate || _pendingPyNormCandidate.token !== commitToken) {
+    throw new Error('Phiên đối chiếu đã hết hạn. Vui lòng chọn lại file Excel mẫu.');
+  }
+  const { pack, diffCount } = _pendingPyNormCandidate;
+  const vid = pack.meta.id;
+  onStatus?.(`Đang lưu phiên bản định mức ${vid} vào bộ nhớ trình duyệt...`);
+
+  let store = { order: [], packs: {} };
+  try {
+    const existing = localStorage.getItem('scad_custom_norms_v1');
+    if (existing) store = JSON.parse(existing) || store;
+  } catch (_) {}
+  store.packs = store.packs || {};
+  store.order = [vid, ...(store.order || []).filter((id) => id !== vid)];
+  store.packs[vid] = pack;
+  localStorage.setItem('scad_custom_norms_v1', JSON.stringify(store));
+
+  const py = await ensurePyodideCore();
+  py.globals.set('_commit_pack_json', JSON.stringify(pack));
+  py.globals.set('_commit_diff_cnt', diffCount);
+  const metaJson = await py.runPythonAsync(`
+import json
+from engine import norms_loader
+pack = json.loads(_commit_pack_json)
+meta = norms_loader.save_norm_pack_to_disk(pack, diff_count=int(_commit_diff_cnt))
+json.dumps(meta, ensure_ascii=False)
+`);
+  _pendingPyNormCandidate = null;
+  return { ok: true, norm_meta: JSON.parse(metaJson), storage: 'browser' };
 }

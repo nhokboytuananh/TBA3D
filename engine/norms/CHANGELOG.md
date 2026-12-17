@@ -7,6 +7,7 @@
 4. Kiểm chứng đối chiếu từng dòng với 1 dự toán mẫu thật (như mẫu Măng Đen — lệch 0 đ) + `officecli validate` (0 lỗi), sau đó chạy `python build_netlify.py`.
 
 ## Lịch sử phiên bản
+
 - **tt38_2026_v1** *(Hiện hành — mặc định, cập nhật 2026-12-16)*:
   - Căn cứ: TT38/2026/TT-BXD Phụ lục VIII (BH 26/06/2026, HL 01/07/2026), NĐ 214/2025/NĐ-CP (04/08/2025), NĐ 193/2026/NĐ-CP (01/06/2026), ĐM36 — TT36/2022/TT-BCT, TT05/2023/TT-BCT, VB 9225/BCT-TCNL, CV 1000/VN-ĐL3 (tắt mặc định 0%).
   - Đầy đủ 15 bảng mốc nội suy (QLDA tới 30.000 tỷ, GS/TĐ tới 10.000 tỷ).
