@@ -38,6 +38,7 @@ DEFAULT_META = {
     "qlda_special_region": ("Mặc định địa bàn ĐBKK (×1,35)", "bool", "TRUE hoặc FALSE"),
     "qlda_multi_province": ("Mặc định ≥ 2 tỉnh (×1,1)", "bool", "TRUE hoặc FALSE"),
     "td_no_consultant_check": ("Mặc định không thuê TV thẩm tra (×0,8)", "bool", "TRUE hoặc FALSE"),
+    "td_min_nott": ("Min thẩm định TK/DT khi không thuê TV (VNĐ)", "float", "≥ 0 (80% × 2.000.000 = 1.600.000)"),
     "bcktkt_renovation": ("Mặc định công trình cải tạo (Kct=1,15)", "bool", "TRUE hoặc FALSE"),
     "hsmt_tv_rate_pct": ("Tỷ lệ HSMT gói tư vấn (%)", "float", "0 – 10"),
     "hsmt_td_rate_pct": ("Tỷ lệ thẩm định HSMT & KQLCNT (%)", "float", "0 – 5"),
@@ -49,6 +50,8 @@ DEFAULT_META = {
     "hsmt_td_kq_min": ("Min thẩm định KQLCNT (VNĐ)", "float", "≥ 0"),
     "include_hsmt_tuvan": ("Mặc định gồm HSMT gói tư vấn", "bool", "TRUE hoặc FALSE"),
     "include_audit": ("Mặc định gồm kiểm toán độc lập", "bool", "TRUE hoặc FALSE"),
+    "audit_k_tb_high": ("Hệ số kiểm toán khi TB > ngưỡng % × (TMĐT-DP)", "float", "0 – 2 (VD 0.7)"),
+    "audit_tb_ratio_threshold_pct": ("Ngưỡng tỷ trọng Gtb/(TMĐT-DP) áp hệ số KT (%)", "float", "0 – 100 (VD 50)"),
     "qt_k_audited": ("Hệ số quyết toán khi đã kiểm toán", "float", "0 – 2"),
     "qt_k_approval": ("Hệ số thẩm tra phê duyệt QT", "float", "0 – 2"),
     "include_insurance": ("Mặc định bật bảo hiểm công trình", "bool", "TRUE hoặc FALSE"),
@@ -313,7 +316,7 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
             if ci == 5:
                 cell.font = _F_EDIT; cell.fill = _FILL_EDIT; cell.protection = _PROT_EDIT
                 cell.alignment = _AL_C if dtype == "bool" else _AL_R
-                cell.number_format = "@" if dtype == "bool" else ("#,##0" if dk.endswith("_min") else "0.###")
+                cell.number_format = "@" if dtype == "bool" else ("#,##0" if (dk.endswith("_min") or dk == "td_min_nott") else "0.###")
             else:
                 cell.font = _F_LOCK_B if ci == 2 else (_F_NOTE if ci == 6 else _F_LOCK)
                 cell.fill = _FILL_LOCK; cell.protection = _PROT_LOCK
@@ -595,6 +598,8 @@ def parse_and_validate_norm_excel(raw_bytes: bytes, base_version_id: Optional[st
         "hsmt_dg_share": (0.0, 1.0),
         "qt_k_audited": (0.0, 2.0),
         "qt_k_approval": (0.0, 2.0),
+        "audit_k_tb_high": (0.0, 2.0),
+        "audit_tb_ratio_threshold_pct": (0.0, 100.0),
         "insurance_rate_pct": (0.0, 5.0),
         "nt_tba_rate_pct": (0.0, 10.0),
         "loan_ratio_pct": (0.0, 100.0),
@@ -635,7 +640,7 @@ def parse_and_validate_norm_excel(raw_bytes: bytes, base_version_id: Optional[st
                     lo, hi = def_bounds[key]
                     errors.append(f"He_so_Mac_dinh dòng {r} ({key}): giá trị {fv} ngoài khoảng hợp lý [{lo}, {hi}].")
                 else:
-                    cand["defaults"][key] = int(round(fv)) if key.endswith("_min") else round(fv, 6)
+                    cand["defaults"][key] = int(round(fv)) if (key.endswith("_min") or key == "td_min_nott") else round(fv, 6)
 
     missing_c = sorted(set(COEFF_LABELS.keys()) - seen_coeffs)
     missing_d = sorted(set(DEFAULT_META.keys()) - seen_defs)

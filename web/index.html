@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230284c7'/%3E%3Ctext x='2' y='12' font-size='9' fill='white' font-family='sans-serif'%3E3D%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/styles.css?v=20261217_normxl1" />
+  <link rel="stylesheet" href="/styles.css?v=20261217_dt2" />
   <script type="importmap">
   {
     "imports": {
@@ -79,6 +79,7 @@
           <div class="export-sep"></div>
           <button id="btnImportFile" type="button" class="exp-item"><span><span data-lucide="upload" data-size="15"></span>Nhập hồ sơ (.pdf/.xlsx/.docx/.json)</span></button>
           <button id="btnCapturePngMenu" type="button" class="exp-item"><span><span data-lucide="camera" data-size="15"></span>Chụp ảnh góc nhìn 3D</span><small>.png</small></button>
+          <button id="btnToggleSparkleFx" type="button" class="exp-item" title="Bật hoặc tắt hiệu ứng nút &amp; con chuột lung linh (tự tắt nếu hệ điều hành bật Giảm chuyển động)"><span><span data-lucide="sparkles" data-size="15"></span>Hiệu ứng lung linh</span><small id="fxSparkleState" class="fx-state-pill">BẬT</small></button>
           <div class="export-sep"></div>
           <button id="btnHelp" type="button" class="exp-item"><span><span data-lucide="help-circle" data-size="15"></span>Hướng dẫn &amp; Phím tắt</span><small>?</small></button>
         </div>
@@ -667,6 +668,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261217_normxl1"></script>
+  <script type="module" src="/js/main.js?v=20261217_dt2"></script>
 </body>
 </html>

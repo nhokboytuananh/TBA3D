@@ -19,6 +19,12 @@ import {
   installTapFeedback,
 } from './motionUi.js';
 import {
+  initSparkleFX,
+  moveTabIndicator,
+  toggleSparkle,
+  emitCelebrationBurst,
+} from './fxSparkle.js';
+import {
   apiGetCatalog,
   apiCalculate,
   apiExportBinary,
@@ -182,6 +188,7 @@ function quickSaveNow() {
   const params = readFormToParams();
   saveDraftToLocal(params, true);
   showToast(`Đã lưu dự án lúc ${formatClockTime()}`);
+  emitCelebrationBurst('#btnQuickSave');
   return true;
 }
 
@@ -818,6 +825,7 @@ async function exportDrawingsDxf() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Đã xuất bản vẽ CAD AutoCAD (.dxf) 9 tờ A3: ' + fname);
+    emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
     showToast('Lỗi xuất file DXF: ' + (err.message || err));
@@ -854,6 +862,7 @@ async function exportDrawingsPdf() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Đã xuất trọn bộ 9 tờ bản vẽ A3: ' + fname);
+    emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
     showToast('Lỗi xuất file PDF bản vẽ: ' + (err.message || err));
@@ -1326,8 +1335,8 @@ function renderBudgetView(result) {
           <tr><td>Ghi chú</td><td>CP công tác không XĐ KL từ thiết kế</td><td class="basis-col">2,0% × TT (ĐÃ GỒM trong khối XD/TB, không cộng thêm)</td><td class="num">2,0%</td><td class="num">XD ${fmtVnd(a.kxd_xd || 0)} | TB ${fmtVnd(a.kxd_tb || 0)}</td></tr>
           <tr data-bkey="det_ks"><td>4.1</td><td>Khảo sát địa hình / hiện trạng</td><td class="basis-col">${ksIsCustom ? 'Theo dự toán khảo sát chi tiết (nhập thay)' : 'Tạm tính: tối thiểu 12tr hoặc 1,8% × (Gxd+Gtb) — nhập thay khi có DTKS'}</td><td class="num">—</td><td class="num">${fmtVnd(tvd.ks || 0)}</td></tr>
           <tr data-bkey="det_bcktkt"><td>4.2</td><td>Lập Báo cáo KTKT</td><td class="basis-col">TT38/2026 Bảng 2 × (XD+TB-NT)</td><td class="num">${fmtNum(rates.bcktkt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.bcktkt || 0)}</td></tr>
-          <tr data-bkey="det_tttk"><td>4.3</td><td>Thẩm định thiết kế xây dựng</td><td class="basis-col">TT38 Bảng 3 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)}</td><td class="num">${fmtNum(rates.tttk ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.tttk || 0)}</td></tr>
-          <tr data-bkey="det_ttdt"><td>4.4</td><td>Thẩm định dự toán xây dựng</td><td class="basis-col">TT38 Bảng 4 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)} × 1,2</td><td class="num">${fmtNum(rates.ttdt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.ttdt || 0)}</td></tr>
+          <tr data-bkey="det_tttk"><td>4.3</td><td>Thẩm định thiết kế xây dựng</td><td class="basis-col">TT38 Bảng 3 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)}${opts.td_no_consultant_check !== false ? ` (tối thiểu ${fmtVnd(a.solver?.td_min_nott ?? opts.td_min_nott ?? 1600000)})` : ' (chưa chốt min khi thuê TV)'}</td><td class="num">${fmtNum(rates.tttk ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.tttk || 0)}</td></tr>
+          <tr data-bkey="det_ttdt"><td>4.4</td><td>Thẩm định dự toán xây dựng</td><td class="basis-col">TT38 Bảng 4 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)} × 1,2${opts.td_no_consultant_check !== false ? ` (tối thiểu ${fmtVnd(a.solver?.td_min_nott ?? opts.td_min_nott ?? 1600000)})` : ' (chưa chốt min khi thuê TV)'}</td><td class="num">${fmtNum(rates.ttdt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.ttdt || 0)}</td></tr>
           <tr data-bkey="det_hsmt_tv"><td>4.5</td><td>HSMT / HSDT — Gói tư vấn (GS + KT)</td><td class="basis-col">NĐ 214/2025 (45%/55%, TĐ 0,1%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tv ?? 0.816, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tv?.total || 0)}</td></tr>
           <tr data-bkey="det_hsmt_xl"><td>4.6</td><td>HSMT / HSDT — Gói xây lắp</td><td class="basis-col">TT38 Bảng 5 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_xl ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_xl?.total || 0)}</td></tr>
           <tr data-bkey="det_hsmt_tb"><td>4.7</td><td>HSMT / HSDT — Gói mua sắm VTTB</td><td class="basis-col">TT38 Bảng 6 &amp; NĐ 214/2025 (45%/55%, min 2–3tr)</td><td class="num">${fmtNum(rates.hsmt_tb ?? 0.549, 3)}%</td><td class="num">${fmtVnd(tvd.hsmt_tb?.total || 0)}</td></tr>
@@ -1336,7 +1345,7 @@ function renderBudgetView(result) {
           <tr data-bkey="det_gs_ks"><td>4.8.3</td><td>Giám sát khảo sát xây dựng</td><td class="basis-col">TT38 Bảng 15 × CPKS</td><td class="num">${fmtNum(rates.gs_ks ?? 4.072, 3)}%</td><td class="num">${fmtVnd(tvd.gs_ks || 0)}</td></tr>
           <tr data-bkey="det_bh"><td>5.1</td><td>Bảo hiểm công trình trong TGXD</td><td class="basis-col">CV 1000/VN-ĐL3 (${opts.include_insurance ? 'BẬT' : 'TẮT — mặc định mẫu Măng Đen'})</td><td class="num">${fmtNum(rates.bh ?? 0.389, 3)}%</td><td class="num">${fmtVnd(khd.bh || 0)}</td></tr>
           <tr data-bkey="det_qt"><td>5.2</td><td>Thẩm tra, phê duyệt quyết toán vốn ĐT</td><td class="basis-col">NĐ 193/2026 Bảng 13 × X × 0,5 × 0,7</td><td class="num">${fmtNum(rates.qt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.qt || 0)}</td></tr>
-          <tr data-bkey="det_kt"><td>5.3</td><td>Kiểm toán độc lập</td><td class="basis-col">NĐ 193/2026 Bảng 14 × X (${opts.include_audit !== false ? 'BẬT' : 'TẮT'})</td><td class="num">${fmtNum(rates.kt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.kt || 0)}</td></tr>
+          <tr data-bkey="det_kt"><td>5.3</td><td>Kiểm toán độc lập</td><td class="basis-col">NĐ 193/2026 Bảng 14 × X${a.solver?.audit_k_tb_applied ? ` × ${fmtNum(a.solver?.audit_k_tb ?? 0.7, 1)}` : ''} (${opts.include_audit !== false ? 'BẬT' : 'TẮT'} · Gtb/(TMĐT-DP)ước = <strong>${fmtNum(a.solver?.audit_tb_ratio_pct ?? 0, 2)}%</strong> ${a.solver?.audit_k_tb_applied ? `&gt; ${fmtNum(a.solver?.audit_threshold_pct ?? 50, 0)}% → áp ×${fmtNum(a.solver?.audit_k_tb ?? 0.7, 1)}` : `≤ ${fmtNum(a.solver?.audit_threshold_pct ?? 50, 0)}% → không áp`})</td><td class="num">${fmtNum(rates.kt ?? 0, 3)}%</td><td class="num">${fmtVnd(khd.kt || 0)}</td></tr>
           <tr data-bkey="det_nt"><td>5.4</td><td>Nghiệm thu, đóng điện bàn giao TBA</td><td class="basis-col">VB 9225/BCT-TCNL × Gxd</td><td class="num">${fmtNum(rates.nt_tba ?? 1.45, 2)}%</td><td class="num">${fmtVnd(khd.nt || 0)}</td></tr>
           <tr data-bkey="det_lv"><td>5.5</td><td>Lãi vay ngân hàng trong TGXD</td><td class="basis-col">${fmtNum(opts.loan_ratio_pct ?? 70, 0)}% × X_bt × ${fmtNum(opts.loan_rate_yr_pct ?? 8.5, 2)}%/năm × ${fmtNum(opts.loan_months ?? 8, 1)} tháng</td><td class="num">${fmtNum((rates.k_lv ?? 0) * 100, 3)}%</td><td class="num">${fmtVnd(khd.laivay || 0)}</td></tr>
         </tbody>
@@ -1598,6 +1607,7 @@ function renderBudgetView(result) {
       a.click();
       URL.revokeObjectURL(url);
       showToast(`Đã tải mẫu định mức: DinhMuc_Mau_SubstationCAD3D_${vid}.xlsx`);
+      emitCelebrationBurst('#btnExportNormTpl');
     } catch (err) {
       console.error(err);
       showToast('Lỗi xuất mẫu định mức: ' + (err.message || err));
@@ -1785,6 +1795,7 @@ async function downloadBackendFile(endpoint, fallbackName) {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Đã tải xuống: ' + fallbackName);
+    emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
     showToast('Lỗi xuất file: ' + (err.message || err));
@@ -1982,6 +1993,7 @@ function initPanelResizers() {
 async function initApp() {
   hydrateIcons();
   installTapFeedback();
+  initSparkleFX();
   initPanelResizers();
   // Init 3D viewport
   const canvasHost = document.getElementById('canvas3d');
@@ -2157,6 +2169,7 @@ async function initApp() {
       document.querySelectorAll('.view-pane').forEach((v) => v.classList.remove('active'));
       btn.classList.add('active');
       btn.blur();
+      moveTabIndicator(btn);
       pane.classList.add('active');
       animateTabEnter(pane, targetId === 'view3d');
       if (targetId === 'view3d' && scene3d) scene3d.resize();
@@ -2291,7 +2304,14 @@ async function initApp() {
     b.addEventListener('click', () => expDropdown.classList.add('hidden'));
   });
   moreDropdown?.querySelectorAll('.exp-item').forEach((b) => {
+    if (b.id === 'btnToggleSparkleFx') return;
     b.addEventListener('click', () => moreDropdown.classList.add('hidden'));
+  });
+  document.getElementById('btnToggleSparkleFx')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const active = toggleSparkle();
+    showToast(active ? 'Đã bật hiệu ứng nút & con chuột lung linh!' : 'Đã tắt hiệu ứng lung linh (giữ giao diện tĩnh)');
+    if (active) emitCelebrationBurst('#btnMoreMenu');
   });
 
   const rightPanelEl = document.querySelector('.panel-right');
@@ -2424,6 +2444,7 @@ async function initApp() {
       await runCalculation();
       saveDraftToLocal(readFormToParams(), true);
       showToast(`Đã áp dụng định mức mới ${newShort} (${newVid}) — ${whereTxt}!`);
+      emitCelebrationBurst('#toast');
     } catch (err) {
       btnConfirmNorm.disabled = false;
       console.error(err);
@@ -2760,6 +2781,7 @@ async function initApp() {
   document.getElementById('btnExportGlb').addEventListener('click', () => {
     scene3d.exportGLB(`TBA_${currentResult?.electrical?.mba_kva || 400}kVA_3D.glb`);
     showToast('Đã xuất mô hình 3D (.glb) chuẩn công nghiệp!');
+    emitCelebrationBurst('#btnExportMenu');
   });
   document.getElementById('btnCapturePng').addEventListener('click', () => {
     scene3d.capturePNG(`TBA_${currentResult?.electrical?.mba_kva || 400}kVA_3D.png`);
@@ -2774,6 +2796,7 @@ async function initApp() {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Đã lưu file dự án JSON!');
+    emitCelebrationBurst('#btnExportMenu');
   };
   document.getElementById('btnSaveJson')?.addEventListener('click', triggerJsonDownload);
   document.getElementById('btnSaveJsonTop')?.addEventListener('click', triggerJsonDownload);

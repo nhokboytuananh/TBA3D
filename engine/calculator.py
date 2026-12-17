@@ -47,6 +47,7 @@ def extract_tt38_options(params: Dict[str, Any], default_opts: Dict[str, Any] | 
         "qlda_special_region": _bool("qlda_special_region"),
         "qlda_multi_province": _bool("qlda_multi_province"),
         "td_no_consultant_check": _bool("td_no_consultant_check"),
+        "td_min_nott": int(round(float(params.get("td_min_nott", defs.get("td_min_nott", 1_600_000))))),
         "bcktkt_renovation": _bool("bcktkt_renovation"),
         "hsmt_tv_rate_pct": _float("hsmt_tv_rate_pct"),
         "hsmt_td_rate_pct": _float("hsmt_td_rate_pct"),
@@ -58,6 +59,8 @@ def extract_tt38_options(params: Dict[str, Any], default_opts: Dict[str, Any] | 
         "hsmt_td_kq_min": int(defs["hsmt_td_kq_min"]),
         "include_hsmt_tuvan": _bool("include_hsmt_tuvan"),
         "include_audit": _bool("include_audit"),
+        "audit_k_tb_high": float(params.get("audit_k_tb_high", defs.get("audit_k_tb_high", 0.7))),
+        "audit_tb_ratio_threshold_pct": float(params.get("audit_tb_ratio_threshold_pct", defs.get("audit_tb_ratio_threshold_pct", 50.0))),
         "qt_k_audited": float(defs["qt_k_audited"]),
         "qt_k_approval": float(defs["qt_k_approval"]),
         "include_insurance": _bool("include_insurance"),
@@ -121,12 +124,18 @@ def calc_tt38_budget(
     k_bcktkt = 1.15 if o["bcktkt_renovation"] else 1.0
     tv_bcktkt = excel_round((r_bcktkt / 100.0) * base_qlda * k_bcktkt)
 
-    # Thẩm định thiết kế & dự toán: % × (Gxd - NT) × 1,2 × k_nott (dự toán thêm × 1,2; bỏ ép min 2tr)
+    # Thẩm định thiết kế & dự toán: MAX(% × (Gxd - NT) × 1,2 × k_nott [× 1,2] ; min_nott)
+    # Lưu ý: min 1.600.000 = 80% × 2.000.000 áp cho trường hợp không thuê TV thẩm tra (k_nott=0,8).
+    # Trường hợp thuê TV thẩm tra (k_nott=1,0) chưa chốt cứng mức min riêng → tạm để 0 chờ xác nhận.
     r_tttk = interp_tt38(base_xl / 1e9, tbls["tttk"]["thresholds"], tbls["tttk"]["rates"])
     r_ttdt = interp_tt38(base_xl / 1e9, tbls["ttdt"]["thresholds"], tbls["ttdt"]["rates"])
     k_td_nott = 0.8 if o["td_no_consultant_check"] else 1.0
-    tv_tttk = excel_round((r_tttk / 100.0) * base_xl * 1.2 * k_td_nott)
-    tv_ttdt = excel_round((r_ttdt / 100.0) * base_xl * 1.2 * k_td_nott * 1.2)
+    td_min_nott_cfg = int(round(float(o.get("td_min_nott", 1_600_000))))
+    td_min_eff = td_min_nott_cfg if o["td_no_consultant_check"] else 0
+    tv_tttk_raw = excel_round((r_tttk / 100.0) * base_xl * 1.2 * k_td_nott)
+    tv_ttdt_raw = excel_round((r_ttdt / 100.0) * base_xl * 1.2 * k_td_nott * 1.2)
+    tv_tttk = max(td_min_eff, tv_tttk_raw)
+    tv_ttdt = max(td_min_eff, tv_ttdt_raw)
 
     # Giám sát (3 dòng theo mẫu Măng Đen)
     r_gs_xd = interp_tt38(base_xl / 1e9, tbls["gs_xd"]["thresholds"], tbls["gs_xd"]["rates"])
@@ -173,33 +182,46 @@ def calc_tt38_budget(
     a_vat = gpmb_vat + xd_vat + tb_vat + tv_vat_fixed + khac_vat_fixed
     a_at = a_bt + a_vat
 
-    # Hội tụ nhanh cho tỷ lệ Bảng 13/14 (phụ thuộc TMĐT_noDP) & HSMT gói tư vấn (phụ thuộc KT)
+    # Hội tụ nhanh cho tỷ lệ Bảng 13/14 (phụ thuộc TMĐT_noDP), hệ số kiểm toán TB>50% & HSMT gói TV (phụ thuộc KT)
+    audit_k_tb_high_cfg = float(o.get("audit_k_tb_high", 0.7))
+    audit_thr_pct_cfg = float(o.get("audit_tb_ratio_threshold_pct", 50.0))
     tmdt_nodp_est = a_at / max(0.2, 1.0 - k_lv - 0.015)
     kt_est = 0.0
     hsmt_tv = _calc_hsmt_pkg(tv_gs_total, r_hsmt_tv, o["include_hsmt_tuvan"])
-    r_qt = interp_tt38(max(0.0, tmdt_nodp_est - 0.5 * gpmb_at) / 1e9, TT38_2026_TABLES["quyet_toan"]["thresholds"], TT38_2026_TABLES["quyet_toan"]["rates"])
-    r_kt = interp_tt38(max(0.0, tmdt_nodp_est - 0.5 * gpmb_at) / 1e9, TT38_2026_TABLES["kiem_toan"]["thresholds"], TT38_2026_TABLES["kiem_toan"]["rates"])
+    r_qt = interp_tt38(max(0.0, tmdt_nodp_est - 0.5 * gpmb_at) / 1e9, tbls["quyet_toan"]["thresholds"], tbls["quyet_toan"]["rates"])
+    r_kt = interp_tt38(max(0.0, tmdt_nodp_est - 0.5 * gpmb_at) / 1e9, tbls["kiem_toan"]["thresholds"], tbls["kiem_toan"]["rates"])
     x_base = tmdt_nodp_est - 0.5 * gpmb_at
     tmdt_bt_nodp = a_bt / max(0.2, 1.0 - k_lv)
+    audit_tb_ratio = (tb_bt / tmdt_bt_nodp) if tmdt_bt_nodp > 0 else 0.0
+    audit_k_tb_applied = audit_tb_ratio > (audit_thr_pct_cfg / 100.0)
+    k_kt_tb = audit_k_tb_high_cfg if audit_k_tb_applied else 1.0
 
-    for _ in range(8):
+    for _ in range(10):
+        audit_tb_ratio = (tb_bt / tmdt_bt_nodp) if tmdt_bt_nodp > 0 else 0.0
+        audit_k_tb_applied = audit_tb_ratio > (audit_thr_pct_cfg / 100.0)
+        k_kt_tb = audit_k_tb_high_cfg if audit_k_tb_applied else 1.0
         k_qt = (r_qt / 100.0) * o["qt_k_audited"] * o["qt_k_approval"]
-        k_kt = (r_kt / 100.0) if o["include_audit"] else 0.0
+        k_kt = (r_kt / 100.0) * k_kt_tb if o["include_audit"] else 0.0
         den = 1.0 - k_lv - k_qt - 1.10 * k_kt + 0.10 * k_lv * k_kt
         num = (a_at - 0.5 * gpmb_at) * (1.0 - k_lv) + k_lv * a_bt + hsmt_tv["total"]
         x_base = max(0.0, num / den) if den > 0.05 else max(0.0, a_at - 0.5 * gpmb_at)
         tmdt_bt_nodp = (a_bt + hsmt_tv["total"] + (k_qt + k_kt) * x_base) / max(0.05, 1.0 - k_lv)
-        new_r_qt = interp_tt38(x_base / 1e9, TT38_2026_TABLES["quyet_toan"]["thresholds"], TT38_2026_TABLES["quyet_toan"]["rates"])
-        new_r_kt = interp_tt38(x_base / 1e9, TT38_2026_TABLES["kiem_toan"]["thresholds"], TT38_2026_TABLES["kiem_toan"]["rates"])
+        new_r_qt = interp_tt38(x_base / 1e9, tbls["quyet_toan"]["thresholds"], tbls["quyet_toan"]["rates"])
+        new_r_kt = interp_tt38(x_base / 1e9, tbls["kiem_toan"]["thresholds"], tbls["kiem_toan"]["rates"])
+        new_ratio = (tb_bt / tmdt_bt_nodp) if tmdt_bt_nodp > 0 else 0.0
+        new_applied = new_ratio > (audit_thr_pct_cfg / 100.0)
         new_kt_est = excel_round(k_kt * x_base)
         new_hsmt_tv = _calc_hsmt_pkg(tv_gs_total + new_kt_est, r_hsmt_tv, o["include_hsmt_tuvan"])
-        if new_r_qt == r_qt and new_r_kt == r_kt and new_hsmt_tv["total"] == hsmt_tv["total"]:
+        if new_r_qt == r_qt and new_r_kt == r_kt and new_applied == audit_k_tb_applied and new_hsmt_tv["total"] == hsmt_tv["total"]:
             kt_est = new_kt_est
+            audit_tb_ratio = new_ratio
             break
         r_qt, r_kt, kt_est, hsmt_tv = new_r_qt, new_r_kt, new_kt_est, new_hsmt_tv
+        audit_tb_ratio, audit_k_tb_applied = new_ratio, new_applied
+        k_kt_tb = audit_k_tb_high_cfg if audit_k_tb_applied else 1.0
 
     khac_qt = excel_round((r_qt / 100.0) * x_base * o["qt_k_audited"] * o["qt_k_approval"])
-    khac_kt = excel_round((r_kt / 100.0) * x_base) if o["include_audit"] else 0
+    khac_kt = excel_round((r_kt / 100.0) * x_base * k_kt_tb) if o["include_audit"] else 0
     khac_laivay = excel_round(k_lv * tmdt_bt_nodp)
 
     tv_hsmt = hsmt_tv["total"] + hsmt_xl["total"] + hsmt_tb["total"]
@@ -292,6 +314,16 @@ def calc_tt38_budget(
             "x_qt_kt_base": excel_round(x_base),
             "tmdt_bt_nodp": excel_round(tmdt_bt_nodp),
             "k_lv": round(k_lv, 6),
+            "td_min_nott": td_min_nott_cfg,
+            "td_min_eff": td_min_eff,
+            "tttk_raw": tv_tttk_raw,
+            "ttdt_raw": tv_ttdt_raw,
+            "audit_tb_ratio_pct": round(audit_tb_ratio * 100.0, 2),
+            "audit_threshold_pct": audit_thr_pct_cfg,
+            "audit_k_tb_high_cfg": audit_k_tb_high_cfg,
+            "audit_k_tb": k_kt_tb,
+            "audit_k_tb_applied": audit_k_tb_applied,
+            "audit_threshold_val_bt": excel_round((audit_thr_pct_cfg / 100.0) * tmdt_bt_nodp),
         },
         "options": o,
     }
