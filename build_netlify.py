@@ -17,7 +17,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-APP_VERSION = "2.6.0"
+APP_VERSION = "2.7.0"
 
 
 def _read_git_head_sha(root: Path) -> str:

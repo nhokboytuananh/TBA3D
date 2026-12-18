@@ -57,3 +57,20 @@ Mọi bất thường trong file gốc `ban ve TBA 2026.pdf` đã ghi tại mụ
 5. **`TBA-129` (tr.37)**: hình vẽ `600×600×500` (= 0,18 m³), ghi chú góc phải ghi `0,18 m³` → giữ nguyên.
 6. **`TBA-131` (tr.39)**: hình khai triển thanh xà ghi tổng `1300`, bảng kê ghi `1500` → giữ nguyên cả hai.
 7. **`TBA-135` (tr.43)**: bảng kê tổng chưa mạ ghi `20,76` lớn hơn đã mạ `19,99` → giữ nguyên.
+
+
+---
+
+## 5. Cập nhật Nghiệm thu Độc lập Vòng 2–3–4 (`v2.7.0`)
+
+- **Vòng 2 — Đối chiếu hình học đủ 50/50 tờ duy nhất** (trang 17 & 18 trùng số `TBA-113` được ghi rõ):
+  - Đã kết xuất toàn bộ 50 tờ duy nhất từ đúng cấu hình sinh ra chúng (không còn thiếu tờ nào), dựng ảnh song song & ảnh chồng bán trong suốt đỏ/xanh ở cùng khung A3 `1320×840`, và đối chiếu trực quan 100% trên 5 bảng tổng hợp liên hoàn.
+  - Phát hiện và sửa **22 tờ còn lệch vị trí bảng kê/ghi chú/trục hình** (`TBA-103`, `TBA-103A`, `DZTA-105`, `DZTA-106`, `TBA-107`, `TBA-110`, `TBA-113`, `TBA-115`, `DZTA-115A`, `TBA-116`, `TBA-123`, `TBA-124`, `TBA-126`, `TBA-129`, `TBA-130`, `TBA-131`, `TBA-132`, `TBA-133`, `TBA-134`, `TBA-136`, `TBA-139A`, `TBA-139B`).
+  - **Khôi phục 100% chuỗi kích thước lỗ phụ trên `TBA-139A` (tr.48, IoU `0,854 → 0,968`) và `TBA-139B` (tr.49, IoU `0,946 → 0,957`)** theo ảnh PDF gốc 260 DPI — bãi bỏ hoàn toàn việc lược gọn lỗ phụ ở phiên bản trước:
+    - `TBA-139A`: đủ `90/40`, `70|80|80|80|70`, `90/30/5`, `15`, `50/23`, `365|365`, `60/10`, `183|183|183`, `25|25`, `143|457|457|143`, nóc `255/150/121/50/77/60/100/510`, bách treo `Φ40/22/200/4/20/80/60`, tấm phíp `12/62/35|65|65|35/22|53|53|22`, tấm gỗ công tơ `72|250|72` & `100|250|100`, tấm gỗ TI `4Φ10/350/394/150/190`, lề tủ `38/20/4/56/16`, chốt lề `110/Φ8/25`, lề cửa trong `35/20`, thanh lắp ATN `15/2Φ8/764/786` và chi tiết chốt bản lề `Φ8.2/Φ14/Φ16/15|40|15`.
+    - `TBA-139B`: đủ `22x50=1100`, `21x50=1050`, `25/50/23/35/102`, `45LỗΦ14`, `300/575/150/255/130/20`, `60|45|60|45|60`, `140|80|70|80|70|80|70|80`, `LỗΦ8x25`, `17/35/764`, đáy `1204/200/12/140/Φ35/Φ14/399/799`, cửa trong trái `90/40`, `55|80|80|80|55`, `50/23/60/10/25|25`, `143|457|457|143`, `143|914|143`, `333|565`, cạnh bên `10/510|40|100|40`, chi tiết `9d` khoanh tròn (`65/40/50`), và đầy đủ mặt cắt vỏ `A-A`, `B-B`.
+- **Vòng 3 — Nội dung, xuất PDF/DXF đa cấu hình & cố định Excel 17 sheet**:
+  - Xác nhận 4 cấu hình xuất PDF A3 vector (`420,0 × 297,0 mm`, `0` ảnh raster, `5.599–6.333` nét vector, `30.550–33.831` ký tự chọn được) và DXF tỷ lệ `1:1 mm` (`$DIMLFAC=1.0`): cột đơn 12m (22 tờ), hình II 12m (20 tờ), trụ sắt 12m (19 tờ), đôi dọc 14m (21 tờ); xác nhận `CB-01`/`CB-02` đúng giới hạn.
+  - Sửa nguyên nhân lệch 16/17 sheet Excel trong `engine/exporters.py`: luôn sinh sheet thứ 17 `Do_thi_phu_tai` kể cả khi chưa có danh sách phụ tải chi tiết (`17/17` sheet ở mọi cấu hình, `0` sheet khoá, `704–722` ô nhập mở khoá, `1.390–1.445` công thức sống, `0` lỗi công thức); xác nhận Word `TM1` & `TM2` xuất OOXML hợp lệ.
+- **Vòng 4 — Giao diện sáng đủ 6 tab Desktop & Mobile 390px**:
+  - Tăng độ hiện diện họa tiết vector đường dây/cột điện (`evncpc-light-backdrop.svg`) ở vùng trống mà không che chữ và không phủ lên tờ vẽ 2D CAD; sửa tương phản dòng `Đối chiếu số liệu` trên tab Đồ thị phụ tải (`#cbd5e1 → #1e293b`); xác nhận `0 px` tràn ngang trên đủ 6 tab Desktop & Mobile `390px`, `0` lỗi console/page/network, chuyển đổi cấu hình trụ sắt cập nhật nhất quán 3D/2D/VTTB/Dự toán.

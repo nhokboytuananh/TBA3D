@@ -443,7 +443,10 @@ function renderArmFcoSheet(sheet, catalogMeta, inp, p) {
     return wrapSheetSvg(
       sheet.drawing_no,
       sheet.title,
-      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+        rightX: 676, bomY: 312, colWScale: 1.04, bomFs: 7.5, minRowH: 14.8,
+        notesX: 676, notesY: 514, notesW: 590, notesFs: 8.4,
+      })
     );
   }
 
@@ -517,10 +520,14 @@ function renderArmFcoSheet(sheet, catalogMeta, inp, p) {
     </g>
   `;
 
+  const isSingleFco = variant === 'single' || variant === 'single_16m';
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, isSingleFco ? {
+      rightX: 618, bomY: 266, colWScale: 0.98, bomFs: 7.4, minRowH: 14.4,
+      notesX: 74, notesY: 604, notesW: 510, notesFs: 8.4,
+    } : {
       rightX: 686, bomY: 374, colWScale: 0.96, bomFs: 7.4, minRowH: 14.5,
       notesX: 676, notesY: 544, notesW: 590, notesFs: 8.5,
     })
@@ -564,38 +571,36 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
           ${svgDimChainH(ax0, g.plan_segs || [800, 700, 700, 800], aw / 3000, ay + 48, p, { totalMm: 3000, labelDir: 1, fontSize: 7.2 })}
         </g>
 
-        <!-- Detail (3): CÔ LI Ê (Curved U-strap R=120, W=200, H=50 + Side view 540 hàn điện + Bolt 4) -->
-        <g transform="translate(68, 344)">
-          ${secTitle(165, 0, 'CÔ LI Ê ③ (-6x60, L=400, R=120) & BU LÔNG ④', p, 8.4)}
-          ${svgCalloutBalloon(12, 52, 46, 52, '3', p, { r: 7.8 })}
-          <!-- Curved U-arc R=120 -->
-          <path d="M 46,84 L 46,48 A 34,34 0 0,1 114,48 L 114,84" fill="none" stroke="${p.ink}" stroke-width="4.2"/>
-          <path d="M 46,84 L 46,48 A 34,34 0 0,1 114,48 L 114,84" fill="none" stroke="${p.steelFill}" stroke-width="1.8"/>
-          <text x="80" y="54" fill="${p.dimCyan}" font-size="7.2" font-weight="700" text-anchor="middle">R=120</text>
+        <!-- Detail (3): CÔ LI Ê placed TOP-RIGHT matching PDF p.8! -->
+        <g transform="translate(716, 102)">
+          ${secTitle(165, 0, 'CÔ LI Ê ③ (-6x60, L=400, R=120) & BU LÔNG ④', p, 8.2)}
+          ${svgCalloutBalloon(12, 52, 46, 52, '3', p, { r: 7.6 })}
+          <path d="M 46,84 L 46,48 A 34,34 0 0,1 114,48 L 114,84" fill="none" stroke="${p.ink}" stroke-width="4.0"/>
+          <path d="M 46,84 L 46,48 A 34,34 0 0,1 114,48 L 114,84" fill="none" stroke="${p.bg}" stroke-width="1.8"/>
+          <text x="80" y="54" fill="${p.dimCyan}" font-size="7.0" font-weight="700" text-anchor="middle">R=120</text>
           ${svgWeldSymbol(80, 18, 'Hàn điện h=6', p, 1)}
           ${svgDimV(132, 16, 84, '200', p, 9, p.dimCyan, 7.0)}
-          <!-- Side view of Cô li ê + threaded M16 ends (540) -->
-          <line x1="184" y1="54" x2="328" y2="54" stroke="${p.ink}" stroke-width="2.0"/>
-          <rect x="218" y="46" width="76" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-          ${svgCalloutBalloon(196, 30, 202, 53, '4', p, { r: 7.8 })}
-          ${svgDimH(184, 328, 78, '540', p, 9, p.dimCyan, 7.2)}
+          <line x1="176" y1="54" x2="306" y2="54" stroke="${p.ink}" stroke-width="2.0"/>
+          <rect x="208" y="46" width="68" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          ${svgCalloutBalloon(188, 30, 194, 53, '4', p, { r: 7.4 })}
+          ${svgDimH(176, 306, 78, '540', p, 9, p.dimCyan, 7.2)}
         </g>
 
-        <!-- Detail (2): TẤM ỐP BẮT SỨ (L70x70x7, L=100 + 70x70 angle section) -->
-        <g transform="translate(462, 344)">
-          ${secTitle(96, 0, 'TẤM ỐP BẮT SỨ ② (100)', p, 8.4)}
-          <rect x="24" y="24" width="52" height="34" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-          <circle cx="50" cy="41" r="4.5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05"/>
-          ${svgLeaderCallout(76, 16, 53, 38, 'lỗ Φ22', p, { dir: 1, fontSize: 7.4, bold: true, shelfW: 36 })}
-          ${svgDimH(24, 76, 70, '100', p, 9, p.dimCyan, 6.8)}
-          ${drawAngleSection(112, 24, 34, 7, p)}
-          ${svgDimV(100, 24, 58, '70', p, -5, p.dimCyan, 6.6)}
-          ${svgDimH(112, 146, 70, '70', p, 9, p.dimCyan, 6.6)}
+        <!-- Detail (2): TẤM ỐP BẮT SỨ placed FAR TOP-RIGHT matching PDF p.8! -->
+        <g transform="translate(1078, 102)">
+          ${secTitle(76, 0, 'TẤM ỐP BẮT SỨ ② (100)', p, 8.2)}
+          <rect x="18" y="24" width="48" height="34" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          <circle cx="42" cy="41" r="4.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
+          ${svgLeaderCallout(68, 16, 45, 38, 'lỗ Φ22', p, { dir: 1, fontSize: 7.2, bold: true, shelfW: 36 })}
+          ${svgDimH(18, 66, 70, '100', p, 9, p.dimCyan, 6.8)}
+          ${drawAngleSection(100, 24, 34, 7, p)}
+          ${svgDimV(88, 24, 58, '70', p, -5, p.dimCyan, 6.6)}
+          ${svgDimH(100, 134, 70, '70', p, 9, p.dimCyan, 6.6)}
         </g>
 
         <!-- Detail (1): THANH XÀ ① (L70x70x7, L=3000 — FULL hole chain 30|280|460|700|700|460|280|30!) -->
         ${drawSteelBarDetail(
-          68, 514, 580, 18, 3000,
+          68, 434, 580, 18, 3000,
           g.bar_segs || [30, 280, 460, 700, 700, 460, 280, 30],
           g.bar_holes || '3 lỗ Φ22 + 12 lỗ Φ18',
           'THANH XÀ ① (L70x70x7, L = 3000 — 3 lỗ Φ22 + 12 lỗ Φ18)',
@@ -607,8 +612,8 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
       sheet.drawing_no,
       sheet.title,
       svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
-        rightX: 724, bomY: 274, colWScale: 1.04, bomFs: 7.7, minRowH: 15.5,
-        notesX: 720, notesY: 484, notesW: 560, notesFs: 8.5,
+        rightX: 724, bomY: 306, colWScale: 1.04, bomFs: 7.7, minRowH: 15.5,
+        notesX: 74, notesY: 604, notesW: 560, notesFs: 8.5,
       })
     );
   }
@@ -691,7 +696,10 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
     return wrapSheetSvg(
       sheet.drawing_no,
       sheet.title,
-      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+        rightX: 676, bomY: 316, colWScale: 1.03, bomFs: 7.5, minRowH: 14.8,
+        notesX: 90, notesY: 674, notesW: 540, notesFs: 8.2,
+      })
     );
   }
 
@@ -723,12 +731,16 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
     </g>
   `;
 
+  const isDz106 = sheet.id === 'DZTA-106';
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
-      rightX: 684, bomY: 118, colWScale: 1.12, bomFs: 7.8, minRowH: 16.0,
-      notesX: 676, notesY: 426, notesW: 590, notesFs: 8.6,
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, isDz106 ? {
+      rightX: 660, bomY: 272, colWScale: 1.04, bomFs: 7.6, minRowH: 15.2,
+      notesX: 92, notesY: 612, notesW: 510, notesFs: 8.4,
+    } : {
+      rightX: 660, bomY: 278, colWScale: 1.04, bomFs: 7.6, minRowH: 15.2,
+      notesX: 660, notesY: 504, notesW: 600, notesFs: 8.5,
     })
   );
 }
@@ -802,7 +814,10 @@ function renderArmMbaSheet(sheet, catalogMeta, inp, p) {
     return wrapSheetSvg(
       sheet.drawing_no,
       sheet.title,
-      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+        rightX: 734, bomY: 256, colWScale: 1.04, bomFs: 7.7, minRowH: 15.5,
+        notesX: 74, notesY: 604, notesW: 556, notesFs: 8.5,
+      })
     );
   }
 
@@ -926,8 +941,8 @@ function renderArmMbaSheet(sheet, catalogMeta, inp, p) {
     sheet.drawing_no,
     sheet.title,
     svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
-      rightX: 714, bomY: 428, colWScale: 0.99, minRowH: 13.6, bomFs: 7.3,
-      notesX: 100, notesY: 694, notesW: 525, notesFs: 8.3,
+      rightX: 714, bomY: isSteel130 ? 378 : 408, colWScale: 0.99, minRowH: 13.4, bomFs: 7.3,
+      notesX: 100, notesY: 686, notesW: 525, notesFs: 8.3,
     })
   );
 }
@@ -1037,7 +1052,10 @@ function renderClampMbaSheet(sheet, catalogMeta, inp, p) {
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, variant === 'hinh2' ? {
+      rightX: 660, bomY: 396, colWScale: 1.08, bomFs: 7.6, minRowH: 15.2,
+      notesX: 76, notesY: 616, notesW: 540, notesFs: 8.5,
+    } : {
       rightX: 636, bomY: 446, colWScale: 1.15, bomFs: 7.7, minRowH: 15.5,
       notesX: 138, notesY: 644, notesW: 545, notesFs: 8.6,
     })
@@ -1126,7 +1144,10 @@ function renderArmCabSheet(sheet, catalogMeta, inp, p) {
     return wrapSheetSvg(
       sheet.drawing_no,
       sheet.title,
-      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+        rightX: 656, bomY: 282, colWScale: 1.04, bomFs: 7.5, minRowH: 15.0,
+        notesX: 656, notesY: 506, notesW: 600, notesFs: 8.4,
+      })
     );
   }
 
@@ -1136,6 +1157,8 @@ function renderArmCabSheet(sheet, catalogMeta, inp, p) {
     : null;
 
   const poleCx = isHinh2 ? 342 : 210;
+  const isCabSingleMid = sheet.id === 'TBA-115' || sheet.id === 'DZTA-115A';
+  const barDrawW = isCabSingleMid ? 380 : 560;
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
       ${secTitle(280, 52, `LẮP RÁP ${sheet.title} (${sheet.symbol || sheet.drawing_no})`, p, 9.2)}
@@ -1168,10 +1191,20 @@ function renderArmCabSheet(sheet, catalogMeta, inp, p) {
         `}
       </g>
 
-      <line x1="36" y1="382" x2="696" y2="382" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
+      ${isHinh2 ? `
+        <g transform="translate(756, 114)">
+          ${secTitle(120, 0, 'KHAI TRIỂN CÔ LI Ê ③ & HÀN ĐIỆN', p, 8.2)}
+          <rect x="20" y="24" width="180" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+          <circle cx="34" cy="33" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+          <circle cx="186" cy="33" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+          ${svgDimH(20, 200, 56, '555', p, 9, p.dimCyan, 7.2)}
+        </g>
+      ` : ''}
+
+      <line x1="36" y1="382" x2="${isCabSingleMid ? 492 : 696}" y2="382" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
       <!-- Detail (1): THANH XÀ 1 (Exact hole pattern — 6 holes on TBA-114!) -->
       ${drawSteelBarDetail(
-        68, 412, 560, 18, bar1Len,
+        68, 412, barDrawW, 18, bar1Len,
         g.bar1_segs || [bar1Len],
         g.bar1_holes || '',
         `THANH XÀ 1 (${g.profile || 'L70x70x7'}, L = ${bar1Len} mm)`,
@@ -1179,7 +1212,7 @@ function renderArmCabSheet(sheet, catalogMeta, inp, p) {
       )}
       <!-- Detail (2): ONLY rendered when sheet actually has a second steel bar in BOM! -->
       ${hasBar2 ? drawSteelBarDetail(
-        68, 548, Math.max(280, Math.min(560, Math.round(560 * (bar2Len / Math.max(bar1Len, bar2Len))))), 16, bar2Len,
+        68, 548, Math.max(220, Math.min(barDrawW, Math.round(barDrawW * (bar2Len / Math.max(bar1Len, bar2Len))))), 16, bar2Len,
         g.bar2_segs || [50, Math.max(80, bar2Len - 100), 50],
         g.bar2_holes || `L = ${bar2Len} mm`,
         `THANH XÀ 2 (${g.profile || 'L70x70x7'}, L = ${bar2Len} mm)`,
@@ -1191,7 +1224,13 @@ function renderArmCabSheet(sheet, catalogMeta, inp, p) {
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, isCabSingleMid ? {
+      rightX: 520, bomY: 286, colWScale: 1.06, bomFs: 7.6, minRowH: 15.2,
+      notesX: 520, notesY: 504, notesW: 640, notesFs: 8.5,
+    } : isHinh2 ? {
+      rightX: 660, bomY: 292, colWScale: 1.06, bomFs: 7.6, minRowH: 15.4,
+      notesX: 74, notesY: 586, notesW: 520, notesFs: 8.5,
+    } : {
       rightX: 684, bomY: 118, colWScale: 1.12, bomFs: 7.8, minRowH: 16.0,
       notesX: 676, notesY: 426, notesW: 590, notesFs: 8.6,
     })
@@ -1278,8 +1317,8 @@ function renderFndTcSheet(sheet, catalogMeta, inp, p) {
 
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
-      <!-- 1. Left Column: Elevation of Thanh chống xà MBA erected on 600x500 Concrete Block + Aligned 600x600 Plan below -->
-      <g transform="translate(154, 86)">
+      <!-- 1. Left Column: Elevation of Thanh chống xà MBA erected on 600x500 Concrete Block + Aligned 600x600 Plan below (exact PDF p.37 x=288!) -->
+      <g transform="translate(288, 108)">
         <!-- Vertical Thanh chống xà MBA descending to footing + 45° break cut -->
         <rect x="${wPx / 2 - 7}" y="20" width="14" height="170" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.25"/>
         <line x1="${wPx / 2 - 14}" y1="74" x2="${wPx / 2 + 14}" y2="56" stroke="${p.ink}" stroke-width="1.0"/>
@@ -1306,8 +1345,8 @@ function renderFndTcSheet(sheet, catalogMeta, inp, p) {
         </g>
       </g>
 
-      <!-- 2. Middle Column: Bố trí bulong vào móng (Ground line + 50|250|100 bolt embed + aligned plan) -->
-      <g transform="translate(492, 104)">
+      <!-- 2. Middle Column: Bố trí bulong vào móng (Ground line + 50|250|100 bolt embed + aligned plan — exact PDF p.37 x=626!) -->
+      <g transform="translate(626, 86)">
         ${secTitle(wPx / 2, 0, 'Bố trí bulong vào móng', p, 9.2)}
         <line x1="-10" y1="54" x2="${wPx + 10}" y2="54" stroke="${p.ink}" stroke-width="1.3"/>
         <rect x="-10" y="54" width="${wPx + 20}" height="10" fill="url(#soilHatch)"/>
@@ -1331,7 +1370,7 @@ function renderFndTcSheet(sheet, catalogMeta, inp, p) {
       </g>
 
       <!-- 3. Right Top: Exact Khối lượng & Ghi chú matching PDF p.37 (ZERO orange anomaly text!) -->
-      <g transform="translate(768, 286)" font-size="9.4">
+      <g transform="translate(866, 260)" font-size="9.4">
         <text x="0" y="0" fill="${p.ink}" font-weight="800" text-decoration="underline">Khối lượng :</text>
         <text x="0" y="20" fill="${p.ink}">- Bê tông móng M150, đá 2x4 : ${fmtVn(g.concrete_m3 || 0.18, 2)} m³</text>
         <text x="0" y="38" fill="${p.ink}">- Bulong, đai ốc M18x300 : 02 con</text>

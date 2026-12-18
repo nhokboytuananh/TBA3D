@@ -1730,10 +1730,24 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
 
     # ==========================================================================
     # SHEET 17: Do_thi_phu_tai (Bảng phân bố phụ tải 24h & Đồ thị bậc thang EVN)
+    # Always created so workbook deterministically exports all 17 sheets matching UI!
     # ==========================================================================
     lp = result.get("load_profile") or {}
-    lp_rows = lp.get("rows") or []
+    lp_rows = list(lp.get("rows") or [])
     lp_cfg = lp.get("cfg") or {}
+    if not lp_rows:
+        p_fallback = round(float(elec.get("p_max_kw") or elec.get("p_total_kw") or 100.0), 2)
+        lp_rows = [{
+            "name": "Phụ tải tổng hợp trạm biến áp (mặc định)",
+            "qty": 1,
+            "p_dm_kw": p_fallback,
+            "k_main": 0.85,
+            "k_trial": 0.55,
+            "hours_main": "7-11, 13-17",
+            "hours_trial": "8-11, 14-16",
+            "mask_main": [1 if (7 <= h < 11 or 13 <= h < 17) else 0 for h in range(24)],
+            "mask_trial": [1 if (8 <= h < 11 or 14 <= h < 16) else 0 for h in range(24)],
+        }]
     if lp_rows:
         from openpyxl.chart import ScatterChart, Reference, Series
 

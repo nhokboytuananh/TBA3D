@@ -586,8 +586,8 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
   const yMba = yRole('mba', 488);
   const yCab = yRole('cab', 604);
 
-  const cx1 = isSteel ? 426 : 224;
-  const cx2 = isSteel ? 662 : 648;
+  const cx1 = isSteel ? 426 : (isHinh2 ? 224 : 236);
+  const cx2 = isSteel ? 662 : (isHinh2 ? 648 : 576);
 
   let frontStructure = '';
   let sideStructure = '';
@@ -716,7 +716,7 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
   }
 
   // Elevation markers on left matching PDF p.32-36
-  const elevX = isSteel ? 302 : 96;
+  const elevX = isSteel ? 302 : (isHinh2 ? 96 : 114);
   const elevSvg = elevMap.map((em) => `
     <line x1="${elevX - 42}" y1="${em.y}" x2="${elevX + 6}" y2="${em.y}" stroke="${p.ink}" stroke-width="0.75"/>
     <polygon points="${elevX - 10},${em.y} ${elevX - 13.5},${em.y - 6} ${elevX - 6.5},${em.y - 6}" fill="none" stroke="${p.ink}" stroke-width="0.8"/>
@@ -732,11 +732,11 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       ${svgSectionCutArrow(cx1, isSteel ? yArmTop - 22 : yTop - 14, yGnd + 24, 'A', p, 1)}
       <text x="${cx2}" y="${isSteel ? 140 : 66}" fill="${p.ink}" font-size="9.0" font-weight="700" text-anchor="middle" text-decoration="underline">MẶT CẮT A-A:</text>
     ` : ''}
-    ${g.note ? `<text x="96" y="772" fill="${p.ink}" font-size="8.4" font-weight="700">GHI CHÚ: <tspan font-weight="400">${esc(g.note)}</tspan></text>` : ''}
+    ${g.note ? `<text x="${isHinh2 ? 96 : 330}" y="762" fill="${p.ink}" font-size="8.4" font-weight="700">GHI CHÚ: <tspan font-weight="400">${esc(g.note)}</tspan></text>` : ''}
   `;
 
   // RIGHT HALF: PURE MONOCHROME SĐNL matching PDF p.34 (dashed grid, no title) & PDF p.32/33/35/36 (solid table + title)!
-  const sX = isHinh2 ? 798 : 776;
+  const sX = isHinh2 ? 798 : (isSteel ? 776 : 756);
   const sY = isHinh2 ? 36 : 114;
   const diagX = isHinh2 ? 128 : 88;
   const tblX = isHinh2 ? 260 : 196;

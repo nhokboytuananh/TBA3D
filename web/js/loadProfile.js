@@ -440,7 +440,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
         </div>
       </div>
 
-      <div style="background:#eff6ff;border:1px solid rgba(29,78,216,0.22);border-radius:8px;padding:7px 11px;font-size:12px;color:#cbd5e1;line-height:1.45;">
+      <div style="background:#eff6ff;border:1px solid rgba(29,78,216,0.22);border-radius:8px;padding:7px 11px;font-size:12px;color:#1e293b;line-height:1.45;">
         <strong style="color:#1d4ed8;">ℹ️ Đối chiếu số liệu:</strong>
         <strong>Pmax tính chọn MBA</strong> = <code>ΣPlđ × Ksd × Kđt</code> = <strong>${fmtVnNum(result.load_summary?.p_max_formula_kw)} kW</strong> (${kva}kVA) |
         <strong>Đỉnh 24h tham chiếu</strong>: Chính <strong>${fmtVnNum(sm.p_max_kw)} kW</strong>, Thử <strong>${fmtVnNum(st.p_max_kw)} kW</strong> |

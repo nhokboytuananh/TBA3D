@@ -303,7 +303,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         val = (os.environ.get(env_key) or "").strip()
         if val:
             return {
-                "app_version": "2.6.0",
+                "app_version": "2.7.0",
                 "commit": val[:7],
                 "commit_full": val,
                 "platform": plat,
@@ -326,7 +326,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "app_version": "2.6.0",
+        "app_version": "2.7.0",
         "commit": commit_short,
         "commit_full": commit_full,
         "platform": "fastapi-local",

@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" preserveAspectRatio="xMidYMid slice">
   <defs>
     <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#f7fbff"/>
-      <stop offset="55%" stop-color="#f2f7fe"/>
-      <stop offset="100%" stop-color="#eaf2fc"/>
+      <stop offset="0%" stop-color="#f6faff"/>
+      <stop offset="55%" stop-color="#eff6fe"/>
+      <stop offset="100%" stop-color="#e7f0fc"/>
     </linearGradient>
-    <radialGradient id="sunGlow" cx="78%" cy="18%" r="48%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
-      <stop offset="55%" stop-color="#dbeafe" stop-opacity="0.28"/>
+    <radialGradient id="sunGlow" cx="72%" cy="16%" r="52%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#dbeafe" stop-opacity="0.34"/>
       <stop offset="100%" stop-color="#dbeafe" stop-opacity="0"/>
     </radialGradient>
   </defs>
@@ -16,24 +16,21 @@
   <rect width="1600" height="900" fill="url(#skyGrad)"/>
   <rect width="1600" height="900" fill="url(#sunGlow)"/>
 
-  <!-- Ultra-subtle overhead transmission lines (catenary curves) -->
-  <g fill="none" stroke="#1d4ed8" stroke-linecap="round" opacity="0.065">
-    <path d="M -20,235 Q 420,318 890,260 T 1620,210" stroke-width="1.35"/>
-    <path d="M -20,270 Q 430,362 900,295 T 1620,248" stroke-width="1.15"/>
-    <path d="M -20,312 Q 445,408 915,336 T 1620,290" stroke-width="1.0"/>
-    <path d="M -20,175 Q 640,225 1318,176 T 1620,162" stroke-width="0.9" stroke-dasharray="6,6"/>
+  <!-- Visible yet delicate overhead transmission lines spanning open workspace sky -->
+  <g fill="none" stroke="#1d4ed8" stroke-linecap="round" opacity="0.13">
+    <path d="M -20,210 Q 420,295 960,232 T 1620,188" stroke-width="1.5"/>
+    <path d="M -20,248 Q 435,342 970,270 T 1620,226" stroke-width="1.3"/>
+    <path d="M -20,292 Q 450,390 985,314 T 1620,272" stroke-width="1.15"/>
+    <path d="M -20,152 Q 620,204 1030,156 T 1620,144" stroke-width="1.0" stroke-dasharray="7,6"/>
   </g>
 
-  <!-- Right-side high-voltage lattice transmission tower silhouette (clean architectural line art) -->
-  <g transform="translate(1248, 125)" fill="none" stroke="#1e3a8a" stroke-width="1.3" opacity="0.07">
-    <!-- Tower peak & main legs -->
+  <!-- Center-right high-voltage lattice transmission tower silhouette (clearly visible in open margins of white tabs) -->
+  <g transform="translate(960, 118)" fill="none" stroke="#1e3a8a" stroke-width="1.35" opacity="0.135">
     <polyline points="70,0 50,160 22,560 0,760"/>
     <polyline points="70,0 90,160 118,560 140,760"/>
-    <!-- Top, middle & bottom crossarms -->
     <polygon points="70,48 -28,68 168,68"/>
     <polygon points="56,142 -64,174 204,174 84,142"/>
     <polygon points="48,250 -46,282 186,282 92,250"/>
-    <!-- Lattice X-bracing -->
     <line x1="50" y1="160" x2="90" y2="160"/>
     <line x1="44" y1="250" x2="96" y2="250"/>
     <line x1="38" y1="350" x2="102" y2="350"/>
@@ -50,21 +47,20 @@
     <line x1="109" y1="455" x2="22" y2="560"/>
     <line x1="22" y1="560" x2="128" y2="660"/>
     <line x1="118" y1="560" x2="12" y2="660"/>
-    <!-- Suspended ceramic insulator strings -->
-    <g stroke="#1d4ed8" stroke-width="1.2">
+    <g stroke="#1d4ed8" stroke-width="1.25">
       <line x1="-28" y1="68" x2="-28" y2="96"/>
-      <ellipse cx="-28" cy="76" rx="5" ry="2"/><ellipse cx="-28" cy="83" rx="5" ry="2"/><ellipse cx="-28" cy="90" rx="5" ry="2"/>
+      <ellipse cx="-28" cy="76" rx="5.5" ry="2.2"/><ellipse cx="-28" cy="83" rx="5.5" ry="2.2"/><ellipse cx="-28" cy="90" rx="5.5" ry="2.2"/>
       <line x1="168" y1="68" x2="168" y2="96"/>
-      <ellipse cx="168" cy="76" rx="5" ry="2"/><ellipse cx="168" cy="83" rx="5" ry="2"/><ellipse cx="168" cy="90" rx="5" ry="2"/>
+      <ellipse cx="168" cy="76" rx="5.5" ry="2.2"/><ellipse cx="168" cy="83" rx="5.5" ry="2.2"/><ellipse cx="168" cy="90" rx="5.5" ry="2.2"/>
       <line x1="-64" y1="174" x2="-64" y2="206"/>
-      <ellipse cx="-64" cy="184" rx="5.5" ry="2.2"/><ellipse cx="-64" cy="192" rx="5.5" ry="2.2"/><ellipse cx="-64" cy="200" rx="5.5" ry="2.2"/>
+      <ellipse cx="-64" cy="184" rx="6" ry="2.4"/><ellipse cx="-64" cy="192" rx="6" ry="2.4"/><ellipse cx="-64" cy="200" rx="6" ry="2.4"/>
       <line x1="204" y1="174" x2="204" y2="206"/>
-      <ellipse cx="204" cy="184" rx="5.5" ry="2.2"/><ellipse cx="204" cy="192" rx="5.5" ry="2.2"/><ellipse cx="204" cy="200" rx="5.5" ry="2.2"/>
+      <ellipse cx="204" cy="184" rx="6" ry="2.4"/><ellipse cx="204" cy="192" rx="6" ry="2.4"/><ellipse cx="204" cy="200" rx="6" ry="2.4"/>
     </g>
   </g>
 
-  <!-- Left-side distant pole-mounted distribution substation silhouette -->
-  <g transform="translate(150, 290)" fill="none" stroke="#1e3a8a" stroke-width="1.15" opacity="0.055">
+  <!-- Center-left pole-mounted distribution substation silhouette -->
+  <g transform="translate(390, 290)" fill="none" stroke="#1e3a8a" stroke-width="1.25" opacity="0.11">
     <line x1="48" y1="0" x2="40" y2="590"/>
     <line x1="56" y1="0" x2="64" y2="590"/>
     <line x1="138" y1="0" x2="130" y2="590"/>
@@ -72,19 +68,17 @@
     <rect x="20" y="34" width="154" height="6"/>
     <rect x="20" y="106" width="154" height="6"/>
     <rect x="20" y="246" width="154" height="8"/>
-    <!-- Transformer silhouette -->
     <rect x="66" y="196" width="62" height="50"/>
     <line x1="76" y1="196" x2="76" y2="246"/>
     <line x1="88" y1="196" x2="88" y2="246"/>
     <line x1="100" y1="196" x2="100" y2="246"/>
     <line x1="112" y1="196" x2="112" y2="246"/>
     <line x1="122" y1="196" x2="122" y2="246"/>
-    <!-- LV cabinet silhouette -->
     <rect x="74" y="318" width="46" height="54"/>
     <line x1="94" y1="318" x2="94" y2="372"/>
   </g>
 
-  <!-- Subtle EVN wave arc accent at bottom-right horizon -->
-  <path d="M 0,855 Q 480,820 980,860 T 1600,828 L 1600,900 L 0,900 Z" fill="#1d4ed8" opacity="0.032"/>
-  <path d="M 0,874 Q 540,848 1060,880 T 1600,854 L 1600,900 L 0,900 Z" fill="#0ea5e9" opacity="0.028"/>
+  <!-- Subtle EVN sky-wave horizon accent -->
+  <path d="M 0,852 Q 480,816 980,856 T 1600,824 L 1600,900 L 0,900 Z" fill="#1d4ed8" opacity="0.06"/>
+  <path d="M 0,872 Q 540,844 1060,876 T 1600,850 L 1600,900 L 0,900 Z" fill="#0ea5e9" opacity="0.05"/>
 </svg>
