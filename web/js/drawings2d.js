@@ -506,7 +506,7 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
     <rect x="0" y="0" width="${W}" height="${H}" fill="${p.bg}"/>
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="2"/>
     <rect x="16" y="16" width="${W - 32}" height="${H - 32}" fill="none" stroke="${p.frame}" stroke-width="0.8"/>
-    <text x="${W / 2}" y="38" fill="${p.ink}" font-size="14" font-weight="800" text-anchor="middle">MẶT ĐỨNG CHÍNH &amp; MẶT ĐỨNG CẠNH BỐ TRÍ TBA ${elec.mba_kva}kVA (${esc(vLabel)}) — BV-03</text>
+    <text x="${W / 2}" y="38" fill="${p.ink}" font-size="14" font-weight="800" text-anchor="middle">MẶT ĐỨNG CHÍNH &amp; MẶT ĐỨNG CẠNH BỐ TRÍ TBA ${elec.mba_kva}kVA (${esc(vLabel)}) — PL-03</text>
     <line x1="32" y1="46" x2="${W - 32}" y2="46" stroke="${p.frame}" stroke-width="0.6" opacity="0.4"/>
 
     <rect x="65" y="${gY}" width="${W - 130}" height="100" fill="${p.soilBg}" opacity="${p.mode === 'bw' ? '0' : '0.45'}"/>
@@ -593,10 +593,10 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
       <text x="0" y="16">• Xà &amp; phụ kiện thép SS400 mạ kẽm nhúng nóng ≥80µm (TCVN 5408:2007). Tổng KL thép: <tspan fill="${p.ink}" font-weight="800">${Number(result.structural.total_steel_galv_kg || 0).toFixed(2).replace(/\.?0+$/, '')} kg</tspan> (Xà ${Number(result.structural.crossarm_steel_kg ?? result.structural.total_steel_galv_kg ?? 0).toFixed(2).replace(/\.?0+$/, '')} + Tiếp địa ${Number(result.structural.grounding_steel_kg ?? 0).toFixed(2).replace(/\.?0+$/, '')} kg${hasCap ? `, gồm chụp +${g.pole_cap_height_m}m` : ''}).</text>
       <text x="0" y="31">• Hàn điện que E42 (h=6mm); bulông ≥5.6 (TCVN 1916:1995). Đầu cực MBA/FCO/CSV bọc nắp chụp silicon; khoảng cách ATĐ ≥ ${elec.safety_clearance_m}m.</text>
       <text x="0" y="46">• Cáp hạ thế: ${esc(elec.lv_cable_spec)} luồn Φ105; lắp đủ biển tên trạm, biển cấm trèo &amp; biển số cột.${g.has_approach_span ? ` Nhánh rẽ L=${g.approach_span_m}m: 3×${esc(g.approach_wire_code)} (${g.approach_wire_total_m}m).` : ''}</text>
-      <text x="0" y="61">• Phần móng ngầm vẽ bằng nét khuất đứt kết hợp hatch bê tông đá 2×4 &amp; bê tông lót dày 100mm (chi tiết xem tờ BV-15).</text>
+      <text x="0" y="61">• Phần móng ngầm vẽ bằng nét khuất đứt kết hợp hatch bê tông đá 2×4 &amp; bê tông lót dày 100mm (chi tiết xem tờ PL-04).</text>
     </g>
 
-    ${cadTitleBlock(inp, `MẶT ĐỨNG - BỐ TRÍ TBA ${elec.mba_kva}kVA (${vLabel})`, 'BV-03', '1:50', p, W, H)}
+    ${cadTitleBlock(inp, `MẶT ĐỨNG - BỐ TRÍ TBA ${elec.mba_kva}kVA (${vLabel})`, 'PL-03', '1:50', p, W, H)}
   </svg>`;
 }
 
@@ -2084,7 +2084,7 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
     <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="${p.frame}" stroke-width="2"/>
     <rect x="16" y="16" width="${W - 32}" height="${H - 32}" fill="none" stroke="${p.frame}" stroke-width="0.8"/>
 
-    <text x="38" y="48" fill="${p.ink}" font-size="14.5" font-weight="800">MẶT BẰNG &amp; MẶT CẮT MÓNG CỘT (${esc(fnd.code)}) + MÓNG THANH CHỐNG MBA — BV-15</text>
+    <text x="38" y="48" fill="${p.ink}" font-size="14.5" font-weight="800">MẶT BẰNG &amp; MẶT CẮT MÓNG CỘT (${esc(fnd.code)}) — PL-04</text>
 
     <!-- =============================================================== -->
     <!-- 1. MẶT CẮT ĐỨNG A-A MÓNG CỘT BTLT (TRUE sFnd, aligned with M2!)-->
@@ -2333,7 +2333,7 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
 
     ${svgNotesBox(42, 690, 686, 'GHI CHÚ THI CÔNG MÓNG & CỐT THÉP (B15/M150 · CB300 · TCVN 1651:2018):', STD_NOTES_FOUNDATION, p, 98, 8.1).svg}
 
-    ${cadTitleBlock(inp, `MẶT BẰNG & MẶT CẮT MÓNG CỘT (${fnd.code}) & MÓNG TC-MBA`, 'BV-15', '1:25', p, W, H)}
+    ${cadTitleBlock(inp, `MẶT BẰNG & MẶT CẮT MÓNG CỘT (${fnd.code}) & MÓNG TC-MBA`, 'PL-04', '1:25', p, W, H)}
   </svg>`;
 }
 

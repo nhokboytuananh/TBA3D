@@ -13,13 +13,14 @@ export const SHEET_H = 840;
 
 // ISO 128 / TCVN 8-20 line-weight hierarchy (px at A3 1320x840 ≈ 0.318 mm/px)
 export const LW = {
-  border: 2.2,    // 0.70mm outer frame
-  outline: 1.9,   // 0.60mm nét bao đậm
-  visible: 1.25,  // 0.40mm nét thấy vừa
-  hidden: 0.85,   // 0.25mm nét khuất (dash 6,3)
-  center: 0.65,   // 0.20mm đường tâm (dash 14,3,2,3)
-  dim: 0.65,      // 0.20mm đường kích thước & chú thích mảnh
-  hatch: 0.55,    // 0.18mm hatch vật liệu
+  border: 2.4,    // 0.76mm outer frame
+  outline: 2.15,  // 0.68mm nét bao đậm thiết bị/vỏ tủ
+  visible: 1.4,   // 0.45mm nét thấy vừa (cửa, thiết bị, thanh cái)
+  detail: 1.0,    // 0.32mm nét chi tiết phụ kiện/khe gió/bản lề
+  hidden: 0.9,    // 0.28mm nét khuất (dash 6,3)
+  center: 0.7,    // 0.22mm đường tâm (dash 14,3,2,3)
+  dim: 0.75,      // 0.24mm đường kích thước & chú thích mảnh sắc nét
+  hatch: 0.6,     // 0.19mm hatch vật liệu
 };
 
 export function esc(s) {
@@ -329,7 +330,7 @@ export function cadTitleBlock(inp, drawingTitle, sheetNo, scaleStr, p, w = SHEET
       const ty = 73.5 + idx * 19.5;
       return `
         <text x="6" y="${ty}" fill="${p.ink}" font-size="8.3" font-weight="700">${esc(role)}</text>
-        <text x="130" y="${ty}" fill="${name ? p.ink : p.inkMuted}" font-size="8.3" font-weight="${name ? '700' : '400'}" text-anchor="middle">${esc(name || '(chưa nhập)')}</text>
+        <text x="130" y="${ty}" fill="${name ? p.ink : p.inkMuted}" font-size="8.3" font-weight="${name ? '700' : '400'}" text-anchor="middle">${esc(name || '')}</text>
         <text x="234" y="${ty}" fill="${p.inkMuted}" font-size="7.8" font-style="italic" text-anchor="middle"> </text>
       `;
     }).join('')}
@@ -510,21 +511,43 @@ export function svgWeldSymbol(x, y, label, p, dir = 1) {
 }
 
 /**
- * Horizontal & Vertical dimension lines (crisp TCVN 45-degree ticks!).
+ * Explicit vector 45-degree architectural CAD tick (works identically in Browser SVG, Vector PDF svglib, and DXF!).
  */
-export function svgDimH(x1, x2, y, label, p, offsetLabel = -5, color = null, fontSize = 8.8) {
+function svgCadTick(x, y, color) {
+  const t = 3.2;
+  return `<line x1="${(x - t).toFixed(1)}" y1="${(y + t).toFixed(1)}" x2="${(x + t).toFixed(1)}" y2="${(y - t).toFixed(1)}" stroke="${color}" stroke-width="1.15"/>`;
+}
+
+/**
+ * Horizontal & Vertical dimension lines (crisp explicit vector 45-degree TCVN ticks + optional witness lines!).
+ */
+export function svgDimH(x1, x2, y, label, p, offsetLabel = -5, color = null, fontSize = 8.8, extFromY = null) {
   const c = color || p.dimCyan;
+  const ext = extFromY !== null
+    ? `<line x1="${x1}" y1="${extFromY}" x2="${x1}" y2="${y + (y < extFromY ? -3.5 : 3.5)}" stroke="${c}" stroke-width="0.65"/>
+       <line x1="${x2}" y1="${extFromY}" x2="${x2}" y2="${y + (y < extFromY ? -3.5 : 3.5)}" stroke="${c}" stroke-width="0.65"/>`
+    : `<line x1="${x1}" y1="${y - 3.5}" x2="${x1}" y2="${y + 3.5}" stroke="${c}" stroke-width="0.65"/>
+       <line x1="${x2}" y1="${y - 3.5}" x2="${x2}" y2="${y + 3.5}" stroke="${c}" stroke-width="0.65"/>`;
   return `
-    <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="${LW.dim}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+    ${ext}
+    <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="${LW.dim}"/>
+    ${svgCadTick(x1, y, c)}${svgCadTick(x2, y, c)}
     <text x="${(x1 + x2) / 2}" y="${y + offsetLabel}" fill="${c}" font-size="${fontSize}" font-weight="700" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif">${esc(label)}</text>
   `;
 }
 
-export function svgDimV(x, y1, y2, label, p, offsetLabel = -7, color = null, fontSize = 8.8) {
+export function svgDimV(x, y1, y2, label, p, offsetLabel = -7, color = null, fontSize = 8.8, extFromX = null) {
   const c = color || p.dimCyan;
   const ym = (y1 + y2) / 2;
+  const ext = extFromX !== null
+    ? `<line x1="${extFromX}" y1="${y1}" x2="${x + (x < extFromX ? -3.5 : 3.5)}" y2="${y1}" stroke="${c}" stroke-width="0.65"/>
+       <line x1="${extFromX}" y1="${y2}" x2="${x + (x < extFromX ? -3.5 : 3.5)}" y2="${y2}" stroke="${c}" stroke-width="0.65"/>`
+    : `<line x1="${x - 3.5}" y1="${y1}" x2="${x + 3.5}" y2="${y1}" stroke="${c}" stroke-width="0.65"/>
+       <line x1="${x - 3.5}" y1="${y2}" x2="${x + 3.5}" y2="${y2}" stroke="${c}" stroke-width="0.65"/>`;
   return `
-    <line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="${LW.dim}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+    ${ext}
+    <line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${c}" stroke-width="${LW.dim}"/>
+    ${svgCadTick(x, y1, c)}${svgCadTick(x, y2, c)}
     <text x="${x + offsetLabel}" y="${ym}" fill="${c}" font-size="${fontSize}" font-weight="700" text-anchor="middle" transform="rotate(-90 ${x + offsetLabel} ${ym})" font-family="'Segoe UI', Arial, sans-serif">${esc(label)}</text>
   `;
 }
@@ -616,15 +639,13 @@ export function cadSampleTitleBlock(sheetMeta, catalogMeta, inp, p, w = SHEET_W,
 
   const bottomRightCells = style === 'B'
     ? `
-      <line x1="${leftW}" y1="112" x2="${bw}" y2="112" stroke="${p.frame}" stroke-width="1.0"/>
-      <line x1="${leftW + 96}" y1="112" x2="${leftW + 96}" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
-      <line x1="${leftW + 196}" y1="112" x2="${leftW + 196}" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
-      <text x="${leftW + 48}" y="125" fill="${p.inkMuted}" font-size="7.6" font-weight="700" text-anchor="middle">Tờ số:</text>
-      <text x="${leftW + 48}" y="138" fill="${p.ink}" font-size="9.4" font-weight="800" text-anchor="middle">${esc(sheetMeta?.pdf_page ? String(sheetMeta.pdf_page) : '01')}</text>
-      <text x="${leftW + 146}" y="125" fill="${p.inkMuted}" font-size="7.6" font-weight="700" text-anchor="middle">Ngày:</text>
-      <text x="${leftW + 146}" y="138" fill="${p.ink}" font-size="9.2" font-weight="800" text-anchor="middle">${esc(dateShort)}</text>
-      <text x="${leftW + 253}" y="125" fill="${p.inkMuted}" font-size="7.6" font-weight="700" text-anchor="middle">Ký hiệu:</text>
-      <text x="${leftW + 253}" y="138" fill="${p.hvRed}" font-size="9.8" font-weight="800" text-anchor="middle">${esc(drawNo)}</text>
+      <line x1="${leftW}" y1="100" x2="${bw}" y2="100" stroke="${p.frame}" stroke-width="1.0"/>
+      <line x1="${leftW}" y1="122" x2="${bw}" y2="122" stroke="${p.frame}" stroke-width="0.9"/>
+      <line x1="${leftW + 148}" y1="100" x2="${leftW + 148}" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
+      <text x="${leftW + 8}" y="114.5" fill="${p.ink}" font-size="8.4" font-weight="700">Tỷ lệ :</text>
+      <text x="${leftW + 156}" y="114.5" fill="${p.ink}" font-size="8.4" font-weight="700">Tờ số:</text>
+      <text x="${leftW + 8}" y="136.5" fill="${p.ink}" font-size="8.4" font-weight="700">Ngày :   ${esc(dateShort)}</text>
+      <text x="${leftW + 156}" y="136.5" fill="${p.ink}" font-size="8.4" font-weight="700">Ký hiệu: <tspan fill="${p.hvRed}" font-size="9.4" font-weight="800">${esc(drawNo)}</tspan></text>
     `
     : `
       <line x1="${leftW}" y1="104" x2="${bw}" y2="104" stroke="${p.frame}" stroke-width="1.0"/>
@@ -686,26 +707,37 @@ export function svgSampleBomTable(x, y, bom, p, opts = {}) {
   const lineH = fs + 2.6;
   const padX = 4;
 
-  const colDefs = hasUnit
+  const colCount = Array.isArray(bom.cols) && bom.cols.length ? bom.cols.length : (hasUnit ? 8 : 7);
+  const colDefs = (hasUnit && colCount === 8)
     ? [
-        { label: bom.cols?.[0] || 'STT', w: Math.round(26 * scaleW), align: 'center' },
-        { label: bom.cols?.[1] || 'Tên chi tiết', w: Math.round(166 * scaleW), align: 'left' },
-        { label: bom.cols?.[2] || 'Quy cách', w: Math.round(92 * scaleW), align: 'center' },
-        { label: bom.cols?.[3] || 'KT (mm)', w: Math.round(58 * scaleW), align: 'center' },
-        { label: bom.cols?.[4] || 'ĐVT', w: Math.round(36 * scaleW), align: 'center' },
+        { label: bom.cols?.[0] || 'STT', w: Math.round(24 * scaleW), align: 'center' },
+        { label: bom.cols?.[1] || 'Tên chi tiết', w: Math.round(156 * scaleW), align: 'left' },
+        { label: bom.cols?.[2] || 'Quy cách', w: Math.round(90 * scaleW), align: 'center' },
+        { label: bom.cols?.[3] || 'KT (mm)', w: Math.round(56 * scaleW), align: 'center' },
+        { label: bom.cols?.[4] || 'ĐVT', w: Math.round(34 * scaleW), align: 'center' },
         { label: bom.cols?.[5] || 'SL', w: Math.round(30 * scaleW), align: 'center' },
-        { label: bom.cols?.[6] || 'Đơn vị', w: Math.round(58 * scaleW), align: 'right' },
-        { label: bom.cols?.[7] || 'Toàn bộ', w: Math.round(62 * scaleW), align: 'right', bold: true },
+        { label: bom.cols?.[6] || 'Đơn vị', w: Math.round(64 * scaleW), align: 'right' },
+        { label: bom.cols?.[7] || 'Toàn bộ', w: Math.round(66 * scaleW), align: 'right', bold: true },
       ]
-    : [
-        { label: bom.cols?.[0] || 'STT', w: Math.round(28 * scaleW), align: 'center' },
-        { label: bom.cols?.[1] || 'Tên chi tiết', w: Math.round(182 * scaleW), align: 'left' },
-        { label: bom.cols?.[2] || 'Nguyên liệu và quy cách', w: Math.round(104 * scaleW), align: 'center' },
-        { label: bom.cols?.[3] || 'Kích thước (mm)', w: Math.round(62 * scaleW), align: 'center' },
-        { label: bom.cols?.[4] || 'SL', w: Math.round(32 * scaleW), align: 'center' },
-        { label: bom.cols?.[5] || 'Đơn vị', w: Math.round(58 * scaleW), align: 'right' },
-        { label: bom.cols?.[6] || 'Toàn bộ', w: Math.round(62 * scaleW), align: 'right', bold: true },
-      ];
+    : (hasUnit && colCount === 7)
+      ? [
+          { label: bom.cols?.[0] || 'Stt', w: Math.round(26 * scaleW), align: 'center' },
+          { label: bom.cols?.[1] || 'Tên chi tiết', w: Math.round(176 * scaleW), align: 'left' },
+          { label: bom.cols?.[2] || 'Quy cách', w: Math.round(108 * scaleW), align: 'center' },
+          { label: bom.cols?.[3] || 'Đ.V.T', w: Math.round(42 * scaleW), align: 'center' },
+          { label: bom.cols?.[4] || 'Số lượng', w: Math.round(38 * scaleW), align: 'center' },
+          { label: bom.cols?.[5] || 'Đơn vị', w: Math.round(64 * scaleW), align: 'right' },
+          { label: bom.cols?.[6] || 'Toàn bộ', w: Math.round(66 * scaleW), align: 'right', bold: true },
+        ]
+      : [
+          { label: bom.cols?.[0] || 'STT', w: Math.round(28 * scaleW), align: 'center' },
+          { label: bom.cols?.[1] || 'Tên chi tiết', w: Math.round(176 * scaleW), align: 'left' },
+          { label: bom.cols?.[2] || 'Nguyên liệu và quy cách', w: Math.round(102 * scaleW), align: 'center' },
+          { label: bom.cols?.[3] || 'Kích thước (mm)', w: Math.round(60 * scaleW), align: 'center' },
+          { label: bom.cols?.[4] || 'SL', w: Math.round(30 * scaleW), align: 'center' },
+          { label: bom.cols?.[5] || 'Đơn vị', w: Math.round(62 * scaleW), align: 'right' },
+          { label: bom.cols?.[6] || 'Toàn bộ', w: Math.round(64 * scaleW), align: 'right', bold: true },
+        ];
 
   const totalW = colDefs.reduce((s, c) => s + c.w, 0);
   const titleH = 21;
@@ -840,17 +872,23 @@ export function svgDimChainH(x0, segsMm, scalePxPerMm, y, p, opts = {}) {
   let cx = x0;
   let out = '';
   if (extY !== null) {
-    out += `<line x1="${cx}" y1="${extY}" x2="${cx}" y2="${y + dir * -4}" stroke="${p.dimCyan}" stroke-width="0.55" opacity="0.75"/>`;
+    out += `<line x1="${cx}" y1="${extY}" x2="${cx}" y2="${y + dir * -4}" stroke="${p.dimCyan}" stroke-width="0.65"/>`;
+  } else {
+    out += `<line x1="${cx}" y1="${y - 3.5}" x2="${cx}" y2="${y + 3.5}" stroke="${p.dimCyan}" stroke-width="0.65"/>`;
   }
+  out += svgCadTick(cx, y, p.dimCyan);
   segsMm.forEach((mm) => {
     const w = Number(mm || 0) * scalePxPerMm;
     const nx = cx + w;
     if (extY !== null) {
-      out += `<line x1="${nx}" y1="${extY}" x2="${nx}" y2="${y + dir * -4}" stroke="${p.dimCyan}" stroke-width="0.55" opacity="0.75"/>`;
+      out += `<line x1="${nx}" y1="${extY}" x2="${nx}" y2="${y + dir * -4}" stroke="${p.dimCyan}" stroke-width="0.65"/>`;
+    } else {
+      out += `<line x1="${nx}" y1="${y - 3.5}" x2="${nx}" y2="${y + 3.5}" stroke="${p.dimCyan}" stroke-width="0.65"/>`;
     }
     const labelY = dir < 0 ? y - 4 : y + 10.5;
-    out += `<line x1="${cx}" y1="${y}" x2="${nx}" y2="${y}" stroke="${p.dimCyan}" stroke-width="${LW.dim}" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>`;
-    out += `<text x="${(cx + nx) / 2}" y="${labelY}" fill="${p.dimCyan}" font-size="${w < 22 ? fs - 1.0 : fs}" font-weight="700" text-anchor="middle">${esc(String(mm))}</text>`;
+    out += `<line x1="${cx}" y1="${y}" x2="${nx}" y2="${y}" stroke="${p.dimCyan}" stroke-width="${LW.dim}"/>`;
+    out += svgCadTick(nx, y, p.dimCyan);
+    out += `<text x="${(cx + nx) / 2}" y="${labelY}" fill="${p.dimCyan}" font-size="${w < 22 ? Math.max(6.8, fs - 0.8) : fs}" font-weight="700" text-anchor="middle">${esc(String(mm))}</text>`;
     cx = nx;
   });
   if (opts.showTotal !== false && segsMm.length > 1) {
@@ -865,7 +903,10 @@ export function svgDimChainH(x0, segsMm, scalePxPerMm, y, p, opts = {}) {
  * so PDF TOC bookmarks and DXF sheet labels match the exact sample drawing number & title.
  */
 export function wrapSheetSvg(sheetNo, sheetTitle, innerSvg, w = SHEET_W, h = SHEET_H, extraAttrs = '') {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" data-sheet-no="${esc(sheetNo)}" data-sheet-title="${esc(sheetTitle)}" ${extraAttrs}>${innerSvg}</svg>`;
+  const hasScale = /data-cad-mm-per-px\s*=/.test(extraAttrs || '');
+  // Standard A3 landscape (420 x 297 mm) true mm-per-px fallback when sheet does not pass a bespoke 1:1 mm factor
+  const defaultScaleAttr = hasScale ? '' : ` data-cad-mm-per-px="${(420 / w).toFixed(8)}"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-sheet-no="${esc(sheetNo)}" data-sheet-title="${esc(sheetTitle)}"${defaultScaleAttr} ${extraAttrs}>${innerSvg}</svg>`;
 }
 
 /**

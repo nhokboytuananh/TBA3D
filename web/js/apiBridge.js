@@ -353,7 +353,7 @@ bytes(export_dxf_bytes(calculate_substation(json.loads(_req_params_json))))
   throw new Error('Không hỗ trợ endpoint: ' + endpoint);
 }
 
-async function svgStringToCanvasDataUrl(svgStr, widthPx = 2380, heightPx = 1682) {
+async function svgStringToCanvasDataUrl(svgStr, widthPx = 3508, heightPx = 2480) {
   let cleanSvg = svgStr;
   if (!/xmlns=/.test(cleanSvg)) {
     cleanSvg = cleanSvg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
@@ -379,7 +379,7 @@ async function svgStringToCanvasDataUrl(svgStr, widthPx = 2380, heightPx = 1682)
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, widthPx, heightPx);
     ctx.drawImage(img, 0, 0, widthPx, heightPx);
-    return canvas.toDataURL('image/jpeg', 0.94);
+    return canvas.toDataURL('image/png');
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -429,8 +429,8 @@ export async function apiExportPdfDrawings(svgs, filename, title, onStatus, page
   const pgW = isA4 ? 297 : 420;
   const pgH = isA4 ? 210 : 297;
   const marginMm = isA4 ? 8 : 5;
-  const pxW = isA4 ? 2120 : 2380;
-  const pxH = isA4 ? 1240 : 1682;
+  const pxW = isA4 ? 2480 : 3508;
+  const pxH = isA4 ? 1754 : 2480;
 
   onStatus?.(`Đang kết xuất ${svgs.length} trang PDF khổ ${fmt.toUpperCase()} ngang trực tiếp trên trình duyệt...`);
   await loadScriptOnce(JSPDF_CDN);
@@ -454,7 +454,7 @@ export async function apiExportPdfDrawings(svgs, filename, title, onStatus, page
     if (i > 0) pdf.addPage(fmt, 'landscape');
     onStatus?.(`Đang kết xuất trang ${i + 1}/${svgs.length}...`);
     const dataUrl = await svgStringToCanvasDataUrl(svgs[i], pxW, pxH);
-    pdf.addImage(dataUrl, 'JPEG', offX, offY, drawW, drawH, undefined, 'FAST');
+    pdf.addImage(dataUrl, 'PNG', offX, offY, drawW, drawH, undefined, 'FAST');
   }
   return pdf.output('blob');
 }

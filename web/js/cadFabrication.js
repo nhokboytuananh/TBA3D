@@ -141,7 +141,7 @@ export function renderSitePlanSVG(result, paperTheme = 'paper') {
 
   return `
   <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="cad-svg" xmlns="http://www.w3.org/2000/svg">
-    ${svgSheetFrame(p, `MẶT BẰNG TỔNG THỂ BỐ TRÍ TRẠM BIẾN ÁP ${elec.mba_kva}kVA (${elec.voltage_label || '22/0.4kV'})`, 'BV-02', W, H)}
+    ${svgSheetFrame(p, `MẶT BẰNG TỔNG THỂ BỐ TRÍ TRẠM BIẾN ÁP ${elec.mba_kva}kVA (${elec.voltage_label || '22/0.4kV'})`, 'PL-02', W, H)}
 
     <!-- North Arrow (top-left of plan) -->
     <g transform="translate(88, 112)" font-family="'Segoe UI', Arial, sans-serif">
@@ -254,7 +254,7 @@ export function renderSitePlanSVG(result, paperTheme = 'paper') {
       '5. Sau thi công phải lắp đủ biển tên trạm, biển cấm trèo, biển báo điện áp cao và vạch mốc an toàn.',
     ], p, 62, 8.3).svg}
 
-    ${cadTitleBlock(inp, `MẶT BẰNG TỔNG THỂ BỐ TRÍ TBA ${elec.mba_kva}kVA`, 'BV-02', '1:50', p, W, H)}
+    ${cadTitleBlock(inp, `MẶT BẰNG TỔNG THỂ BỐ TRÍ TBA ${elec.mba_kva}kVA`, 'PL-02', '1:50', p, W, H)}
   </svg>`;
 }
 

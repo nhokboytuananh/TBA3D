@@ -1824,6 +1824,26 @@ function renderSpecView(result) {
         <li><strong>Điều kiện tự nhiên (QCVN 02:2022/BXD):</strong> Áp lực gió W₀ = ${s.wind_pressure_dan} daN/m², hệ số khí động Cx = ${s.wind_drag_coeff ?? 1.2}, diện tích chắn gió thùng MBA = ${s.mba_wind_area_m2 ?? '-'} m², nhiệt độ thiết kế ${inp.ambient_temp_c || 45}°C, đường rò cách điện ≥ 31 mm/kV.</li>
         <li><strong>Phía trung áp (${vLabel}):</strong> Cầu chì tự rơi ${e.fco_code} (dây chảy ${e.fuse_code}), chống sét van ${e.la_code} (${e.la_mount === 'mba_lid' ? 'lắp trên nắp MBA qua giá TĐ-CSV L50x50x5' : 'lắp trên xà XSĐ-CSV'}), dây đồng bọc ${e.hv_cable_spec}, đấu nối ${inp.hotline_construction ? 'Hotline bằng cụm đấu rẽ CĐRB-50' : 'cắt điện công tác'}${s.approach_span?.enabled ? ` từ trụ gần nhất dài <strong>${s.approach_span.span_m}m</strong> (3×${s.approach_span.wire_code} = ${s.approach_span.wire_total_m}m, 06 chuỗi néo)` : ''}.</li>
         <li><strong>Phía hạ áp (${e.voltage_lv_kv}kV):</strong> I2đm = ${e.i2_dm_a}A (400V), dòng quá tải ngắn hạn MBA (×${e.overload_factor ?? 1.4}) Imax = ${e.i2_max_overload_a}A, Isc = ${e.i_sc_lv_ka}kA. Cáp đồng đơn lõi CXV 0,6kV: <strong>${e.lv_cable_spec}</strong> (tổng ${e.lv_total_cores || 4} sợi đơn, Icp = ${e.lv_cable_amp_total_a}A &gt; Imax). Tủ hạ thế KT (${e.cabinet_size_mm})mm IP55, <strong>AT-${e.mccb_a}A</strong> (≥ I2đm bảo vệ dòng làm việc liên tục định mức), 03 TI ${e.ti_ratio} cấp 0,5, thanh cái đồng ${e.busbar_spec}.</li>
+        ${(() => {
+          const lay = e.cabinet_layout || {};
+          const clr = result.structural?.clearances || result.geometry?.clearances || {};
+          if (!lay.cab_w_mm) return '';
+          const reqTotalW = (lay.metering_bay_w_mm || 0) + (lay.total_wall_mm ?? 55) + (lay.required_dist_bay_w_mm || 0);
+          const wCheck = lay.fits_width
+            ? `<span style="color:var(--green,#10b981);font-weight:700">ĐẠT</span> (dư ${Math.abs(Math.round(lay.overflow_w_mm || 0))} mm)`
+            : `<span style="color:var(--red,#ef4444);font-weight:700">THIẾU ${Math.ceil(lay.overflow_w_mm || 0)} mm</span> (đề xuất W ≥ ${lay.recommended_cab_w_mm} mm)`;
+          const hCheck = lay.fits_height
+            ? `<span style="color:var(--green,#10b981);font-weight:700">ĐẠT</span> (dư ${Math.abs(Math.round(lay.overflow_h_mm || 0))} mm)`
+            : `<span style="color:var(--red,#ef4444);font-weight:700">THIẾU ${Math.ceil(lay.overflow_h_mm || 0)} mm</span> (đề xuất H ≥ ${lay.recommended_cab_h_mm} mm)`;
+          const clrParts = [
+            clr.hv_phase_spacing_mm != null ? `khoảng cách pha-pha ${clr.hv_phase_spacing_mm}mm (≥ ${clr.hv_phase_min_mm || 350}mm)` : null,
+            clr.fco_to_mba_top_mm != null ? `FCO đến đỉnh sứ MBA ${clr.fco_to_mba_top_mm}mm` : null,
+            clr.mba_to_pole_mm != null ? `vỏ MBA đến mặt cột ${clr.mba_to_pole_mm}mm` : null,
+            clr.cab_to_mba_mm != null ? `nóc tủ HT đến đáy xà MBA ${clr.cab_to_mba_mm}mm` : null,
+            clr.pole_to_footing_edge_mm != null ? `mép cột đến mép móng ${clr.pole_to_footing_edge_mm}mm` : null,
+          ].filter(Boolean).join('; ');
+          return `<li><strong>Kiểm tra lắp đặt Tủ hạ thế 1:1 &amp; Khoảng cách an toàn:</strong> Ngăn đo đếm W_đo = ${lay.metering_bay_w_mm}mm, ngăn phân phối W_pp = ${lay.dist_bay_w_mm}mm (tổng vách ${lay.total_wall_mm ?? 55}mm); AT tổng ${e.mccb_a}A (${lay.main_mccb_w_mm}×${lay.main_mccb_h_mm}mm) &amp; ${lay.branch_count} AT nhánh ${lay.branch_mccb_a}A (${lay.branch_mccb_w_mm}×${lay.branch_mccb_h_mm}mm, khe hở ${lay.actual_gap_mm}mm). Kiểm tra bề rộng (${lay.cab_w_mm}mm / yêu cầu ${reqTotalW}mm): ${wCheck}; chiều cao (${lay.cab_h_mm}mm / yêu cầu ${lay.required_h_mm}mm): ${hCheck}.${clrParts ? ` Khoảng cách an toàn lắp dựng: ${clrParts}.` : ''}</li>`;
+        })()}
         <li><strong>Tổn hao MBA (TCCS 01:2023/EVN):</strong> Po = ${e.po_w}W, Pk = ${e.pk_w}W, Uk = ${e.uk_pct}%, độ ồn ≤ ${e.noise_db}dB, hiệu suất = ${e.efficiency_pct}%, tổn thất năm ${fmtNum(e.annual_loss_kwh, 0)} kWh/năm.</li>
       </ul>
 

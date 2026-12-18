@@ -42,7 +42,7 @@
 
 | Trang | Bản vẽ số | Tên bản vẽ nguyên văn | Ký hiệu | Khung tên | Biến thể áp dụng | Kích thước chính & KL sau trừ (đã mạ) |
 |---:|---|---|---|---|---|---|
-| 1 | `TBA-101` | THANH CHỐNG MBA | `TC-MBA` | A | Cột đơn / Cột đôi / Cột II / Cột đôi dọc | `U160x68x5 L=4000`, `L70x70x7 L=610 & 600`, `U14x200x90 x2` — **71,79 kg** (chưa trừ 72,39) |
+| 1 | `TBA-101` | THANH CHỐNG MBA | `TC-MBA` | A | Cột đơn / Cột đôi / Cột đôi dọc *(Cột II & Cột sắt không dùng)* | `U160x68x5 L=4000`, `L70x70x7 L=610 & 600`, `U14x200x90 x2` — **71,79 kg** (chưa trừ 72,39) |
 | 2 | `TBA-102` | XÀ ĐỠ FCO CỘT ĐÔI | `XĐFCO - 2` | A | Cột đôi (12/14/16m) | `2×L70x70x7 L=1850`, `L50x50x5 L=939 & 302`, `3×-8x80 L=726` — **48,2 kg** (49,69) |
 | 3 | `TBA-103` | XÀ FCO CỘT ĐƠN | `XĐ-FCO-1` | A | Cột đơn 10,5/12/14m | `2×L70x70x7 L=1850`, `L50x50x5 L=939 & 302`, `3×-8x80 L=510` — **43,90 kg** (45,40) |
 | 4 | `TBA-103A` | XÀ FCO CỘT ĐƠN | `XĐ-FCO-1-16m` | A | Cột đơn ≥16m | `2×L70x70x7 L=1850`, `L50x50x5 L=949 & 312`, `3×-8x80 L=520` — **44,135 kg** (45,635) |

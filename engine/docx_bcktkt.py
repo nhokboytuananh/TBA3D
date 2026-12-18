@@ -430,6 +430,28 @@ def _extract_ctx(result: Dict[str, Any]) -> Dict[str, Any]:
             f"Dây trung tính dùng cáp đồng 1 lõi bọc 0,6kV XLPE/PVC CXV-{lv_n_mm2} mm² ({lv_cable_spec})."
         )
 
+    lay = elec.get("cabinet_layout") or {}
+    clr = (result.get("geometry") or {}).get("clearances") or struct.get("clearances") or {}
+    if lay.get("cab_w_mm"):
+        req_total_w = int((lay.get("metering_bay_w_mm") or 0) + (lay.get("total_wall_mm") or 55) + (lay.get("required_dist_bay_w_mm") or 0))
+        w_res = f"ĐẠT (dư {abs(round(lay.get('overflow_w_mm') or 0))}mm)" if lay.get("fits_width") else f"THIẾU {round(lay.get('overflow_w_mm') or 0)}mm (khuyến nghị ≥ {lay.get('recommended_cab_w_mm')}mm)"
+        h_res = f"ĐẠT (dư {abs(round(lay.get('overflow_h_mm') or 0))}mm)" if lay.get("fits_height") else f"THIẾU {round(lay.get('overflow_h_mm') or 0)}mm (khuyến nghị ≥ {lay.get('recommended_cab_h_mm')}mm)"
+        clr_bits = []
+        if clr.get("hv_phase_spacing_mm") is not None:
+            clr_bits.append(f"khoảng cách pha-pha {clr['hv_phase_spacing_mm']}mm")
+        if clr.get("cab_to_mba_mm") is not None:
+            clr_bits.append(f"nóc tủ đến đáy xà MBA {clr['cab_to_mba_mm']}mm")
+        if clr.get("mba_to_pole_mm") is not None:
+            clr_bits.append(f"vỏ MBA đến mặt cột {clr['mba_to_pole_mm']}mm")
+        lv_fit_sentence = (
+            f" Kiểm tra bố trí 1:1 tủ HT ({elec.get('cabinet_size_mm')}mm): ngăn đo đếm {lay.get('metering_bay_w_mm')}mm, "
+            f"ngăn phân phối {lay.get('dist_bay_w_mm')}mm ({lay.get('branch_count')} AT nhánh {lay.get('branch_mccb_a')}A, khe hở {lay.get('actual_gap_mm')}mm); "
+            f"bề rộng {lay.get('cab_w_mm')}/{req_total_w}mm — {w_res}; chiều cao {lay.get('cab_h_mm')}/{lay.get('required_h_mm')}mm — {h_res}"
+            + (f" ({', '.join(clr_bits)})." if clr_bits else ".")
+        )
+    else:
+        lv_fit_sentence = ""
+
     return {
         "inp": inp,
         "load_s": load_s,
@@ -463,6 +485,7 @@ def _extract_ctx(result: Dict[str, Any]) -> Dict[str, Any]:
         "wind_zone": wind_zone,
         "soil_rho": soil_rho,
         "lv_cable_sentence": lv_cable_sentence,
+        "lv_fit_sentence": lv_fit_sentence,
         "core_type": elec.get("core_type", "amorphous"),
     }
 
@@ -529,7 +552,7 @@ def _apply_common_tba_replacements(doc: Document, ctx: Dict[str, Any]) -> None:
         (r"chống sét van \(LA\) 18kV", f"chống sét van ({elec['la_code']})", True),
         (r"cáp đồng bọc PVC/XLPE 12,7/24kV M50 mm2", elec["hv_cable_spec"], True),
         # LV cabinet, MCCB, CT, and authentic EVNCPC single-core CXV drop cable
-        (r"Áptômát lộ tổng là loại 630A - 600V\.", f"Áptômát lộ tổng là loại AT-{elec['mccb_a']}A - 600V.", True),
+        (r"Áptômát lộ tổng là loại 630A - 600V\.", f"Áptômát lộ tổng là loại AT-{elec['mccb_a']}A - 600V.{ctx.get('lv_fit_sentence', '')}", True),
         (r"biến dòng điện hạ áp 600/5A", f"biến dòng điện hạ áp {elec['ti_ratio']}", True),
         (
             r"Dây pha dùng cáp đồng bọc 0,6kV XLPE/PVC 240 mm2\.\s*Dây trung tính dùng cáp đồng bọc 0,6kV XLPE/PVC 120 mm2\.",

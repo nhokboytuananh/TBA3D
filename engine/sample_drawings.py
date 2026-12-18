@@ -252,11 +252,11 @@ def select_sample_drawings(
         tc_fnd_id = "TBA-129"
     elif station_type == "treo_2cot_hinh2":
         structural_arm_ids = [
-            "TBA-101", "TBA-104", "TBA-107", "TBA-110",
+            "TBA-104", "TBA-107", "TBA-110",
             "TBA-113", "TBA-116", "TBA-117",
         ]
         sdnl_id = "TBA-125"
-        tc_fnd_id = "TBA-129"
+        tc_fnd_id = None
     elif station_type == "treo_cot_doi_doc":
         structural_arm_ids = [
             "TBA-101", "TBA-137", "TBA-136", "TBA-134",
@@ -266,11 +266,11 @@ def select_sample_drawings(
         tc_fnd_id = "TBA-129"
     elif station_type == "treo_cot_sat":
         structural_arm_ids = [
-            "TBA-101", "TBA-133", "TBA-132", "TBA-130",
+            "TBA-133", "TBA-132", "TBA-130",
             "TBA-131", "TBA-117",
         ]
         sdnl_id = "TBA-127"
-        tc_fnd_id = "TBA-129"
+        tc_fnd_id = None
     else:
         st_label = "Trạm giàn 2 cột (có sàn thao tác)" if station_type == "gian_2cot" else "Trạm bệt / Kiosk hợp bộ"
         warnings.append({
@@ -282,6 +282,10 @@ def select_sample_drawings(
                 "Chương trình không tự bịa số hiệu TBA-xxx; chỉ hiển thị các tờ bổ sung của chương trình và tờ mẫu áp dụng được (tiếp địa / vỏ tủ ≤400kVA)."
             ),
         })
+
+    # Respect la_mount setting: TBA-117 (TĐ-CSV) is specifically the MBA-lid surge arrester bracket.
+    if station_has_sample and la_mount == "crossarm" and "TBA-117" in structural_arm_ids:
+        structural_arm_ids = [sid for sid in structural_arm_ids if sid != "TBA-117"]
 
     # Grounding plan sheet
     grounding_sheet_id = GROUNDING_SAMPLE_MAP.get(grounding_type)
