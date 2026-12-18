@@ -40,19 +40,33 @@ function recordEvent(name) {
  *  - 3D tab: opacity ONLY (keeps WebGL canvas mounted & preserves camera)
  */
 const _tabAnims = new WeakMap();
-export function animateTabEnter(paneEl, is3D = false) {
+export function resetPaneInlineStyles(paneEl) {
   if (!paneEl) return;
   const prev = _tabAnims.get(paneEl);
   if (prev && typeof prev.stop === 'function') prev.stop();
+  _tabAnims.delete(paneEl);
+  paneEl.style.opacity = '';
+  paneEl.style.transform = '';
+}
+
+export function animateTabEnter(paneEl, is3D = false) {
+  if (!paneEl) return;
+  resetPaneInlineStyles(paneEl);
   recordEvent(is3D ? 'tab:3d' : 'tab:enter');
 
   if (prefersReducedMotion()) {
-    paneEl.style.opacity = '1';
+    // Let CSS .view-pane.active own final opacity/visibility (never leave stale inline opacity!)
+    paneEl.style.opacity = '';
     paneEl.style.transform = '';
     return;
   }
 
   let ctrl;
+  const clearAfterFinish = () => {
+    if (_tabAnims.get(paneEl) !== ctrl) return;
+    paneEl.style.opacity = '';
+    paneEl.style.transform = '';
+  };
   if (is3D) {
     paneEl.style.transform = '';
     paneEl.style.opacity = '0';
@@ -63,9 +77,6 @@ export function animateTabEnter(paneEl, is3D = false) {
       {
         duration: 0.3,
         ease: [0.22, 1, 0.36, 1],
-        onComplete: () => {
-          paneEl.style.opacity = '1';
-        },
       }
     );
   } else {
@@ -78,14 +89,13 @@ export function animateTabEnter(paneEl, is3D = false) {
       {
         duration: 0.3,
         ease: [0.22, 1, 0.36, 1],
-        onComplete: () => {
-          paneEl.style.opacity = '1';
-          paneEl.style.transform = '';
-        },
       }
     );
   }
   _tabAnims.set(paneEl, ctrl);
+  Promise.resolve(ctrl?.finished ?? ctrl).then(() => {
+    requestAnimationFrame(clearAfterFinish);
+  }).catch(() => {});
 }
 
 /**

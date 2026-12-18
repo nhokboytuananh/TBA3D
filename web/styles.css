@@ -636,13 +636,26 @@ details.section:not([open]) summary { border-radius: 8px; border-bottom: none; }
   display: flex; flex-direction: column;
   width: 100%; height: 100%; min-width: 0; min-height: 0;
   opacity: 0; pointer-events: none; visibility: hidden; z-index: 0;
+  overflow: hidden; isolation: isolate;
 }
 .view-pane.active {
   opacity: 1; pointer-events: auto; visibility: visible; z-index: 2;
   will-change: opacity, transform;
 }
-#view3d { visibility: visible; }
-#view3d:not(.active) { opacity: 0; pointer-events: none; z-index: 0; }
+#view3d { visibility: visible; overflow: hidden; isolation: isolate; }
+#view3d:not(.active) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+}
+#view3d:not(.active) .cad3d-label-layer,
+#view3d:not(.active) .dim-label,
+#view3d:not(.active) .inspect-card,
+#view3d:not(.active) .viewport-hint {
+  display: none !important;
+  visibility: hidden !important;
+}
 .view-pane.is-fullscreen {
   position: fixed; inset: 0; z-index: 95; width: 100vw; height: 100vh;
   background: var(--bg-app); opacity: 1; pointer-events: auto; visibility: visible;
@@ -1958,20 +1971,48 @@ body {
 ::-webkit-scrollbar-thumb { background: rgba(29, 78, 216, 0.28); border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(29, 78, 216, 0.52); }
 
-/* Frosted Translucent White Topbar with EVNCPC tri-color top hairline */
+/* Rich Electric-Utility EVNCPC Topbar (Bright EVN Sky Gradient + Power-Line Waves & Lightning Flanks) */
 .topbar {
   height: 54px;
   gap: 8px;
   padding: 0 11px;
-  background: rgba(255, 255, 255, 0.78);
+  background: linear-gradient(90deg, #d7e9ff 0%, #e7f2ff 18%, #f3f9ff 50%, #e7f2ff 82%, #d7e9ff 100%);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-top: 2.5px solid transparent;
   border-image: linear-gradient(90deg, #1d4ed8 0%, #0284c7 48%, #dc2626 80%, #facc15 100%) 1;
-  border-bottom: 1px solid rgba(29, 78, 216, 0.2);
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  border-bottom: 1.5px solid rgba(29, 78, 216, 0.24);
+  box-shadow: 0 4px 18px rgba(29, 78, 216, 0.1);
+  overflow: visible;
+}
+.topbar-evn-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.topbar-pulse-line {
+  stroke-dasharray: 90 620;
+  stroke-dashoffset: 710;
+  animation: topbarElectricFlow 6.5s linear infinite;
+}
+@keyframes topbarElectricFlow {
+  0% { stroke-dashoffset: 710; opacity: 0.2; }
+  15% { opacity: 0.95; }
+  85% { opacity: 0.95; }
+  100% { stroke-dashoffset: -120; opacity: 0.2; }
+}
+.topbar > .brand,
+.topbar > .nav-tabs,
+.topbar > .topbar-actions {
+  position: relative;
+  z-index: 2;
 }
 .brand { color: #0f172a; }
+.brand small { color: #1e3a8a; font-weight: 600; }
 .brand-logo-pill {
   display: inline-flex;
   align-items: center;
@@ -1980,8 +2021,8 @@ body {
   height: 38px;
   border-radius: 8px;
   background: #ffffff;
-  border: 1px solid rgba(29, 78, 216, 0.2);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(29, 78, 216, 0.28);
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.14);
   flex-shrink: 0;
 }
 .brand-evn-logo { display: block; height: 32px; width: auto; object-fit: contain; }
@@ -1993,11 +2034,12 @@ body {
   background: linear-gradient(135deg, #1d4ed8, #dc2626); color: #ffffff; vertical-align: 1px;
 }
 
-/* Navigation Tabs (Bright EVN Sky Track + Crisp Elevated Active Pill) */
+/* Navigation Tabs (Crisp Frosted White Pill Dock floating cleanly on EVN Electric Topbar) */
 .nav-tabs {
-  background: #edf3fc;
-  border: 1px solid rgba(29, 78, 216, 0.16);
-  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(29, 78, 216, 0.26);
+  box-shadow: 0 2px 10px rgba(29, 78, 216, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 .nav-tab-indicator {
   background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
@@ -2104,14 +2146,14 @@ body.fx-sparkle-off .nav-tab.active {
 .fx-state-pill { color: #047857 !important; background: #ecfdf5; border-color: rgba(5, 150, 105, 0.36); }
 .fx-state-pill.off { color: #64748b !important; background: #f1f5f9; border-color: #cbd5e1; }
 
-/* Left & Right Inspector Panels + Resizer (Luminous Frosted White over Live EVN Backdrop) */
+/* Left & Right Inspector Panels + Resizer (High-Legibility Frosted White over Live EVN Backdrop) */
 .panel-left, .panel-right {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(12px) saturate(135%);
-  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
 }
 .left-sticky-tools {
-  background: rgba(248, 252, 255, 0.84);
+  background: rgba(248, 252, 255, 0.94);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
@@ -2278,11 +2320,32 @@ select:not(.sr-only-select) option { background-color: #ffffff; color: #0f172a; 
   .norm-ver-wrap:has(select:hover) > span { color: #1e40af; }
 }
 
-/* Center Stage, 3D Toolbars & Light 2D CAD Desk */
-.center-stage { background: transparent; }
+/* Center Stage, 3D Toolbars & Crisp High-Contrast Content Sheets over Live EVN Backdrop */
+.center-stage { background: transparent; isolation: isolate; }
 .scroll-view { background: transparent; }
+.content-sheet {
+  background: rgba(255, 255, 255, 0.965);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(29, 78, 216, 0.18);
+  border-radius: 14px;
+  padding: 18px 20px 24px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(29, 78, 216, 0.06);
+  min-width: 0;
+}
+.content-sheet > .view-page-header:first-child { margin-top: 0; }
 .view-page-title { color: #0f172a; }
-.view-page-sub { color: #475569; }
+.view-page-sub { color: #334155; }
+.bom-sec-title {
+  color: #b45309;
+  font-weight: 800;
+  font-size: 12.6px;
+  margin: 14px 0 8px;
+  padding: 6px 10px;
+  background: #fffbeb;
+  border-left: 3px solid #d97706;
+  border-radius: 6px;
+}
 .viewport-bar-top, .viewport-bar-bot, .subtab-bar {
   background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(12px) saturate(130%);
@@ -2405,7 +2468,7 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 .big-kpi.kpi-amber .val { color: #b45309; }
 
 /* Spec Document & Norm Banners */
-.spec-doc { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-color: rgba(29, 78, 216, 0.2); color: #0f172a; }
+.spec-doc { background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(12px); border-color: rgba(29, 78, 216, 0.2); color: #0f172a; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.09); }
 .spec-doc h2 { color: #1e3a8a; border-bottom-color: rgba(29, 78, 216, 0.18); }
 .spec-doc h3 { color: #b45309; }
 .norm-bar { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px); border-color: rgba(29, 78, 216, 0.2); }
@@ -2557,6 +2620,7 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 }
 @media (max-width: 680px) {
   .topbar { padding: 0 7px; gap: 5px; }
+  .topbar-evn-art { opacity: 0.72; }
   .brand-title { display: none; }
   .brand-logo-pill { height: 34px; padding: 2px 5px; }
   .brand-evn-logo { height: 28px; }
@@ -2566,14 +2630,16 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
   .topbar-actions .btn span:not(.lucide-icon):not(.save-status-dot) { display: none; }
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .panel-left, #resizerLeft, #resizerRight { display: none; }
+  .scroll-view { padding: 10px 10px 36px; }
+  .content-sheet { padding: 13px 12px 18px; border-radius: 11px; }
   .evn-footer-sep, .evn-footer-left > span:last-child { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .evn-arc-outer, .evn-arc-inner, .evn-arc-spark, .evn-star-spin, .evn-mini-star,
-  .evn-energy-pulse, .evn-wave-ribbon { animation: none !important; }
+  .evn-energy-pulse, .evn-wave-ribbon, .topbar-pulse-line { animation: none !important; }
   .evn-bg-photo { transform: none !important; }
-  .evn-energy-pulse { opacity: 0 !important; }
+  .evn-energy-pulse, .topbar-pulse-line { opacity: 0 !important; }
   .btn::after { display: none !important; }
 }
 

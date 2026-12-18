@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261218_v28" />
+  <link rel="stylesheet" href="/styles.css?v=20261218_v281" />
   <script type="importmap">
   {
     "imports": {
@@ -61,13 +61,55 @@
 
   <!-- TOP COMMAND RIBBON (EVNCPC PC Quảng Ngãi Electric-Utility Identity) -->
   <header class="topbar">
+    <!-- Decorative EVNCPC Electric Grid Waves, Power Lines & Lightning Accents flanking the centered tab bar -->
+    <svg class="topbar-evn-art" viewBox="0 0 1440 54" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="tbWaveL" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.22"/>
+          <stop offset="55%" stop-color="#0284c7" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="tbWaveR" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0284c7" stop-opacity="0"/>
+          <stop offset="45%" stop-color="#0284c7" stop-opacity="0.18"/>
+          <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.26"/>
+        </linearGradient>
+        <linearGradient id="tbPulse" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0284c7" stop-opacity="0"/>
+          <stop offset="45%" stop-color="#0284c7" stop-opacity="0.72"/>
+          <stop offset="80%" stop-color="#f59e0b" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <!-- Soft luminous EVN electric wave ribbons on both left & right flanks -->
+      <path d="M0 36 Q 170 12, 340 32 T 620 26 L 620 54 L 0 54 Z" fill="url(#tbWaveL)"/>
+      <path d="M820 28 Q 1020 10, 1210 34 T 1440 22 L 1440 54 L 820 54 Z" fill="url(#tbWaveR)"/>
+      <!-- Power-line catenary traces across header flanks -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M180 14 Q 275 30, 390 18 T 610 22" stroke="#1d4ed8" stroke-opacity="0.22" stroke-width="1.2"/>
+        <path d="M180 34 Q 290 46, 405 32 T 610 38" stroke="#0284c7" stroke-opacity="0.18" stroke-width="1.0"/>
+        <path d="M840 20 Q 980 34, 1110 18 T 1310 26" stroke="#1d4ed8" stroke-opacity="0.22" stroke-width="1.2"/>
+        <path d="M840 36 Q 995 48, 1135 34 T 1310 40" stroke="#0284c7" stroke-opacity="0.18" stroke-width="1.0"/>
+        <!-- Subtle circuit nodes & traveling energy pulse -->
+        <path class="topbar-pulse-line" d="M180 14 Q 275 30, 390 18 T 610 22 M840 20 Q 980 34, 1110 18 T 1310 26" stroke="url(#tbPulse)" stroke-width="2.1"/>
+      </g>
+      <!-- Stylized Electric Utility Lightning & Insulator Nodes in the Left & Right Open Flanks -->
+      <g fill="#1d4ed8" fill-opacity="0.26">
+        <circle cx="242" cy="21" r="2.2"/><circle cx="322" cy="24" r="2.2"/><circle cx="1028" cy="25" r="2.2"/><circle cx="1095" cy="20" r="2.2"/>
+      </g>
+      <g fill="#f59e0b" fill-opacity="0.58" stroke="#d97706" stroke-opacity="0.45" stroke-width="0.6">
+        <polygon points="282,11 275,24 281,24 277,37 289,21 283,21"/>
+        <polygon points="1062,11 1055,24 1061,24 1057,37 1069,21 1063,21"/>
+      </g>
+    </svg>
+
     <div class="brand">
       <div class="brand-logo-pill" title="EVNCPC — Công ty Điện lực Quảng Ngãi">
         <img src="/assets/brand/evncpc-logo-transparent.png" alt="EVNCPC PC Quảng Ngãi" class="brand-evn-logo" width="60" height="44" />
       </div>
       <div class="brand-text">
         <span class="brand-title">SubstationCAD <span class="brand-3d-tag">3D</span></span>
-        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.9;font-family:'JetBrains Mono',monospace;">v2.8.0</span></small>
+        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.95;font-family:'JetBrains Mono',monospace;">v2.8.1</span></small>
       </div>
     </div>
 
@@ -565,17 +607,17 @@
 
       <!-- TAB 3: 24H LOAD PROFILE -->
       <div id="viewLoadProfile" class="view-pane">
-        <div id="loadProfileContainer" class="scroll-view"></div>
+        <div class="scroll-view"><div id="loadProfileContainer" class="content-sheet"></div></div>
       </div>
 
       <!-- TAB 4: BILL OF MATERIALS -->
       <div id="viewBom" class="view-pane">
-        <div id="bomContainer" class="scroll-view"></div>
+        <div class="scroll-view"><div id="bomContainer" class="content-sheet"></div></div>
       </div>
 
       <!-- TAB 5: COST ESTIMATE -->
       <div id="viewBudget" class="view-pane">
-        <div id="budgetContainer" class="scroll-view"></div>
+        <div class="scroll-view"><div id="budgetContainer" class="content-sheet"></div></div>
       </div>
 
       <!-- TAB 6: TECHNICAL SPECIFICATION -->
@@ -789,12 +831,12 @@
         </div>
         <div style="margin-top:8px;font-size:11.2px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:6px;">
           <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D)</span>
-          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.8.0</strong></span>
+          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.8.1</strong></span>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261218_v28"></script>
+  <script type="module" src="/js/main.js?v=20261218_v281"></script>
 </body>
 </html>

@@ -31,13 +31,16 @@ export class SubstationScene3D {
     this.renderer.shadowMap.needsUpdate = true;
     this.container.appendChild(this.renderer.domElement);
 
-    // CSS2D Renderer for crisp CAD elevation markers
+    // CSS2D Renderer for crisp CAD elevation markers (strictly clipped & hidden when 3D tab inactive)
     this.labelRenderer = new CSS2DRenderer();
+    this.labelRenderer.domElement.className = 'cad3d-label-layer';
     this.labelRenderer.domElement.style.position = 'absolute';
     this.labelRenderer.domElement.style.top = '0';
     this.labelRenderer.domElement.style.left = '0';
+    this.labelRenderer.domElement.style.overflow = 'hidden';
     this.labelRenderer.domElement.style.pointerEvents = 'none';
     this.container.appendChild(this.labelRenderer.domElement);
+    this._isActive = true;
 
     // Environment reflections for metallic galvanized steel & copper
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -481,11 +484,28 @@ export class SubstationScene3D {
     a.click();
   }
 
+  setActive(isActive) {
+    this._isActive = Boolean(isActive);
+    if (this.labelRenderer?.domElement) {
+      this.labelRenderer.domElement.style.display = this._isActive ? '' : 'none';
+      this.labelRenderer.domElement.style.visibility = this._isActive ? 'visible' : 'hidden';
+    }
+    if (this._isActive) {
+      this.resize();
+    }
+  }
+
   _animate() {
     const view3d = document.getElementById('view3d');
-    if (view3d && !view3d.classList.contains('active')) {
+    if (!this._isActive || (view3d && !view3d.classList.contains('active'))) {
+      if (this.labelRenderer?.domElement && this.labelRenderer.domElement.style.display !== 'none') {
+        this.labelRenderer.domElement.style.display = 'none';
+      }
       this._lastAnimMs = performance.now();
-      return; // Pause GPU rendering while 3D tab is hidden (keeps canvas & camera intact!)
+      return; // Pause GPU & CSS2D label rendering while 3D tab is hidden (keeps canvas & camera intact!)
+    }
+    if (this.labelRenderer?.domElement && this.labelRenderer.domElement.style.display === 'none') {
+      this.labelRenderer.domElement.style.display = '';
     }
     const now = performance.now();
     const dt = this._lastAnimMs ? Math.min(0.12, (now - this._lastAnimMs) * 0.001) : 0.016;

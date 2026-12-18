@@ -9,6 +9,7 @@ import { renderLoadProfileTab } from './loadProfile.js';
 import { icon, hydrateIcons } from './icons.js';
 import {
   animateTabEnter,
+  resetPaneInlineStyles,
   animatePanelWidth,
   stopPanelAnimation,
   animatePopoverIn,
@@ -2441,11 +2442,15 @@ async function initApp() {
       const pane = document.getElementById(targetId);
       if (!pane || btn.classList.contains('active')) return;
       document.querySelectorAll('.nav-tab').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.view-pane').forEach((v) => v.classList.remove('active'));
+      document.querySelectorAll('.view-pane').forEach((v) => {
+        resetPaneInlineStyles(v);
+        v.classList.remove('active');
+      });
       btn.classList.add('active');
       btn.blur();
       moveTabIndicator(btn);
       pane.classList.add('active');
+      if (scene3d) scene3d.setActive(targetId === 'view3d');
       animateTabEnter(pane, targetId === 'view3d');
       if (targetId === 'view3d' && scene3d) scene3d.resize();
       if (targetId === 'view2d') {
@@ -3124,7 +3129,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.8.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.8.1'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;
