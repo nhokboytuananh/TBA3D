@@ -1,49 +1,49 @@
-/* SubstationCAD 3D — Precision Obsidian-Slate Engineering Studio Design System */
+/* SubstationCAD 3D — EVNCPC PC Quảng Ngãi Light Architectural Engineering Studio (v2.6.0) */
 
 :root {
-  /* Layered Architectural Obsidian-Slate Surfaces */
-  --bg-app: #080c14;
-  --bg-topbar: #0b101b;
-  --bg-panel: #0d1320;
-  --bg-card: #121a2b;
-  --bg-elevated: #172236;
-  --bg-input: #090e18;
-  --bg-muted: #141e31;
+  /* Crisp Bright White & Light-Sky Architectural Surfaces */
+  --bg-app: #f3f7fd;
+  --bg-topbar: #ffffff;
+  --bg-panel: rgba(255, 255, 255, 0.94);
+  --bg-card: #ffffff;
+  --bg-elevated: #edf4ff;
+  --bg-input: #ffffff;
+  --bg-muted: #f1f5fb;
 
-  /* Crisp Hairline Borders & Subtle Surface Sheen */
-  --border: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.24);
-  --border-hi: #38bdf8;
-  --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  --ring: rgba(56, 189, 248, 0.36);
+  /* Crisp Hairline Borders & Subtle Light Elevation */
+  --border: rgba(29, 78, 216, 0.14);
+  --border-strong: rgba(29, 78, 216, 0.24);
+  --border-hi: #1d4ed8;
+  --sheen: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --ring: rgba(29, 78, 216, 0.22);
 
-  /* Typography Hierarchy (WCAG AA+) */
+  /* Typography Hierarchy (WCAG AAA on White) */
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  --text-main: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-dim: #94a3b8;
-  --text-subtle: #7e92ad;
+  --text-main: #0f172a;
+  --text-secondary: #334155;
+  --text-dim: #475569;
+  --text-subtle: #64748b;
 
-  /* Restrained Semantic Accents */
-  --accent: #38bdf8;
-  --accent-strong: #0284c7;
-  --accent-soft: rgba(56, 189, 248, 0.12);
-  --ok: #10b981;
-  --ok-text: #6ee7b7;
-  --warn: #f59e0b;
-  --warn-text: #fde68a;
-  --err: #ef4444;
-  --err-text: #fca5a5;
+  /* EVNCPC Semantic Accents */
+  --accent: #1d4ed8;
+  --accent-strong: #1e40af;
+  --accent-soft: rgba(29, 78, 216, 0.09);
+  --ok: #059669;
+  --ok-text: #047857;
+  --warn: #d97706;
+  --warn-text: #b45309;
+  --err: #dc2626;
+  --err-text: #b91c1c;
 
-  /* Geometry & Elevation */
+  /* Geometry & Light Shadows */
   --radius-sm: 6px;
   --radius: 9px;
   --radius-lg: 12px;
-  --shadow-popover: 0 20px 48px rgba(2, 6, 16, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.16);
-  --shadow-card: 0 1px 3px rgba(2, 6, 16, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --shadow-popover: 0 16px 40px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(29, 78, 216, 0.08);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(29, 78, 216, 0.04);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1850,40 +1850,47 @@ input[type="range"]:focus-visible {
 }
 
 /* =========================================================================
-   EVNCPC PC QUẢNG NGÃI — ELECTRIC-UTILITY DESIGN SYSTEM (No Banner Backdrop)
+   EVNCPC PC QUẢNG NGÃI — BRIGHT LIGHT / WHITE ENGINEERING THEME (v2.6.0)
+   Self-authored ultra-subtle power-grid SVG sky backdrop + high-legibility white cards
    ========================================================================= */
 :root {
   --evn-blue: #1d4ed8;
   --evn-blue-deep: #1e3a8a;
-  --evn-blue-hi: #38bdf8;
-  --evn-red: #e11d48;
+  --evn-blue-hi: #0284c7;
+  --evn-red: #dc2626;
   --evn-gold: #facc15;
-  --evn-gold-deep: #f59e0b;
+  --evn-gold-deep: #b45309;
 }
 
-/* Subtle power-grid / electric circuit backdrop texture (pure CSS, zero photo) */
+/* Luminous white-sky backdrop with ultra-subtle self-authored transmission line vector */
 body {
-  background-color: var(--bg-app);
-  background-image:
-    radial-gradient(rgba(56, 189, 248, 0.065) 1px, transparent 1px),
-    linear-gradient(to right, rgba(37, 99, 235, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
-  background-size: 36px 36px, 72px 72px, 72px 72px;
-  background-position: 0 0, 0 0, 0 0;
+  background-color: #f3f7fd;
+  background-image: url("/assets/brand/evncpc-light-backdrop.svg");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--text-main);
 }
 
-/* Topbar with EVNCPC tri-color top hairline & crisp frosted logo pill */
+/* Light Scrollbar */
+::-webkit-scrollbar-track { background: #eef4fc; }
+::-webkit-scrollbar-thumb { background: rgba(29, 78, 216, 0.24); border: 2px solid #eef4fc; }
+::-webkit-scrollbar-thumb:hover { background: rgba(29, 78, 216, 0.48); }
+
+/* Crisp White Topbar with EVNCPC tri-color top hairline */
 .topbar {
   height: 54px;
   gap: 8px;
   padding: 0 11px;
-  background: linear-gradient(180deg, #0d1629 0%, #09101f 100%);
-  border-top: 2px solid transparent;
-  border-image: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 52%, #e11d48 82%, #facc15 100%) 1;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.22);
-  box-shadow: 0 2px 14px rgba(2, 8, 23, 0.55);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 2.5px solid transparent;
+  border-image: linear-gradient(90deg, #1d4ed8 0%, #0284c7 48%, #dc2626 80%, #facc15 100%) 1;
+  border-bottom: 1px solid rgba(29, 78, 216, 0.16);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
 }
-
+.brand { color: #0f172a; }
 .brand-logo-pill {
   display: inline-flex;
   align-items: center;
@@ -1892,421 +1899,569 @@ body {
   height: 38px;
   border-radius: 8px;
   background: #ffffff;
-  border: 1px solid rgba(56, 189, 248, 0.48);
-  box-shadow: 0 2px 10px rgba(29, 78, 216, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(29, 78, 216, 0.2);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
   flex-shrink: 0;
 }
-.brand-evn-logo {
-  display: block;
-  height: 33px;
-  width: auto;
-  object-fit: contain;
-}
-.brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-.brand-title {
-  font-weight: 800;
-  font-size: 13.8px;
-  color: #f8fafc;
-  letter-spacing: -0.02em;
-}
+.brand-evn-logo { display: block; height: 32px; width: auto; object-fit: contain; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+.brand-title { font-weight: 800; font-size: 13.8px; color: #0f172a; letter-spacing: -0.02em; }
 .brand-3d-tag {
-  display: inline-block;
-  padding: 0 4px;
-  margin-left: 2px;
-  border-radius: 4px;
-  font-size: 10.5px;
-  font-family: var(--font-mono);
-  background: linear-gradient(135deg, #1d4ed8, #e11d48);
-  color: #fff;
-  vertical-align: 1px;
+  display: inline-block; padding: 0 4px; margin-left: 2px; border-radius: 4px;
+  font-size: 10.5px; font-family: var(--font-mono);
+  background: linear-gradient(135deg, #1d4ed8, #dc2626); color: #ffffff; vertical-align: 1px;
 }
 
-/* Navigation tabs with power-industry icons & EVN blue-gold active pill */
+/* Navigation Tabs (Bright EVN Sky Track + Crisp Elevated Active Pill) */
 .nav-tabs {
-  background: rgba(7, 12, 24, 0.92);
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: #edf3fc;
+  border: 1px solid rgba(29, 78, 216, 0.16);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 .nav-tab-indicator {
-  background: linear-gradient(180deg, rgba(29, 78, 216, 0.52) 0%, rgba(15, 36, 78, 0.78) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 12px rgba(56, 189, 248, 0.22);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  border: 1px solid rgba(29, 78, 216, 0.28);
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.14);
 }
 .nav-tab-indicator::after {
-  background: linear-gradient(90deg, #38bdf8 0%, #facc15 65%, #ef4444 100%);
+  background: linear-gradient(90deg, #1d4ed8 0%, #dc2626 70%, #f59e0b 100%);
   height: 2.2px;
 }
 .nav-tab {
-  gap: 4px;
-  padding: 5px 7.5px;
-  font-size: 11.5px;
+  gap: 4px; padding: 5px 7.5px; font-size: 11.6px; color: #334155;
 }
-.nav-tab .lucide-icon {
-  color: #60a5fa;
-  transition: color 0.16s ease, transform 0.16s ease;
-}
-.nav-tab:hover .lucide-icon {
-  color: #facc15;
-}
-.nav-tab.active .lucide-icon {
-  color: #facc15;
+.nav-tab .lucide-icon { color: #2563eb; transition: color 0.16s ease, transform 0.16s ease; }
+.nav-tab:hover { color: #0f172a; background: rgba(29, 78, 216, 0.07); }
+.nav-tab:hover .lucide-icon { color: #1d4ed8; }
+.nav-tab.active { color: #1e3a8a; font-weight: 700; }
+.nav-tab.active .lucide-icon { color: #dc2626; }
+body.fx-sparkle-off .nav-tab.active {
+  background: #ffffff; border-color: rgba(29, 78, 216, 0.34); color: #1e3a8a;
+  box-shadow: 0 1px 4px rgba(29, 78, 216, 0.14);
 }
 
-/* Redesigned EVN Power-Industry Buttons (Blue primary + gold lightning, electric hover halo & sheen) */
+/* Segmented Icon Group & Light Buttons */
+.icon-group { background: #ffffff; border-color: var(--border-strong); }
+.icon-group .btn-icon { color: #334155; }
+.icon-group .btn-icon:hover:not(:disabled) { background: #edf4ff; color: #1d4ed8; }
+.icon-group .btn-icon:disabled { color: #94a3b8; opacity: 0.55; }
+
 .btn {
-  position: relative;
-  overflow: hidden;
-  border-color: rgba(56, 189, 248, 0.28);
+  position: relative; overflow: hidden;
+  background: #ffffff; color: #0f172a;
+  border: 1px solid rgba(29, 78, 216, 0.24);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
   transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.18s ease, background 0.16s ease, color 0.14s ease;
 }
 .btn::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -120%;
-  width: 65%;
-  height: 100%;
-  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.16) 50%, transparent 100%);
-  pointer-events: none;
-  transition: left 0.42s ease;
+  content: ""; position: absolute; top: 0; left: -120%; width: 65%; height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(29, 78, 216, 0.09) 50%, transparent 100%);
+  pointer-events: none; transition: left 0.42s ease;
 }
-.btn:hover:not(:disabled)::after {
-  left: 145%;
-}
+.btn:hover:not(:disabled)::after { left: 145%; }
 .btn:hover:not(:disabled) {
-  border-color: rgba(56, 189, 248, 0.62);
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.24), 0 4px 14px rgba(29, 78, 216, 0.28);
+  background: #eff6ff; color: #1e3a8a;
+  border-color: rgba(29, 78, 216, 0.52);
+  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.14);
 }
 .btn:focus-visible {
-  outline: none;
-  border-color: #facc15;
-  box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.4), 0 0 14px rgba(250, 204, 21, 0.22);
+  outline: none; border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.22);
 }
-.btn:active:not(:disabled) {
-  transform: translateY(0.5px) scale(0.985);
-}
-.btn.is-loading {
-  pointer-events: none;
-  opacity: 0.82;
-}
+.btn:active:not(:disabled) { transform: translateY(0.5px) scale(0.985); }
+.btn.is-loading { pointer-events: none; opacity: 0.78; }
 
-.btn-primary,
-.btn-evn-primary {
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 58%, #1e3a8a 100%);
-  border-color: rgba(250, 204, 21, 0.48);
-  color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 10px rgba(29, 78, 216, 0.36);
+.btn-primary, .btn-evn-primary {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  border-color: #1e3a8a; color: #ffffff;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.26);
 }
-.btn-primary:hover:not(:disabled),
-.btn-evn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 60%, #1e40af 100%);
-  border-color: #facc15;
-  box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.38), 0 4px 18px rgba(37, 99, 235, 0.48);
+.btn-primary::after, .btn-evn-primary::after,
+.btn-success::after, .btn-evn-export::after {
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.24) 50%, transparent 100%);
 }
-.evn-bolt-spark {
-  color: #facc15 !important;
-  filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.5));
+.btn-primary:hover:not(:disabled), .btn-evn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #1d4ed8; color: #ffffff;
+  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.34);
 }
+.evn-bolt-spark { color: #facc15 !important; filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.45)); }
 
-.btn-success,
-.btn-evn-export {
-  background: linear-gradient(135deg, #0369a1 0%, #0f4c81 65%, #1d4ed8 100%);
-  border-color: rgba(56, 189, 248, 0.56);
-  color: #f8fafc;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 10px rgba(2, 132, 199, 0.32);
+.btn-success, .btn-evn-export {
+  background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
+  border-color: #0369a1; color: #ffffff;
+  box-shadow: 0 2px 8px rgba(3, 105, 161, 0.24);
 }
-.btn-success:hover:not(:disabled),
-.btn-evn-export:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.38), 0 4px 16px rgba(2, 132, 199, 0.45);
+.btn-success:hover:not(:disabled), .btn-evn-export:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0284c7 0%, #1e40af 100%);
+  border-color: #0284c7; color: #ffffff;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.32);
 }
-
+.btn-ghost { background: transparent; border-color: transparent; box-shadow: none; color: #334155; }
+.btn-ghost:hover:not(:disabled) { background: #eff6ff; border-color: var(--border); color: #1e3a8a; }
 .btn-right-toggle.is-active {
-  border-color: rgba(56, 189, 248, 0.52);
-  background: rgba(29, 78, 216, 0.22);
-  color: #e0f2fe;
+  background: #eff6ff; border-color: rgba(29, 78, 216, 0.44); color: #1e3a8a;
 }
 
-/* Prominent EVN Preset Card */
-.preset-box-evn {
-  background: linear-gradient(160deg, rgba(29, 78, 216, 0.16) 0%, rgba(15, 23, 42, 0.85) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  box-shadow: inset 0 1px 0 rgba(250, 204, 21, 0.14), 0 2px 10px rgba(2, 8, 23, 0.35);
+/* Light Popover Dropdowns */
+.export-dropdown {
+  background: #ffffff; border: 1px solid var(--border-strong); box-shadow: var(--shadow-popover);
 }
-.preset-box-evn > label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #e0f2fe;
+.export-dropdown .exp-item { color: #0f172a; }
+.export-dropdown .exp-item small { color: #475569; }
+.export-dropdown .exp-item:hover { background: #eff6ff; border-color: rgba(29, 78, 216, 0.24); color: #1e3a8a; }
+.export-dropdown .exp-item.exp-hot {
+  background: #ecfdf5; border-color: rgba(5, 150, 105, 0.32); color: #065f46; font-weight: 700;
 }
+.export-dropdown .exp-item.exp-hot:hover { background: #d1fae5; border-color: #059669; color: #064e3b; }
+.export-dropdown .exp-item.exp-hot2 {
+  background: #eff6ff; border-color: rgba(29, 78, 216, 0.3); color: #1e40af; font-weight: 700;
+}
+.export-dropdown .exp-item.exp-hot2:hover { background: #dbeafe; border-color: #1d4ed8; color: #1e3a8a; }
+.save-pill { border-color: rgba(5, 150, 105, 0.36); background: #ecfdf5; color: #047857; }
+.save-pill.dirty { border-color: rgba(217, 119, 6, 0.4); background: #fffbeb; color: #b45309; }
+.fx-state-pill { color: #047857 !important; background: #ecfdf5; border-color: rgba(5, 150, 105, 0.36); }
+.fx-state-pill.off { color: #64748b !important; background: #f1f5f9; border-color: #cbd5e1; }
+
+/* Left & Right Inspector Panels + Resizer (Bright Frosted White) */
+.panel-left, .panel-right {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+}
+.left-sticky-tools {
+  background: rgba(248, 251, 255, 0.96);
+  border-bottom: 1px solid var(--border);
+}
+.panel-resizer {
+  background: #e6eef9; border-left: 1px solid rgba(29, 78, 216, 0.14); border-right: 1px solid rgba(29, 78, 216, 0.14);
+}
+.panel-resizer::before { background: rgba(29, 78, 216, 0.28); }
+.panel-resizer:hover, .panel-resizer.dragging { background: #dbeafe; border-color: #3b82f6; }
+.panel-resizer:hover::before, .panel-resizer.dragging::before { background: #1d4ed8; }
+.resizer-toggle { background: #ffffff; border-color: rgba(29, 78, 216, 0.28); color: #334155; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08); }
+.resizer-toggle:hover { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+
+.jump-pill { background: #ffffff; color: #334155; border-color: rgba(29, 78, 216, 0.18); }
+.jump-pill:hover { background: #eff6ff; border-color: #1d4ed8; color: #1e3a8a; }
+.jump-pill-danger { color: #b91c1c; border-color: rgba(220, 38, 38, 0.28); background: #fef2f2; }
+.jump-pill-danger:hover { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+
+/* Prominent Light EVN Preset Box */
+.preset-box, .preset-box-evn {
+  background: linear-gradient(165deg, #eff6ff 0%, #ffffff 100%);
+  border: 1px solid rgba(29, 78, 216, 0.28);
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.07);
+}
+.preset-box label, .preset-box-evn > label {
+  display: flex; align-items: center; gap: 6px; color: #1e3a8a;
+}
+.preset-box-evn .evn-bolt-spark { color: #d97706 !important; filter: none; }
 .evn-preset-chip {
-  margin-left: auto;
-  font-size: 9.5px;
-  font-family: var(--font-mono);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 1.5px 6px;
-  border-radius: 99px;
-  background: linear-gradient(90deg, rgba(29, 78, 216, 0.38), rgba(225, 29, 72, 0.34));
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  color: #fef08a;
+  margin-left: auto; font-size: 9.5px; font-family: var(--font-mono); font-weight: 800;
+  letter-spacing: 0.04em; padding: 1.5px 6px; border-radius: 99px;
+  background: linear-gradient(90deg, #1d4ed8, #dc2626); border: none; color: #ffffff;
+}
+.preset-trigger { background: #ffffff; color: #0f172a; border-color: rgba(29, 78, 216, 0.26); }
+.preset-trigger:hover { background: #f8fbff; border-color: #1d4ed8; }
+.preset-menu { background: #ffffff; border-color: var(--border-strong); box-shadow: var(--shadow-popover); }
+.preset-opt { color: #0f172a; }
+.preset-opt:hover { background: #eff6ff; color: #1e3a8a; }
+.preset-opt.active { background: #dbeafe; border-color: rgba(29, 78, 216, 0.36); color: #1e3a8a; font-weight: 700; }
+
+/* Sections, Inputs, Load Cards (High Legibility) */
+details.section { background: #ffffff; border: 1px solid rgba(29, 78, 216, 0.16); box-shadow: var(--shadow-card); }
+details.section summary {
+  color: #0f172a; background: #f4f8ff; border-bottom: 1px solid rgba(29, 78, 216, 0.14);
+  border-left: 3px solid #1d4ed8;
+}
+details.section[open] summary { border-left-color: #dc2626; background: #edf4ff; }
+.sec-reset-btn { background: #ffffff; color: #475569; border-color: rgba(29, 78, 216, 0.22); }
+.sec-reset-btn:hover { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+.sub-head-label { color: #1d4ed8; }
+.check-row { color: #1e293b; }
+.check-row:hover { color: #0f172a; }
+.sub-box { background: #f8fbff; border-color: rgba(29, 78, 216, 0.18); }
+.load-card { background: #f8fbff; border-color: rgba(29, 78, 216, 0.16); }
+.load-card-top .l-name, .load-mini input { background: #ffffff; color: #0f172a; border-color: rgba(29, 78, 216, 0.24); }
+.del-btn { color: #dc2626; }
+.del-btn:hover { background: #fee2e2; color: #991b1b; }
+.field-error { color: #b91c1c; }
+
+/* Light-Mode Input Spotlight (Preserves inputSpotlight.js pointer --x/--y tracking!) */
+:is(
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="url"],
+  input:not([type]),
+  textarea,
+  select:not(.sr-only-select),
+  .preset-trigger
+) {
+  --inp-bg: #ffffff;
+  background-color: #ffffff;
+  color: #0f172a;
+  background-image:
+    linear-gradient(180deg, #ffffff, #ffffff),
+    linear-gradient(180deg, rgba(29, 78, 216, 0.26), rgba(29, 78, 216, 0.26));
+}
+select:not(.sr-only-select) option { background-color: #ffffff; color: #0f172a; }
+
+@media (hover: hover) {
+  :is(
+    input[type="text"],
+    input[type="number"],
+    input[type="search"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="url"],
+    input:not([type]),
+    textarea,
+    select:not(.sr-only-select),
+    .preset-trigger
+  ):not(:disabled):not([readonly]):hover {
+    --inp-bg: #ffffff;
+    background-color: #ffffff;
+    background-image:
+      radial-gradient(210px circle at var(--x, 50%) var(--y, 50%), rgba(37, 99, 235, 0.08) 0%, rgba(14, 165, 233, 0.03) 44%, rgba(255, 255, 255, 0) 74%),
+      linear-gradient(180deg, #ffffff, #ffffff),
+      radial-gradient(210px circle at var(--x, 50%) var(--y, 50%), #1d4ed8 0%, #0284c7 26%, rgba(37, 99, 235, 0.55) 54%, rgba(29, 78, 216, 0.24) 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(29, 78, 216, 0.14),
+      0 0 0 2px rgba(37, 99, 235, 0.16),
+      0 4px 12px -3px rgba(29, 78, 216, 0.18);
+  }
+  :is(
+    input[type="text"],
+    input[type="number"],
+    input[type="search"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="url"],
+    input:not([type]),
+    textarea,
+    select:not(.sr-only-select)
+  ).spot-shine:not(:focus):not(:disabled):not([readonly]):hover {
+    background-image:
+      linear-gradient(112deg, rgba(255, 255, 255, 0) 36%, rgba(29, 78, 216, 0.07) 50%, rgba(255, 255, 255, 0) 64%),
+      radial-gradient(210px circle at var(--x, 50%) var(--y, 50%), rgba(37, 99, 235, 0.08) 0%, rgba(14, 165, 233, 0.03) 44%, rgba(255, 255, 255, 0) 74%),
+      linear-gradient(180deg, #ffffff, #ffffff),
+      radial-gradient(210px circle at var(--x, 50%) var(--y, 50%), #1d4ed8 0%, #0284c7 26%, rgba(37, 99, 235, 0.55) 54%, rgba(29, 78, 216, 0.24) 100%);
+  }
 }
 
-/* Parameter sections, KPI cards & Toast EVN harmonization */
+:is(
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="url"],
+  input:not([type]),
+  textarea,
+  select:not(.sr-only-select),
+  .preset-trigger
+):not(:disabled):is(:focus, :focus-visible) {
+  --inp-bg: #ffffff;
+  background-color: #ffffff;
+  color: #0f172a;
+  background-image:
+    linear-gradient(180deg, #ffffff, #ffffff),
+    linear-gradient(135deg, #1d4ed8 0%, #0284c7 55%, #dc2626 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(29, 78, 216, 0.2),
+    0 0 0 3px rgba(29, 78, 216, 0.18),
+    0 4px 14px -4px rgba(29, 78, 216, 0.22);
+}
+:is(input, textarea, select).input-invalid,
+:is(input, textarea, select).input-invalid:hover,
+:is(input, textarea, select).input-invalid:focus {
+  background-color: #fef2f2 !important;
+  background-image:
+    linear-gradient(180deg, #fef2f2, #fef2f2),
+    linear-gradient(135deg, #dc2626, #ef4444) !important;
+  box-shadow: 0 0 0 2.5px rgba(220, 38, 38, 0.2) !important;
+}
+.field:focus-within > label,
+.load-mini:focus-within > span,
+.search-wrap:focus-within .lucide-icon,
+.norm-ver-wrap:focus-within > span { color: #1d4ed8; }
+@media (hover: hover) {
+  .field:has(:hover:is(input, textarea, select)) > label,
+  .load-mini:has(input:hover) > span,
+  .search-wrap:has(input:hover) .lucide-icon,
+  .norm-ver-wrap:has(select:hover) > span { color: #1e40af; }
+}
+
+/* Center Stage, 3D Toolbars & Light 2D CAD Desk */
+.center-stage { background: transparent; }
+.scroll-view { background: transparent; }
+.view-page-title { color: #0f172a; }
+.view-page-sub { color: #475569; }
+.viewport-bar-top, .viewport-bar-bot, .subtab-bar {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(29, 78, 216, 0.15);
+}
+.viewport-title-chip { color: #0f172a; }
+.viewport-subtitle { color: #475569; }
+.cam-select { background: #ffffff; color: #0f172a; border-color: var(--border-strong); }
+.sim-toggle { background: #ffffff; color: #334155; border-color: rgba(29, 78, 216, 0.2); }
+.sim-toggle:hover { background: #eff6ff; color: #1e3a8a; border-color: #1d4ed8; }
+.sim-toggle.on { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; font-weight: 700; }
+.sim-toggle.danger-off { background: #fef2f2; border-color: #dc2626; color: #b91c1c; }
+.viewport-hint {
+  background: rgba(255, 255, 255, 0.88); border-color: rgba(29, 78, 216, 0.2);
+  color: #334155; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+}
+.inspect-card {
+  background: rgba(255, 255, 255, 0.96); border-color: rgba(29, 78, 216, 0.34); color: #0f172a;
+}
+.inspect-title { color: #0f172a; }
+.inspect-code { background: #fffbeb; color: #b45309; border-color: rgba(217, 119, 6, 0.34); }
+.dim-label {
+  background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(29, 78, 216, 0.28);
+  color: #0f172a; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+}
+.dim-label-elev { color: #1e3a8a; }
+.dim-label-desc { color: #334155; }
+
+/* 2D CAD Sheet Stage (Neutral light drafting mat — ZERO backdrop on A3 SVG paper!) */
+.cad-sheet-counter { color: #1e3a8a; }
+.cad-bw-chk { background: #ffffff; color: #334155; border-color: var(--border-strong); }
+.zoom-group { background: #ffffff; border-color: var(--border-strong); }
+.zoom-group .btn:hover { background: #eff6ff; color: #1e3a8a; }
+.zoom-group .btn.btn-primary {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  color: #ffffff;
+}
+.zoom-group .btn.btn-primary:hover {
+  background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+  color: #ffffff;
+}
+.cad-svg-wrap { background: #e8eef7; }
+.cad-svg {
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.12);
+}
+.cad-sheet-btn-sample:not(.btn-primary) { border-color: rgba(29, 78, 216, 0.32); }
+.cad-sheet-btn-warn:not(.btn-primary) { border-color: #d97706; color: #b45309; background: #fffbeb; }
+.cad-sample-warn-banner { border-color: rgba(217, 119, 6, 0.45); background: #fffbeb; color: #92400e; }
+
+/* Crisp White Data Tables (BOM, Budget, Load Profile) */
+.table-scroll { background: #ffffff; border-color: rgba(29, 78, 216, 0.16); }
+.table-scroll.sticky-first .data-table th:first-child,
+.table-scroll.sticky-first .data-table td:first-child {
+  background: #ffffff; box-shadow: 2px 0 8px rgba(15, 23, 42, 0.08);
+}
+.table-scroll.sticky-first .data-table thead th:first-child { background: #e8f1fd; }
+.data-table { background: #ffffff; }
+.data-table thead th {
+  background: #e8f1fd; color: #1e3a8a; border-bottom: 1.5px solid rgba(29, 78, 216, 0.26);
+}
+.data-table td { border-bottom: 1px solid #e6edf7; color: #0f172a; }
+.data-table td.basis-col { color: #334155; }
+.data-table tbody tr:nth-child(even) td { background: #f8fbff; }
+.data-table tbody tr:hover td { background: #edf4ff; }
+.data-table tbody tr.sub-row td { background: #f4f7fc; color: #334155; }
+.data-table tbody tr.note-row td { background: #fffbeb; color: #92400e; }
+.data-table tbody tr.sec-row td { background: #e3edfc !important; color: #1e3a8a; }
+.data-table tbody tr.tot-row td { background: #dbeafe !important; color: #0f172a; border-top: 1.5px solid #93c5fd; }
+.bom-num-inp { background: #ffffff; color: #0f172a; }
+.badge-stock { background: #ecfdf5; color: #047857; border-color: rgba(5, 150, 105, 0.36); }
+.badge-new { background: #eff6ff; color: #1d4ed8; border-color: rgba(29, 78, 216, 0.3); }
+.budget-sec-title { color: #1e3a8a; }
+.pt-cfg-card, details.budget-collapsible { background: #ffffff; border-color: rgba(29, 78, 216, 0.16); }
+details.budget-collapsible > summary { color: #0f172a; }
+details.budget-collapsible > summary:hover { background: #f4f8ff; }
+
+/* Right Panel KPI Cards & Hero KPIs */
 .kpi-card {
-  border-top: 2px solid rgba(37, 99, 235, 0.58);
+  background: #ffffff; border: 1px solid rgba(29, 78, 216, 0.16);
+  border-top: 2.5px solid #1d4ed8; box-shadow: var(--shadow-card);
 }
-.kpi-title {
-  color: #bae6fd;
-}
-.kpi-title .lucide-icon {
-  color: #facc15;
-}
-.section > summary {
-  border-left: 2.5px solid rgba(37, 99, 235, 0.65);
-}
-.section[open] > summary {
-  border-left-color: #facc15;
-}
-.toast {
-  border-left: 3px solid #facc15;
-  box-shadow: 0 12px 32px rgba(2, 6, 20, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.28);
-}
+.kpi-title { color: #1e3a8a; }
+.kpi-title .lucide-icon { color: #dc2626; }
+.kpi-row { border-bottom-color: #edf2fa; }
+.kpi-row span { color: #475569; }
+.kpi-row strong { color: #0f172a; }
+.kpi-row.kpi-row-active { background: #eff6ff; }
+.kpi-row.kpi-row-active span { color: #1e3a8a; }
+.meter-bar { background: #e8eef7; border-color: rgba(29, 78, 216, 0.16); }
+.pmax-diff-warn { background: #fffbeb; border-color: rgba(217, 119, 6, 0.36); color: #92400e; }
+.top-alert-banner { border-color: rgba(220, 38, 38, 0.45); background: #fef2f2; color: #991b1b; }
+.top-alert-banner.warn { border-color: rgba(217, 119, 6, 0.45); background: #fffbeb; color: #92400e; }
+.alert-ok { background: #ecfdf5; border-color: #059669; color: #065f46; }
+.alert-warn { background: #fffbeb; border-color: #d97706; color: #92400e; }
+.alert-error { background: #fef2f2; border-color: #dc2626; color: #991b1b; }
 
-/* =========================================================================
-   EVNCPC BRANDED LOADING OVERLAY & MINI STAR LOADER (replaces generic spinners)
-   ========================================================================= */
+.big-kpi { background: #ffffff; border-color: rgba(29, 78, 216, 0.18); }
+.big-kpi.kpi-primary { --kpi-accent: #059669; background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 68%); }
+.big-kpi.kpi-secondary { --kpi-accent: #1d4ed8; }
+.big-kpi.kpi-amber { --kpi-accent: #d97706; }
+.big-kpi .val { color: #0f172a; }
+.big-kpi.kpi-primary .val { color: #047857; }
+.big-kpi.kpi-amber .val { color: #b45309; }
+
+/* Spec Document & Norm Banners */
+.spec-doc { background: #ffffff; border-color: rgba(29, 78, 216, 0.18); color: #0f172a; }
+.spec-doc h2 { color: #1e3a8a; border-bottom-color: rgba(29, 78, 216, 0.18); }
+.spec-doc h3 { color: #b45309; }
+.norm-bar { background: #ffffff; border-color: rgba(29, 78, 216, 0.18); }
+.norm-bar-title .lucide-icon { color: #1d4ed8; }
+.norm-pill-ok { background: #ecfdf5; border-color: rgba(5, 150, 105, 0.36); color: #047857; }
+.norm-pill-arch { background: #fffbeb; border-color: rgba(217, 119, 6, 0.4); color: #b45309; }
+.norm-err-box { background: #fef2f2; border-color: rgba(220, 38, 38, 0.4); color: #991b1b; }
+.norm-diff-meta { background: #eff6ff; border-color: rgba(29, 78, 216, 0.24); }
+.norm-diff-meta strong { color: #0f172a; }
+.norm-diff-table td.diff-old { color: #b91c1c; background: #fef2f2; }
+.norm-diff-table td.diff-new { color: #047857; background: #ecfdf5; }
+.norm-ok-note { background: #ecfdf5; border-color: rgba(5, 150, 105, 0.36); color: #065f46; }
+.norm-stale-banner { background: #fffbeb; border-color: rgba(217, 119, 6, 0.42); color: #92400e; }
+.norm-details summary { color: #1d4ed8; }
+.norm-spec-pill { background: #eff6ff; border-color: rgba(29, 78, 216, 0.26); color: #1e3a8a; }
+.norm-spec-pill.warn { background: #fffbeb; border-color: rgba(217, 119, 6, 0.4); color: #92400e; }
+
+/* Load Profile Matrix (Light High-Legibility) */
+.lp-toolbar, .lp-matrix-box { background: #ffffff; border-color: rgba(29, 78, 216, 0.16); }
+.lp-seg { background: #edf3fc; border-color: rgba(29, 78, 216, 0.16); }
+.lp-chart-card { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); }
+.lp-matrix-table th, .lp-matrix-table td { border-color: #dce6f5; }
+.lp-matrix-table thead th { background: #e8f1fd; color: #1e3a8a; }
+.lp-matrix-table thead th.lp-hr-peak { background: #fee2e2; color: #991b1b; }
+.lp-matrix-table thead th.lp-hr-off { background: #d1fae5; color: #065f46; }
+.lp-cell { background: #f8fafc; }
+.lp-cell:hover { background: #dbeafe; }
+.lp-range-inp, .lp-pct-inp, .lp-purp-sel { background: #ffffff; color: #0f172a; }
+.lp-total-row td { background: #edf4ff; color: #0f172a; }
+.lp-tot-hr.has-val { color: #1d4ed8; }
+
+/* Modals & Toast (Crisp White) */
+.modal-backdrop { background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(5px); }
+.modal-box { background: #ffffff; border-color: rgba(29, 78, 216, 0.22); }
+.modal-head, .modal-foot { background: #f5f9ff; border-color: rgba(29, 78, 216, 0.14); }
+.modal-head h3 { color: #0f172a; }
+.dropzone { background: #f8fbff; border-color: rgba(29, 78, 216, 0.36); color: #0f172a; }
+.dropzone.dragover { background: #ecfdf5; border-color: #059669; }
+.toast {
+  background: #ffffff; color: #0f172a;
+  border: 1px solid rgba(29, 78, 216, 0.28); border-left: 3.5px solid #1d4ed8;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+.toast-close { color: #64748b; }
+.toast-close:hover { color: #0f172a; background: #eff6ff; }
+
+/* Luminous Light EVNCPC Branded Loaders (Rotating EVN Star + Blue/Red/Gold Arcs) */
+.viewport-loader { background: rgba(244, 248, 255, 0.92); color: #0f172a; }
 .evn-global-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 9990;
-  background: rgba(6, 11, 22, 0.82);
-  backdrop-filter: blur(7px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  position: fixed; inset: 0; z-index: 9990;
+  background: rgba(240, 246, 255, 0.82); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
   transition: opacity 0.2s ease;
 }
-.evn-global-loader.hidden {
-  display: none !important;
-}
+.evn-global-loader.hidden { display: none !important; }
 .evn-loader-card {
   width: min(390px, 92vw);
-  background: linear-gradient(165deg, #0f1b33 0%, #091121 100%);
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  border-top: 2px solid #facc15;
+  background: #ffffff;
+  border: 1px solid rgba(29, 78, 216, 0.22);
+  border-top: 3px solid #1d4ed8;
   border-radius: 14px;
   padding: 24px 22px 20px;
-  box-shadow: 0 24px 60px rgba(2, 6, 20, 0.78), 0 0 28px rgba(29, 78, 216, 0.28);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), 0 0 24px rgba(29, 78, 216, 0.1);
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
 }
-.evn-loader-emblem {
-  position: relative;
-  width: 68px;
-  height: 68px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 4px;
-}
-.evn-loader-emblem-lg {
-  width: 82px;
-  height: 82px;
-}
-.evn-arc {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2.5px solid transparent;
-  pointer-events: none;
-}
-.evn-arc-outer {
-  border-top-color: #38bdf8;
-  border-right-color: rgba(29, 78, 216, 0.65);
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
-  animation: evnArcSpin 1.35s linear infinite;
-}
-.evn-arc-inner {
-  inset: 6px;
-  border-bottom-color: #facc15;
-  border-left-color: rgba(225, 29, 72, 0.75);
-  animation: evnArcSpinRev 1.9s linear infinite;
-}
+.evn-loader-emblem { position: relative; width: 68px; height: 68px; display: grid; place-items: center; margin-bottom: 4px; }
+.evn-loader-emblem-lg { width: 82px; height: 82px; }
+.evn-arc { position: absolute; inset: 0; border-radius: 50%; border: 2.5px solid transparent; pointer-events: none; }
+.evn-arc-outer { border-top-color: #1d4ed8; border-right-color: rgba(2, 132, 199, 0.55); animation: evnArcSpin 1.35s linear infinite; }
+.evn-arc-inner { inset: 6px; border-bottom-color: #f59e0b; border-left-color: #dc2626; animation: evnArcSpinRev 1.9s linear infinite; }
 .evn-arc-spark {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(250, 204, 21, 0.08) 45%, transparent 72%);
-  animation: evnGlowPulse 1.8s ease-in-out infinite;
-  pointer-events: none;
+  position: absolute; inset: -4px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(29, 78, 216, 0.12) 0%, rgba(250, 204, 21, 0.08) 48%, transparent 72%);
+  animation: evnGlowPulse 1.8s ease-in-out infinite; pointer-events: none;
 }
-.evn-star-spin {
-  position: relative;
-  z-index: 2;
-  border-radius: 50%;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
-  animation: evnStarOrbit 3.6s ease-in-out infinite;
-}
-.evn-loader-brand {
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: #facc15;
-}
-.evn-loader-title {
-  font-family: var(--font-display);
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #f8fafc;
-}
-.evn-loader-detail,
-.evn-loader-sub {
-  font-size: 12.2px;
-  color: var(--text-dim);
-  line-height: 1.45;
-}
-.evn-loader-progress-wrap {
-  width: 100%;
-  margin-top: 6px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.evn-loader-progress-wrap.hidden {
-  display: none;
-}
+.evn-star-spin { position: relative; z-index: 2; border-radius: 50%; animation: evnStarOrbit 3.6s ease-in-out infinite; }
+.evn-loader-brand { font-family: var(--font-display); font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: #1d4ed8; }
+.evn-loader-title { font-family: var(--font-display); font-size: 14.5px; font-weight: 700; color: #0f172a; }
+.evn-loader-detail, .evn-loader-sub { font-size: 12.2px; color: #475569; line-height: 1.45; }
+.evn-loader-progress-wrap { width: 100%; margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+.evn-loader-progress-wrap.hidden { display: none; }
 .evn-loader-progress-track {
-  flex: 1;
-  height: 7px;
-  border-radius: 99px;
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  overflow: hidden;
+  flex: 1; height: 7px; border-radius: 99px; background: #e8eef7;
+  border: 1px solid rgba(29, 78, 216, 0.18); overflow: hidden;
 }
 .evn-loader-progress-bar {
-  height: 100%;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 55%, #facc15 100%);
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #1d4ed8 0%, #0284c7 60%, #dc2626 100%);
   transition: width 0.24s ease;
 }
-.evn-loader-progress-pct {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #fde047;
-  min-width: 34px;
-  text-align: right;
-}
-
-.evn-mini-loader {
-  font-size: 10.5px;
-  color: #fde047;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  font-weight: 600;
-}
-.evn-mini-star {
-  border-radius: 50%;
-  animation: evnArcSpin 1.4s linear infinite;
-}
+.evn-loader-progress-pct { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: #1e3a8a; min-width: 34px; text-align: right; }
+.evn-mini-loader { font-size: 10.5px; color: #1d4ed8; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-weight: 700; }
+.evn-mini-star { border-radius: 50%; animation: evnArcSpin 1.4s linear infinite; }
 
 @keyframes evnArcSpin { to { transform: rotate(360deg); } }
 @keyframes evnArcSpinRev { to { transform: rotate(-360deg); } }
 @keyframes evnStarOrbit {
-  0%, 100% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45)); }
-  50% { transform: rotate(180deg) scale(1.06); filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.65)); }
+  0%, 100% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 4px rgba(29, 78, 216, 0.22)); }
+  50% { transform: rotate(180deg) scale(1.06); filter: drop-shadow(0 0 8px rgba(217, 119, 6, 0.35)); }
 }
 @keyframes evnGlowPulse {
   0%, 100% { opacity: 0.55; transform: scale(0.95); }
   50% { opacity: 1; transform: scale(1.08); }
 }
 
-/* Compact EVNCPC PC Quảng Ngãi Footer Strip */
-.evn-footer {
-  height: 24px;
-  padding: 0 14px;
-  background: linear-gradient(90deg, #09101f 0%, #0d1629 55%, #09101f 100%);
-  border-top: 1px solid rgba(56, 189, 248, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--text-dim);
-  z-index: 50;
-  position: relative;
+/* Soft Light Cursor Halo (subtle EVN blue on white) */
+#fxCursorGlow {
+  background: radial-gradient(circle, rgba(29, 78, 216, 0.07) 0%, rgba(2, 132, 199, 0.025) 44%, rgba(255, 255, 255, 0) 72%);
 }
-.evn-footer-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+#fxCursorGlow.is-hovering {
+  background: radial-gradient(circle, rgba(29, 78, 216, 0.1) 0%, rgba(2, 132, 199, 0.04) 45%, rgba(255, 255, 255, 0) 74%);
 }
-.evn-footer-left strong {
-  color: #e0f2fe;
-  font-weight: 700;
-}
-.evn-footer-star {
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.evn-footer-sep {
-  opacity: 0.4;
-}
-.evn-footer-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.evn-dot-blue, .evn-dot-red, .evn-dot-gold {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  display: inline-block;
-}
-.evn-dot-blue { background: #38bdf8; }
-.evn-dot-red  { background: #e11d48; }
-.evn-dot-gold { background: #facc15; }
 
-/* Responsive adaptation for tablet & mobile */
+/* Compact Light EVNCPC Footer Strip */
+.evn-footer {
+  height: 24px; padding: 0 14px;
+  background: rgba(255, 255, 255, 0.96);
+  border-top: 1px solid rgba(29, 78, 216, 0.16);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px; color: #475569; z-index: 50; position: relative;
+}
+.evn-footer-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evn-footer-left strong { color: #1e3a8a; font-weight: 700; }
+.evn-footer-star { border-radius: 50%; flex-shrink: 0; }
+.evn-footer-sep { opacity: 0.4; }
+.evn-footer-right { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.evn-dot-blue, .evn-dot-red, .evn-dot-gold { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.evn-dot-blue { background: #1d4ed8; }
+.evn-dot-red  { background: #dc2626; }
+.evn-dot-gold { background: #eab308; }
+
+/* Responsive adaptation for tablet & mobile (ZERO horizontal overflow!) */
+@media (max-width: 1280px) {
+  .panel-right { box-shadow: -12px 0 32px rgba(15, 23, 42, 0.16); }
+}
 @media (max-width: 1100px) {
   .brand-text small { display: none; }
-  .nav-tab { padding: 5px 8.5px; font-size: 11.5px; }
+  .nav-tab { padding: 5px 8px; font-size: 11.4px; }
 }
 @media (max-width: 680px) {
-  .topbar { padding: 0 8px; gap: 6px; }
+  .topbar { padding: 0 7px; gap: 5px; }
   .brand-title { display: none; }
   .brand-logo-pill { height: 34px; padding: 2px 5px; }
   .brand-evn-logo { height: 28px; }
-  .evn-footer-sep,
-  .evn-footer-left > span:last-child { display: none; }
+  .topbar .icon-group { display: none; }
+  .nav-tabs { flex: 1 1 auto; min-width: 0; }
+  .topbar-actions { gap: 4px; }
+  .topbar-actions .btn span:not(.lucide-icon):not(.save-status-dot) { display: none; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .panel-left, #resizerLeft, #resizerRight { display: none; }
+  .evn-footer-sep, .evn-footer-left > span:last-child { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .evn-arc-outer,
-  .evn-arc-inner,
-  .evn-arc-spark,
-  .evn-star-spin,
-  .evn-mini-star {
-    animation: none !important;
-  }
-  .btn::after {
-    display: none !important;
-  }
+  .evn-arc-outer, .evn-arc-inner, .evn-arc-spark, .evn-star-spin, .evn-mini-star { animation: none !important; }
+  .btn::after { display: none !important; }
 }
 
 

@@ -80,66 +80,35 @@ export function wrapTextLines(str, maxChars = 42, maxLines = 12) {
  * Palettes: 'paper' (color screen on white), 'bw' (strict B&W print A3!), 'dark' (blueprint).
  */
 export function getCadPalette(paperTheme = 'paper') {
-  if (paperTheme === 'bw') {
+  if (paperTheme === 'bw' || paperTheme === 'paper') {
     return {
       mode: 'bw',
       bg: '#ffffff',
       frame: '#000000',
       grid: '#e5e5e5',
       ink: '#000000',
-      inkMid: '#1f1f1f',
-      inkMuted: '#404040',
-      steelFill: '#efefef',
-      poleFill: '#f7f7f7',
-      mbaFill: '#f2f2f2',
-      concFill: '#f4f4f4',
-      cabFill: '#fafafa',
-      ductFill: '#dfdfdf',
+      inkMid: '#111111',
+      inkMuted: '#262626',
+      steelFill: '#ffffff',
+      poleFill: '#ffffff',
+      mbaFill: '#ffffff',
+      concFill: '#ffffff',
+      cabFill: '#ffffff',
+      ductFill: '#f3f3f3',
       hvRed: '#000000',
       lvBlue: '#000000',
       gndGreen: '#000000',
-      dimCyan: '#1a1a1a',
+      dimCyan: '#000000',
       warnAmber: '#000000',
-      tblHeadBg: '#e8e8e8',
-      tblAltBg: '#f7f7f7',
+      tblHeadBg: '#ffffff',
+      tblAltBg: '#ffffff',
       soilBg: '#ffffff',
       phaseA: '#000000',
-      phaseB: '#262626',
+      phaseB: '#000000',
       phaseC: '#000000',
-      phaseN: '#404040',
-      peGreen: '#262626',
-      peYellow: '#737373',
-    };
-  }
-  if (paperTheme === 'paper') {
-    return {
-      mode: 'paper',
-      bg: '#ffffff',
-      frame: '#0f172a',
-      grid: '#e2e8f0',
-      ink: '#0f172a',
-      inkMid: '#334155',
-      inkMuted: '#475569',
-      steelFill: '#e2e8f0',
-      poleFill: '#f1f5f9',
-      mbaFill: '#e8eff5',
-      concFill: '#eceff3',
-      cabFill: '#f8fafc',
-      ductFill: '#cbd5e1',
-      hvRed: '#b91c1c',
-      lvBlue: '#0369a1',
-      gndGreen: '#15803d',
-      dimCyan: '#0284c7',
-      warnAmber: '#b45309',
-      tblHeadBg: '#e2e8f0',
-      tblAltBg: '#f8fafc',
-      soilBg: '#faf7f2',
-      phaseA: '#ca8a04',
-      phaseB: '#15803d',
-      phaseC: '#dc2626',
-      phaseN: '#1e293b',
-      peGreen: '#16a34a',
-      peYellow: '#eab308',
+      phaseN: '#000000',
+      peGreen: '#000000',
+      peYellow: '#555555',
     };
   }
   return {
@@ -266,13 +235,16 @@ export function getCrossarmItem(st, codePrefixes) {
  * Standard EVNCPC construction sheet border + header bar.
  */
 export function svgSheetFrame(p, title, sheetBadge = '', w = SHEET_W, h = SHEET_H) {
+  const isSample = !title && !sheetBadge;
   return `
     ${cadDefs(p)}
     <rect x="0" y="0" width="${w}" height="${h}" fill="${p.bg}"/>
-    <rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="${p.frame}" stroke-width="${LW.border}"/>
-    <rect x="16" y="16" width="${w - 32}" height="${h - 32}" fill="none" stroke="${p.frame}" stroke-width="0.9"/>
-    ${title ? `<text x="${w / 2}" y="44" fill="${p.ink}" font-size="14.5" font-weight="800" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif">${esc(title)}${sheetBadge ? ` — ${esc(sheetBadge)}` : ''}</text>
-    <line x1="36" y1="53" x2="${w - 36}" y2="53" stroke="${p.frame}" stroke-width="0.7" opacity="0.45"/>` : ''}
+    ${isSample
+      ? `<rect x="16" y="16" width="${w - 32}" height="${h - 32}" fill="none" stroke="${p.frame}" stroke-width="1.25"/>`
+      : `<rect x="10" y="10" width="${w - 20}" height="${h - 20}" fill="none" stroke="${p.frame}" stroke-width="${LW.border}"/>
+         <rect x="16" y="16" width="${w - 32}" height="${h - 32}" fill="none" stroke="${p.frame}" stroke-width="0.9"/>
+         <text x="${w / 2}" y="44" fill="${p.ink}" font-size="14.5" font-weight="800" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif">${esc(title)}${sheetBadge ? ` — ${esc(sheetBadge)}` : ''}</text>
+         <line x1="36" y1="53" x2="${w - 36}" y2="53" stroke="${p.frame}" stroke-width="0.7" opacity="0.45"/>`}
   `;
 }
 
@@ -340,7 +312,7 @@ export function cadTitleBlock(inp, drawingTitle, sheetNo, scaleStr, p, w = SHEET
     ${locRaw ? `<text x="426" y="38.5" fill="${p.inkMid}" font-size="7.9" font-weight="600" text-anchor="middle">${esc(locRaw.slice(0, 50))}</text>` : ''}
 
     <!-- Middle Right: Drawing Title -->
-    <text x="426" y="57" fill="${p.inkMuted}" font-size="7.8" font-weight="700" text-anchor="middle">BẢN VẼ THI CÔNG${esc(codeBadge)}</text>
+    <text x="426" y="57" fill="${p.inkMuted}" font-size="7.6" font-weight="700" text-anchor="middle">${String(sheetNo).startsWith('PL-') ? 'TỜ BỔ SUNG CHƯƠNG TRÌNH (NGOÀI BỘ MẪU 51 TỜ 2026)' : `BẢN VẼ THI CÔNG${esc(codeBadge)}`}</text>
     ${titLines.map((ln, idx) => {
       const y = titLines.length === 1 ? 84 : (76 + idx * 16.5);
       return `<text x="426" y="${y}" fill="${p.ink}" font-size="${ln.length > 29 ? 9.8 : 11.2}" font-weight="800" text-anchor="middle">${esc(ln)}</text>`;
@@ -604,7 +576,7 @@ export function buildEvnSteelBomTable(x, y, title, pieces, targetGalvKg, p, colW
  * matching all 51 pages of BẢN VẼ ĐỊNH HƯỚNG (Tháng 1/2026).
  */
 export function cadSampleTitleBlock(sheetMeta, catalogMeta, inp, p, w = SHEET_W, h = SHEET_H) {
-  const bw = 576, bh = 144;
+  const bw = 496, bh = 122;
   const bx = w - 16 - bw, by = h - 16 - bh;
   const style = sheetMeta?.title_block_style === 'B' ? 'B' : 'A';
   const org1 = catalogMeta?.org_top || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG';
@@ -633,63 +605,65 @@ export function cadSampleTitleBlock(sheetMeta, catalogMeta, inp, p, w = SHEET_W,
         ['Thiết kế', (inp?.sign_designer || '').trim()],
       ];
 
-  const leftW = 266;
+  const leftW = 228;
   const rightW = bw - leftW;
   const rightCx = leftW + rightW / 2;
 
   const bottomRightCells = style === 'B'
     ? `
-      <line x1="${leftW}" y1="100" x2="${bw}" y2="100" stroke="${p.frame}" stroke-width="1.0"/>
-      <line x1="${leftW}" y1="122" x2="${bw}" y2="122" stroke="${p.frame}" stroke-width="0.9"/>
-      <line x1="${leftW + 148}" y1="100" x2="${leftW + 148}" y2="${bh}" stroke="${p.frame}" stroke-width="0.9"/>
-      <text x="${leftW + 8}" y="114.5" fill="${p.ink}" font-size="8.4" font-weight="700">Tỷ lệ :</text>
-      <text x="${leftW + 156}" y="114.5" fill="${p.ink}" font-size="8.4" font-weight="700">Tờ số:</text>
-      <text x="${leftW + 8}" y="136.5" fill="${p.ink}" font-size="8.4" font-weight="700">Ngày :   ${esc(dateShort)}</text>
-      <text x="${leftW + 156}" y="136.5" fill="${p.ink}" font-size="8.4" font-weight="700">Ký hiệu: <tspan fill="${p.hvRed}" font-size="9.4" font-weight="800">${esc(drawNo)}</tspan></text>
+      <line x1="${leftW}" y1="86" x2="${bw}" y2="86" stroke="${p.frame}" stroke-width="0.95"/>
+      <line x1="${leftW}" y1="104" x2="${bw}" y2="104" stroke="${p.frame}" stroke-width="0.85"/>
+      <line x1="${leftW + 128}" y1="86" x2="${leftW + 128}" y2="${bh}" stroke="${p.frame}" stroke-width="0.85"/>
+      <text x="${leftW + 8}" y="98.5" fill="${p.ink}" font-size="8.0" font-weight="600">Tỷ lệ :</text>
+      <text x="${leftW + 136}" y="98.5" fill="${p.ink}" font-size="8.0" font-weight="600">Tờ số:</text>
+      <text x="${leftW + 8}" y="116.5" fill="${p.ink}" font-size="8.0" font-weight="600">Ngày :   ${esc(dateShort)}</text>
+      <text x="${leftW + 136}" y="116.5" fill="${p.ink}" font-size="8.0" font-weight="600">Ký hiệu: <tspan font-size="9.0" font-weight="800">${esc(drawNo)}</tspan></text>
     `
     : `
-      <line x1="${leftW}" y1="104" x2="${bw}" y2="104" stroke="${p.frame}" stroke-width="1.0"/>
-      <line x1="${leftW}" y1="126" x2="${bw}" y2="126" stroke="${p.frame}" stroke-width="0.9"/>
-      <line x1="${leftW + 92}" y1="104" x2="${leftW + 92}" y2="126" stroke="${p.frame}" stroke-width="0.9"/>
-      <line x1="${leftW + 178}" y1="104" x2="${leftW + 178}" y2="126" stroke="${p.frame}" stroke-width="0.9"/>
-      <text x="${leftW + 46}" y="118.5" fill="${p.ink}" font-size="8.4" font-weight="700" text-anchor="middle">Tỷ lệ: ${esc(sheetMeta?.scale || 'KTL')}</text>
-      <text x="${leftW + 135}" y="118.5" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle">${esc(stage)}</text>
-      <text x="${leftW + 244}" y="118.5" fill="${p.hvRed}" font-size="9.2" font-weight="800" text-anchor="middle">Bản vẽ số: ${esc(drawNo)}</text>
-      <text x="${rightCx}" y="139" fill="${p.ink}" font-size="8.8" font-weight="700" text-anchor="middle">${esc(dateLabel)}</text>
+      <line x1="${leftW}" y1="86" x2="${bw}" y2="86" stroke="${p.frame}" stroke-width="0.95"/>
+      <line x1="${leftW}" y1="104" x2="${leftW + 86}" y2="104" stroke="${p.frame}" stroke-width="0.85"/>
+      <line x1="${leftW + 178}" y1="104" x2="${bw}" y2="104" stroke="${p.frame}" stroke-width="0.85"/>
+      <line x1="${leftW + 86}" y1="86" x2="${leftW + 86}" y2="${bh}" stroke="${p.frame}" stroke-width="0.85"/>
+      <line x1="${leftW + 178}" y1="86" x2="${leftW + 178}" y2="${bh}" stroke="${p.frame}" stroke-width="0.85"/>
+      <text x="${leftW + 43}" y="98.5" fill="${p.ink}" font-size="7.8" font-weight="600" text-anchor="middle">Tỷ lệ:</text>
+      <text x="${leftW + 43}" y="116.5" fill="${p.ink}" font-size="7.8" font-weight="600" text-anchor="middle">${esc(dateLabel)}</text>
+      <text x="${leftW + 132}" y="107.5" fill="${p.ink}" font-size="8.2" font-weight="700" text-anchor="middle">${esc(stage)}</text>
+      <text x="${leftW + 223}" y="98.5" fill="${p.ink}" font-size="7.8" font-weight="600" text-anchor="middle">Bản vẽ số:</text>
+      <text x="${leftW + 223}" y="116.5" fill="${p.ink}" font-size="8.8" font-weight="800" text-anchor="middle">${esc(drawNo)}</text>
     `;
 
   return `
-  <g transform="translate(${bx}, ${by})" font-family="'Segoe UI', Arial, sans-serif">
-    <rect x="0" y="0" width="${bw}" height="${bh}" fill="${p.bg}" stroke="${p.frame}" stroke-width="${LW.outline}"/>
-    <line x1="${leftW}" y1="0" x2="${leftW}" y2="${bh}" stroke="${p.frame}" stroke-width="1.4"/>
+  <g transform="translate(${bx}, ${by})" font-family="'Times New Roman', 'Segoe UI', Arial, sans-serif">
+    <rect x="0" y="0" width="${bw}" height="${bh}" fill="${p.bg}" stroke="${p.frame}" stroke-width="1.3"/>
+    <line x1="${leftW}" y1="0" x2="${leftW}" y2="${bh}" stroke="${p.frame}" stroke-width="1.15"/>
     <!-- Top Left: EVNCPC / PC Quang Ngai -->
-    <line x1="0" y1="40" x2="${leftW}" y2="40" stroke="${p.frame}" stroke-width="1.1"/>
-    <text x="${leftW / 2}" y="16" fill="${p.ink}" font-size="8.9" font-weight="800" text-anchor="middle">${esc(org1)}</text>
-    <text x="${leftW / 2}" y="31.5" fill="${p.ink}" font-size="8.7" font-weight="800" text-anchor="middle">${esc(org2)}</text>
+    <line x1="0" y1="34" x2="${leftW}" y2="34" stroke="${p.frame}" stroke-width="0.95"/>
+    <text x="${leftW / 2}" y="14" fill="${p.ink}" font-size="8.2" font-weight="700" text-anchor="middle">${esc(org1)}</text>
+    <text x="${leftW / 2}" y="27" fill="${p.ink}" font-size="8.0" font-weight="700" text-anchor="middle">${esc(org2)}</text>
 
     <!-- Signer rows (Style A or B) -->
-    <line x1="84" y1="40" x2="84" y2="${bh}" stroke="${p.frame}" stroke-width="0.85"/>
-    <line x1="178" y1="40" x2="178" y2="${bh}" stroke="${p.frame}" stroke-width="0.85"/>
+    <line x1="66" y1="34" x2="66" y2="${bh}" stroke="${p.frame}" stroke-width="0.75"/>
+    <line x1="146" y1="34" x2="146" y2="${bh}" stroke="${p.frame}" stroke-width="0.75"/>
     ${signRoles.map(([role, name], idx) => {
-      const yTop = 40 + idx * 26;
-      const lineSvg = idx > 0 ? `<line x1="0" y1="${yTop}" x2="${leftW}" y2="${yTop}" stroke="${p.frame}" stroke-width="0.75"/>` : '';
+      const yTop = 34 + idx * 22;
+      const lineSvg = idx > 0 ? `<line x1="0" y1="${yTop}" x2="${leftW}" y2="${yTop}" stroke="${p.frame}" stroke-width="0.7"/>` : '';
       return `
         ${lineSvg}
-        <text x="6" y="${yTop + 17}" fill="${p.ink}" font-size="8.4" font-weight="700">${esc(role)}</text>
-        <text x="131" y="${yTop + 17}" fill="${name ? p.ink : p.inkMuted}" font-size="8.2" font-weight="${name ? '700' : '400'}" text-anchor="middle">${esc(name || '')}</text>
+        <text x="5" y="${yTop + 14.5}" fill="${p.ink}" font-size="7.8" font-weight="600">${esc(role)}</text>
+        <text x="106" y="${yTop + 14.5}" fill="${p.ink}" font-size="7.8" font-weight="${name ? '700' : '400'}" text-anchor="middle">${esc(name || '')}</text>
       `;
     }).join('')}
 
     <!-- Top Right: BẢN VẼ ĐỊNH HƯỚNG -->
-    <line x1="${leftW}" y1="26" x2="${bw}" y2="26" stroke="${p.frame}" stroke-width="1.0"/>
-    <text x="${rightCx}" y="17.5" fill="${p.ink}" font-size="10.2" font-weight="800" text-anchor="middle">${esc(docType)}</text>
+    <line x1="${leftW}" y1="26" x2="${bw}" y2="26" stroke="${p.frame}" stroke-width="0.95"/>
+    <text x="${rightCx}" y="17.5" fill="${p.ink}" font-size="9.6" font-weight="800" text-anchor="middle">${esc(docType)}</text>
 
     <!-- Middle Right: Exact Drawing Title + Symbol -->
     ${titleLines.map((ln, idx) => {
-      const baseY = symText ? (titleLines.length === 1 ? 57 : 49 + idx * 16) : (titleLines.length === 1 ? 68 : 57 + idx * 18);
-      return `<text x="${rightCx}" y="${baseY}" fill="${p.ink}" font-size="${ln.length > 26 ? 10.6 : 12.2}" font-weight="800" text-anchor="middle">${esc(ln)}</text>`;
+      const baseY = symText ? (titleLines.length === 1 ? 52 : 45 + idx * 14) : (titleLines.length === 1 ? 61 : 52 + idx * 15);
+      return `<text x="${rightCx}" y="${baseY}" fill="${p.ink}" font-size="${ln.length > 26 ? 9.8 : 11.2}" font-weight="700" text-anchor="middle">${esc(ln)}</text>`;
     }).join('')}
-    ${symText ? `<text x="${rightCx}" y="${titleLines.length === 1 ? 82 : 89}" fill="${p.hvRed}" font-size="11.6" font-weight="800" text-anchor="middle">${esc(symText)}</text>` : ''}
+    ${symText ? `<text x="${rightCx}" y="${titleLines.length === 1 ? 72 : 76}" fill="${p.ink}" font-size="10.6" font-weight="700" text-anchor="middle">${esc(symText)}</text>` : ''}
 
     ${bottomRightCells}
   </g>`;
@@ -773,41 +747,61 @@ export function svgSampleBomTable(x, y, bom, p, opts = {}) {
     curY += rowH;
   });
 
-  // Exact bottom summary rows from PDF
+  // Exact bottom summary rows matching 51-page EVNCPC PDF (2-column Galv | Bare side-by-side when both present!)
   const sm = bom.summary || {};
-  const sumLines = [];
-  if (sm.galv_kg !== undefined) {
-    sumLines.push([sm.galv_label || 'Khối lượng đã mạ kẽm: kg', fmtVn(sm.galv_kg, String(sm.galv_kg).includes('.') && String(sm.galv_kg).split('.')[1].length === 3 ? 3 : 2), false]);
-  }
-  if (sm.bare_kg !== undefined) {
-    sumLines.push([sm.bare_label || 'Khối lượng chưa mạ kẽm: kg', fmtVn(sm.bare_kg, String(sm.bare_kg).includes('.') && String(sm.bare_kg).split('.')[1].length === 3 ? 3 : 2), false]);
-  }
-  if (sm.total_kg !== undefined && sm.galv_kg === undefined) {
-    sumLines.push([sm.total_label || 'Tổng khối lượng: kg', fmtVn(sm.total_kg, 2), false]);
-  }
-  if (sm.cut_kg !== undefined) {
-    sumLines.push([sm.cut_label || 'Khối lượng cắt vát + đục lỗ: kg', fmtVn(sm.cut_kg, 2), false]);
-  }
-  if (sm.net_galv_kg !== undefined) {
-    const dec = String(sm.net_galv_kg).includes('.') && String(sm.net_galv_kg).split('.')[1].length === 3 ? 3 : 2;
-    const netText = sm.net_bare_kg !== undefined
-      ? `${fmtVn(sm.net_galv_kg, dec)} (chưa mạ: ${fmtVn(sm.net_bare_kg, dec)})`
-      : fmtVn(sm.net_galv_kg, dec);
-    sumLines.push([sm.net_label || 'Khối lượng tổng sau trừ: kg', netText, true]);
-  } else if (sm.net_kg !== undefined) {
-    sumLines.push([sm.net_label || 'Tổng khối lượng sau trừ: kg', fmtVn(sm.net_kg, 2), true]);
-  }
+  const fmtKg = (v) => {
+    const s = String(v);
+    const dec = s.includes('.') && s.split('.')[1].length === 3 ? 3 : (s.includes('.') && s.split('.')[1].length === 1 ? 1 : 2);
+    return fmtVn(v, dec);
+  };
+  const hasBothGalvBare = sm.galv_kg !== undefined && sm.bare_kg !== undefined;
+  if (hasBothGalvBare) {
+    const midX = Math.round(totalW * 0.44);
+    const leftValX = Math.round(totalW * 0.56);
+    const rightValX = totalW - colDefs[colDefs.length - 1].w;
+    const sumPairs = [
+      [sm.galv_label || 'Khối lượng đã mạ kẽm: kg', fmtKg(sm.galv_kg), sm.bare_label || 'Khối lượng chưa mạ kẽm: kg', fmtKg(sm.bare_kg)],
+    ];
+    if (sm.cut_kg !== undefined) {
+      sumPairs.push([sm.cut_label || 'Khối lượng cắt vát + đục lỗ: kg', fmtKg(sm.cut_kg), '', fmtKg(sm.cut_kg)]);
+    }
+    if (sm.net_galv_kg !== undefined) {
+      sumPairs.push([sm.net_label || 'Khối lượng tổng sau trừ: kg', fmtKg(sm.net_galv_kg), '', sm.net_bare_kg !== undefined ? fmtKg(sm.net_bare_kg) : '']);
+    }
+    sumPairs.forEach(([lLbl, lVal, rLbl, rVal]) => {
+      const sh = 16.5;
+      rowSvgs.push(`
+        <rect x="0" y="${curY}" width="${totalW}" height="${sh}" fill="${p.bg}" stroke="${p.frame}" stroke-width="0.65"/>
+        <line x1="${midX}" y1="${curY}" x2="${midX}" y2="${curY + sh}" stroke="${p.frame}" stroke-width="0.55"/>
+        <line x1="${leftValX}" y1="${curY}" x2="${leftValX}" y2="${curY + sh}" stroke="${p.frame}" stroke-width="0.55"/>
+        <line x1="${rightValX}" y1="${curY}" x2="${rightValX}" y2="${curY + sh}" stroke="${p.frame}" stroke-width="0.55"/>
+        <text x="${midX / 2}" y="${curY + 11.5}" fill="${p.ink}" font-size="${fs - 0.1}" font-weight="700" text-anchor="middle">${esc(lLbl)}</text>
+        <text x="${leftValX - 5}" y="${curY + 11.5}" fill="${p.ink}" font-size="${fs}" font-weight="800" text-anchor="end">${esc(lVal)}</text>
+        ${rLbl ? `<text x="${(leftValX + rightValX) / 2}" y="${curY + 11.5}" fill="${p.ink}" font-size="${fs - 0.1}" font-weight="700" text-anchor="middle">${esc(rLbl)}</text>` : ''}
+        <text x="${totalW - 5}" y="${curY + 11.5}" fill="${p.ink}" font-size="${fs}" font-weight="800" text-anchor="end">${esc(rVal)}</text>
+      `);
+      curY += sh;
+    });
+  } else {
+    const sumLines = [];
+    if (sm.galv_kg !== undefined) sumLines.push([sm.galv_label || 'Khối lượng đã mạ kẽm: kg', fmtKg(sm.galv_kg)]);
+    if (sm.bare_kg !== undefined) sumLines.push([sm.bare_label || 'Khối lượng chưa mạ kẽm: kg', fmtKg(sm.bare_kg)]);
+    if (sm.total_kg !== undefined && sm.galv_kg === undefined) sumLines.push([sm.total_label || 'Khối lượng tổng cộng (kg):', fmtKg(sm.total_kg)]);
+    if (sm.cut_kg !== undefined) sumLines.push([sm.cut_label || 'Khối lượng cắt vát + đục lỗ (kg):', fmtKg(sm.cut_kg)]);
+    if (sm.net_galv_kg !== undefined) sumLines.push([sm.net_label || 'Khối lượng tổng sau trừ (kg):', fmtKg(sm.net_galv_kg)]);
+    else if (sm.net_kg !== undefined) sumLines.push([sm.net_label || 'Khối lượng tổng cộng sau trừ (kg):', fmtKg(sm.net_kg)]);
 
-  sumLines.forEach(([lbl, val, isFinal]) => {
-    const sh = 17.5;
-    rowSvgs.push(`
-      <rect x="0" y="${curY}" width="${totalW}" height="${sh}" fill="${isFinal ? p.tblHeadBg : p.tblAltBg}" stroke="${p.inkMuted}" stroke-width="${isFinal ? 0.85 : 0.55}"/>
-      <line x1="${massX}" y1="${curY}" x2="${massX}" y2="${curY + sh}" stroke="${p.inkMuted}" stroke-width="0.6"/>
-      <text x="${massX - 6}" y="${curY + 12}" fill="${p.ink}" font-size="${fs}" font-weight="${isFinal ? '800' : '700'}" text-anchor="end">${esc(lbl)}</text>
-      <text x="${totalW - 5}" y="${curY + 12}" fill="${isFinal ? p.hvRed : p.ink}" font-size="${fs + (isFinal ? 0.3 : 0)}" font-weight="800" text-anchor="end">${esc(val)}</text>
-    `);
-    curY += sh;
-  });
+    sumLines.forEach(([lbl, val]) => {
+      const sh = 16.5;
+      rowSvgs.push(`
+        <rect x="0" y="${curY}" width="${totalW}" height="${sh}" fill="${p.bg}" stroke="${p.frame}" stroke-width="0.65"/>
+        <line x1="${massX}" y1="${curY}" x2="${massX}" y2="${curY + sh}" stroke="${p.frame}" stroke-width="0.55"/>
+        <text x="${massX - 6}" y="${curY + 11.5}" fill="${p.ink}" font-size="${fs}" font-weight="700" text-anchor="end">${esc(lbl)}</text>
+        <text x="${totalW - 5}" y="${curY + 11.5}" fill="${p.ink}" font-size="${fs}" font-weight="800" text-anchor="end">${esc(val)}</text>
+      `);
+      curY += sh;
+    });
+  }
 
   // Two-tier header with merged "Khối lượng (kg)" above last 2 columns
   let hx = 0;
@@ -841,12 +835,33 @@ export function svgSampleBomTable(x, y, bom, p, opts = {}) {
 }
 
 /**
- * Exact sample sheet Ghi chú box (only the notes from the PDF — zero invented bullets!).
+ * Exact sample sheet Ghi chú — plain underlined heading + clean lines on white paper (NO box border, matching all 51 PDF pages!).
  */
-export function svgSampleNotes(x, y, width, notes, p, fontSize = 8.8) {
+export function svgSampleNotes(x, y, width, notes, p, fontSize = 8.6, opts = {}) {
   if (!Array.isArray(notes) || !notes.length) return { svg: '', height: 0 };
-  const maxCh = Math.max(36, Math.floor((width - 18) / (fontSize * 0.54)));
-  return svgNotesBox(x, y, width, 'Ghi chú:', notes, p, maxCh, fontSize);
+  const heading = opts.heading || 'Ghi chú:';
+  const italic = opts.italic !== false;
+  const maxCh = Math.max(36, Math.floor((width - 6) / (fontSize * 0.52)));
+  let cy = fontSize + 15;
+  const lineH = fontSize + 3.4;
+  const blocks = [];
+  notes.forEach((n) => {
+    const wrapped = wrapTextLines(n, maxCh, 4);
+    wrapped.forEach((ln, li) => {
+      const indent = li === 0 ? 14 : 0;
+      blocks.push(`<text x="${indent}" y="${cy.toFixed(1)}" fill="${p.ink}" font-size="${fontSize}"${italic ? ' font-style="italic"' : ''}>${esc(ln)}</text>`);
+      cy += lineH;
+    });
+    cy += 1.4;
+  });
+  return {
+    height: cy + 4,
+    svg: `
+    <g transform="translate(${x}, ${y})" font-family="'Segoe UI', Arial, sans-serif">
+      <text x="0" y="${(fontSize + 2).toFixed(1)}" fill="${p.ink}" font-size="${fontSize + 0.6}" font-weight="800"${italic ? ' font-style="italic"' : ''} text-decoration="underline">${esc(heading)}</text>
+      ${blocks.join('')}
+    </g>`,
+  };
 }
 
 /**

@@ -30,7 +30,6 @@ import {
   wrapSheetSvg,
 } from './cadCore.js';
 import {
-  drawRealisticMbaFront,
   drawRealisticPinInsulator,
   drawRealisticSteelTower,
   drawSlottedHole,
@@ -179,22 +178,24 @@ function drawPoleVariant(cx, yTop, yBot, variant, p, poleGapPx = 30) {
 
 function renderRightColumn(sheet, catalogMeta, inp, p, opts = {}) {
   const rightX = opts.rightX ?? 724;
-  const colWScale = opts.colWScale ?? 1.07;
+  const colWScale = opts.colWScale ?? 1.05;
   const bomY = opts.bomY ?? 46;
   let bomHtml = '';
   let nextY = bomY;
   if (sheet.bom && Array.isArray(sheet.bom.rows)) {
-    const res = svgSampleBomTable(rightX, bomY, sheet.bom, p, { colWScale, fontSize: opts.bomFs ?? 7.8, minRowH: opts.minRowH ?? 16 });
+    const res = svgSampleBomTable(rightX, bomY, sheet.bom, p, { colWScale, fontSize: opts.bomFs ?? 7.7, minRowH: opts.minRowH ?? 15.5 });
     bomHtml = res.svg;
-    nextY = bomY + res.height + 10;
+    nextY = bomY + res.height + 14;
   }
-  const tbTop = SHEET_H - 16 - 144;
+  const tbTop = SHEET_H - 16 - 122;
   let notesHtml = '';
-  if (Array.isArray(sheet.notes) && sheet.notes.length) {
-    const nW = SHEET_W - 16 - rightX;
-    const availH = tbTop - nextY - 8;
-    const nFs = availH < 95 ? 7.8 : 8.5;
-    const nRes = svgSampleNotes(rightX, nextY, nW, sheet.notes, p, nFs);
+  if (opts.noNotes !== true && Array.isArray(sheet.notes) && sheet.notes.length) {
+    const notesX = opts.notesX ?? rightX;
+    const notesY = opts.notesY ?? nextY;
+    const nW = opts.notesW ?? (SHEET_W - 24 - notesX);
+    const availH = (opts.notesY !== undefined ? (SHEET_H - 22 - notesY) : (tbTop - notesY - 8));
+    const nFs = opts.notesFs ?? (availH < 95 ? 7.8 : 8.5);
+    const nRes = svgSampleNotes(notesX, notesY, nW, sheet.notes, p, nFs);
     notesHtml = nRes.svg;
   }
   const tbHtml = cadSampleTitleBlock(sheet, catalogMeta, inp, p);
@@ -202,92 +203,87 @@ function renderRightColumn(sheet, catalogMeta, inp, p, opts = {}) {
 }
 
 // =========================================================================
-// 1. TBA-101: THANH CHỐNG MBA (TC-MBA — PDF p.1: Pole + MBA Arm + Strut + Foundation + Front View + 2-view Details 2/3 + U-bolt)
+// 1. TBA-101: THANH CHỐNG MBA (TC-MBA — PDF p.1 exact overlay layout!)
 // =========================================================================
 function renderTcMbaSheet(sheet, catalogMeta, inp, p) {
   const g = sheet.geom || {};
   const topP = g.top_plate || {};
   const botP = g.bot_plate || {};
-  const yArm = 186, yGnd = 640;
+  const yArm = 190, yGnd = 614;
 
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
       <!-- 1. Left Assembly View: Pole + Xà đỡ MBA + TC-MBA Strut (1) + Top Plate (2) + Bottom Plate (3) + Móng xà chống MBA -->
-      <rect x="86" y="102" width="24" height="${yGnd - 102}" fill="${p.poleFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-      <line x1="98" y1="88" x2="98" y2="${yGnd + 16}" stroke="${p.hvRed}" stroke-width="${LW.center}" stroke-dasharray="12,3,2,3"/>
+      <rect x="168" y="136" width="54" height="${yGnd - 136}" fill="${p.poleFill}" stroke="${p.ink}" stroke-width="1.25"/>
+      <line x1="195" y1="122" x2="195" y2="${yGnd + 16}" stroke="${p.ink}" stroke-width="${LW.center}" stroke-dasharray="14,3,2,3"/>
       <!-- Xà đỡ MBA cantilever -->
-      <rect x="74" y="${yArm}" width="146" height="22" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-      <circle cx="82" cy="${yArm + 6}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
-      <circle cx="82" cy="${yArm + 16}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
-      <circle cx="114" cy="${yArm + 6}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
-      <circle cx="114" cy="${yArm + 16}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
-      ${svgLeaderCallout(156, yArm - 26, 140, yArm, 'Xà đỡ MBA', p, { dir: 1, fontSize: 8.6, bold: true, shelfW: 62 })}
+      <rect x="148" y="${yArm}" width="252" height="20" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.35"/>
+      <circle cx="164" cy="${yArm + 6}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+      <circle cx="164" cy="${yArm + 14}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+      <circle cx="226" cy="${yArm + 6}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+      <circle cx="226" cy="${yArm + 14}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+      ${svgLeaderCallout(294, yArm - 46, 246, yArm, 'Xà đỡ MBA', p, { dir: 1, fontSize: 8.8, bold: false, shelfW: 62 })}
       <!-- Vertical Strut (1) U160x68x5 -->
-      <rect x="192" y="${yArm + 28}" width="14" height="${yGnd - (yArm + 28) - 8}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+      <rect x="376" y="${yArm + 22}" width="12" height="${yGnd - (yArm + 22) - 6}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.25"/>
       <!-- Top Plate (2) & Bottom Plate (3) -->
-      <rect x="184" y="${yArm + 22}" width="30" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-      <rect x="184" y="${yGnd - 8}" width="30" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-      ${svgCalloutBalloon(236, yArm + 24, 212, yArm + 25, '2', p, { r: 8.0 })}
-      ${svgCalloutBalloon(236, yArm + 98, 206, yArm + 98, '1', p, { r: 8.0 })}
-      ${svgCalloutBalloon(236, yGnd - 22, 212, yGnd - 5, '3', p, { r: 8.0 })}
+      <rect x="368" y="${yArm + 20}" width="28" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+      <rect x="368" y="${yGnd - 6}" width="28" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+      ${svgCalloutBalloon(430, yArm + 24, 392, yArm + 22, '2', p, { r: 7.5 })}
+      ${svgCalloutBalloon(420, yArm + 74, 388, yArm + 78, '1', p, { r: 7.5 })}
+      ${svgCalloutBalloon(432, yGnd - 34, 390, yGnd - 5, '3', p, { r: 7.5 })}
       <!-- Ground line & Móng xà chống MBA (concrete hatch) -->
-      <line x1="48" y1="${yGnd}" x2="254" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.4"/>
-      <rect x="48" y="${yGnd}" width="206" height="10" fill="url(#soilHatch)"/>
-      <rect x="166" y="${yGnd}" width="66" height="44" fill="url(#concHatch)" stroke="${p.ink}" stroke-width="1.3"/>
-      ${svgLeaderCallout(226, yGnd + 66, 208, yGnd + 42, 'Móng xà chống MBA', p, { dir: 1, fontSize: 8.3, bold: true, shelfW: 94 })}
+      <line x1="66" y1="${yGnd}" x2="430" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.2"/>
+      <rect x="66" y="${yGnd}" width="272" height="9" fill="url(#soilHatch)"/>
+      <rect x="338" y="${yGnd}" width="92" height="34" fill="url(#concHatch)" stroke="${p.ink}" stroke-width="1.15"/>
+      <line x1="382" y1="${yGnd - 6}" x2="382" y2="${yGnd + 24}" stroke="${p.ink}" stroke-width="1.35"/>
+      ${svgLeaderCallout(432, yGnd + 72, 398, yGnd + 34, 'Móng xà chống MBA', p, { dir: 1, fontSize: 8.6, bold: false, shelfW: 112 })}
 
       <!-- 2. Adjacent Front Elevation of TC-MBA (225|160|225 top 610, 220|160|220 bot 600, H=4000) -->
-      <g transform="translate(274, 0)">
-        <rect x="30" y="${yArm + 22}" width="26" height="${yGnd - (yArm + 22)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        <line x1="35" y1="${yArm + 22}" x2="35" y2="${yGnd}" stroke="${p.ink}" stroke-width="0.65" stroke-dasharray="4,2"/>
-        <line x1="51" y1="${yArm + 22}" x2="51" y2="${yGnd}" stroke="${p.ink}" stroke-width="0.65" stroke-dasharray="4,2"/>
-        <rect x="0" y="${yArm + 14}" width="86" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-        <rect x="1" y="${yGnd - 10}" width="84" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-        ${svgDimChainH(0, topP.top_segs || [225, 160, 225], 86 / 610, yArm + 6, p, { showTotal: false, labelDir: -1, fontSize: 6.4 })}
-        ${svgDimChainH(1, botP.bot_segs || [220, 160, 220], 84 / 600, yGnd + 14, p, { totalMm: 600, labelDir: 1, fontSize: 6.4 })}
-        ${svgDimV(104, yArm + 14, yGnd, String(g.height_mm || 4000), p, 10, p.dimCyan, 7.6)}
+      <g transform="translate(464, 0)">
+        <rect x="42" y="${yArm + 20}" width="30" height="${yGnd - (yArm + 20) - 10}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.25"/>
+        <line x1="47" y1="${yArm + 20}" x2="47" y2="${yGnd - 10}" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="4,2"/>
+        <line x1="67" y1="${yArm + 20}" x2="67" y2="${yGnd - 10}" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="4,2"/>
+        <rect x="0" y="${yArm + 14}" width="114" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+        <rect x="1" y="${yGnd - 12}" width="112" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+        ${svgDimChainH(0, topP.top_segs || [225, 160, 225], 114 / 610, yArm + 6, p, { showTotal: false, labelDir: -1, fontSize: 6.8 })}
+        ${svgDimChainH(1, botP.bot_segs || [220, 160, 220], 112 / 600, yGnd + 16, p, { totalMm: 600, labelDir: 1, fontSize: 6.8 })}
+        ${svgDimV(132, yArm + 14, yGnd, String(g.height_mm || 4000), p, 9, p.dimCyan, 7.6)}
       </g>
 
-      <!-- 3. CHI TIẾT 3 (Thanh lắp vào móng L70x70x7 L=600, 2 views + 2 lỗ Φ22 with crisp leader!) -->
-      <g transform="translate(420, 74)">
-        ${secTitle(120, 0, 'Chi tiết 3 (L70x70x7, L=600)', p, 8.5)}
-        ${svgCalloutBalloon(6, 48, 30, 34, '3', p, { r: 7.8 })}
-        <!-- Top L-flange view -->
-        <rect x="30" y="24" width="180" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-        <line x1="30" y1="28" x2="210" y2="28" stroke="${p.ink}" stroke-width="0.65"/>
-        <circle cx="60" cy="34" r="3.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
-        <circle cx="180" cy="34" r="3.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
-        ${svgLeaderCallout(222, 16, 182, 32, '2 lỗ Φ22', p, { dir: 1, fontSize: 7.8, bold: true, shelfW: 48 })}
-        ${svgDimV(218, 24, 42, '70', p, 8, p.dimCyan, 6.8)}
-        <!-- Side flange view -->
-        <rect x="30" y="54" width="180" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-        <line x1="30" y1="66" x2="210" y2="66" stroke="${p.ink}" stroke-width="0.65"/>
-        ${svgDimChainH(30, botP.segs || [100, 400, 100], 180 / 600, 82, p, { totalMm: 600, labelDir: 1, fontSize: 7.0 })}
+      <!-- 3. TOP-RIGHT HORIZONTAL ROW matching PDF p.1: Chi tiết 3 | Chi tiết 2 | Bulong U 14-200-90 -->
+      <g transform="translate(668, 166)">
+        ${secTitle(66, 0, 'Chi tiết 3', p, 8.6)}
+        <rect x="12" y="26" width="116" height="13" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+        <line x1="12" y1="29.5" x2="128" y2="29.5" stroke="${p.ink}" stroke-width="0.6"/>
+        ${svgDimH(12, 128, 49, '600', p, -3, p.dimCyan, 6.8, 39)}
+        ${svgDimV(138, 26, 39, '80', p, 7, p.dimCyan, 6.6, 128)}
+        <rect x="12" y="68" width="116" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+        <circle cx="31" cy="75" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        <circle cx="109" cy="75" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        ${svgLeaderCallout(156, 46, 110, 74, '2 lỗ Φ 22', p, { dir: 1, fontSize: 7.8, bold: false, shelfW: 52 })}
+        ${svgDimChainH(12, botP.segs || [100, 400, 100], 116 / 600, 96, p, { showTotal: false, labelDir: -1, fontSize: 6.6 })}
       </g>
 
-      <!-- 4. CHI TIẾT 2 (Thanh lắp vào xà L70x70x7 L=610, 2 views + 4 lỗ Φ16-30 oval slots with leader!) -->
-      <g transform="translate(420, 244)">
-        ${secTitle(120, 0, 'Chi tiết 2 (L70x70x7, L=610)', p, 8.5)}
-        ${svgCalloutBalloon(6, 48, 30, 34, '2', p, { r: 7.8 })}
-        <rect x="30" y="24" width="183" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-        <line x1="30" y1="28" x2="213" y2="28" stroke="${p.ink}" stroke-width="0.65"/>
-        ${[40, 130, 480, 570].map((m) => drawSlottedHole(30 + m * (183 / 610), 34, 7.5, 3.8, p)).join('')}
-        ${svgLeaderCallout(222, 16, 200, 32, '4 lỗ Φ16-30', p, { dir: 1, fontSize: 7.8, bold: true, shelfW: 58 })}
-        <rect x="30" y="54" width="183" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-        <line x1="30" y1="66" x2="213" y2="66" stroke="${p.ink}" stroke-width="0.65"/>
-        ${svgDimChainH(30, topP.segs || [40, 90, 350, 90, 40], 183 / 610, 82, p, { totalMm: 610, labelDir: 1, fontSize: 6.8 })}
+      <g transform="translate(904, 166)">
+        ${secTitle(68, 0, 'Chi tiết 2', p, 8.6)}
+        <rect x="12" y="26" width="118" height="13" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+        <line x1="12" y1="29.5" x2="130" y2="29.5" stroke="${p.ink}" stroke-width="0.6"/>
+        ${svgDimH(12, 130, 50, '610', p, -3, p.dimCyan, 6.8, 39)}
+        <rect x="12" y="68" width="118" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+        ${[40, 130, 480, 570].map((m) => `<circle cx="${(12 + m * (118 / 610)).toFixed(1)}" cy="75" r="2.0" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>`).join('')}
+        ${svgLeaderCallout(158, 46, 122, 74, '4 lỗ Φ 16-30', p, { dir: 1, fontSize: 7.8, bold: false, shelfW: 66 })}
+        ${svgDimV(138, 68, 82, '80', p, 7, p.dimCyan, 6.6, 130)}
+        ${svgDimChainH(12, topP.segs || [40, 90, 350, 90, 40], 118 / 610, 96, p, { showTotal: false, labelDir: -1, fontSize: 6.2 })}
       </g>
 
-      <!-- 5. Bulong U 14-200-90 (Chi tiết 4) -->
-      <g transform="translate(454, 424)">
-        ${secTitle(76, 0, esc(g.ubolt || 'Bulong U 14-200-90'), p, 8.5)}
-        ${svgCalloutBalloon(6, 62, 44, 62, '4', p, { r: 7.8 })}
-        <path d="M 46,112 L 46,52 A 30,30 0 0,1 106,52 L 106,112" fill="none" stroke="${p.ink}" stroke-width="4.4"/>
-        <path d="M 46,112 L 46,52 A 30,30 0 0,1 106,52 L 106,112" fill="none" stroke="${p.steelFill}" stroke-width="2.0"/>
-        <rect x="41" y="96" width="10" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.9"/>
-        <rect x="101" y="96" width="10" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.9"/>
-        ${svgDimH(46, 106, 126, '90', p, 10, p.dimCyan, 7.2)}
-        ${svgDimV(124, 22, 112, '200', p, 10, p.dimCyan, 7.2)}
+      <g transform="translate(1152, 174)">
+        <text x="58" y="4" fill="${p.ink}" font-size="8.4" font-weight="600" text-anchor="middle">${esc(g.ubolt || 'Bulong U 14-200-90')}</text>
+        <line x1="2" y1="8" x2="114" y2="8" stroke="${p.ink}" stroke-width="0.8"/>
+        <path d="M 42,64 L 42,32 A 11,11 0 0,1 64,32 L 64,64" fill="none" stroke="${p.ink}" stroke-width="2.4"/>
+        <rect x="38" y="54" width="8" height="4" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
+        <rect x="60" y="54" width="8" height="4" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
+        ${svgDimH(42, 64, 72, '90', p, -3, p.dimCyan, 6.6)}
+        ${svgDimV(78, 22, 64, '200', p, 7, p.dimCyan, 6.6)}
       </g>
     </g>
   `;
@@ -295,7 +291,10 @@ function renderTcMbaSheet(sheet, catalogMeta, inp, p) {
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+      rightX: 712, bomY: 296, colWScale: 1.01, bomFs: 7.7, minRowH: 15.5,
+      notesX: 696, notesY: 506, notesW: 580, notesFs: 8.6,
+    })
   );
 }
 
@@ -307,55 +306,57 @@ function renderArmFcoSheet(sheet, catalogMeta, inp, p) {
   const variant = g.variant || 'single';
   const barLen = Number(g.bar_len_mm || 1850);
 
-  // ---- SPECIAL CASE: TBA-104 (Cột hình II — 2 poles at BOTH ENDS 2600 apart, NO diagonal brace!) ----
+  // ---- SPECIAL CASE: TBA-104 (Cột hình II — PDF p.5 exact overlay layout!) ----
   if (variant === 'hinh2') {
-    const ax0 = 84, aw = 540, ay = 104;
-    const pL = ax0 + 44, pR = ax0 + aw - 44;
+    const ax0 = 46, aw = 580, ay = 148;
+    const pL = ax0 + 38, pR = ax0 + aw - 38;
     const leftSvg = `
       <g font-family="'Segoe UI', Arial, sans-serif">
         <!-- Front Elevation: 2 poles at ends (2600) + bar L=3000 (1) + plates (2) -->
-        ${drawPoleVariant(pL, ay - 36, ay + 54, 'single', p)}
-        ${drawPoleVariant(pR, ay - 36, ay + 54, 'single', p)}
-        <rect x="${ax0}" y="${ay}" width="${aw}" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        <line x1="${ax0}" y1="${ay + 3.5}" x2="${ax0 + aw}" y2="${ay + 3.5}" stroke="${p.ink}" stroke-width="0.65"/>
+        ${drawPoleVariant(pL, ay - 38, ay + 54, 'single', p)}
+        ${drawPoleVariant(pR, ay - 38, ay + 54, 'single', p)}
+        <rect x="${ax0}" y="${ay}" width="${aw}" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.35"/>
+        <line x1="${ax0}" y1="${ay + 3.5}" x2="${ax0 + aw}" y2="${ay + 3.5}" stroke="${p.ink}" stroke-width="0.6"/>
         ${[ax0 + aw * (800 / 3000), ax0 + aw * (1500 / 3000), ax0 + aw * (2200 / 3000)].map((px) => `
-          <rect x="${(px - 6).toFixed(1)}" y="${ay - 4}" width="12" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-          <circle cx="${px.toFixed(1)}" cy="${ay + 6}" r="2.0" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+          <rect x="${(px - 5).toFixed(1)}" y="${ay - 2}" width="10" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.95"/>
+          <circle cx="${px.toFixed(1)}" cy="${ay + 6}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
         `).join('')}
-        ${svgCalloutBalloon(ax0 + aw * 0.36, ay - 26, ax0 + aw * 0.33, ay + 2, '1', p, { r: 7.8 })}
-        ${svgCalloutBalloon(ax0 + aw * 0.56, ay - 26, ax0 + aw * (1500 / 3000) + 4, ay - 2, '2', p, { r: 7.8 })}
-        ${svgDimH(pL, pR, ay + 66, '2600', p, 10, p.dimCyan, 7.6)}
+        ${svgCalloutBalloon(ax0 + aw * 0.38, ay - 22, ax0 + aw * 0.34, ay + 2, '1', p, { r: 7.4 })}
+        ${svgCalloutBalloon(ax0 + aw * 0.56, ay - 22, ax0 + aw * (1500 / 3000) + 4, ay - 1, '2', p, { r: 7.4 })}
+        ${svgDimH(pL, pR, ay + 68, '2600', p, -4, p.dimCyan, 7.6, ay + 54)}
 
         <!-- Top-Down Plan View: 2 round BTLT hollow poles + twin L70x70x7 bars (800|700|700|800 = 3000) -->
-        <g transform="translate(0, 128)">
-          ${drawPlanPoleBtlt(pL, ay + 18, 16, p)}
-          ${drawPlanPoleBtlt(pR, ay + 18, 16, p)}
-          <rect x="${ax0}" y="${ay}" width="${aw}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-          <rect x="${ax0}" y="${ay + 28}" width="${aw}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-          ${svgDimChainH(ax0, g.plan_segs || [800, 700, 700, 800], aw / 3000, ay + 50, p, { totalMm: 3000, labelDir: 1, fontSize: 7.2 })}
+        <g transform="translate(0, 178)">
+          ${drawPlanPoleBtlt(pL, ay + 18, 17, p)}
+          ${drawPlanPoleBtlt(pR, ay + 18, 17, p)}
+          <rect x="${ax0}" y="${ay - 4}" width="${aw}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+          <rect x="${ax0}" y="${ay + 32}" width="${aw}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+          ${svgDimChainH(ax0, g.plan_segs || [800, 700, 700, 800], aw / 3000, ay + 58, p, { totalMm: 3000, labelDir: 1, fontSize: 7.4 })}
         </g>
 
-        <!-- Detail (1) THANH XÀ 1: Top face (60|280|810|700|810|280|60) + Side face (800|700|700|800, 3 lỗ φ22) -->
-        ${drawSteelBarDetail(68, 378, 560, 16, 3000, g.bar_top_segs || [60, 280, 810, 700, 810, 280, 60], g.bar_top_holes || '16 lỗ φ18 + 2 lỗ φ18', 'THANH XÀ ① (MẶT TRÊN — L70x70x7, L = 3000)', '1', p)}
-        ${drawSteelBarDetail(68, 488, 560, 16, 3000, g.bar_side_segs || [800, 700, 700, 800], g.bar_side_holes || '3 lỗ φ22', 'THANH XÀ ① (MẶT BÊN — L = 3000)', null, p)}
+        <!-- Detail (1) THANH XÀ 1: Top face + Side face matching PDF p.5 bottom-left! -->
+        ${drawSteelBarDetail(46, 488, 580, 14, 3000, g.bar_top_segs || [60, 280, 810, 700, 810, 280, 60], g.bar_top_holes || '16 lỗ φ18 + 2 lỗ φ18', 'THANH XÀ 1:', null, p)}
+        ${drawSteelBarDetail(46, 598, 580, 14, 3000, g.bar_side_segs || [800, 700, 700, 800], g.bar_side_holes || '3 lỗ φ22', '', null, p)}
 
-        <!-- Detail (2) TẤM ỐP BẮT SỨ 2 (L70x70x7, L=100 — compact true-proportion L-angle!) -->
-        <g transform="translate(260, 622)">
-          ${secTitle(90, 0, 'TẤM ỐP BẮT SỨ ② (L70x70x7, L=100)', p, 8.4)}
-          <rect x="26" y="18" width="54" height="36" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-          <circle cx="53" cy="36" r="4.5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05"/>
-          ${svgLeaderCallout(84, 14, 56, 33, 'lỗ Φ22', p, { dir: 1, fontSize: 7.6, bold: true, shelfW: 36 })}
-          ${svgDimH(26, 80, 66, '100', p, 9, p.dimCyan, 7.0)}
-          ${drawAngleSection(118, 18, 36, 7, p)}
-          ${svgDimV(106, 18, 54, '70', p, -5, p.dimCyan, 6.8)}
-          ${svgDimH(118, 154, 66, '70', p, 9, p.dimCyan, 6.8)}
+        <!-- Detail (2) TẤM ỐP BẮT SỨ 2 placed TOP-RIGHT matching PDF p.5! -->
+        <g transform="translate(838, 134)">
+          ${secTitle(88, 0, 'TẤM ỐP BẮT SỨ 2:', p, 8.6)}
+          <rect x="44" y="34" width="38" height="24" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          <circle cx="63" cy="46" r="3.4" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+          ${svgLeaderCallout(84, 24, 65, 44, 'lỗ φ22', p, { dir: 1, fontSize: 7.6, bold: false, shelfW: 36 })}
+          ${svgDimH(44, 82, 72, '100', p, -3, p.dimCyan, 7.0, 58)}
+          ${drawAngleSection(110, 34, 24, 5, p)}
+          ${svgDimV(96, 34, 58, '70', p, -5, p.dimCyan, 6.8)}
         </g>
       </g>
     `;
     return wrapSheetSvg(
       sheet.drawing_no,
       sheet.title,
-      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+        rightX: 734, bomY: 280, colWScale: 1.04, bomFs: 7.7, minRowH: 15.5,
+        notesX: 726, notesY: 486, notesW: 556, notesFs: 8.6,
+      })
     );
   }
 
@@ -446,91 +447,83 @@ function renderArmFcoSheet(sheet, catalogMeta, inp, p) {
     );
   }
 
-  // ---- CANTILEVER VARIANTS: TBA-102 (Cột đôi), TBA-103/103A (Cột đơn), TBA-137 (Đôi dọc) ----
-  // Authentic EVNCPC orientation: bar cantilevers to the LEFT with diagonal brace on LEFT + top-down plan below!
-  const ax0 = 78, aw = 340, ay = 104, braceH = 92;
+  // ---- CANTILEVER VARIANTS: TBA-102 (Cột đôi), TBA-103/103A (Cột đơn), TBA-137 (Đôi dọc) — PDF p.2 exact overlay layout! ----
+  const ax0 = 236, aw = 356, ay = 196, braceH = 86;
   const topSpans = Array.isArray(g.top_spans) && g.top_spans.length ? g.top_spans : [750, 420, 420];
-  const poleCx = ax0 + aw - 76;
+  const poleCx = ax0 + aw - 122;
   const scA = aw / barLen;
 
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
-      <!-- 1. Left Assembly Elevation (Cantilever LEFT matching PDF p.2, p.3, p.45!) -->
-      ${drawPoleVariant(poleCx, ay - 26, ay + braceH + 28, variant, p, 24)}
-      <!-- Main FCO bar (1) -->
-      <rect x="${ax0}" y="${ay}" width="${aw}" height="11" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-      <line x1="${ax0}" y1="${ay + 3.5}" x2="${ax0 + aw}" y2="${ay + 3.5}" stroke="${p.ink}" stroke-width="0.65"/>
-      ${svgCalloutBalloon(ax0 + 22, ay + 32, ax0 + 38, ay + 11, '1', p, { r: 7.8 })}
-      <!-- Diagonal brace (2) sloping down-right from bar to lower pole collar -->
+      <!-- 1. Top-Left Assembly Elevation (matching PDF p.2, p.3, p.45!) -->
+      ${drawPoleVariant(poleCx, ay - 62, ay + braceH + 22, variant, p, 24)}
+      <rect x="${ax0}" y="${ay}" width="${aw}" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
+      <line x1="${ax0}" y1="${ay + 3.2}" x2="${ax0 + aw}" y2="${ay + 3.2}" stroke="${p.ink}" stroke-width="0.6"/>
+      ${svgCalloutBalloon(ax0 + 44, ay + 34, ax0 + 20, ay + 10, '1', p, { r: 7.4 })}
       ${variant !== 'steel' ? `
-        <line x1="${ax0 + aw * 0.38}" y1="${ay + 11}" x2="${poleCx - 12}" y2="${ay + braceH}" stroke="${p.ink}" stroke-width="4.6"/>
-        <line x1="${ax0 + aw * 0.38}" y1="${ay + 11}" x2="${poleCx - 12}" y2="${ay + braceH}" stroke="${p.steelFill}" stroke-width="2.0"/>
-        <rect x="${poleCx - 24}" y="${ay + braceH - 5}" width="48" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-        ${svgCalloutBalloon(ax0 + aw * 0.60, ay + braceH * 0.34, ax0 + aw * 0.52, ay + braceH * 0.48, '2', p, { r: 7.8 })}
-        ${svgCalloutBalloon(poleCx - 38, ay + braceH + 14, poleCx - 18, ay + braceH + 2, '4', p, { r: 7.4 })}
-        ${svgDimV(poleCx + 36, ay, ay + braceH, String(g.brace_h_mm || 400), p, 9, p.dimCyan, 7.2)}
+        <line x1="${ax0 + aw * 0.34}" y1="${ay + 10}" x2="${poleCx - 12}" y2="${ay + braceH}" stroke="${p.ink}" stroke-width="3.6"/>
+        <line x1="${ax0 + aw * 0.34}" y1="${ay + 10}" x2="${poleCx - 12}" y2="${ay + braceH}" stroke="${p.bg}" stroke-width="1.4"/>
+        <rect x="${poleCx - 22}" y="${ay + braceH - 5}" width="44" height="9" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        ${svgCalloutBalloon(ax0 + aw * 0.56, ay + braceH * 0.44, ax0 + aw * 0.46, ay + braceH * 0.54, '2', p, { r: 7.4 })}
+        ${svgDimV(poleCx + 34, ay, ay + braceH, String(g.brace_h_mm || 400), p, 9, p.dimCyan, 7.0)}
       ` : ''}
-      ${svgDimChainH(ax0, topSpans, scA, ay - 36, p, { showTotal: false, extFromY: ay, labelDir: -1, fontSize: 7.0 })}
+      ${svgDimChainH(ax0, topSpans, scA, ay - 16, p, { showTotal: false, extFromY: ay, labelDir: -1, fontSize: 6.8 })}
 
-      <!-- 2. Top-Down Plan View directly below elevation (showing 2 twin L70x70x7 bars + hollow BTLT pole(s) + 3 horizontal FCO plates (3)) -->
-      <g transform="translate(0, 148)">
+      <!-- 2. Mid-Left Top-Down Plan View directly below elevation -->
+      <g transform="translate(0, 178)">
         ${(variant === 'dual' || variant === 'dual_long') ? `
-          ${drawPlanPoleBtlt(poleCx, ay + 6, 14, p)}
-          ${drawPlanPoleBtlt(poleCx, ay + 38, 14, p)}
+          ${drawPlanPoleBtlt(poleCx, ay + 10, 15, p)}
+          ${drawPlanPoleBtlt(poleCx, ay + 44, 15, p)}
         ` : `
-          ${drawPlanPoleBtlt(poleCx, ay + 22, 15, p)}
+          ${drawPlanPoleBtlt(poleCx, ay + 27, 16, p)}
         `}
-        <!-- Twin bars clamping poles -->
-        <rect x="${ax0}" y="${ay - 12}" width="${aw}" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
-        <rect x="${ax0}" y="${ay + 49}" width="${aw}" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
-        <!-- 3 transverse FCO plates (3) spanning twin bars -->
-        ${[ax0 + 24, ax0 + 132, ax0 + 206].map((fx, i) => `
-          <rect x="${fx - 6}" y="${ay - 20}" width="12" height="84" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
-          <circle cx="${fx}" cy="${ay - 15}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
-          <circle cx="${fx}" cy="${ay + 58}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
-          ${i === 0 ? svgCalloutBalloon(fx - 22, ay + 22, fx - 5, ay + 22, '3', p, { r: 7.8 }) : ''}
+        <rect x="${ax0}" y="${ay - 8}" width="${aw}" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+        <rect x="${ax0}" y="${ay + 55}" width="${aw}" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+        ${[ax0 + 14, ax0 + 150, ax0 + aw - 14].map((fx, i) => `
+          <rect x="${fx - 6}" y="${ay - 20}" width="12" height="94" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+          <circle cx="${fx}" cy="${ay - 14}" r="1.7" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
+          <circle cx="${fx}" cy="${ay + 66}" r="1.7" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
+          ${i === 0 ? svgCalloutBalloon(fx + 44, ay + 24, fx + 5, ay + 24, '3', p, { r: 7.4 }) : ''}
         `).join('')}
+        ${svgCalloutBalloon(ax0 + 72, ay + 40, ax0 + 42, ay + 55, '1', p, { r: 7.4 })}
       </g>
 
-      <!-- 3. CHI TIẾT 2 (Bent Diagonal Brace L50x50x5: outer 637 / inner 602 + foot 302/532) -->
-      ${g.brace_diag_mm ? drawBentStrutDetail(448, 56, 120, 126, 'CHI TIẾT 2', '2', null, null, `${g.brace_diag_mm} (${g.brace_inner_mm || ''})`, g.brace_base_mm || 302, p) : ''}
+      <!-- 3. Bottom-Left CHI TIẾT 1 (Thanh xà L70x70x7 — Top face & Side face matching PDF p.2!) -->
+      ${drawSteelBarDetail(236, 496, 356, 12, barLen, g.bar_top_segs || [barLen], g.bar_top_holes || '5φ18', 'CHI TIẾT 1:', null, p)}
+      ${g.bar_side_segs ? drawSteelBarDetail(236, 566, 356, 12, barLen, g.bar_side_segs, g.bar_side_holes || 'φ16 + 2φ18-30', '', null, p) : ''}
 
-      <!-- 4. CHI TIẾT 3 (15°-bent FCO Plate -8x80: 2 views with 2Φ22 bắt sứ chuỗi & Φ16-30 leaders!) -->
-      <g transform="translate(442, 224)">
-        ${secTitle(126, 0, `CHI TIẾT 3 (-8x80, L=${esc(g.fco_plate_mm || 726)})`, p, 8.3)}
-        ${svgCalloutBalloon(6, 28, 26, 28, '3', p, { r: 7.8 })}
-        <!-- Plan face -->
-        <rect x="26" y="20" width="196" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
-        <circle cx="38" cy="28" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        ${drawSlottedHole(56, 28, 7, 3.4, p)}
-        ${drawSlottedHole(192, 28, 7, 3.4, p)}
-        <circle cx="210" cy="28" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        ${svgLeaderCallout(50, 12, 38, 26, '2Φ22 bắt sứ chuỗi', p, { dir: 1, fontSize: 7.0, bold: true, shelfW: 78 })}
-        ${svgLeaderCallout(182, 12, 192, 26, 'Φ16-30', p, { dir: 1, fontSize: 7.0, bold: true, shelfW: 36 })}
-        <!-- Bent side elevation showing 15° angled ends! -->
-        <polyline points="26,56 44,48 204,48 222,56" fill="none" stroke="${p.ink}" stroke-width="2.6"/>
-        <text x="228" y="57" fill="${p.dimCyan}" font-size="6.8" font-weight="700">15°</text>
-        ${svgDimChainH(26, g.fco_plate_segs || [40, 70, 506, 70, 40], 196 / (g.fco_plate_mm || 726), 72, p, { totalMm: g.fco_plate_mm || 726, labelDir: 1, fontSize: 6.4 })}
+      <!-- 4. TOP-RIGHT DETAILS matching PDF p.2: CHI TIẾT 2 (mid-right) + CHI TIẾT 3 & 4 (far-right) -->
+      ${g.brace_diag_mm ? drawBentStrutDetail(656, 152, 134, 118, 'CHI TIẾT 2:', null, null, null, `${g.brace_diag_mm} (${g.brace_inner_mm || ''})`, g.brace_base_mm || 302, p) : ''}
+
+      <g transform="translate(894, 162)">
+        ${secTitle(96, 0, 'CHI TIẾT 3:', p, 8.4)}
+        <rect x="26" y="42" width="152" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+        <circle cx="35" cy="49" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        ${drawSlottedHole(50, 49, 6, 3.0, p)}
+        ${drawSlottedHole(154, 49, 6, 3.0, p)}
+        <circle cx="169" cy="49" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        ${svgLeaderCallout(38, 22, 35, 47, '2φ22 bắt sứ chuỗi', p, { dir: 1, fontSize: 6.8, bold: false, shelfW: 72 })}
+        ${svgLeaderCallout(102, 22, 154, 47, 'φ16 - 30', p, { dir: 1, fontSize: 6.8, bold: false, shelfW: 36 })}
+        <polyline points="26,96 42,88 162,88 178,96" fill="none" stroke="${p.ink}" stroke-width="2.0"/>
+        <text x="184" y="96" fill="${p.dimCyan}" font-size="6.6" font-weight="600">15°</text>
+        ${svgDimChainH(26, g.fco_plate_segs || [40, 70, 506, 70, 40], 152 / (g.fco_plate_mm || 726), 70, p, { totalMm: g.fco_plate_mm || 726, labelDir: 1, fontSize: 6.0 })}
       </g>
 
-      <!-- 5. CHI TIẾT 4 (Separate Thanh bắt chống xà L50x50x5 L=302/532 with 2Φ18-30!) -->
       ${g.brace_base_mm ? `
-      <g transform="translate(466, 356)">
-        ${secTitle(92, 0, `CHI TIẾT 4 (L=${g.brace_base_mm})`, p, 8.0)}
-        ${drawSteelBarDetail(18, 12, 148, 14, g.brace_base_mm, g.brace_base_segs || [30, g.brace_base_mm - 60, 30], '2Φ18-30', '', '4', p, { slotted: true })}
+      <g transform="translate(932, 286)">
+        ${secTitle(66, 0, 'CHI TIẾT 4:', p, 8.0)}
+        ${drawSteelBarDetail(20, 4, 92, 10, g.brace_base_mm, g.brace_base_segs || [30, g.brace_base_mm - 60, 30], '2φ18-30', '', null, p, { slotted: true })}
       </g>` : ''}
-
-      <!-- 6. CHI TIẾT 1 (Thanh xà L70x70x7 — Top face & Side face with exact segments!) -->
-      <line x1="36" y1="454" x2="696" y2="454" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
-      ${drawSteelBarDetail(68, 474, 590, 16, barLen, g.bar_top_segs || [barLen], g.bar_top_holes || '5φ18', `CHI TIẾT 1 (MẶT TRÊN — ${g.profile || 'L70x70x7'}, L=${barLen})`, '1', p)}
-      ${g.bar_side_segs ? drawSteelBarDetail(68, 592, 590, 16, barLen, g.bar_side_segs, g.bar_side_holes || 'φ16 + 2φ18-30', `CHI TIẾT 1 (MẶT BÊN — L=${barLen})`, null, p) : ''}
     </g>
   `;
 
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+      rightX: 686, bomY: 374, colWScale: 0.96, bomFs: 7.4, minRowH: 14.5,
+      notesX: 676, notesY: 544, notesW: 590, notesFs: 8.5,
+    })
   );
 }
 
@@ -551,10 +544,13 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
         <!-- Front Elevation: 2 poles at ends (2600) + single L70x70x7 L=3000 (1) -->
         ${drawPoleVariant(pL, ay - 36, ay + 50, 'single', p)}
         ${drawPoleVariant(pR, ay - 36, ay + 50, 'single', p)}
-        <rect x="${ax0}" y="${ay}" width="${aw}" height="11" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        ${[ax0 + aw * (800 / 3000), ax0 + aw * (1500 / 3000), ax0 + aw * (2200 / 3000)].map((px) => drawRealisticPinInsulator(px, ay, 0.72, p)).join('')}
-        ${svgCalloutBalloon(ax0 + aw * 0.36, ay - 28, ax0 + aw * 0.34, ay + 2, '1', p, { r: 7.8 })}
-        ${svgDimH(pL, pR, ay + 62, '2600', p, 10, p.dimCyan, 7.6)}
+        <rect x="${ax0}" y="${ay}" width="${aw}" height="11" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
+        ${[ax0 + aw * (800 / 3000), ax0 + aw * (1500 / 3000), ax0 + aw * (2200 / 3000)].map((px) => `
+          <rect x="${(px - 5).toFixed(1)}" y="${ay - 2}" width="10" height="14" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+          <circle cx="${px.toFixed(1)}" cy="${ay + 5.5}" r="1.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
+        `).join('')}
+        ${svgCalloutBalloon(ax0 + aw * 0.36, ay - 26, ax0 + aw * 0.34, ay + 2, '1', p, { r: 7.4 })}
+        ${svgDimH(pL, pR, ay + 62, '2600', p, -4, p.dimCyan, 7.6, ay + 50)}
 
         <!-- Top-down Plan View: 2 hollow BTLT poles + single bar + 3 plates (2) (800|700|700|800 = 3000) -->
         <g transform="translate(0, 122)">
@@ -610,7 +606,10 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
     return wrapSheetSvg(
       sheet.drawing_no,
       sheet.title,
-      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+        rightX: 724, bomY: 274, colWScale: 1.04, bomFs: 7.7, minRowH: 15.5,
+        notesX: 720, notesY: 484, notesW: 560, notesFs: 8.5,
+      })
     );
   }
 
@@ -727,7 +726,10 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+      rightX: 684, bomY: 118, colWScale: 1.12, bomFs: 7.8, minRowH: 16.0,
+      notesX: 676, notesY: 426, notesW: 590, notesFs: 8.6,
+    })
   );
 }
 
@@ -804,138 +806,134 @@ function renderArmMbaSheet(sheet, catalogMeta, inp, p) {
     );
   }
 
-  // ---- CANTILEVER MBA ARMS: TBA-108/108A (Đôi), TBA-109/110A (Đơn), TBA-130 (Cột sắt), TBA-134 (Đôi dọc) ----
+  // ---- CANTILEVER MBA ARMS: TBA-108/108A (Đôi), TBA-109/110A (Đơn), TBA-130 (Cột sắt), TBA-134 (Đôi dọc) — PDF p.9 & p.38 exact layout! ----
   const isDual108 = variant === 'dual' || variant === 'dual_16m';
   const isSteel130 = variant === 'steel';
-  // True BOM item numbers per sheet!
   const numStrut = (isDual108 || isSteel130) ? '3' : '2';
   const numSeat = (isDual108 || isSteel130) ? '2' : '6';
   const numClampArm = isDual108 ? '4' : (isSteel130 ? '4' : '3');
   const numClampMba = isDual108 ? '5' : (isSteel130 ? '5' : '4');
   const numStep = isDual108 ? '6' : (isSteel130 ? '6' : '5');
 
-  const ax0 = 92, aw = 226, ay = 136, braceH = 148;
-  const poleCx = ax0 + 44;
+  const ax0 = 166, aw = 358, ay = 140, braceH = 224;
+  const poleCx = ax0 + 78;
 
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
-      <!-- 1. Left Assembly Elevation (Realistic Pole/Steel Tower + U160 Beam + Realistic MBA + True Diagonal Strut — NO fake TC-MBA!) -->
-      ${drawPoleVariant(poleCx, ay - 56, ay + braceH + 54, variant, p, 24)}
+      <!-- 1. Top-Left Assembly Elevation matching PDF p.9 / p.38 (Simple bottom trapezoid MBA — NO realistic fins/bushings! NO MBA on TBA-130!) -->
+      ${drawPoleVariant(poleCx, ay - 62, ay + braceH + 74, variant, p, 34)}
       <!-- Twin U160 Beam (1) -->
-      <rect x="${ax0}" y="${ay}" width="${aw}" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-      <line x1="${ax0}" y1="${ay + 4}" x2="${ax0 + aw}" y2="${ay + 4}" stroke="${p.ink}" stroke-width="0.65" stroke-dasharray="4,2"/>
-      <line x1="${ax0}" y1="${ay + 14}" x2="${ax0 + aw}" y2="${ay + 14}" stroke="${p.ink}" stroke-width="0.65" stroke-dasharray="4,2"/>
+      <rect x="${ax0}" y="${ay}" width="${aw}" height="24" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.35"/>
+      <line x1="${ax0}" y1="${ay + 4.5}" x2="${ax0 + aw}" y2="${ay + 4.5}" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="4,2"/>
+      <line x1="${ax0}" y1="${ay + 19.5}" x2="${ax0 + aw}" y2="${ay + 19.5}" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="4,2"/>
       <!-- MBA seat channels & clamps -->
-      <rect x="${ax0 + aw * 0.44}" y="${ay - 7}" width="10" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.95"/>
-      <rect x="${ax0 + aw * 0.86}" y="${ay - 7}" width="10" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.95"/>
-      <!-- Complete numbered callout balloons matching BOM items (1..10!) -->
-      ${svgCalloutBalloon(ax0 + aw + 22, ay + 9, ax0 + aw - 2, ay + 9, '1', p, { r: 7.8 })}
-      ${svgCalloutBalloon(ax0 + aw * 0.52, ay + 36, ax0 + aw * 0.49, ay - 2, numSeat, p, { r: 7.5 })}
-      ${svgCalloutBalloon(ax0 + aw + 22, ay - 14, ax0 + aw * 0.90, ay - 4, numClampMba, p, { r: 7.5 })}
-      ${svgCalloutBalloon(poleCx + 36, ay - 22, poleCx + 16, ay + 2, numStep, p, { r: 7.5 })}
-      <!-- Realistic MBA tank resting on U160 beam -->
-      ${drawRealisticMbaFront(ax0 + aw * 0.68, ay, 86, 62, p, { hideLvBushings: true })}
-      <text x="${ax0 + aw * 0.68}" y="${ay - 89}" fill="${p.ink}" font-size="8.2" font-weight="800" text-anchor="middle">MBA</text>
-      <!-- True Diagonal Strut from lower pole clamp up to beam -->
-      <line x1="${poleCx + 14}" y1="${ay + braceH}" x2="${ax0 + aw - 22}" y2="${ay + 18}" stroke="${p.ink}" stroke-width="5.2"/>
-      <line x1="${poleCx + 14}" y1="${ay + braceH}" x2="${ax0 + aw - 22}" y2="${ay + 18}" stroke="${p.steelFill}" stroke-width="2.4"/>
-      <rect x="${poleCx - 22}" y="${ay + braceH - 6}" width="44" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-      ${svgCalloutBalloon(poleCx + 96, ay + braceH * 0.66, poleCx + 68, ay + braceH * 0.60, numStrut, p, { r: 7.8 })}
-      ${svgCalloutBalloon(poleCx - 36, ay + braceH + 8, poleCx - 20, ay + braceH, numClampArm, p, { r: 7.5 })}
-      ${isDual108 ? svgCalloutBalloon(poleCx + 34, ay + 48, poleCx + 16, ay + 20, '7', p, { r: 7.2 }) : ''}
-      ${isDual108 ? svgCalloutBalloon(poleCx + 42, ay + braceH + 22, poleCx + 16, ay + braceH + 4, '9', p, { r: 7.2 }) : ''}
-      ${svgDimV(ax0 - 20, ay, ay + braceH, String(g.brace_h_mm || 1225), p, -7, p.dimCyan, 7.4)}
-
-      <!-- Plan footprint below assembly (Chân đế MBA / 950 steel tower) -->
-      ${(isDual108 || isSteel130) ? `
-        <g transform="translate(${ax0}, ${ay + braceH + 62})">
-          <rect x="0" y="0" width="${aw}" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
-          <rect x="0" y="34" width="${aw}" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
-          ${isSteel130
-            ? `<rect x="24" y="6" width="44" height="32" fill="${p.tblAltBg}" stroke="${p.ink}" stroke-width="1.15"/>
-               <line x1="24" y1="6" x2="68" y2="38" stroke="${p.inkMuted}" stroke-width="0.65" stroke-dasharray="3,2"/>
-               <line x1="68" y1="6" x2="24" y2="38" stroke="${p.inkMuted}" stroke-width="0.65" stroke-dasharray="3,2"/>
-               ${svgCalloutBalloon(112, 22, 92, 10, '1', p, { r: 7.2 })}
-               ${svgDimH(24, 68, 54, '950', p, 9, p.dimCyan, 7.0)}`
-            : `${drawPlanPoleBtlt(32, 22, 13, p)}
-               ${drawPlanPoleBtlt(58, 22, 13, p)}
-               ${svgCalloutBalloon(94, 22, 74, 22, '10', p, { r: 7.2 })}
-               <text x="${aw * 0.72}" y="25" fill="${p.ink}" font-size="7.6" font-weight="700" text-anchor="middle">Chân đế MBA</text>`}
-        </g>
+      <rect x="${ax0 + aw * 0.56}" y="${ay - 10}" width="12" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+      <rect x="${ax0 + aw * 0.88}" y="${ay - 10}" width="12" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+      <!-- Lower step/operation bar (6) & lower pole clamp -->
+      <rect x="${ax0 - 30}" y="${ay + braceH}" width="${poleCx - (ax0 - 30) + 52}" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+      <!-- Simple sample MBA bottom trapezoid with broken top line ("MBA" — exact PDF p.9 style; omitted on TBA-130 p.38!) -->
+      ${!isSteel130 ? `
+        <polygon points="${ax0 + aw * 0.52},${ay - 10} ${ax0 + aw * 0.52},${ay - 52} ${ax0 + aw * 0.72},${ay - 72} ${ax0 + aw * 0.75},${ay - 62} ${ax0 + aw * 0.78},${ay - 80} ${ax0 + aw * 0.96},${ay - 96} ${ax0 + aw * 0.96},${ay - 10}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+        <text x="${ax0 + aw * 0.76}" y="${ay - 44}" fill="${p.ink}" font-size="10.2" font-weight="700" text-anchor="middle">MBA</text>
       ` : ''}
+      <!-- Diagonal Strut (3) sloping cleanly from lower clamp up to outer beam -->
+      <line x1="${poleCx + 42}" y1="${ay + braceH}" x2="${ax0 + aw - 36}" y2="${ay + 24}" stroke="${p.ink}" stroke-width="4.4"/>
+      <line x1="${poleCx + 42}" y1="${ay + braceH}" x2="${ax0 + aw - 36}" y2="${ay + 24}" stroke="${p.bg}" stroke-width="2.0"/>
+      <!-- Callout balloons matching PDF p.9 -->
+      ${svgCalloutBalloon(ax0 + aw * 0.52, ay + 40, ax0 + aw * 0.44, ay + 24, '1', p, { r: 7.4 })}
+      ${svgCalloutBalloon(ax0 + aw * 0.66, ay + 12, ax0 + aw * 0.60, ay - 4, numSeat, p, { r: 7.4 })}
+      ${svgCalloutBalloon(ax0 + aw + 22, ay + 10, ax0 + aw - 2, ay + 10, numClampMba, p, { r: 7.4 })}
+      ${svgCalloutBalloon(ax0 + aw * 0.66, ay + 48, ax0 + aw * 0.62, ay + 26, numClampArm, p, { r: 7.4 })}
+      ${svgCalloutBalloon(ax0 + aw * 0.56, ay + braceH * 0.52, ax0 + aw * 0.52, ay + braceH * 0.66, numStrut, p, { r: 7.4 })}
+      ${svgCalloutBalloon(ax0 - 24, ay + braceH - 28, ax0 - 24, ay + braceH, numStep, p, { r: 7.4 })}
+      ${isDual108 ? svgCalloutBalloon(poleCx + 82, ay + 64, poleCx + 52, ay + 34, '7', p, { r: 7.2 }) : ''}
+      ${isDual108 ? svgCalloutBalloon(poleCx + 40, ay + braceH + 26, poleCx + 18, ay + braceH + 8, '9', p, { r: 7.2 }) : ''}
+      ${svgDimV(ax0 - 12, ay, ay + braceH, String(g.brace_h_mm || 1400), p, -7, p.dimCyan, 7.2)}
 
-      <!-- 2. TRUE BENT DIAGONAL STRUT DETAIL (Chi tiết 2 or 3!) -->
+      <!-- 2. Mid-Left Plan footprint directly below assembly (Chân đế MBA / 950 steel tower) -->
+      <g transform="translate(${ax0 + 18}, ${ay + braceH + 104})">
+        <rect x="0" y="0" width="${aw - 24}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+        <rect x="0" y="54" width="${aw - 24}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+        <!-- Two transverse MBA seat channels (2) -->
+        <rect x="196" y="-8" width="12" height="78" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        <rect x="284" y="-8" width="12" height="78" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        ${isSteel130
+          ? `<rect x="26" y="8" width="52" height="46" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+             <line x1="26" y1="8" x2="78" y2="54" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="3,2"/>
+             <line x1="78" y1="8" x2="26" y2="54" stroke="${p.ink}" stroke-width="0.6" stroke-dasharray="3,2"/>
+             ${svgDimH(26, 78, 72, '950', p, -3, p.dimCyan, 6.8)}`
+          : `${isDual108
+              ? drawPlanPoleBtlt(36, 31, 22, p) + drawPlanPoleBtlt(82, 31, 22, p)
+              : drawPlanPoleBtlt(58, 31, 23, p)}
+             ${svgCalloutBalloon(144, 34, 108, 32, '10', p, { r: 7.0 })}
+             ${svgCalloutBalloon(322, 38, 296, 32, numSeat, p, { r: 7.0 })}
+             ${svgLeaderCallout(206, -24, 248, -6, 'Chân đế MBA', p, { dir: 1, fontSize: 7.8, bold: false, shelfW: 66 })}`}
+      </g>
+
+      <!-- 3. Bottom-Left CHI TIẾT 1: Dầm chính U160 (directly above bottom-left Ghi chú!) -->
+      ${drawSteelBarDetail(180, 560, 344, 18, barLen, g.bar1_top_segs || [barLen], g.bar1_top_holes || '', 'CHI TIẾT 1:', null, p, { isChannel: true })}
+      ${g.bar1_bot_segs ? drawSteelBarDetail(180, 622, 344, 16, barLen, g.bar1_bot_segs, g.bar1_bot_holes || '', '', null, p, { isChannel: true }) : ''}
+
+      <!-- 4. TOP-CENTER: LARGE BENT DIAGONAL STRUT (THANH CHỐNG — CHI TIẾT 3) + CHI TIẾT 6 below -->
       ${drawBentStrutDetail(
-        372, 54, 146, 152,
-        `CHI TIẾT ${numStrut}: THANH CHỐNG (L=${g.brace_len_mm || 1986})`,
-        numStrut,
-        g.brace_h_mm || 1225,
-        g.brace_span_mm || null,
+        566, 62, 336, 256,
+        `THANH CHỐNG (CHI TIẾT ${numStrut})`,
+        null,
+        g.brace_h_mm || 1400,
+        null,
         g.brace_diag_mm || 1786,
-        g.brace_base_mm || 391,
+        g.brace_base_mm || 924,
         p
       )}
+      ${drawSteelBarDetail(
+        768, 342, 108, 12, g.step_mm || 445,
+        [45, Math.max(80, (g.step_mm || 445) - 90), 45],
+        '2lỗ Ø18',
+        `CHI TIẾT ${numStep}:`,
+        null, p
+      )}
 
-      <!-- 3. ALL NUMBERED PIECE DETAILS MATCHING BOM (Chi tiết 2/3/4/5/6/7!) -->
-      <!-- Seat beam (Chi tiết 2 on 108/130, Chi tiết 6 on 109/134) -->
+      <!-- 5. TOP-RIGHT STACK matching PDF p.9: CHI TIẾT 2, CHI TIẾT 4, CHI TIẾT 5, CHI TIẾT 7 -->
       ${drawSteelBarDetail(
-        546, 62, 156, 15, g.mba_seat_mm || 850,
-        g.mba_seat_segs || [100, 151, 348, 151, 100],
-        `U100 (L=${g.mba_seat_mm || 850})`,
-        `CHI TIẾT ${numSeat}: THANH ĐỠ MBA`,
-        numSeat, p, { isChannel: true }
+        944, 58, 174, 13, g.mba_seat_mm || 850,
+        g.mba_seat_segs || [100, 225, 200, 225, 100],
+        '4φ18 + 2φ18-20',
+        `CHI TIẾT ${numSeat}:`,
+        null, p, { isChannel: true }
       )}
-      <!-- Clamp Arm (Chi tiết 3 on 109/134, Chi tiết 4 on 108/130) -->
       ${drawSteelBarDetail(
-        546, 162, 156, 14, g.clamp_arm_mm || 460,
-        [45, Math.max(80, (g.clamp_arm_mm || 460) - 90), 45],
-        `L70 (L=${g.clamp_arm_mm || 460})`,
-        `CHI TIẾT ${numClampArm}: CÙM XÀ ĐỠ`,
-        numClampArm, p
+        988, 160, 108, 12, g.clamp_arm_mm || 460,
+        [130, 200, 130],
+        '2 lỗ φ20',
+        `CHI TIẾT ${numClampArm}:`,
+        null, p
       )}
-      <!-- Clamp MBA (Chi tiết 4 on 109/134, Chi tiết 5 on 108/130) -->
       ${drawSteelBarDetail(
-        546, 260, 156, 14, g.clamp_mba_mm || 600,
-        [60, Math.max(100, (g.clamp_mba_mm || 600) - 120), 60],
-        `L70 (L=${g.clamp_mba_mm || 600})`,
-        `CHI TIẾT ${numClampMba}: CÙM MBA`,
-        numClampMba, p, { slotted: true }
+        966, 256, 146, 12, g.clamp_mba_mm || 600,
+        [60, Math.max(100, (g.clamp_mba_mm || 600) - 160), 40, 60],
+        'lỗ φ20x35 + 2 lỗ φ20',
+        `CHI TIẾT ${numClampMba}:`,
+        null, p, { slotted: true }
       )}
-      <!-- Step / Operation bracket (Chi tiết 5 on 109/134, Chi tiết 6 on 108/130) -->
-      ${drawSteelBarDetail(
-        372, 260, 146, 14, g.step_mm || 492,
-        [45, Math.max(80, (g.step_mm || 492) - 90), 45],
-        `L=${g.step_mm || 492}`,
-        `CHI TIẾT ${numStep}: GIÁ THAO TÁC`,
-        numStep, p
-      )}
-      <!-- Item 7 (Stiffener U100 L=500 on TBA-108, or Welded anti-rotation plate L50x5 L=150 on TBA-109/134) -->
       ${isDual108 ? drawSteelBarDetail(
-        372, 356, 146, 14, g.stiffener_mm || 500,
-        [100, 300, 100], `U100 (L=${g.stiffener_mm || 500})`, 'CHI TIẾT 7: TĂNG CƯỜNG', '7', p, { isChannel: true }
-      ) : (!isSteel130 ? `
-        <g transform="translate(384, 368)">
-          <rect x="0" y="14" width="68" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-          ${svgCalloutCircle(82, 21, '7', p, 7.0)}
-          <text x="96" y="24" fill="${p.ink}" font-size="7.2" font-weight="700">Ốp chống xoay L50x5 (L=150, hàn vào ①)</text>
-        </g>` : '')}
-
-      <!-- 4. CHI TIẾT 1: DẦM CHÍNH U160 (Top flange & Bottom flange/web) -->
-      <line x1="36" y1="454" x2="696" y2="454" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
-      ${drawSteelBarDetail(68, 474, 590, 18, barLen, g.bar1_top_segs || [barLen], g.bar1_top_holes || '', `CHI TIẾT 1 (CÁNH TRÊN — ${g.profile || 'U160'}, L=${barLen})`, '1', p, { isChannel: true })}
-      ${g.bar1_bot_segs ? drawSteelBarDetail(68, 592, 590, 18, barLen, g.bar1_bot_segs, g.bar1_bot_holes || '', `CHI TIẾT 1 (CÁNH DƯỚI / BỤNG — L=${barLen})`, null, p, { isChannel: true }) : ''}
+        988, 344, 96, 12, g.stiffener_mm || 500,
+        [100, 300, 100], '4φ20', 'CHI TIẾT 7:', null, p, { isChannel: true }
+      ) : ''}
     </g>
   `;
 
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, { minRowH: 14.2, bomFs: 7.5 })
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+      rightX: 714, bomY: 428, colWScale: 0.99, minRowH: 13.6, bomFs: 7.3,
+      notesX: 100, notesY: 694, notesW: 525, notesFs: 8.3,
+    })
   );
 }
 
 // =========================================================================
-// 5. CLAMP MBA — TBA-111, 112, 112A, 113, 138 (FULL ASSEMBLY + R=138 FAN STIFFENER + SLOTTED Φ18-52 + U-HOOK ④ + TURNBUCKLE ⑤!)
+// 5. CLAMP MBA — TBA-111, 112, 112A, 113, 138 (PDF p.14-17, p.46 exact overlay layout!)
 // =========================================================================
 function renderClampMbaSheet(sheet, catalogMeta, inp, p) {
   const g = sheet.geom || {};
@@ -949,107 +947,89 @@ function renderClampMbaSheet(sheet, catalogMeta, inp, p) {
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
       <!-- 1. Left Assembly Elevation + Plan (matching PDF p.14-17, p.46!) -->
-      <g transform="translate(54, 72)">
-        ${secTitle(96, 0, 'HÌNH LẮP RÁP', p, 8.6)}
-        <!-- Elevation: pole + collar (1) + stiffener (2) + U-hook (4) + angled turnbuckle (5) + tension bar (3) -->
-        ${drawPoleVariant(76, 18, 176, 'single', p)}
-        <rect x="52" y="78" width="48" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.25"/>
-        <line x1="100" y1="85" x2="178" y2="132" stroke="${p.ink}" stroke-width="2.4"/>
-        <rect x="128" y="96" width="24" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05" transform="rotate(31 140 101)"/>
-        ${svgCalloutBalloon(112, 48, 86, 78, '1', p, { r: 7.4 })}
-        ${svgCalloutBalloon(132, 64, 98, 84, '2', p, { r: 7.4 })}
-        ${svgCalloutBalloon(152, 78, 114, 92, '4', p, { r: 7.4 })}
-        ${svgCalloutBalloon(174, 94, 144, 106, '5', p, { r: 7.4 })}
-        ${svgCalloutBalloon(188, 146, 174, 132, '3', p, { r: 7.4 })}
+      <g transform="translate(274, 152)">
+        ${drawPoleVariant(70, 14, 174, 'single', p)}
+        <rect x="12" y="88" width="118" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.2"/>
+        <line x1="130" y1="96" x2="246" y2="152" stroke="${p.ink}" stroke-width="2.0"/>
+        <rect x="166" y="112" width="44" height="10" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05" transform="rotate(26 188 117)"/>
+        ${svgCalloutBalloon(142, 42, 102, 88, '1', p, { r: 7.2 })}
+        ${svgCalloutBalloon(142, 64, 118, 94, '2', p, { r: 7.2 })}
+        ${svgCalloutBalloon(162, 74, 136, 98, '4', p, { r: 7.2 })}
+        ${svgCalloutBalloon(222, 98, 194, 120, '5', p, { r: 7.2 })}
+        ${svgCalloutBalloon(274, 142, 246, 152, '3', p, { r: 7.2 })}
+        ${svgCalloutBalloon(138, 138, 118, 106, '6', p, { r: 7.2 })}
 
-        <!-- Top-Down Plan below elevation (1 or 2 hollow BTLT poles + symmetric turnbuckles) -->
-        <g transform="translate(0, 224)">
+        <!-- Top-Down Plan below elevation -->
+        <g transform="translate(0, 192)">
           ${isDual ? `
-            ${drawPlanPoleBtlt(76, 36, 26, p)}
-            ${drawPlanPoleBtlt(76, 100, 26, p)}
-            <path d="M 46,36 A 30,30 0 0,1 106,36" fill="none" stroke="${p.ink}" stroke-width="2.6"/>
-            <path d="M 46,100 A 30,30 0 0,0 106,100" fill="none" stroke="${p.ink}" stroke-width="2.6"/>
-            <line x1="56" y1="126" x2="46" y2="210" stroke="${p.ink}" stroke-width="2.0"/>
-            <line x1="96" y1="126" x2="106" y2="210" stroke="${p.ink}" stroke-width="2.0"/>
+            ${drawPlanPoleBtlt(70, 40, 34, p)}
+            ${drawPlanPoleBtlt(70, 118, 34, p)}
+            <path d="M 32,40 A 38,38 0 0,1 108,40" fill="none" stroke="${p.ink}" stroke-width="2.2"/>
+            <path d="M 32,118 A 38,38 0 0,0 108,118" fill="none" stroke="${p.ink}" stroke-width="2.2"/>
+            <line x1="36" y1="146" x2="22" y2="232" stroke="${p.ink}" stroke-width="1.8"/>
+            <line x1="104" y1="146" x2="118" y2="232" stroke="${p.ink}" stroke-width="1.8"/>
           ` : `
-            ${drawPlanPoleBtlt(76, 68, 28, p)}
-            <circle cx="76" cy="68" r="32" fill="none" stroke="${p.ink}" stroke-width="2.4"/>
-            <line x1="52" y1="96" x2="46" y2="188" stroke="${p.ink}" stroke-width="2.0"/>
-            <line x1="100" y1="96" x2="106" y2="188" stroke="${p.ink}" stroke-width="2.0"/>
+            ${drawPlanPoleBtlt(70, 78, 36, p)}
+            <circle cx="70" cy="78" r="40" fill="none" stroke="${p.ink}" stroke-width="2.0"/>
+            <line x1="40" y1="112" x2="26" y2="210" stroke="${p.ink}" stroke-width="1.8"/>
+            <line x1="100" y1="112" x2="114" y2="210" stroke="${p.ink}" stroke-width="1.8"/>
           `}
-          ${svgCalloutBalloon(128, 168, 103, 168, '6', p, { r: 7.4 })}
-          ${svgCalloutBalloon(128, 200, 105, 196, '3', p, { r: 7.4 })}
+          ${svgCalloutBalloon(152, 62, 110, 62, '6', p, { r: 7.2 })}
+          ${svgCalloutBalloon(188, 188, 116, 196, '3', p, { r: 7.2 })}
         </g>
       </g>
 
-      <!-- 2. CHI TIẾT ①: CÔLIE ÔM CỘT (Curved Arc R + Plan Hàn điện + Developed Flat 430/460 with 2Φ20 leaders) -->
-      <g transform="translate(274, 68)">
-        ${secTitle(96, 0, `CHI TIẾT ①: CÔLIE (-8x80, R=${rColie})`, p, 8.4)}
-        ${svgCalloutBalloon(6, 50, 32, 62, '1', p, { r: 7.8 })}
-        <path d="M 28,64 L 50,64 A 46,46 0 0,1 142,64 L 164,64" fill="none" stroke="${p.ink}" stroke-width="4.5"/>
-        <path d="M 28,64 L 50,64 A 46,46 0 0,1 142,64 L 164,64" fill="none" stroke="${p.steelFill}" stroke-width="2.0"/>
-        <line x1="96" y1="64" x2="128" y2="32" stroke="${p.dimCyan}" stroke-width="0.95" marker-end="url(#arrowEnd)"/>
-        <text x="114" y="54" fill="${p.dimCyan}" font-size="7.4" font-weight="700">R=${rColie}</text>
-        <!-- Plan with Hàn điện weld symbol -->
-        <rect x="28" y="96" width="136" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-        <circle cx="38" cy="104" r="2.5" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        <circle cx="154" cy="104" r="2.5" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        ${svgWeldSymbol(68, 96, 'Hàn điện h=6', p, 1)}
-        <!-- Khai triển with dual-hole leader -->
-        <rect x="28" y="146" width="136" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-        <circle cx="38" cy="154" r="2.5" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        <circle cx="154" cy="154" r="2.5" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        ${svgLeaderCallout(58, 134, 38, 152, 'Khai triển: 2 Ø20', p, { dir: 1, fontSize: 7.4, bold: true, shelfW: 78 })}
-        ${svgDimH(28, 164, 176, String(devMm), p, 9, p.dimCyan, 7.2)}
+      <!-- 2. TOP-CENTER: CÔLIE (Curved Arc R + Hàn điện + Khai triển matching PDF p.14!) -->
+      <g transform="translate(632, 132)">
+        <path d="M 22,64 L 46,64 A 56,56 0 0,1 158,64 L 182,64" fill="none" stroke="${p.ink}" stroke-width="4.0"/>
+        <path d="M 22,64 L 46,64 A 56,56 0 0,1 158,64 L 182,64" fill="none" stroke="${p.bg}" stroke-width="1.8"/>
+        <line x1="102" y1="64" x2="140" y2="22" stroke="${p.ink}" stroke-width="0.9"/>
+        <text x="128" y="42" fill="${p.ink}" font-size="7.6" font-weight="600" transform="rotate(-48 128 42)">R = ${rColie}</text>
+        <!-- Hàn điện -->
+        <text x="52" y="114" fill="${p.ink}" font-size="8.2" font-weight="600" text-anchor="middle">Hàn điện</text>
+        <rect x="18" y="132" width="166" height="22" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.1"/>
+        <circle cx="32" cy="143" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        <circle cx="170" cy="143" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        <!-- Khai triển -->
+        <text x="112" y="194" fill="${p.ink}" font-size="8.2" font-weight="600" text-anchor="middle" text-decoration="underline">Khai triển:</text>
+        <rect x="18" y="228" width="166" height="22" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.1"/>
+        <circle cx="32" cy="239" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        <circle cx="170" cy="239" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        ${svgLeaderCallout(48, 208, 32, 236, '2 Ø20', p, { dir: 1, fontSize: 7.8, bold: false, shelfW: 36 })}
+        ${svgDimH(18, 184, 266, String(devMm), p, -3, p.dimCyan, 7.2, 250)}
       </g>
 
-      <!-- 3. CHI TIẾT ②: TẤM TĂNG CƯỜNG (TRUE CURVED FAN SHAPE R=138, 100x80) -->
-      <g transform="translate(494, 72)">
-        ${secTitle(88, 0, 'CHI TIẾT ②: TẤM TĂNG CƯỜNG', p, 8.2)}
-        ${svgCalloutBalloon(12, 62, 54, 52, '2', p, { r: 7.8 })}
-        <!-- True curved fan gusset plate (straight back 100, straight bottom 80, concave arc R=138) -->
-        <path d="M 46,32 L 126,32 L 126,96 Q 80,92 46,32 Z" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        <text x="88" y="78" fill="${p.dimCyan}" font-size="7.4" font-weight="700" text-anchor="middle">R=${g.stiffener_r_mm || 138}</text>
-        ${svgDimH(46, 126, 22, String(g.stiffener_mm || 100), p, -3, p.dimCyan, 7.0)}
-        ${svgDimV(138, 32, 96, '80', p, 8, p.dimCyan, 7.0)}
+      <!-- 3. TOP-RIGHT STACK matching PDF p.14: Chi tiết 3 | Chi tiết 2 | Chi tiết 5 -->
+      <g transform="translate(932, 134)">
+        ${secTitle(68, 0, 'Chi tiết 3:', p, 8.6)}
+        <rect x="12" y="42" width="104" height="20" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+        <circle cx="24" cy="52" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        ${drawSlottedHole(50, 52, 10, 4.0, p)}
+        <circle cx="104" cy="52" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+        ${svgLeaderCallout(64, 28, 52, 48, g.bar_holes || 'Lỗ Ø18-52', p, { dir: 1, fontSize: 7.8, bold: false, shelfW: 52 })}
+        ${svgDimH(12, 50, 36, '124', p, -3, p.dimCyan, 6.4)}
+        ${svgDimH(12, 116, 80, String(barMm), p, -3, p.dimCyan, 7.0, 62)}
+        ${svgDimV(132, 42, 62, '40', p, 7, p.dimCyan, 6.8, 116)}
       </g>
 
-      <!-- 4. CHI TIẾT ③: TẤM ỐP THANH GIỮ MÁY (-6x40, L=500, SLOTTED HOLE Lỗ Φ18-52 with leader!) -->
-      <g transform="translate(274, 286)">
-        ${secTitle(196, 0, `CHI TIẾT ③: TẤM ỐP THANH GIỮ MÁY (-6x40, L=${barMm})`, p, 8.2)}
-        ${svgCalloutBalloon(8, 31, 34, 31, '3', p, { r: 7.8 })}
-        <rect x="34" y="20" width="320" height="22" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        <!-- Center slotted oval hole Lỗ Φ18-52 + end mounting holes -->
-        <circle cx="54" cy="31" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        ${drawSlottedHole(134, 31, 24, 6.2, p)}
-        <circle cx="334" cy="31" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        ${svgLeaderCallout(166, 13, 138, 28, g.bar_holes || 'Lỗ Φ18-52', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 54 })}
-        ${svgDimH(34, 134, 54, '124', p, 9, p.dimCyan, 7.0)}
-        ${svgDimH(34, 354, 70, String(barMm), p, 9, p.dimCyan, 7.4)}
-        ${svgDimV(366, 20, 42, '40', p, 8, p.dimCyan, 7.0)}
+      <g transform="translate(946, 254)">
+        ${secTitle(60, 0, 'Chi tiết 2:', p, 8.6)}
+        <path d="M 38,24 L 84,24 L 84,66 Q 58,64 38,24 Z" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+        <text x="58" y="64" fill="${p.ink}" font-size="7.2" font-weight="600" text-anchor="middle" transform="rotate(-48 58 64)">R = ${g.stiffener_r_mm || 138}</text>
+        ${svgDimH(38, 84, 16, String(g.stiffener_mm || 100), p, -3, p.dimCyan, 6.6)}
+        ${svgDimV(28, 24, 66, '60', p, -5, p.dimCyan, 6.6)}
       </g>
 
-      <!-- 5. CHI TIẾT ④: MÓC TREO U (MT6, L=60) -->
-      <g transform="translate(284, 412)">
-        ${secTitle(76, 0, 'CHI TIẾT ④: MÓC TREO U (MT6)', p, 8.2)}
-        ${svgCalloutBalloon(8, 46, 46, 46, '4', p, { r: 7.8 })}
-        <path d="M 48,68 L 48,38 A 22,22 0 0,1 92,38 L 92,68" fill="none" stroke="${p.ink}" stroke-width="3.6"/>
-        <path d="M 48,68 L 48,38 A 22,22 0 0,1 92,38 L 92,68" fill="none" stroke="${p.steelFill}" stroke-width="1.6"/>
-        ${svgDimH(48, 92, 82, '60', p, 9, p.dimCyan, 7.2)}
-      </g>
-
-      <!-- 6. CHI TIẾT ⑤: TĂNG ĐƠ (φ18, thân 220, L=640 — CORRECT NUMBER 5!) -->
-      <g transform="translate(284, 536)">
-        ${secTitle(180, 0, `CHI TIẾT ⑤: TĂNG ĐƠ (${esc(g.turnbuckle_spec || 'φ18')}, L=${tbLen})`, p, 8.4)}
-        ${svgCalloutBalloon(8, 44, 38, 44, '5', p, { r: 7.8 })}
-        <circle cx="48" cy="44" r="10" fill="none" stroke="${p.ink}" stroke-width="2.2"/>
-        <line x1="58" y1="44" x2="146" y2="44" stroke="${p.ink}" stroke-width="3.0"/>
-        <rect x="146" y="34" width="112" height="20" rx="4" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        <rect x="160" y="39" width="84" height="10" rx="3" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        <line x1="258" y1="44" x2="346" y2="44" stroke="${p.ink}" stroke-width="3.0"/>
-        <circle cx="356" cy="44" r="10" fill="none" stroke="${p.ink}" stroke-width="2.2"/>
-        ${svgDimH(146, 258, 22, String(g.turnbuckle_body_mm || 220), p, -3, p.dimCyan, 7.0)}
-        ${svgDimH(38, 366, 76, String(tbLen), p, 9, p.dimCyan, 7.4)}
+      <g transform="translate(914, 354)">
+        ${secTitle(94, 0, 'Chi tiết 5:', p, 8.6)}
+        <circle cx="24" cy="48" r="6" fill="none" stroke="${p.ink}" stroke-width="1.5"/>
+        <line x1="30" y1="48" x2="62" y2="48" stroke="${p.ink}" stroke-width="1.8"/>
+        <rect x="62" y="42" width="76" height="12" rx="3" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+        <rect x="72" y="45" width="56" height="6" rx="2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.8"/>
+        <line x1="138" y1="48" x2="170" y2="48" stroke="${p.ink}" stroke-width="1.8"/>
+        <circle cx="176" cy="48" r="6" fill="none" stroke="${p.ink}" stroke-width="1.5"/>
+        ${svgDimH(62, 138, 34, String(g.turnbuckle_body_mm || 220), p, -3, p.dimCyan, 6.6)}
+        ${svgDimH(18, 182, 68, String(tbLen), p, -3, p.dimCyan, 7.0)}
       </g>
     </g>
   `;
@@ -1057,7 +1037,10 @@ function renderClampMbaSheet(sheet, catalogMeta, inp, p) {
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+      rightX: 636, bomY: 446, colWScale: 1.15, bomFs: 7.7, minRowH: 15.5,
+      notesX: 138, notesY: 644, notesW: 545, notesFs: 8.6,
+    })
   );
 }
 
@@ -1208,140 +1191,79 @@ function renderArmCabSheet(sheet, catalogMeta, inp, p) {
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p, {
+      rightX: 684, bomY: 118, colWScale: 1.12, bomFs: 7.8, minRowH: 16.0,
+      notesX: 676, notesY: 426, notesW: 590, notesFs: 8.6,
+    })
   );
 }
 
 // =========================================================================
-// 7. TBA-117: THANH ĐỠ CHỐNG SÉT VAN TBA (TĐ-CSV — PDF p.23: Zoomed Upper MBA Lid + Bushings + Upper Fins + Clear TĐ-CSV & 3 Ribbed CSV!)
+// 7. TBA-117: THANH ĐỠ CHỐNG SÉT VAN TBA (TĐ-CSV — PDF p.23 EXACT MATCH! ZERO extra CSVs/wires/invented labels!)
 // =========================================================================
 function renderArmCsvSheet(sheet, catalogMeta, inp, p) {
   const g = sheet.geom || {};
   const barLen = Number(g.bar_len_mm || 350);
-  const segs = g.segs || [25, 300, 25];
 
-  // Zoomed upper MBA section (lid + upper corrugated radiator fins + CAD cut-off break line + clear ribbed HV/LV bushings + TĐ-CSV + 3 ribbed CSVs + earth lead)
-  const drawTallBushing = (cx, yBase, h, shedCount, stemW, shedW) => {
-    let sheds = '';
-    for (let i = 1; i <= shedCount; i++) {
-      const sy = yBase - (h * i) / (shedCount + 0.7);
-      const half = shedW * (1 - (i / (shedCount + 3)) * 0.18);
-      sheds += `
-        <path d="M ${(cx - half).toFixed(1)},${(sy + 2.5).toFixed(1)} Q ${cx},${(sy - 3.2).toFixed(1)} ${(cx + half).toFixed(1)},${(sy + 2.5).toFixed(1)} Z" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05"/>
-      `;
-    }
-    return `
-      <!-- Mounting flange collar on MBA lid -->
-      <rect x="${(cx - stemW * 1.45).toFixed(1)}" y="${(yBase - 6).toFixed(1)}" width="${(stemW * 2.9).toFixed(1)}" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-      <!-- Porcelain core body -->
-      <rect x="${(cx - stemW / 2).toFixed(1)}" y="${(yBase - h).toFixed(1)}" width="${stemW}" height="${(h - 6).toFixed(1)}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.1"/>
-      ${sheds}
-      <!-- Top brass terminal stem & clamp nut -->
-      <rect x="${(cx - 2.6).toFixed(1)}" y="${(yBase - h - 10).toFixed(1)}" width="5.2" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-      <rect x="${(cx - 5.5).toFixed(1)}" y="${(yBase - h - 7).toFixed(1)}" width="11" height="3.5" fill="${p.ink}"/>
-    `;
+  // Simple stepped bushing matching PDF p.23 exactly
+  const drawSampleBushing = (cx, yBase, tiers) => {
+    let y = yBase;
+    let out = '';
+    tiers.forEach(([w, h]) => {
+      out += `<rect x="${(cx - w / 2).toFixed(1)}" y="${(y - h).toFixed(1)}" width="${w}" height="${h}" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>`;
+      y -= h;
+    });
+    return out;
   };
 
-  // Large ribbed surge arrester (CSV) mounted vertically on Thanh đỡ CSV
-  const drawDetailCsv = (cx, yMount) => {
-    const h = 66;
-    let ribs = '';
-    for (let i = 1; i <= 6; i++) {
-      const ry = yMount - 8 - (h - 14) * (i / 6.6);
-      ribs += `<ellipse cx="${cx}" cy="${ry.toFixed(1)}" rx="9.5" ry="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>`;
-    }
-    return `
-      <!-- Mounting bracket bolt onto Thanh đỡ CSV -->
-      <rect x="${cx - 4.5}" y="${yMount - 4}" width="9" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.95"/>
-      <rect x="${cx - 3.5}" y="${yMount + 6}" width="7" height="4" fill="${p.ink}"/>
-      <!-- Ribbed cylindrical body -->
-      <rect x="${cx - 5.2}" y="${yMount - h}" width="10.4" height="${h - 4}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
-      ${ribs}
-      <!-- Top HV terminal cap & connector stud -->
-      <rect x="${cx - 6.5}" y="${yMount - h - 4}" width="13" height="5" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-      <line x1="${cx}" y1="${yMount - h - 4}" x2="${cx}" y2="${yMount - h - 13}" stroke="${p.ink}" stroke-width="1.6"/>
-      <circle cx="${cx}" cy="${yMount - h - 13}" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
-      <!-- Bottom earth terminal lug -->
-      <circle cx="${cx}" cy="${yMount + 14}" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
-    `;
-  };
-
-  // Upper corrugated cooling fins (vertical ribbed wall panels below MBA lid)
-  const finXs = [108, 122, 136, 150, 164, 178, 192, 206, 220, 234, 248, 262, 276];
-  const finsSvg = finXs.map((fx) => `
-    <rect x="${fx}" y="230" width="7" height="122" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
-    <line x1="${fx + 3.5}" y1="230" x2="${fx + 3.5}" y2="352" stroke="${p.inkMuted}" stroke-width="0.5"/>
-  `).join('');
+  // Vertical tank radiator lines matching PDF p.23
+  const tankX = 392, tankY = 208, tankW = 218, tankH = 120;
+  let ribs = '';
+  for (let x = tankX + 12; x < tankX + tankW; x += 13.5) {
+    ribs += `<line x1="${x.toFixed(1)}" y1="${tankY}" x2="${x.toFixed(1)}" y2="${tankY + tankH}" stroke="${p.ink}" stroke-width="0.75"/>`;
+  }
 
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
-      <!-- Zoomed Upper MBA Section (Nắp máy biến áp + Sứ xuyên + Cánh tản nhiệt phía trên + Thanh đỡ CSV + 3 CSV rõ nét) -->
-      <g transform="translate(0, 0)">
-        <!-- Upper oil tank wall & vertical corrugated cooling fins -->
-        <rect x="102" y="228" width="186" height="124" fill="${p.mbaFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        ${finsSvg}
-        <!-- Left & right side radiator fin bank projections (upper cropped section) -->
-        <rect x="86" y="242" width="16" height="106" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
-        ${[0, 1, 2, 3, 4, 5, 6].map((k) => `<line x1="86" y1="${252 + k * 14}" x2="102" y2="${252 + k * 14}" stroke="${p.ink}" stroke-width="0.75"/>`).join('')}
-        <!-- CAD horizontal break line cutting off lower MBA tank (matches PDF p.23!) -->
-        <path d="M 74,352 L 166,352 L 172,344 L 180,360 L 186,352 L 302,352" fill="none" stroke="${p.ink}" stroke-width="1.2"/>
+      <!-- 1. Top-Left Cropped Upper MBA Lid + 2 Bushings + Plain Thanh đỡ CSV (exact PDF p.23!) -->
+      <rect x="${tankX}" y="${tankY}" width="${tankW}" height="${tankH}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05"/>
+      ${ribs}
+      <!-- Bottom CAD cut-off line -->
+      <polyline points="${tankX - 54},${tankY + tankH - 8} ${tankX + 116},${tankY + tankH - 8} ${tankX + 108},${tankY + tankH} ${tankX + tankW + 52},${tankY + tankH}" fill="none" stroke="${p.ink}" stroke-width="0.95"/>
+      <!-- Bold black MBA Lid ("Nắp máy biến áp") -->
+      <line x1="${tankX}" y1="${tankY - 8}" x2="${tankX + tankW}" y2="${tankY - 8}" stroke="${p.ink}" stroke-width="3.2"/>
+      <!-- 2 Simple Stepped Bushings (LV left + HV right — NO invented labels!) -->
+      ${drawSampleBushing(tankX + 64, tankY - 9, [[14, 9], [16, 6], [12, 6], [10, 6], [6, 6]])}
+      ${drawSampleBushing(tankX + 162, tankY - 9, [[18, 12], [22, 12], [18, 12], [20, 12], [16, 12], [14, 12], [8, 7]])}
+      <!-- Plain Horizontal Thanh đỡ CSV bolted on right of lid (NO 3 CSV arresters, NO wires!) -->
+      <rect x="${tankX + tankW - 10}" y="${tankY - 12}" width="48" height="4.5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
+      <line x1="${tankX + tankW + 28}" y1="${tankY - 16}" x2="${tankX + tankW + 28}" y2="${tankY - 4}" stroke="${p.ink}" stroke-width="0.9"/>
+      <!-- EXACTLY the 2 leaders on PDF p.23 -->
+      ${svgLeaderCallout(tankX + 14, tankY - 36, tankX + 30, tankY - 10, 'Nắp máy biến áp', p, { dir: -1, fontSize: 8.4, bold: false, shelfW: 80 })}
+      ${svgLeaderCallout(tankX + tankW + 34, tankY - 36, tankX + tankW + 18, tankY - 12, 'Thanh đỡ CSV', p, { dir: 1, fontSize: 8.4, bold: false, shelfW: 78 })}
 
-        <!-- Heavy Bolted MBA Lid Rim ("Nắp máy biến áp") -->
-        <rect x="92" y="216" width="206" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        <line x1="92" y1="222" x2="298" y2="222" stroke="${p.ink}" stroke-width="0.75"/>
-        ${[100, 134, 174, 214, 254, 290].map((bx) => `<rect x="${bx - 2}" y="212" width="4" height="4" fill="${p.ink}"/>`).join('')}
-        <!-- Lifting lug on lid -->
-        <path d="M 106,216 L 106,204 A 5,5 0 0,1 116,204 L 116,216" fill="none" stroke="${p.ink}" stroke-width="1.2"/>
-
-        <!-- LV Bushing (left) & Tall Ribbed HV Bushing (right-center) on MBA Lid -->
-        ${drawTallBushing(154, 216, 44, 3, 7, 10.5)}
-        ${drawTallBushing(236, 216, 86, 5, 9, 14.5)}
-        <text x="154" y="152" fill="${p.ink}" font-size="7.6" font-weight="700" text-anchor="middle">Sứ hạ áp</text>
-        <text x="236" y="104" fill="${p.ink}" font-size="7.6" font-weight="700" text-anchor="middle">Sứ cao áp</text>
-
-        <!-- Leader: Nắp máy biến áp -->
-        ${svgLeaderCallout(102, 191, 116, 216, 'Nắp máy biến áp', p, { dir: -1, fontSize: 8.3, bold: true, shelfW: 78 })}
-
-        <!-- Thanh đỡ CSV (L50x50x5, L=350) bolted cleanly to right side of MBA lid -->
-        <rect x="276" y="216" width="128" height="10" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
-        <line x1="276" y1="220" x2="404" y2="220" stroke="${p.ink}" stroke-width="0.65"/>
-        <!-- Bolting flange onto lid -->
-        <rect x="282" y="212" width="12" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.95"/>
-        ${svgCalloutBalloon(406, 246, 394, 226, '1', p, { r: 7.8 })}
-
-        <!-- 3 Prominent Ribbed Surge Arresters (CSV — LA-18kV) mounted along Thanh đỡ CSV -->
-        ${drawDetailCsv(318, 216)}
-        ${drawDetailCsv(350, 216)}
-        ${drawDetailCsv(382, 216)}
-
-        <!-- HV lead jumper from HV Bushing top to CSV top terminals -->
-        <path d="M 236,120 Q 278,108 318,137" fill="none" stroke="${p.ink}" stroke-width="1.35"/>
-        <line x1="318" y1="137" x2="382" y2="137" stroke="${p.ink}" stroke-width="1.0" stroke-dasharray="3,2"/>
-
-        <!-- Grounding wire linking bottom earth terminals of 3 CSVs & dropping cleanly -->
-        <polyline points="318,230 382,230" fill="none" stroke="${p.gndGreen}" stroke-width="1.6"/>
-        <path d="M 350,230 L 350,268 L 318,286 L 318,334" fill="none" stroke="${p.gndGreen}" stroke-width="1.6"/>
-        <line x1="310" y1="334" x2="326" y2="334" stroke="${p.gndGreen}" stroke-width="1.5"/>
-        <line x1="313" y1="338" x2="323" y2="338" stroke="${p.gndGreen}" stroke-width="1.2"/>
-        <line x1="316" y1="342" x2="320" y2="342" stroke="${p.gndGreen}" stroke-width="1.0"/>
-
-        <!-- Crisp callouts: 3x CSV, Thanh đỡ CSV, Dây nối đất -->
-        <text x="350" y="116" fill="${p.ink}" font-size="8.4" font-weight="800" text-anchor="middle">3×CSV (LA-18kV)</text>
-        ${svgLeaderCallout(414, 176, 396, 216, 'Thanh đỡ CSV', p, { dir: 1, fontSize: 8.3, bold: true, shelfW: 72 })}
-        ${svgLeaderCallout(336, 294, 319, 304, 'Dây nối đất CSV', p, { dir: 1, fontSize: 7.8, bold: true, shelfW: 84, subText: '(M35 → tiếp địa gốc)' })}
-      </g>
-
-      <!-- Detail of Thanh đỡ CSV (L50x50x5, L=350, 25|300|25, 2 lỗ Φ20 — exact existing region!) -->
-      <g transform="translate(436, 208)">
-        ${drawSteelBarDetail(20, 14, 240, 22, barLen, segs, g.holes || '2 lỗ Φ20', `THANH ĐỠ CSV ① (${g.profile || 'L50x50x5'}, L=${barLen})`, '1', p)}
+      <!-- 2. Top-Right Detail of Thanh đỡ CSV (L=350, 25 | 300 | 25, 2 lỗ φ 20 — exact PDF p.23!) -->
+      <g transform="translate(894, 232)">
+        <rect x="6" y="10" width="156" height="22" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+        <line x1="6" y1="13" x2="162" y2="13" stroke="${p.ink}" stroke-width="0.65"/>
+        <circle cx="17" cy="21" r="2.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+        <circle cx="151" cy="21" r="2.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+        ${svgLeaderCallout(28, -14, 18, 19, g.holes || '2 lỗ φ 20', p, { dir: 1, fontSize: 8.0, bold: false, shelfW: 48 })}
+        ${svgDimH(6, 17, 1, '25', p, -3, p.dimCyan, 7.4)}
+        ${svgDimH(151, 162, 1, '25', p, -3, p.dimCyan, 7.4)}
+        ${svgDimH(6, 162, 48, String(barLen), p, -4, p.dimCyan, 8.0, 32)}
       </g>
     </g>
   `;
 
+  // Centered BOM table + Bottom-Left Ghi chú matching PDF p.23!
+  const bomRes = svgSampleBomTable(310, 392, sheet.bom, p, { colWScale: 1.45, fontSize: 8.8, headFs: 8.6, minRowH: 18 });
+  const notesRes = svgSampleNotes(154, 578, 576, sheet.notes || [], p, 8.8);
+
   return wrapSheetSvg(
     sheet.drawing_no,
     sheet.title,
-    svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    svgSheetFrame(p, '', '') + leftSvg + bomRes.svg + notesRes.svg + cadSampleTitleBlock(sheet, catalogMeta, inp, p)
   );
 }
 

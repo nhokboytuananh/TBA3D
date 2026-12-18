@@ -8,11 +8,11 @@
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/brand/favicon-192.png" />
-  <meta name="theme-color" content="#0b152a" />
+  <meta name="theme-color" content="#f3f7fd" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261218_v25" />
+  <link rel="stylesheet" href="/styles.css?v=20261218_v26" />
   <script type="importmap">
   {
     "imports": {
@@ -31,7 +31,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">SubstationCAD <span class="brand-3d-tag">3D</span></span>
-        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.9;font-family:'JetBrains Mono',monospace;">v2.5.0</span></small>
+        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.9;font-family:'JetBrains Mono',monospace;">v2.6.0</span></small>
       </div>
     </div>
 
@@ -562,7 +562,7 @@
     <!-- RIGHT TELEMETRY & DRC INSPECTOR (Wider 332px, Single-line Titles) -->
     <aside class="panel-right">
       <div class="mobile-only-btn right-drawer-head">
-        <strong style="font-size:12px;color:#7dd3fc;display:inline-flex;align-items:center;gap:5px;"><span data-lucide="bar-chart-3" data-size="14"></span>KẾT QUẢ TÍNH TOÁN</strong>
+        <strong style="font-size:12px;color:#1e3a8a;display:inline-flex;align-items:center;gap:5px;"><span data-lucide="bar-chart-3" data-size="14"></span>KẾT QUẢ TÍNH TOÁN</strong>
         <button type="button" id="btnCloseRightDrawer" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
       </div>
       <div id="topAlertBanner" class="top-alert-banner hidden"></div>
@@ -574,16 +574,16 @@
         </div>
         <div class="kpi-row"><span>Tổng P lắp đặt (ΣPlđ)</span><strong id="kpiPld">Đang tính...</strong></div>
         <div id="rowPmaxFormula" class="kpi-row kpi-row-active" title="Pmax thiết kế chọn MBA = ΣPlđ × Ksd × Kđt">
-          <span><b id="lblPmaxFormulaTitle">Pmax chọn MBA</b> <small id="badgePmaxFormula" style="color:#7dd3fc;">[Dùng]</small></span>
+          <span><b id="lblPmaxFormulaTitle">Pmax chọn MBA</b> <small id="badgePmaxFormula" style="color:#1d4ed8;">[Dùng]</small></span>
           <strong id="kpiPmax">Đang tính...</strong>
         </div>
         <div id="rowPmaxProfile" class="kpi-row kpi-wrap" title="Đỉnh đồng thời từ đồ thị 24h (SX Chính / SX Thử)">
-          <span><b id="lblPmaxProfileTitle">Đỉnh 24h (tham chiếu)</b> <small id="badgePmaxProfile" style="color:#7dd3fc;display:none;">[Dùng]</small></span>
-          <strong id="kpiPmax24h" style="color:#fbbf24">Đang tính...</strong>
+          <span><b id="lblPmaxProfileTitle">Đỉnh 24h (tham chiếu)</b> <small id="badgePmaxProfile" style="color:#1d4ed8;display:none;">[Dùng]</small></span>
+          <strong id="kpiPmax24h" style="color:#b45309">Đang tính...</strong>
         </div>
         <div id="pmaxDiffWarn" class="pmax-diff-warn" style="display:none;"></div>
         <div class="kpi-row"><span>Công suất tính toán (Stt)</span><strong id="kpiStt">Đang tính...</strong></div>
-        <div class="kpi-row"><span>MBA chọn / Đề xuất</span><strong id="kpiMba" style="color:#38bdf8">Đang tính...</strong></div>
+        <div class="kpi-row"><span>MBA chọn / Đề xuất</span><strong id="kpiMba" style="color:#1d4ed8">Đang tính...</strong></div>
         <div class="meter-bar"><div id="loadMeter" class="meter-fill" style="width:0%;background:#22c55e"></div></div>
         <div class="kpi-row"><span>Hệ số mang tải thiết kế</span><strong id="kpiLoadPct">Đang tính...</strong></div>
       </div>
@@ -607,8 +607,8 @@
         <div class="kpi-row"><span>Tổng thép mạ kẽm</span><strong id="kpiSteel">-</strong></div>
         <div class="kpi-row"><span>Bê tông móng</span><strong id="kpiConc">-</strong></div>
         <div class="kpi-row kpi-wrap"><span>Áp lực gió MBA</span><strong id="kpiWind">-</strong></div>
-        <div class="kpi-row"><span>Tổng mức ĐT (VAT)</span><strong id="kpiBudget" style="color:#4ade80">-</strong></div>
-        <div class="kpi-row"><span>Tiết kiệm tồn kho</span><strong id="kpiSave" style="color:#fbbf24">-</strong></div>
+        <div class="kpi-row"><span>Tổng mức ĐT (VAT)</span><strong id="kpiBudget" style="color:#047857">-</strong></div>
+        <div class="kpi-row"><span>Tiết kiệm tồn kho</span><strong id="kpiSave" style="color:#b45309">-</strong></div>
       </div>
 
       <div class="kpi-card">
@@ -663,7 +663,7 @@
       </div>
       <div class="modal-body">
         <div id="importDropzone" class="dropzone">
-          <div style="font-size:13.5px;font-weight:700;color:#fff;margin-bottom:6px;">Kéo thả file vào đây hoặc chọn từ máy tính</div>
+          <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:6px;">Kéo thả file vào đây hoặc chọn từ máy tính</div>
           <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;">
             Hỗ trợ: Dự án <strong>.json</strong> (lưu từ app), Thuyết minh <strong>.pdf / .docx</strong> (bóc công suất, cột, vị trí), Dự toán <strong>.xlsx/.xls</strong> (bóc danh mục phụ tải / MBA).
           </div>
@@ -673,7 +673,7 @@
             <button type="button" id="btnTestDemoImport" class="btn btn-success"><span data-lucide="flask-conical" data-size="14"></span>Thử cấu hình mẫu (560kVA)</button>
           </div>
         </div>
-        <div id="importResultLog" style="background:#090e1a;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--text-secondary);min-height:48px;">
+        <div id="importResultLog" style="background:#f8fbff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12.5px;color:var(--text-secondary);min-height:48px;">
           Sẵn sàng tiếp nhận file. Chưa có thao tác nhập nào trong phiên này.
         </div>
       </div>
@@ -723,18 +723,18 @@
         <button type="button" id="btnCloseHelpModal" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
       </div>
       <div class="modal-body" style="font-size:12.8px;color:var(--text-secondary);">
-        <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:11px 13px;">
-          <strong style="color:#7dd3fc;">1. Quy trình 5 bước thiết kế trạm biến áp hoàn chỉnh:</strong>
+        <div style="background:#eff6ff;border:1px solid rgba(29,78,216,0.22);border-radius:8px;padding:11px 13px;">
+          <strong style="color:#1e3a8a;">1. Quy trình 5 bước thiết kế trạm biến áp hoàn chỉnh:</strong>
           <ul style="padding-left:18px;margin-top:5px;">
             <li><strong>Bước 1:</strong> Chọn Preset EVN mẫu hoặc nhập thủ công ở cột trái (Tên CT, phụ tải, Ksd/Kđt/Cosφ, kiểu cột, chụp đầu cột, dây nhánh rẽ).</li>
             <li><strong>Bước 2:</strong> Mở tab <strong>Đồ thị phụ tải</strong> để chỉnh lịch vận hành 24h (SX Chính 80–90% &amp; SX Thử 50–60%) và số ngày làm việc/tháng.</li>
-            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (bộ tờ mẫu EVNCPC/QNPC 2026 <strong>TBA-101 → TBA-139D</strong> tự chọn theo cấu hình cột đơn/đôi/hình II/đôi dọc/trụ sắt + phụ lục PL, có chế độ xem &amp; in đen trắng A3).</li>
+            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (bộ tờ mẫu EVNCPC/QNPC 2026 <strong>TBA-101 → TBA-139D</strong> tự chọn theo cấu hình cột đơn/đôi/hình II/đôi dọc/trụ sắt + phụ lục PL, hiển thị trắng–đen chuẩn in A3).</li>
             <li><strong>Bước 4:</strong> Hiệu chỉnh VTTB tồn kho/mua mới ở <strong>Bảng kê VTTB</strong>; kiểm tra NPV/IRR/Dòng tiền 15 năm trong <strong>Dự toán &amp; Kinh tế</strong>.</li>
             <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 17 sheet</strong> (ô nền vàng mở khóa sửa trực tiếp), <strong>PDF bộ bản vẽ A3 vector (Mẫu 2026)</strong>, <strong>DXF tỉ lệ 1:1 mm</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
           </ul>
         </div>
-        <div style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.28);border-radius:8px;padding:11px 13px;">
-          <strong style="color:#fbbf24;">2. Công thức chuẩn &amp; Đối chiếu số liệu:</strong>
+        <div style="background:#fffbeb;border:1px solid rgba(217,119,6,0.28);border-radius:8px;padding:11px 13px;">
+          <strong style="color:#b45309;">2. Công thức chuẩn &amp; Đối chiếu số liệu:</strong>
           <ul style="padding-left:18px;margin-top:5px;">
             <li><strong>Dự toán:</strong> TT38/2026/TT-BXD (Phụ lục VIII), NĐ 214/2025/NĐ-CP, NĐ 193/2026/NĐ-CP, VB 9225/BCT-TCNL, CV 1000/VN-ĐL3 (mặc định tắt).</li>
             <li><strong>Pmax Thiết kế</strong> = <code>ΣPlđ × Ksd × Kđt</code> vs <strong>Đỉnh đồ thị 24h</strong> = <code>max_h Σ(Pđm × %vận hành)</code>.</li>
@@ -742,8 +742,8 @@
             <li><strong>Dòng quá tải Imax (400V):</strong> <code>Imax = I2đm × k_qt</code> để kiểm tra cáp lực hạ áp (<code>Icp &gt; Imax</code>); <strong>AT tổng</strong> chọn <code>≥ I2đm</code>.</li>
           </ul>
         </div>
-        <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.28);border-radius:8px;padding:11px 13px;">
-          <strong style="color:#86efac;">3. Phím tắt &amp; Kiểm tra CAD:</strong>
+        <div style="background:#ecfdf5;border:1px solid rgba(5,150,105,0.26);border-radius:8px;padding:11px 13px;">
+          <strong style="color:#047857;">3. Phím tắt &amp; Kiểm tra CAD:</strong>
           <ul style="padding-left:18px;margin-top:5px;">
             <li><strong>Ctrl+S / Lưu</strong>: Lưu dự án trên trình duyệt (tự động lưu nháp sau mỗi thay đổi).</li>
             <li><strong>Ctrl+Z / Ctrl+Y</strong>: Hoàn tác / làm lại tối đa 30 bước gần nhất.</li>
@@ -753,12 +753,12 @@
         </div>
         <div style="margin-top:8px;font-size:11.2px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:6px;">
           <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D)</span>
-          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.5.0</strong></span>
+          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.6.0</strong></span>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261218_v25"></script>
+  <script type="module" src="/js/main.js?v=20261218_v26"></script>
 </body>
 </html>

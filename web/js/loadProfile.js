@@ -354,7 +354,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
           <td class="num">${r.qty}</td>
           <td class="num">${fmtVnNum(r.p_dm_kw)}</td>
           <td class="num"><input type="text" inputmode="decimal" class="lp-pct-inp" data-r="${rIdx}" value="${pctVal}" title="Hệ số tải % Pđm của thiết bị này (5–120%)" /></td>
-          <td class="num" style="color:${isEditingMain ? '#38bdf8' : '#fbbf24'};font-weight:700;">${fmtVnNum(pEff)}</td>
+          <td class="num" style="color:${isEditingMain ? '#1d4ed8' : '#b45309'};font-weight:700;">${fmtVnNum(pEff)}</td>
           <td><input type="text" class="lp-range-inp" data-r="${rIdx}" value="${escXml(rangeStr)}" placeholder="VD: 6-8, 12-15" title="Nhập khung giờ chạy cách nhau bằng dấu phẩy (VD: 0-6, 12-15, 22-24)" /></td>
           ${cells}
         </tr>`;
@@ -371,7 +371,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
       <div class="lp-toolbar" style="padding:8px 12px;">
         <div class="lp-toolbar-row">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="color:#7dd3fc;font-size:14px;display:inline-flex;align-items:center;gap:6px;">${icon('trending-up', 15)}ĐỒ THỊ PHỤ TẢI 24 GIỜ</strong>
+            <strong style="color:#1e3a8a;font-size:14px;display:inline-flex;align-items:center;gap:6px;">${icon('trending-up', 15)}ĐỒ THỊ PHỤ TẢI 24 GIỜ</strong>
             <div class="lp-seg">
               <button type="button" class="btn btn-sm ${activeChartView === 'both' ? 'btn-primary' : ''}" data-lp-view="both">Cả 2 đồ thị</button>
               <button type="button" class="btn btn-sm ${activeChartView === 'trial' ? 'btn-primary' : ''}" data-lp-view="trial">SX Thử (${cfg.trial_pct ?? 55}%)</button>
@@ -380,7 +380,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
             <label class="check-row" style="margin:0;font-size:11.5px;">
               <input type="checkbox" id="lpShowPeakBand" ${showPeakBand ? 'checked' : ''} /> Cao điểm EVN
             </label>
-            <label class="check-row" style="margin:0;font-size:11.5px;color:#fbbf24;" title="Khi bật, công suất MBA và Stt sẽ tính theo Đỉnh đồ thị 24h thay vì ΣPlđ×Ksd×Kđt">
+            <label class="check-row" style="margin:0;font-size:11.5px;color:#b45309;" title="Khi bật, công suất MBA và Stt sẽ tính theo Đỉnh đồ thị 24h thay vì ΣPlđ×Ksd×Kđt">
               <input type="checkbox" id="lp_use_profile_pmax" ${cfg.use_profile_pmax ? 'checked' : ''} /> Lấy Pmax 24h chọn MBA
             </label>
           </div>
@@ -423,25 +423,25 @@ export function renderLoadProfileTab(container, result, callbacks) {
         </div>
         <div class="big-kpi" style="padding:10px 12px;">
           <label>Đỉnh Chạy thử / SX Thử</label>
-          <div class="val" style="font-size:18px;color:#fbbf24;">${fmtVnNum(st.p_max_kw)} kW</div>
+          <div class="val" style="font-size:18px;color:#b45309;">${fmtVnNum(st.p_max_kw)} kW</div>
           <div class="sub">Ptb = ${fmtVnNum(st.p_avg_kw)} kW | Kđk = ${fmtVnNum(st.k_dk)}</div>
         </div>
         <div class="big-kpi" style="padding:10px 12px;">
           <label>Sản lượng năm SX Chính</label>
-          <div class="val" style="font-size:18px;color:#4ade80;">${fmtVnInt(sm.e_year_kwh)} kWh/năm</div>
+          <div class="val" style="font-size:18px;color:#047857;">${fmtVnInt(sm.e_year_kwh)} kWh/năm</div>
           <div class="sub">${fmtVnNum(sm.e_day_kwh)} × ${cfg.working_days_month ?? 26} ng × 12 th (${fmtVnInt(sm.e_month_kwh)}/th)</div>
         </div>
         <div class="big-kpi" style="padding:10px 12px;">
           <label>Biểu giá EVN (SX Chính)</label>
-          <div class="val" style="font-size:12.5px;color:#e2e8f0;line-height:1.4;">
-            Cao điểm: <span style="color:#f87171;">${fmtVnNum(sm.e_peak_kwh)} kWh</span> | Thấp điểm: <span style="color:#4ade80;">${fmtVnNum(sm.e_offpeak_kwh)} kWh</span>
+          <div class="val" style="font-size:12.5px;color:#1e293b;line-height:1.4;">
+            Cao điểm: <span style="color:#dc2626;">${fmtVnNum(sm.e_peak_kwh)} kWh</span> | Thấp điểm: <span style="color:#047857;">${fmtVnNum(sm.e_offpeak_kwh)} kWh</span>
           </div>
           <div class="sub">Giờ bình thường: ${fmtVnNum(sm.e_normal_kwh)} kWh/ngày</div>
         </div>
       </div>
 
-      <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);border-radius:8px;padding:7px 11px;font-size:12px;color:#cbd5e1;line-height:1.45;">
-        <strong style="color:#38bdf8;">ℹ️ Đối chiếu số liệu:</strong>
+      <div style="background:#eff6ff;border:1px solid rgba(29,78,216,0.22);border-radius:8px;padding:7px 11px;font-size:12px;color:#cbd5e1;line-height:1.45;">
+        <strong style="color:#1d4ed8;">ℹ️ Đối chiếu số liệu:</strong>
         <strong>Pmax tính chọn MBA</strong> = <code>ΣPlđ × Ksd × Kđt</code> = <strong>${fmtVnNum(result.load_summary?.p_max_formula_kw)} kW</strong> (${kva}kVA) |
         <strong>Đỉnh 24h tham chiếu</strong>: Chính <strong>${fmtVnNum(sm.p_max_kw)} kW</strong>, Thử <strong>${fmtVnNum(st.p_max_kw)} kW</strong> |
         <strong>Sản lượng PTKTTC</strong>: <strong>${fmtVnInt(sm.e_year_kwh)} kWh/năm</strong>.
@@ -492,7 +492,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
           </div>
 
           <div class="lp-presets-bar">
-            <span style="font-size:11px;color:#94a3b8;font-weight:700;">Áp nhanh mẫu ca làm việc:</span>
+            <span style="font-size:11px;color:#475569;font-weight:700;">Áp nhanh mẫu ca làm việc:</span>
             ${Object.entries(SHIFT_PRESETS)
               .map(([key, pr]) => `<button type="button" class="btn btn-sm lp-shift-btn" data-shift="${key}">${pr.label}</button>`)
               .join('')}
@@ -504,9 +504,9 @@ export function renderLoadProfileTab(container, result, callbacks) {
       <div class="lp-matrix-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <div>
-            <strong style="color:#7dd3fc;font-size:13px;display:inline-flex;align-items:center;gap:6px;">${icon('calendar', 14)}MA TRẬN PHÂN BỐ PHỤ TẢI THEO 24 GIỜ (CLICK Ô GIỜ ĐỂ BẬT / TẮT TRỰC TIẾP)</strong>
-            <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
-              Màu cột giờ: <span style="color:#fca5a5;">■ Cao điểm EVN (9–11h, 17–20h)</span> • <span style="color:#86efac;">■ Thấp điểm (22–4h)</span> • Mỗi ô giờ <code>h</code> đại diện cho khung <code>h:00–(h+1):00</code>.
+            <strong style="color:#1e3a8a;font-size:13px;display:inline-flex;align-items:center;gap:6px;">${icon('calendar', 14)}MA TRẬN PHÂN BỐ PHỤ TẢI THEO 24 GIỜ (CLICK Ô GIỜ ĐỂ BẬT / TẮT TRỰC TIẾP)</strong>
+            <div style="font-size:11px;color:#475569;margin-top:2px;">
+              Màu cột giờ: <span style="color:#b91c1c;">■ Cao điểm EVN (9–11h, 17–20h)</span> • <span style="color:#047857;">■ Thấp điểm (22–4h)</span> • Mỗi ô giờ <code>h</code> đại diện cho khung <code>h:00–(h+1):00</code>.
             </div>
           </div>
           <div class="lp-seg">
@@ -532,7 +532,7 @@ export function renderLoadProfileTab(container, result, callbacks) {
               ${matrixRowsHtml}
               <tr class="lp-total-row">
                 <td class="lp-sticky-name" colspan="6"><strong>TỔNG CÔNG SUẤT GIỜ P(t) (kW)</strong></td>
-                <td style="text-align:center;color:#94a3b8;font-size:10.5px;">Pmax=${fmtVnNum(isEditingMain ? sm.p_max_kw : st.p_max_kw)}</td>
+                <td style="text-align:center;color:#475569;font-size:10.5px;">Pmax=${fmtVnNum(isEditingMain ? sm.p_max_kw : st.p_max_kw)}</td>
                 ${totalRowCells}
               </tr>
             </tbody>

@@ -596,7 +596,7 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
       <text x="0" y="61">• Phần móng ngầm vẽ bằng nét khuất đứt kết hợp hatch bê tông đá 2×4 &amp; bê tông lót dày 100mm (chi tiết xem tờ PL-04).</text>
     </g>
 
-    ${cadTitleBlock(inp, `MẶT ĐỨNG - BỐ TRÍ TBA ${elec.mba_kva}kVA (${vLabel})`, 'PL-03', '1:50', p, W, H)}
+    ${cadTitleBlock(inp, `MẶT ĐỨNG BỐ TRÍ TBA ${elec.mba_kva}kVA (BỔ SUNG CT)`, 'PL-03', '1:50', p, W, H)}
   </svg>`;
 }
 
@@ -1083,7 +1083,7 @@ export function renderGroundingSVG(result, paperTheme = 'paper') {
 
     ${svgNotesBox(42, 690, 686, 'GHI CHÚ THI CÔNG TIẾP ĐỊA (CHI TIẾT A/B · R_tđ ≤ 4 Ω):', STD_NOTES_GROUND, p, 98, 8.1).svg}
 
-    ${cadTitleBlock(inp, `MẶT BẰNG TIẾP ĐỊA (${gr.type}) & BẢNG KÊ VẬT LIỆU`, 'BV-05', '1:50', p, W, H)}
+    ${cadTitleBlock(inp, `TIẾP ĐỊA BỔ SUNG (${gr.type} — BỔ SUNG CT)`, 'PL-05', '1:50', p, W, H)}
   </svg>`;
 }
 
@@ -2381,7 +2381,7 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
 
     ${svgNotesBox(42, 690, 686, 'GHI CHÚ THI CÔNG MÓNG & CỐT THÉP (B15/M150 · CB300 · TCVN 1651:2018):', STD_NOTES_FOUNDATION, p, 98, 8.1).svg}
 
-    ${cadTitleBlock(inp, hasTcFnd ? `MẶT BẰNG & MẶT CẮT MÓNG CỘT (${fnd.code}) & MÓNG TC-MBA` : `MẶT BẰNG & MẶT CẮT MÓNG CỘT (${fnd.code})`, 'PL-04', '1:25', p, W, H)}
+    ${cadTitleBlock(inp, hasTcFnd ? `MÓNG CỘT ${fnd.code} & TC-MBA (BỔ SUNG CT)` : `MÓNG CỘT ${fnd.code} (BỔ SUNG CT)`, 'PL-04', '1:25', p, W, H)}
   </svg>`;
 }
 

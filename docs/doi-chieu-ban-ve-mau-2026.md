@@ -126,7 +126,7 @@
 | `treo_1cot` (Cột đơn ≥16m) | `TBA-101`, `TBA-129` | `TBA-103A` | `DZTA - 106` | `TBA-110A` | `TBA-112A` | `DZTA - 115A` | `TBA-117` | `TBA-119A` | `TBA-120..122A` | `TBA-123` | `TBA-139..139D` / Cảnh báo |
 | `treo_cot_doi_ngang_16m` (Cột đôi ≤14m) | `TBA-101`, `TBA-129` | `TBA-102` | `DZTA - 105` | `TBA-108` | `TBA-111` | `TBA-114` | `TBA-117` | `TBA-118` / `119` | `TBA-120..122A` | `TBA-124` | `TBA-139..139D` / Cảnh báo |
 | `treo_cot_doi_ngang_16m` (Cột đôi ≥16m) | `TBA-101`, `TBA-129` | `TBA-102` | `DZTA - 105` | `TBA-108A` | `TBA-111` | `TBA-114` | `TBA-117` | `TBA-119A` | `TBA-120..122A` | `TBA-124` | `TBA-139..139D` / Cảnh báo |
-| `treo_2cot_hinh2` (Cột hình II) | `TBA-101`, `TBA-129` | `TBA-104` | `TBA-107` | `TBA-110` | `TBA-113` | `TBA-116` | `TBA-117` | `TBA-118` / `119` / `119A` | `TBA-120..122A` | `TBA-125` | `TBA-139..139D` / Cảnh báo |
+| `treo_2cot_hinh2` (Cột hình II) | *(Không dùng TC-MBA)* | `TBA-104` | `TBA-107` | `TBA-110` | `TBA-113` | `TBA-116` | `TBA-117` | `TBA-118` / `119` / `119A` | `TBA-120..122A` | `TBA-125` | `TBA-139..139D` / Cảnh báo |
 | `treo_cot_doi_doc` (Cột đôi dọc) | `TBA-101`, `TBA-129` | `TBA-137` | `TBA-136` | `TBA-134` | `TBA-138` | `TBA-135` | `TBA-117` | `TBA-118` / `119` / `119A` | `TBA-120..122A` | `TBA-126` | `TBA-139..139D` / Cảnh báo |
 | `treo_cot_sat` (Cột sắt) | *(Không dùng TC-MBA)* | `TBA-133` | `TBA-132` | `TBA-130` | *(Không có tờ riêng)* | `TBA-131` | `TBA-117` | `TBA-118` / `119` / `119A` | `TBA-120..122A` | `TBA-127` | `TBA-139..139D` / Cảnh báo |
 | `gian_2cot` / `bet_kiosk` | **Chưa có tờ mẫu trong bộ 51 trang 2026** — cảnh báo rõ, không gán mã `TBA-101..139D` giả | — | — | — | — | — | — | — | `TBA-120..122A` (nếu chọn) | Cảnh báo | `TBA-139..139D` (nếu ≤400kVA) / Cảnh báo |

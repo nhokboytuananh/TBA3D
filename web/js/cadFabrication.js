@@ -254,7 +254,7 @@ export function renderSitePlanSVG(result, paperTheme = 'paper') {
       '5. Sau thi công phải lắp đủ biển tên trạm, biển cấm trèo, biển báo điện áp cao và vạch mốc an toàn.',
     ], p, 62, 8.3).svg}
 
-    ${cadTitleBlock(inp, `MẶT BẰNG TỔNG THỂ BỐ TRÍ TBA ${elec.mba_kva}kVA`, 'PL-02', '1:50', p, W, H)}
+    ${cadTitleBlock(inp, `MẶT BẰNG TỔNG THỂ TBA ${elec.mba_kva}kVA (BỔ SUNG CT)`, 'PL-02', '1:50', p, W, H)}
   </svg>`;
 }
 
