@@ -10,10 +10,11 @@ import uuid
 import re
 from pathlib import Path
 from typing import Dict, Any, Optional
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.responses import Response, FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 BASE_DIR = Path(__file__).resolve().parent
 WORKSPACE_DIR = BASE_DIR.parent
@@ -67,6 +68,38 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+SAMPLES_SVG_DIR = WEB_DIR / "assets" / "samples"
+
+
+@app.get("/api/sample-svg/{sheet_id}")
+def api_get_sample_svg(sheet_id: str, request: Request):
+    """Serve pre-compressed authentic 2026 vector sample SVG with immutable caching."""
+    import gzip
+
+    sid = str(sheet_id or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9-]+", sid):
+        raise HTTPException(status_code=400, detail="Mã tờ bản vẽ mẫu không hợp lệ")
+    gz_path = SAMPLES_SVG_DIR / f"{sid}.svg.gz"
+    if not gz_path.is_file():
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy tờ bản vẽ mẫu {sid}")
+
+    gz_bytes = gz_path.read_bytes()
+    accept_enc = (request.headers.get("accept-encoding") or "").lower()
+    base_headers = {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "Vary": "Accept-Encoding",
+        "X-Sample-Sheet": sid,
+    }
+    if "gzip" in accept_enc:
+        base_headers["Content-Encoding"] = "gzip"
+        return Response(content=gz_bytes, media_type="image/svg+xml; charset=utf-8", headers=base_headers)
+    return Response(
+        content=gzip.decompress(gz_bytes),
+        media_type="image/svg+xml; charset=utf-8",
+        headers=base_headers,
+    )
 
 
 @app.get("/api/catalog")
@@ -303,7 +336,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         val = (os.environ.get(env_key) or "").strip()
         if val:
             return {
-                "app_version": "2.7.0",
+                "app_version": "2.8.0",
                 "commit": val[:7],
                 "commit_full": val,
                 "platform": plat,
@@ -326,7 +359,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "app_version": "2.7.0",
+        "app_version": "2.8.0",
         "commit": commit_short,
         "commit_full": commit_full,
         "platform": "fastapi-local",

@@ -25,6 +25,7 @@ import {
   emitCelebrationBurst,
 } from './fxSparkle.js';
 import { initInputSpotlight } from './inputSpotlight.js';
+import { initEvnBackdrop } from './evnBackdrop.js';
 import {
   apiGetCatalog,
   apiCalculate,
@@ -42,6 +43,11 @@ import {
   renderDrawingSheetByKey,
   renderAllActiveSvgs,
 } from './drawings2d.js';
+import {
+  getCachedSampleSvg,
+  fetchSampleSvg,
+  prefetchSampleSheets,
+} from './sampleSvgLoader.js';
 
 // Unified EVNCPC PC Quảng Ngãi Branded Loader (rotating EVN star + electric arcs + real progress)
 const EvnLoader = (() => {
@@ -937,6 +943,8 @@ function updateCadSheetStripActive() {
   }
 }
 
+let _cadRenderSeq = 0;
+
 function render2DSheet() {
   if (!currentResult) return;
   rebuildCadSheetStrip();
@@ -945,9 +953,59 @@ function render2DSheet() {
     const firstSample = sheets.find((s) => s.kind === 'sample');
     activeSheet2D = firstSample ? firstSample.key : sheets[0].key;
   }
-  const host = document.getElementById('cadSvgInner') || document.getElementById('cadSvgWrap');
-  host.innerHTML = renderDrawingSheetByKey(activeSheet2D, currentResult, cadPaperTheme);
   updateCadSheetStripActive();
+
+  const host = document.getElementById('cadSvgInner') || document.getElementById('cadSvgWrap');
+  if (!host) return;
+
+  // Authentic 2026 sample sheets: lazy-load exact extracted PDF vector SVG on demand
+  if (String(activeSheet2D || '').startsWith('sample:')) {
+    const view2dEl = document.getElementById('view2d');
+    const is2dVisible = Boolean(view2dEl && view2dEl.classList.contains('active'));
+    const sheetId = activeSheet2D.slice('sample:'.length);
+    const curIdx = sheets.findIndex((s) => s.key === activeSheet2D);
+    const adjSampleIds = [sheets[curIdx + 1], sheets[curIdx - 1]]
+      .filter((s) => s && s.kind === 'sample' && s.no)
+      .map((s) => s.no);
+
+    // True lazy-loading: do not fetch SVG bytes while user is still on 3D/other tabs
+    if (!is2dVisible && !getCachedSampleSvg(sheetId)) {
+      return;
+    }
+
+    const cached = getCachedSampleSvg(sheetId);
+    if (cached) {
+      host.innerHTML = cached;
+      requestAnimationFrame(applyCadZoomUI);
+      prefetchSampleSheets(adjSampleIds);
+      return;
+    }
+
+    const seq = ++_cadRenderSeq;
+    host.innerHTML = `
+      <div class="cad-svg-loading" role="status" aria-live="polite">
+        <img src="/assets/brand/evncpc-star.png" alt="" class="evn-mini-star" width="24" height="24" />
+        <span>Đang tải bản vẽ vector mẫu <strong>${escHtml(sheetId)}</strong>...</span>
+      </div>`;
+
+    fetchSampleSvg(sheetId)
+      .then((svgMarkup) => {
+        if (seq !== _cadRenderSeq) return;
+        host.innerHTML = svgMarkup;
+        requestAnimationFrame(applyCadZoomUI);
+        prefetchSampleSheets(adjSampleIds);
+      })
+      .catch((err) => {
+        if (seq !== _cadRenderSeq) return;
+        console.warn(`[SampleSVG] Fallback parametric renderer for ${sheetId}:`, err);
+        host.innerHTML = renderDrawingSheetByKey(activeSheet2D, currentResult, cadPaperTheme);
+        requestAnimationFrame(applyCadZoomUI);
+      });
+    return;
+  }
+
+  _cadRenderSeq += 1;
+  host.innerHTML = renderDrawingSheetByKey(activeSheet2D, currentResult, cadPaperTheme);
   requestAnimationFrame(applyCadZoomUI);
 }
 
@@ -957,8 +1015,8 @@ async function exportDrawingsDxf() {
   const isBw = Boolean(document.getElementById('chkPdfBw')?.checked);
   const btnExp = document.getElementById('btnExportMenu');
   btnExp?.classList.add('is-loading');
-  EvnLoader.show('Đang xuất bản vẽ AutoCAD (.dxf)', `Đóng gói ${sheets.length} tờ A3 tỉ lệ 1:1 mm...`, 35);
-  showToast(`Đang xuất trọn bộ ${sheets.length} bản vẽ AutoCAD (.dxf) theo cấu hình...`);
+  EvnLoader.show('Đang xuất bản vẽ AutoCAD (.dxf)', `Đóng gói ${sheets.length} tờ A3 tỉ lệ 1:1 mm (sinh tham số)...`, 35);
+  showToast(`Đang xuất trọn bộ ${sheets.length} bản vẽ AutoCAD (.dxf) tỉ lệ 1:1 mm (sinh tham số)...`);
   const svgs = renderAllActiveSvgs(currentResult, isBw ? 'bw' : 'paper');
   EvnLoader.update('Đang xuất bản vẽ AutoCAD (.dxf)', 'Đang chuyển đổi vector sang định dạng DXF R2010...', 72);
   const kva = currentResult.electrical?.mba_kva || 400;
@@ -973,7 +1031,7 @@ async function exportDrawingsDxf() {
     a.download = fname;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Đã xuất bản vẽ CAD AutoCAD (.dxf) ${sheets.length} tờ A3: ${fname}`);
+    showToast(`Đã xuất bản vẽ CAD AutoCAD (.dxf) ${sheets.length} tờ A3 (sinh tham số 1:1 mm): ${fname}`);
     emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
@@ -988,12 +1046,18 @@ async function exportDrawingsPdf() {
   if (!currentResult) return;
   const sheets = getActiveSheetList();
   const isBw = document.getElementById('chkPdfBw')?.checked ?? true;
-  const modeLabel = isBw ? 'Đen/Trắng chuẩn in' : 'Màu vector';
+  const modeLabel = isBw ? 'Vector Mẫu 2026' : 'Màu vector';
   const btnExp = document.getElementById('btnExportMenu');
   btnExp?.classList.add('is-loading');
   EvnLoader.show('Đang xuất bộ bản vẽ A3 Vector (.pdf)', `Kết xuất ${sheets.length} tờ (${modeLabel})...`, 30);
   showToast(`Đang kết xuất trọn bộ ${sheets.length} bản vẽ A3 (${modeLabel}) PDF...`);
-  const svgs = renderAllActiveSvgs(currentResult, isBw ? 'bw' : 'paper');
+  // Send lightweight sample_id refs for exact 2026 PDF vector sheets (keeps payload <180KB on Vercel!)
+  const svgs = sheets.map((s) => {
+    if (s.kind === 'sample' && s.no) {
+      return { sample_id: s.no, sheet_title: s.title || '' };
+    }
+    return renderDrawingSheetByKey(s.key, currentResult, isBw ? 'bw' : 'paper');
+  });
   EvnLoader.update('Đang xuất bộ bản vẽ A3 Vector (.pdf)', 'Đang biên dịch PDF vector A3 chuẩn in ấn EVNCPC...', 70);
   const kva = currentResult.electrical?.mba_kva || 400;
   const stCode = currentResult.inputs?.station_type || 'TBA';
@@ -2194,6 +2258,7 @@ async function initApp() {
   installTapFeedback();
   initSparkleFX();
   initInputSpotlight();
+  initEvnBackdrop();
   initPanelResizers();
   // Init 3D viewport
   const canvasHost = document.getElementById('canvas3d');
@@ -3059,7 +3124,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.7.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.8.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

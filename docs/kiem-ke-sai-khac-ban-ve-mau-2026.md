@@ -74,3 +74,18 @@ Mọi bất thường trong file gốc `ban ve TBA 2026.pdf` đã ghi tại mụ
   - Sửa nguyên nhân lệch 16/17 sheet Excel trong `engine/exporters.py`: luôn sinh sheet thứ 17 `Do_thi_phu_tai` kể cả khi chưa có danh sách phụ tải chi tiết (`17/17` sheet ở mọi cấu hình, `0` sheet khoá, `704–722` ô nhập mở khoá, `1.390–1.445` công thức sống, `0` lỗi công thức); xác nhận Word `TM1` & `TM2` xuất OOXML hợp lệ.
 - **Vòng 4 — Giao diện sáng đủ 6 tab Desktop & Mobile 390px**:
   - Tăng độ hiện diện họa tiết vector đường dây/cột điện (`evncpc-light-backdrop.svg`) ở vùng trống mà không che chữ và không phủ lên tờ vẽ 2D CAD; sửa tương phản dòng `Đối chiếu số liệu` trên tab Đồ thị phụ tải (`#cbd5e1 → #1e293b`); xác nhận `0 px` tràn ngang trên đủ 6 tab Desktop & Mobile `390px`, `0` lỗi console/page/network, chuyển đổi cấu hình trụ sắt cập nhật nhất quán 3D/2D/VTTB/Dự toán.
+
+---
+
+## 6. Chuyển kiến trúc Trích xuất Vector Trực tiếp từ PDF Mẫu 51 Trang & Nền Ảnh Điện Lực Sống Động (`v2.8.0`)
+
+- **Phương pháp bản vẽ mẫu 100% y như đúc**:
+  - Bãi bỏ việc vẽ lại bằng tay 50 tờ mẫu `TBA-101..TBA-139D`. Toàn bộ 50 tờ duy nhất được trích xuất trực tiếp thành SVG vector chuẩn từ `ban ve TBA 2026.pdf` qua PyMuPDF (`text_as_path=True` nhằm bảo toàn chính xác 100% phông chữ TCVN3 `.VnTime`/`.VnAvantH` trên mọi trình duyệt không cài phông hệ thống), lưu nén trước tại `web/assets/samples/<MA_TO>.svg.gz` kèm `manifest.json` (trang 18 trùng `TBA-113` giữ ghi chú, bảo toàn nguyên trạng cả 7 bất thường gốc của mẫu).
+  - **Tối ưu dung lượng & tải lười**: làm tròn tọa độ glyph `3` chữ số / nét vẽ `2` chữ số, nén lại ảnh bảng kê OLE nhúng trong một số trang PDF sang PNG 4 mức xám độ phân giải gốc (giảm ~10×, sắc nét hơn JPEG gốc), nén gzip mức 9. Tổng dung lượng 50 tờ giảm từ **`52,41 MB` (gốc) → `23,13 MB` (tối ưu) → `7,30 MB` (`.svg.gz`)**, trung bình **`149,5 KB/tờ`** (riêng nhóm tủ điện `TBA-139..139D` thuần vector `0` ảnh raster, chỉ `67,1–94,7 KB/tờ`).
+  - Frontend (`web/js/sampleSvgLoader.js`) **tải lười theo tờ đang xem** (`0` yêu cầu SVG khi mới mở tab 3D), lưu bộ nhớ đệm `Map` + prefetch tối đa 2 tờ kề khi trình duyệt rảnh; server (`server.py` + `vercel.json`) phục vụ `/api/sample-svg/{sheet_id}` với `Content-Encoding: gzip` và `Cache-Control: public, max-age=31536000, immutable`.
+  - **Xuất PDF A3 vector**: trình duyệt gửi danh sách tham chiếu nhẹ `{"sample_id": "TBA-xxx"}` (`~1,3–1,6 KB`), backend (`engine/exporters.py`) đọc trực tiếp lớp vector mẫu từ đĩa, xuất chuẩn ISO A3 `420,0 × 297,0 mm` không viền thừa (`2,95–3,91 MB/bộ`, an toàn dưới giới hạn `4,5 MB` của Vercel Serverless).
+  - **Giới hạn DXF còn lại**: tệp `.dxf` vẫn sử dụng bộ sinh hình học tham số tỉ lệ `1:1 mm` (`$DIMLFAC = 1.0`) thay vì chuyển đổi trực tiếp từ PDF mẫu (đã ghi chú rõ trên nút/menu xuất và mục Hướng dẫn).
+- **Ảnh nền điện lực thực sống động (`evncpc-power-bg.webp`)**:
+  - Nguồn & quyền sử dụng: biên tập trực tiếp từ ấn phẩm nhận diện thương hiệu EVNCPC — Công ty Điện lực Quảng Ngãi do người dùng cung cấp trong dự án (`web/assets/brand/evncpc-banner-ref.jpg`), giữ trọn hình trụ sở PC Quảng Ngãi, công nhân điện lực, 3 cột điện cao thế hoàng hôn và sóng xanh–vàng EVN, lược sạch khối chữ CSKH/email/website giữa khung và tối ưu thành `web/assets/brand/evncpc-power-bg.webp` (`1600×900`, `95,2 KB`, `<link rel="preload">`).
+  - Kết hợp lớp phủ trắng sáng trung tâm, panel kính mờ (`backdrop-filter: blur`), hiệu ứng tia sáng năng lượng chạy dọc đường dây + sóng xanh lượn nhẹ + parallax GPU (`web/js/evnBackdrop.js`), tự tắt hoàn toàn khi bật `prefers-reduced-motion: reduce`.
+

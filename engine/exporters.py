@@ -2425,10 +2425,33 @@ def _expand_svg_patterns_for_pdf(svg_str: str) -> str:
     return out
 
 
-def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA", page_size: str = "a3") -> bytes:
+def _load_sample_svg_bytes(sample_id: str) -> Optional[bytes]:
+    """Load pre-extracted authentic 2026 vector sample SVG from web/assets/samples/."""
+    import gzip
+    import re
+
+    sid = str(sample_id or "").strip()
+    if not sid or not re.fullmatch(r"[A-Za-z0-9-]+", sid):
+        return None
+    samples_dir = Path(__file__).resolve().parent.parent / "web" / "assets" / "samples"
+    gz_path = samples_dir / f"{sid}.svg.gz"
+    if gz_path.is_file():
+        return gzip.decompress(gz_path.read_bytes())
+    raw_path = samples_dir / f"{sid}.svg"
+    if raw_path.is_file():
+        return raw_path.read_bytes()
+    return None
+
+
+def export_drawings_pdf_bytes(svg_pages: List[Any], title: str = "Bo Ban Ve TBA", page_size: str = "a3") -> bytes:
     """
     Convert a list of engineering SVG sheets into a publication-grade multi-page
     ISO A3 Landscape (420×297mm) or A4 Landscape (297×210mm) Vector PDF via PyMuPDF.
+    Supports both:
+      - Raw SVG markup strings (supplemental PL-01..PL-06B / CB-01..CB-02 sheets)
+      - Lightweight sample sheet refs `{"sample_id": "TBA-139", "sheet_title": "..."}`
+        resolved directly from `web/assets/samples/<id>.svg.gz` (100% exact PDF vector layer,
+        keeping request payloads tiny and immune to serverless body limits).
     """
     import html
     import re
@@ -2437,32 +2460,60 @@ def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA"
     out_pdf = fitz.open()
     if str(page_size or "a3").lower() == "a4":
         pg_w, pg_h = 841.89, 595.28  # ISO A4 Landscape in points (297 × 210 mm)
-        margin = 18.0
+        supp_margin = 18.0
     else:
         pg_w, pg_h = 1190.55, 841.89  # ISO A3 Landscape in points (420 × 297 mm)
-        margin = 14.0
+        supp_margin = 14.0
 
     toc: List[List[Any]] = []
-    for svg_str in svg_pages:
-        if not svg_str or "<svg" not in svg_str:
+    for item in svg_pages:
+        is_exact_sample = False
+        s_no_override = ""
+        s_ti_override = ""
+        svg_bytes: Optional[bytes] = None
+        svg_str = ""
+
+        if isinstance(item, dict) and item.get("sample_id"):
+            sid = str(item.get("sample_id") or "").strip()
+            svg_bytes = _load_sample_svg_bytes(sid)
+            if not svg_bytes:
+                continue
+            is_exact_sample = True
+            s_no_override = sid
+            s_ti_override = str(item.get("sheet_title") or "").strip()
+        elif isinstance(item, str) and "<svg" in item:
+            svg_str = item
+            is_exact_sample = 'cad-svg-sample-exact' in svg_str
+            svg_fixed = svg_str if is_exact_sample else _expand_svg_patterns_for_pdf(svg_str)
+            svg_bytes = svg_fixed.encode("utf-8")
+        else:
             continue
-        m_no = re.search(r'data-sheet-no="([^"]+)"', svg_str)
-        m_ti = re.search(r'data-sheet-title="([^"]+)"', svg_str)
-        svg_fixed = _expand_svg_patterns_for_pdf(svg_str)
-        svg_bytes = svg_fixed.encode("utf-8")
+
         svg_doc = fitz.open(stream=svg_bytes, filetype="svg")
         single_pdf_bytes = svg_doc.convert_to_pdf()
         svg_doc.close()
 
         src_pdf = fitz.open(stream=single_pdf_bytes, filetype="pdf")
         page = out_pdf.new_page(width=pg_w, height=pg_h)
-        target_rect = fitz.Rect(margin, margin, pg_w - margin, pg_h - margin)
+        # Authentic extracted sample SVGs already carry exact ISO A3 (1190.55x841.89pt) borders & margins
+        if is_exact_sample:
+            target_rect = fitz.Rect(0, 0, pg_w, pg_h)
+        else:
+            target_rect = fitz.Rect(supp_margin, supp_margin, pg_w - supp_margin, pg_h - supp_margin)
         page.show_pdf_page(target_rect, src_pdf, 0, keep_proportion=True)
         src_pdf.close()
-        if m_no or m_ti:
-            s_no = html.unescape((m_no.group(1) if m_no else f"TO-{len(out_pdf):02d}")).strip()
-            s_ti = html.unescape((m_ti.group(1) if m_ti else "")).strip()
+
+        if s_no_override:
+            s_no = s_no_override
+            s_ti = s_ti_override
             toc.append([1, f"{s_no} — {s_ti}" if s_ti else s_no, len(out_pdf)])
+        elif svg_str:
+            m_no = re.search(r'data-sheet-no="([^"]+)"', svg_str)
+            m_ti = re.search(r'data-sheet-title="([^"]+)"', svg_str)
+            if m_no or m_ti:
+                s_no = html.unescape((m_no.group(1) if m_no else f"TO-{len(out_pdf):02d}")).strip()
+                s_ti = html.unescape((m_ti.group(1) if m_ti else "")).strip()
+                toc.append([1, f"{s_no} — {s_ti}" if s_ti else s_no, len(out_pdf)])
 
     if toc:
         try:
@@ -2475,7 +2526,7 @@ def export_drawings_pdf_bytes(svg_pages: List[str], title: str = "Bo Ban Ve TBA"
         "author": "SubstationCAD 3D — EVNCPC",
         "creator": "SubstationCAD 3D Engineering Studio",
     })
-    pdf_bytes = out_pdf.tobytes(deflate=True, garbage=3)
+    pdf_bytes = out_pdf.tobytes(deflate=True, deflate_images=True, deflate_fonts=True, garbage=4)
     out_pdf.close()
     return pdf_bytes
 

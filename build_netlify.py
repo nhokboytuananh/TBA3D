@@ -17,7 +17,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-APP_VERSION = "2.7.0"
+APP_VERSION = "2.8.0"
 
 
 def _read_git_head_sha(root: Path) -> str:
@@ -147,7 +147,12 @@ def build() -> None:
         "favicon.ico",
         "assets/brand/evncpc-logo-transparent.png",
         "assets/brand/evncpc-star.png",
+        "assets/brand/evncpc-power-bg.webp",
+        "assets/samples/manifest.json",
+        "assets/samples/TBA-139.svg.gz",
         "js/main.js",
+        "js/sampleSvgLoader.js",
+        "js/evnBackdrop.js",
         "js/drawings2d.js",
         "js/cadSampleSheets.js",
         "js/cadSampleCabinet.js",

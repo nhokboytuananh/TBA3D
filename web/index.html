@@ -9,10 +9,11 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/brand/favicon-192.png" />
   <meta name="theme-color" content="#f3f7fd" />
+  <link rel="preload" as="image" href="/assets/brand/evncpc-power-bg.webp" type="image/webp" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261218_v27" />
+  <link rel="stylesheet" href="/styles.css?v=20261218_v28" />
   <script type="importmap">
   {
     "imports": {
@@ -23,6 +24,41 @@
   </script>
 </head>
 <body>
+  <!-- EVNCPC PC QUẢNG NGÃI LIVE ELECTRIC-POWER BACKDROP (Real photo + bright luminous veil + animated power-line energy pulses) -->
+  <div id="evnLiveBackdrop" class="evn-live-backdrop" aria-hidden="true">
+    <div class="evn-bg-photo"></div>
+    <div class="evn-bg-veil"></div>
+    <svg class="evn-bg-grid-anim" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="evnPulseBlue" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+          <stop offset="50%" stop-color="#0284c7" stop-opacity="0.72"/>
+          <stop offset="85%" stop-color="#facc15" stop-opacity="0.9"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="evnWaveGlow" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.18"/>
+          <stop offset="50%" stop-color="#0ea5e9" stop-opacity="0.34"/>
+          <stop offset="82%" stop-color="#facc15" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.16"/>
+        </linearGradient>
+      </defs>
+      <!-- Overhead catenary transmission line tracks matching right-side towers -->
+      <g fill="none" stroke-linecap="round">
+        <path class="evn-line-base" d="M-40 168 Q 420 265, 920 225 T 1640 142" stroke="#1d4ed8" stroke-opacity="0.13" stroke-width="1.4"/>
+        <path class="evn-line-base" d="M-40 218 Q 460 322, 970 278 T 1640 198" stroke="#0284c7" stroke-opacity="0.11" stroke-width="1.2"/>
+        <path class="evn-line-base" d="M-40 274 Q 510 380, 1020 335 T 1640 258" stroke="#1d4ed8" stroke-opacity="0.09" stroke-width="1.1"/>
+        <!-- Animated energy light pulses gliding along overhead conductors -->
+        <path class="evn-energy-pulse pulse-1" d="M-40 168 Q 420 265, 920 225 T 1640 142" stroke="url(#evnPulseBlue)" stroke-width="2.6"/>
+        <path class="evn-energy-pulse pulse-2" d="M-40 218 Q 460 322, 970 278 T 1640 198" stroke="url(#evnPulseBlue)" stroke-width="2.2"/>
+        <path class="evn-energy-pulse pulse-3" d="M-40 274 Q 510 380, 1020 335 T 1640 258" stroke="url(#evnPulseBlue)" stroke-width="2.0"/>
+      </g>
+      <!-- Soft animated EVNCPC blue-gold wave ribbon shimmer near bottom -->
+      <path class="evn-wave-ribbon wave-1" d="M-80 832 Q 360 778, 820 838 T 1680 812 L 1680 910 L -80 910 Z" fill="url(#evnWaveGlow)"/>
+      <path class="evn-wave-ribbon wave-2" d="M-80 854 Q 440 894, 920 842 T 1680 864 L 1680 910 L -80 910 Z" fill="url(#evnWaveGlow)"/>
+    </svg>
+  </div>
+
   <!-- TOP COMMAND RIBBON (EVNCPC PC Quảng Ngãi Electric-Utility Identity) -->
   <header class="topbar">
     <div class="brand">
@@ -31,7 +67,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">SubstationCAD <span class="brand-3d-tag">3D</span></span>
-        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.9;font-family:'JetBrains Mono',monospace;">v2.7.0</span></small>
+        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.9;font-family:'JetBrains Mono',monospace;">v2.8.0</span></small>
       </div>
     </div>
 
@@ -70,7 +106,7 @@
           <div class="export-sep"></div>
           <button id="btnExportDocx" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 1 (Giải pháp KT)</span><small>.docx</small></button>
           <button id="btnExportDocxTcxd" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 2 (TCXD)</span><small>.docx</small></button>
-          <button id="btnExportDxf" type="button" class="exp-item"><span><span data-lucide="ruler" data-size="15"></span>Bản vẽ AutoCAD 1:1 mm</span><small>.dxf</small></button>
+          <button id="btnExportDxf" type="button" class="exp-item" title="Xuất .DXF tỉ lệ 1:1 mm từ bộ sinh hình học tham số (khác tệp PDF mẫu trích vector trực tiếp)"><span><span data-lucide="ruler" data-size="15"></span>Bản vẽ AutoCAD 1:1 mm (sinh tham số)</span><small>.dxf</small></button>
           <button id="btnExportGlb" type="button" class="exp-item"><span><span data-lucide="evn-pole" data-size="15"></span>Mô hình 3D Công nghiệp</span><small>.glb</small></button>
           <button id="btnSaveJsonTop" type="button" class="exp-item"><span><span data-lucide="folder-down" data-size="15"></span>Tải file dự án rời</span><small>.json</small></button>
         </div>
@@ -519,7 +555,7 @@
               <label class="cad-bw-chk" title="Xuất bộ PDF A3 dạng đen trắng chuẩn in ấn kỹ thuật (bỏ chọn để xuất có màu)"><input type="checkbox" id="chkPdfBw" checked /><span>In Đ&amp;T</span></label>
               <button id="btnDownloadSvg" type="button" class="btn btn-sm"><span data-lucide="download" data-size="13"></span>SVG</button>
               <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ bản vẽ A3 theo cấu hình ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
-              <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
+              <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary" title="Xuất .DXF tỉ lệ 1:1 mm từ bộ sinh hình học tham số (khác PDF mẫu trích vector trực tiếp từ bộ 51 tờ)"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
             </div>
           </div>
           <div id="cadSampleWarnBanner" class="cad-sample-warn-banner" hidden></div>
@@ -728,9 +764,9 @@
           <ul style="padding-left:18px;margin-top:5px;">
             <li><strong>Bước 1:</strong> Chọn Preset EVN mẫu hoặc nhập thủ công ở cột trái (Tên CT, phụ tải, Ksd/Kđt/Cosφ, kiểu cột, chụp đầu cột, dây nhánh rẽ).</li>
             <li><strong>Bước 2:</strong> Mở tab <strong>Đồ thị phụ tải</strong> để chỉnh lịch vận hành 24h (SX Chính 80–90% &amp; SX Thử 50–60%) và số ngày làm việc/tháng.</li>
-            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (bộ tờ mẫu EVNCPC/QNPC 2026 <strong>TBA-101 → TBA-139D</strong> tự chọn theo cấu hình cột đơn/đôi/hình II/đôi dọc/trụ sắt + phụ lục PL, hiển thị trắng–đen chuẩn in A3).</li>
+            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (bộ 50 tờ mẫu EVNCPC/QNPC 2026 <strong>TBA-101 → TBA-139D</strong> trích xuất vector trực tiếp từ bộ PDF mẫu 51 trang, tự chọn theo cấu hình + tải lười từng tờ, kèm phụ lục PL).</li>
             <li><strong>Bước 4:</strong> Hiệu chỉnh VTTB tồn kho/mua mới ở <strong>Bảng kê VTTB</strong>; kiểm tra NPV/IRR/Dòng tiền 15 năm trong <strong>Dự toán &amp; Kinh tế</strong>.</li>
-            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 17 sheet</strong> (ô nền vàng mở khóa sửa trực tiếp), <strong>PDF bộ bản vẽ A3 vector (Mẫu 2026)</strong>, <strong>DXF tỉ lệ 1:1 mm</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
+            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 17 sheet</strong> (ô nền vàng mở khóa sửa trực tiếp), <strong>PDF bộ bản vẽ A3 vector (trích trực tiếp từ mẫu 2026)</strong>, <strong>DXF tỉ lệ 1:1 mm (sinh tham số)</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
           </ul>
         </div>
         <div style="background:#fffbeb;border:1px solid rgba(217,119,6,0.28);border-radius:8px;padding:11px 13px;">
@@ -753,12 +789,12 @@
         </div>
         <div style="margin-top:8px;font-size:11.2px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:6px;">
           <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D)</span>
-          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.7.0</strong></span>
+          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.8.0</strong></span>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261218_v27"></script>
+  <script type="module" src="/js/main.js?v=20261218_v28"></script>
 </body>
 </html>

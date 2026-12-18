@@ -450,10 +450,15 @@ export async function apiExportPdfDrawings(svgs, filename, title, onStatus, page
   const offX = (pgW - drawW) / 2;
   const offY = (pgH - drawH) / 2;
 
+  const { fetchSampleSvg } = await import('./sampleSvgLoader.js');
   for (let i = 0; i < svgs.length; i++) {
     if (i > 0) pdf.addPage(fmt, 'landscape');
     onStatus?.(`Đang kết xuất trang ${i + 1}/${svgs.length}...`);
-    const dataUrl = await svgStringToCanvasDataUrl(svgs[i], pxW, pxH);
+    let svgItem = svgs[i];
+    if (svgItem && typeof svgItem === 'object' && svgItem.sample_id) {
+      svgItem = await fetchSampleSvg(svgItem.sample_id);
+    }
+    const dataUrl = await svgStringToCanvasDataUrl(svgItem, pxW, pxH);
     pdf.addImage(dataUrl, 'PNG', offX, offY, drawW, drawH, undefined, 'FAST');
   }
   return pdf.output('blob');

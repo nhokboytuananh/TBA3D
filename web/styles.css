@@ -1850,8 +1850,9 @@ input[type="range"]:focus-visible {
 }
 
 /* =========================================================================
-   EVNCPC PC QUẢNG NGÃI — BRIGHT LIGHT / WHITE ENGINEERING THEME (v2.6.0)
-   Self-authored ultra-subtle power-grid SVG sky backdrop + high-legibility white cards
+   EVNCPC PC QUẢNG NGÃI — VIVID ANIMATED REAL ELECTRIC-POWER LIGHT THEME (v2.8.0)
+   Real EVNCPC PC Quảng Ngãi power-grid photograph + luminous white architectural veil
+   + animated overhead conductor energy pulses + frosted glass panels & crisp dark ink
    ========================================================================= */
 :root {
   --evn-blue: #1d4ed8;
@@ -1862,33 +1863,113 @@ input[type="range"]:focus-visible {
   --evn-gold-deep: #b45309;
 }
 
-/* Luminous white-sky backdrop with ultra-subtle self-authored transmission line vector */
 body {
-  background-color: #f3f7fd;
-  background-image: url("/assets/brand/evncpc-light-backdrop.svg");
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-color: #eaf3fd;
+  background-image: none;
   color: var(--text-main);
+  position: relative;
+}
+
+/* Layered Live Electric-Power Backdrop (GPU-only parallax + animated light pulses) */
+.evn-live-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #dcecff 0%, #f1f7ff 56%, #dceafb 100%);
+  --evn-px: 0px;
+  --evn-py: 0px;
+}
+.evn-bg-photo {
+  position: absolute;
+  inset: -24px;
+  background-image: url("/assets/brand/evncpc-power-bg.webp");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  transform: translate3d(var(--evn-px), var(--evn-py), 0);
+  will-change: transform;
+  opacity: 0.92;
+}
+.evn-bg-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 68% 64% at 50% 42%, rgba(255, 255, 255, 0.72) 0%, rgba(248, 252, 255, 0.34) 64%, rgba(240, 248, 255, 0.08) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(252, 254, 255, 0.42) 44%, rgba(246, 250, 255, 0.24) 76%, rgba(255, 255, 255, 0.16) 100%);
+}
+.evn-bg-grid-anim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+}
+.evn-energy-pulse {
+  stroke-dasharray: 120 1650;
+  stroke-dashoffset: 1770;
+  animation: evnLinePulse 7.5s linear infinite;
+}
+.evn-energy-pulse.pulse-2 {
+  stroke-dasharray: 95 1680;
+  animation-duration: 9.8s;
+  animation-delay: -3.2s;
+}
+.evn-energy-pulse.pulse-3 {
+  stroke-dasharray: 80 1700;
+  animation-duration: 12.2s;
+  animation-delay: -6.4s;
+}
+.evn-wave-ribbon {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.evn-wave-ribbon.wave-1 {
+  animation: evnWaveDrift 14s ease-in-out infinite alternate;
+}
+.evn-wave-ribbon.wave-2 {
+  animation: evnWaveDriftRev 18s ease-in-out infinite alternate;
+}
+@keyframes evnLinePulse {
+  0% { stroke-dashoffset: 1770; opacity: 0.15; }
+  12% { opacity: 0.95; }
+  88% { opacity: 0.9; }
+  100% { stroke-dashoffset: -160; opacity: 0.15; }
+}
+@keyframes evnWaveDrift {
+  0% { transform: translate3d(-18px, 0, 0); opacity: 0.72; }
+  100% { transform: translate3d(20px, -6px, 0); opacity: 1; }
+}
+@keyframes evnWaveDriftRev {
+  0% { transform: translate3d(18px, 2px, 0); opacity: 0.65; }
+  100% { transform: translate3d(-16px, -4px, 0); opacity: 0.92; }
+}
+
+/* Ensure main workspace sits crisply above live backdrop */
+.workspace {
+  position: relative;
+  z-index: 1;
+  background: transparent;
 }
 
 /* Light Scrollbar */
-::-webkit-scrollbar-track { background: #eef4fc; }
-::-webkit-scrollbar-thumb { background: rgba(29, 78, 216, 0.24); border: 2px solid #eef4fc; }
-::-webkit-scrollbar-thumb:hover { background: rgba(29, 78, 216, 0.48); }
+::-webkit-scrollbar-track { background: rgba(238, 244, 252, 0.7); }
+::-webkit-scrollbar-thumb { background: rgba(29, 78, 216, 0.28); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(29, 78, 216, 0.52); }
 
-/* Crisp White Topbar with EVNCPC tri-color top hairline */
+/* Frosted Translucent White Topbar with EVNCPC tri-color top hairline */
 .topbar {
   height: 54px;
   gap: 8px;
   padding: 0 11px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-top: 2.5px solid transparent;
   border-image: linear-gradient(90deg, #1d4ed8 0%, #0284c7 48%, #dc2626 80%, #facc15 100%) 1;
-  border-bottom: 1px solid rgba(29, 78, 216, 0.16);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid rgba(29, 78, 216, 0.2);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
 }
 .brand { color: #0f172a; }
 .brand-logo-pill {
@@ -2023,17 +2104,19 @@ body.fx-sparkle-off .nav-tab.active {
 .fx-state-pill { color: #047857 !important; background: #ecfdf5; border-color: rgba(5, 150, 105, 0.36); }
 .fx-state-pill.off { color: #64748b !important; background: #f1f5f9; border-color: #cbd5e1; }
 
-/* Left & Right Inspector Panels + Resizer (Bright Frosted White) */
+/* Left & Right Inspector Panels + Resizer (Luminous Frosted White over Live EVN Backdrop) */
 .panel-left, .panel-right {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
 }
 .left-sticky-tools {
-  background: rgba(248, 251, 255, 0.96);
+  background: rgba(248, 252, 255, 0.84);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
 }
 .panel-resizer {
-  background: #e6eef9; border-left: 1px solid rgba(29, 78, 216, 0.14); border-right: 1px solid rgba(29, 78, 216, 0.14);
+  background: rgba(226, 238, 252, 0.72); border-left: 1px solid rgba(29, 78, 216, 0.16); border-right: 1px solid rgba(29, 78, 216, 0.16);
 }
 .panel-resizer::before { background: rgba(29, 78, 216, 0.28); }
 .panel-resizer:hover, .panel-resizer.dragging { background: #dbeafe; border-color: #3b82f6; }
@@ -2201,8 +2284,10 @@ select:not(.sr-only-select) option { background-color: #ffffff; color: #0f172a; 
 .view-page-title { color: #0f172a; }
 .view-page-sub { color: #475569; }
 .viewport-bar-top, .viewport-bar-bot, .subtab-bar {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(29, 78, 216, 0.15);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+  border-color: rgba(29, 78, 216, 0.18);
 }
 .viewport-title-chip { color: #0f172a; }
 .viewport-subtitle { color: #475569; }
@@ -2240,17 +2325,31 @@ select:not(.sr-only-select) option { background-color: #ffffff; color: #0f172a; 
   background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
   color: #ffffff;
 }
-.cad-svg-wrap { background: #e8eef7; }
+.cad-svg-wrap { background: rgba(226, 236, 248, 0.76); backdrop-filter: blur(6px); }
+.cad-svg-loading {
+  min-height: 260px;
+  padding: 28px 34px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(29, 78, 216, 0.22);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e3a8a;
+}
 .cad-svg {
   background: #ffffff;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.12);
 }
 .cad-sheet-btn-sample:not(.btn-primary) { border-color: rgba(29, 78, 216, 0.32); }
 .cad-sheet-btn-warn:not(.btn-primary) { border-color: #d97706; color: #b45309; background: #fffbeb; }
 .cad-sample-warn-banner { border-color: rgba(217, 119, 6, 0.45); background: #fffbeb; color: #92400e; }
 
-/* Crisp White Data Tables (BOM, Budget, Load Profile) */
-.table-scroll { background: #ffffff; border-color: rgba(29, 78, 216, 0.16); }
+/* Crisp Frosted White Data Tables (BOM, Budget, Load Profile) */
+.table-scroll { background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px); border-color: rgba(29, 78, 216, 0.18); }
 .table-scroll.sticky-first .data-table th:first-child,
 .table-scroll.sticky-first .data-table td:first-child {
   background: #ffffff; box-shadow: 2px 0 8px rgba(15, 23, 42, 0.08);
@@ -2276,9 +2375,10 @@ select:not(.sr-only-select) option { background-color: #ffffff; color: #0f172a; 
 details.budget-collapsible > summary { color: #0f172a; }
 details.budget-collapsible > summary:hover { background: #f4f8ff; }
 
-/* Right Panel KPI Cards & Hero KPIs */
+/* Right Panel KPI Cards & Hero KPIs (Frosted Crisp White) */
 .kpi-card {
-  background: #ffffff; border: 1px solid rgba(29, 78, 216, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(29, 78, 216, 0.18);
   border-top: 2.5px solid #1d4ed8; box-shadow: var(--shadow-card);
 }
 .kpi-title { color: #1e3a8a; }
@@ -2305,10 +2405,10 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 .big-kpi.kpi-amber .val { color: #b45309; }
 
 /* Spec Document & Norm Banners */
-.spec-doc { background: #ffffff; border-color: rgba(29, 78, 216, 0.18); color: #0f172a; }
+.spec-doc { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-color: rgba(29, 78, 216, 0.2); color: #0f172a; }
 .spec-doc h2 { color: #1e3a8a; border-bottom-color: rgba(29, 78, 216, 0.18); }
 .spec-doc h3 { color: #b45309; }
-.norm-bar { background: #ffffff; border-color: rgba(29, 78, 216, 0.18); }
+.norm-bar { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(8px); border-color: rgba(29, 78, 216, 0.2); }
 .norm-bar-title .lucide-icon { color: #1d4ed8; }
 .norm-pill-ok { background: #ecfdf5; border-color: rgba(5, 150, 105, 0.36); color: #047857; }
 .norm-pill-arch { background: #fffbeb; border-color: rgba(217, 119, 6, 0.4); color: #b45309; }
@@ -2352,23 +2452,32 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 .toast-close { color: #64748b; }
 .toast-close:hover { color: #0f172a; background: #eff6ff; }
 
-/* Luminous Light EVNCPC Branded Loaders (Rotating EVN Star + Blue/Red/Gold Arcs) */
-.viewport-loader { background: rgba(244, 248, 255, 0.92); color: #0f172a; }
+/* Luminous Light EVNCPC Branded Loaders (Real Power-Grid Photo Veil + Rotating EVN Star + Blue/Red/Gold Arcs) */
+.viewport-loader {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(240, 248, 255, 0.58) 100%),
+    url("/assets/brand/evncpc-power-bg.webp") center bottom / cover no-repeat;
+  color: #0f172a;
+}
 .evn-global-loader {
   position: fixed; inset: 0; z-index: 9990;
-  background: rgba(240, 246, 255, 0.82); backdrop-filter: blur(8px);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(235, 245, 255, 0.52) 100%),
+    url("/assets/brand/evncpc-power-bg.webp") center bottom / cover no-repeat;
+  backdrop-filter: blur(6px);
   display: flex; align-items: center; justify-content: center; padding: 16px;
   transition: opacity 0.2s ease;
 }
 .evn-global-loader.hidden { display: none !important; }
 .evn-loader-card {
   width: min(390px, 92vw);
-  background: #ffffff;
-  border: 1px solid rgba(29, 78, 216, 0.22);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(29, 78, 216, 0.26);
   border-top: 3px solid #1d4ed8;
   border-radius: 14px;
   padding: 24px 22px 20px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), 0 0 24px rgba(29, 78, 216, 0.1);
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.18), 0 0 28px rgba(29, 78, 216, 0.14);
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
 }
 .evn-loader-emblem { position: relative; width: 68px; height: 68px; display: grid; place-items: center; margin-bottom: 4px; }
@@ -2419,13 +2528,14 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
   background: radial-gradient(circle, rgba(29, 78, 216, 0.1) 0%, rgba(2, 132, 199, 0.04) 45%, rgba(255, 255, 255, 0) 74%);
 }
 
-/* Compact Light EVNCPC Footer Strip */
+/* Compact Frosted Light EVNCPC Footer Strip */
 .evn-footer {
   height: 24px; padding: 0 14px;
-  background: rgba(255, 255, 255, 0.96);
-  border-top: 1px solid rgba(29, 78, 216, 0.16);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid rgba(29, 78, 216, 0.2);
   display: flex; align-items: center; justify-content: space-between;
-  font-size: 11px; color: #475569; z-index: 50; position: relative;
+  font-size: 11px; color: #334155; z-index: 50; position: relative;
 }
 .evn-footer-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .evn-footer-left strong { color: #1e3a8a; font-weight: 700; }
@@ -2460,7 +2570,10 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .evn-arc-outer, .evn-arc-inner, .evn-arc-spark, .evn-star-spin, .evn-mini-star { animation: none !important; }
+  .evn-arc-outer, .evn-arc-inner, .evn-arc-spark, .evn-star-spin, .evn-mini-star,
+  .evn-energy-pulse, .evn-wave-ribbon { animation: none !important; }
+  .evn-bg-photo { transform: none !important; }
+  .evn-energy-pulse { opacity: 0 !important; }
   .btn::after { display: none !important; }
 }
 
