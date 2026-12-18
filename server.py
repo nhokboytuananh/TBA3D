@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Dict, Any, Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.responses import Response, FileResponse
+from fastapi.responses import Response, FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -293,9 +293,22 @@ def _read_local_git_sha(root: Path) -> str:
     return ""
 
 
-@app.get("/version.json")
-def serve_version_json():
+def _resolve_runtime_version() -> Dict[str, Any]:
     import subprocess
+    for env_key, plat in (
+        ("VERCEL_GIT_COMMIT_SHA", "vercel-fastapi"),
+        ("COMMIT_REF", "netlify-fastapi"),
+        ("GITHUB_SHA", "github-fastapi"),
+    ):
+        val = (os.environ.get(env_key) or "").strip()
+        if val:
+            return {
+                "app_version": "2.5.0",
+                "commit": val[:7],
+                "commit_full": val,
+                "platform": plat,
+                "drawings_standard": "EVNCPC/QNPC 2026 (TBA-101..TBA-139D)",
+            }
     commit_short, commit_full = "local", "local"
     try:
         commit_full = subprocess.check_output(
@@ -321,9 +334,40 @@ def serve_version_json():
     }
 
 
+@app.get("/version.json")
+def serve_version_json():
+    return JSONResponse(
+        content=_resolve_runtime_version(),
+        headers={"Cache-Control": "public, max-age=0, must-revalidate"},
+    )
+
+
 @app.get("/")
+@app.get("/index.html")
 def serve_index():
-    return FileResponse(WEB_DIR / "index.html")
+    import json as _json
+    ver = _resolve_runtime_version()
+    short_sha = ver["commit"]
+    badge_txt = f"v{ver['app_version']} · {short_sha}"
+    html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    html = re.sub(r'/styles\.css(?:\?v=[^"]*)?', f"/styles.css?v={short_sha}", html)
+    html = re.sub(r'/js/main\.js(?:\?v=[^"]*)?', f"/js/main.js?v={short_sha}", html)
+    html = re.sub(
+        r'(<span id="buildVersionBadge"[^>]*>)[^<]*(</span>)',
+        rf"\g<1>{badge_txt}\g<2>",
+        html,
+    )
+    html = re.sub(
+        r'(<strong id="helpBuildVersion"[^>]*>)[^<]*(</strong>)',
+        rf"\g<1>{badge_txt}\g<2>",
+        html,
+    )
+    build_script = f"<script>window.__SCAD_BUILD__={_json.dumps(ver, ensure_ascii=False)};</script>"
+    html = html.replace("</head>", f"  {build_script}\n</head>", 1)
+    return HTMLResponse(
+        content=html,
+        headers={"Cache-Control": "public, max-age=0, must-revalidate"},
+    )
 
 
 app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
