@@ -394,25 +394,25 @@ export const STD_NOTES_CABINET = [
 /**
  * Render a clean, auto-wrapped engineering notes box (A3 text >= 8.3px ≈ 2.65mm!).
  */
-export function svgNotesBox(x, y, width, title, notes, p, maxChars = 84, fontSize = 8.4) {
-  let cy = 26.5;
-  const lineH = fontSize + 3.2;
+export function svgNotesBox(x, y, width, title, notes, p, maxChars = 84, fontSize = 8.8) {
+  let cy = 27;
+  const lineH = fontSize + 3.4;
   const blocks = [];
   notes.forEach((n) => {
     const wrapped = wrapTextLines(n, maxChars, 4);
     wrapped.forEach((ln) => {
-      blocks.push(`<text x="10" y="${cy}" fill="${p.inkMid}" font-size="${fontSize}">${esc(ln)}</text>`);
+      blocks.push(`<text x="10" y="${cy}" fill="${p.ink}" font-size="${fontSize}" font-style="italic">${esc(ln)}</text>`);
       cy += lineH;
     });
-    cy += 1.5;
+    cy += 1.6;
   });
   const h = cy + 6;
   return {
     height: h,
     svg: `
     <g transform="translate(${x}, ${y})" font-family="'Segoe UI', Arial, sans-serif">
-      <rect x="0" y="0" width="${width}" height="${h}" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.0"/>
-      <text x="10" y="14" fill="${p.ink}" font-size="${fontSize + 0.8}" font-weight="800" text-decoration="underline">${esc(title)}</text>
+      <rect x="0" y="0" width="${width}" height="${h}" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.05"/>
+      <text x="10" y="14.5" fill="${p.ink}" font-size="${fontSize + 0.8}" font-weight="800" text-decoration="underline">${esc(title)}</text>
       ${blocks.join('')}
     </g>`,
   };
@@ -843,21 +843,103 @@ export function svgSampleBomTable(x, y, bom, p, opts = {}) {
 /**
  * Exact sample sheet Ghi chú box (only the notes from the PDF — zero invented bullets!).
  */
-export function svgSampleNotes(x, y, width, notes, p, fontSize = 8.1) {
+export function svgSampleNotes(x, y, width, notes, p, fontSize = 8.8) {
   if (!Array.isArray(notes) || !notes.length) return { svg: '', height: 0 };
-  const maxCh = Math.max(36, Math.floor((width - 16) / (fontSize * 0.52)));
+  const maxCh = Math.max(36, Math.floor((width - 18) / (fontSize * 0.54)));
   return svgNotesBox(x, y, width, 'Ghi chú:', notes, p, maxCh, fontSize);
 }
 
 /**
  * Detail callout circle (1), (2), (3)... matching sample drawings.
  */
-export function svgCalloutCircle(x, y, num, p, r = 8.5) {
+export function svgCalloutCircle(x, y, num, p, r = 8.8) {
   return `
     <g font-family="'Segoe UI', Arial, sans-serif">
-      <circle cx="${x}" cy="${y}" r="${r}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
-      <text x="${x}" y="${y + 3.2}" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle">${esc(num)}</text>
+      <circle cx="${x}" cy="${y}" r="${r}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+      <text x="${x}" y="${y + 3.3}" fill="${p.ink}" font-size="9.0" font-weight="800" text-anchor="middle">${esc(num)}</text>
     </g>`;
+}
+
+/**
+ * Circled item callout WITH crisp angled leader line & target dot/arrow pointing directly onto the part.
+ */
+export function svgCalloutBalloon(cx, cy, tx, ty, num, p, opts = {}) {
+  const r = opts.r ?? 8.8;
+  const dx = tx - cx, dy = ty - cy;
+  const dist = Math.hypot(dx, dy) || 1;
+  const sx = cx + (dx / dist) * r;
+  const sy = cy + (dy / dist) * r;
+  let head = `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="1.8" fill="${p.ink}"/>`;
+  if (opts.arrow) {
+    const ux = dx / dist, uy = dy / dist;
+    const px = -uy, py = ux;
+    const p1x = tx - ux * 6.5 + px * 2.1, p1y = ty - uy * 6.5 + py * 2.1;
+    const p2x = tx - ux * 6.5 - px * 2.1, p2y = ty - uy * 6.5 - py * 2.1;
+    head = `<polygon points="${tx.toFixed(1)},${ty.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${p.ink}"/>`;
+  }
+  return `
+    <g font-family="'Segoe UI', Arial, sans-serif">
+      <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${p.ink}" stroke-width="0.9"/>
+      ${head}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+      <text x="${cx}" y="${cy + 3.3}" fill="${p.ink}" font-size="9.0" font-weight="800" text-anchor="middle">${esc(num)}</text>
+    </g>`;
+}
+
+/**
+ * Crisp AutoCAD/EVNCPC angled leader line + technical arrowhead + readable dark annotation label.
+ * Supports optional second target (tx2, ty2) for dual-hole callouts (e.g. "2 lỗ Φ20") and second text line.
+ */
+export function svgLeaderCallout(lx, ly, tx, ty, text, p, opts = {}) {
+  const fs = opts.fontSize ?? 8.3;
+  const bold = opts.bold ? '700' : '600';
+  const color = opts.color || p.ink;
+  const dir = opts.dir ?? (lx >= tx ? 1 : -1);
+  const shelfW = opts.shelfW ?? Math.max(26, Math.min(130, String(text || '').length * fs * 0.56 + 6));
+  const shelfEnd = lx + dir * shelfW;
+  const anchor = dir >= 0 ? 'start' : 'end';
+  const textX = dir >= 0 ? lx + 3 : lx - 3;
+
+  const arrowHead = (x0, y0, x1, y1) => {
+    const dx = x1 - x0, dy = y1 - y0;
+    const d = Math.hypot(dx, dy) || 1;
+    const ux = dx / d, uy = dy / d;
+    const px = -uy, py = ux;
+    const a1x = x1 - ux * 6.5 + px * 2.0, a1y = y1 - uy * 6.5 + py * 2.0;
+    const a2x = x1 - ux * 6.5 - px * 2.0, a2y = y1 - uy * 6.5 - py * 2.0;
+    return `
+      <line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${color}" stroke-width="0.85"/>
+      <polygon points="${x1.toFixed(1)},${y1.toFixed(1)} ${a1x.toFixed(1)},${a1y.toFixed(1)} ${a2x.toFixed(1)},${a2y.toFixed(1)}" fill="${color}"/>`;
+  };
+
+  let lines = arrowHead(lx, ly, tx, ty);
+  if (opts.tx2 !== undefined && opts.ty2 !== undefined) {
+    lines += arrowHead(lx, ly, opts.tx2, opts.ty2);
+  }
+  const sub = opts.subText
+    ? `<text x="${textX}" y="${ly + fs + 2.2}" fill="${color}" font-size="${Math.max(7.4, fs - 0.6)}" font-weight="500" text-anchor="${anchor}">${esc(opts.subText)}</text>`
+    : '';
+  return `
+    <g font-family="'Segoe UI', Arial, sans-serif">
+      ${lines}
+      <line x1="${lx}" y1="${ly}" x2="${shelfEnd}" y2="${ly}" stroke="${color}" stroke-width="0.85"/>
+      <text x="${textX}" y="${ly - 3}" fill="${color}" font-size="${fs}" font-weight="${bold}" text-anchor="${anchor}">${esc(text)}</text>
+      ${sub}
+    </g>`;
+}
+
+/**
+ * Architectural/TCVN Section Cut Markers (e.g. A — A with bold viewing-direction arrows).
+ */
+export function svgSectionCutArrow(x, yTop, yBot, label, p, dir = 1) {
+  const s = dir >= 0 ? 1 : -1;
+  const mk = (y) => `
+    <line x1="${x}" y1="${y - 9}" x2="${x}" y2="${y + 9}" stroke="${p.ink}" stroke-width="2.0"/>
+    <line x1="${x}" y1="${y}" x2="${x + s * 16}" y2="${y}" stroke="${p.ink}" stroke-width="1.2"/>
+    <polygon points="${x + s * 18},${y} ${x + s * 11},${y - 3.2} ${x + s * 11},${y + 3.2}" fill="${p.ink}"/>
+    <text x="${x + s * 22}" y="${y + 3.5}" fill="${p.ink}" font-size="10.2" font-weight="800" text-anchor="${s > 0 ? 'start' : 'end'}">${esc(label)}</text>
+  `;
+  return `<g font-family="'Segoe UI', Arial, sans-serif">${mk(yTop)}${mk(yBot)}</g>`;
 }
 
 /**

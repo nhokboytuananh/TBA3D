@@ -13,6 +13,7 @@ import {
   svgSheetFrame,
   cadSampleTitleBlock,
   svgSampleNotes,
+  svgLeaderCallout,
   svgDimH,
   svgDimV,
   svgDimChainH,
@@ -68,15 +69,20 @@ function drawBottomGlandPlan(x, y, sc, p, opts = {}) {
       <line x1="${hx.toFixed(1)}" y1="${(y60 - holeR60 - 3.5).toFixed(1)}" x2="${hx.toFixed(1)}" y2="${(y60 + holeR60 + 3.5).toFixed(1)}" stroke="${p.inkMid}" stroke-width="0.6"/>
     `).join('')}
     <text x="${(x + 400 * sc + 330 * sc).toFixed(1)}" y="${(y + 72 * sc).toFixed(1)}" fill="${p.ink}" font-size="8.2" font-weight="800" text-anchor="middle">4Φ60</text>
-    <!-- Dimensions -->
-    ${svgDimH(x, x + wBody, y - 18, opts.topLenLabel || '1200', p, -5, p.dimCyan, 8.4, y)}
+    <!-- Dimensions matching PDF p.47/p.50 (200/200 top brackets, 1200 overall, 110/80/220 left, 110/190/400 right) -->
+    ${svgDimH(x, x + 200 * sc, y - 14, '200', p, -4, p.dimCyan, 7.2, y)}
+    ${svgDimH(x + wBody - 200 * sc, x + wBody, y - 14, '200', p, -4, p.dimCyan, 7.2, y)}
+    ${svgDimH(x, x + wBody, y - 32, opts.topLenLabel || '1200', p, -5, p.dimCyan, 8.4, y)}
     ${svgDimChainH(x, [92, 105, 105, 92], sc, innerY - 5, p, { showTotal: false, labelDir: -1, fontSize: 7.4 })}
     ${svgDimChainH(x + wLeft, [180, 150, 150, 150, 170], sc, innerY - 5, p, { showTotal: false, labelDir: -1, fontSize: 7.4 })}
     ${svgDimH(x, x + wLeft - 10 * sc, y + dBody + 17, '380', p, 11, p.dimCyan, 8.0, y + dBody)}
     ${svgDimH(x + wLeft + 10 * sc, x + wBody, y + dBody + 17, '780', p, 11, p.dimCyan, 8.0, y + dBody)}
-    ${svgDimV(x + wBody + 18, y, y + dBody, '400', p, 11, p.dimCyan, 8.2, x + wBody)}
-    ${svgDimV(x - 18, y, ys35[0], '110', p, -7, p.dimCyan, 7.6, x)}
-    ${svgDimV(x - 18, ys35[0], ys35[1], '80', p, -7, p.dimCyan, 7.6, x)}
+    ${svgDimV(x + wBody + 16, y, y + 110 * sc, '110', p, 9, p.dimCyan, 7.2, x + wBody)}
+    ${svgDimV(x + wBody + 16, y + 110 * sc, y + 190 * sc, '80', p, 9, p.dimCyan, 7.2, x + wBody)}
+    ${svgDimV(x + wBody + 34, y, y + dBody, '400', p, 10, p.dimCyan, 8.2, x + wBody)}
+    ${svgDimV(x - 16, y, ys35[0], '110', p, -7, p.dimCyan, 7.4, x)}
+    ${svgDimV(x - 16, ys35[0], ys35[1], '80', p, -7, p.dimCyan, 7.4, x)}
+    ${svgDimV(x - 34, y, y + 220 * sc, '220', p, -7, p.dimCyan, 7.4, x)}
   </g>`;
 }
 
@@ -121,11 +127,14 @@ function drawCabinetSideSections(xA, xB, yTop, sc, p) {
       <line x1="${(xA + dBody - 85 * sc).toFixed(1)}" y1="${(yBody + 22 * sc).toFixed(1)}" x2="${(xA + dBody - 85 * sc).toFixed(1)}" y2="${(yBot - 22 * sc).toFixed(1)}" stroke="${p.ink}" stroke-width="1.1" stroke-dasharray="6,2"/>
       <line x1="${(xA + dBody - 10 * sc).toFixed(1)}" y1="${yBody.toFixed(1)}" x2="${(xA + dBody - 10 * sc).toFixed(1)}" y2="${yBot.toFixed(1)}" stroke="${p.ink}" stroke-width="1.6"/>
       <path d="M ${(xA + dBody).toFixed(1)},${(yBody + hBody * 0.48).toFixed(1)} l 8,0 l 0,26 l -8,0" fill="none" stroke="${p.ink}" stroke-width="1.1"/>
-      <!-- Dimensions -->
+      <!-- Dimensions matching PDF p.47/p.50 -->
       ${svgDimChainH(xA - roofOverRear, [250, 150, 110], sc, yTop - 16, p, { showTotal: false, extFromY: yTop + 14, labelDir: -1, fontSize: 7.6 })}
-      ${svgDimH(xA, xA + 140 * sc, yBot + 20, '140', p, 11, p.dimCyan, 7.8, yBot)}
-      ${svgDimH(xA + 140 * sc, xA + dBody, yBot + 20, '260', p, 11, p.dimCyan, 7.8, yBot)}
-      ${svgDimV(xA + dBody + 22, yBody + 15 * sc, yBot - 15 * sc, '1240', p, 11, p.dimCyan, 8.2, xA + dBody)}
+      ${svgDimV(xA + dBody + roofOverFront + 12, yTop + 34 * sc, yBody, '50', p, 8, p.dimCyan, 7.0, xA + dBody + roofOverFront)}
+      ${svgDimH(xA, xA + 140 * sc, yBot - 52 * sc, '140', p, -4, p.dimCyan, 7.2)}
+      ${svgDimH(xA, xA + 110 * sc, yBot + 20, '110', p, 11, p.dimCyan, 7.4, yBot)}
+      ${svgDimH(xA + 110 * sc, xA + 190 * sc, yBot + 20, '80', p, 11, p.dimCyan, 7.4, yBot)}
+      ${svgDimH(xA + dBody - 93 * sc, xA + dBody, yBot + 20, '93', p, 11, p.dimCyan, 7.4, yBot)}
+      ${svgDimV(xA + dBody + 26, yBody + 15 * sc, yBot - 15 * sc, '1240', p, 11, p.dimCyan, 8.2, xA + dBody)}
     </g>
   `;
 
@@ -138,6 +147,7 @@ function drawCabinetSideSections(xA, xB, yTop, sc, p) {
       <!-- Main MCCB (upper) mounted on rear rail -->
       <rect x="${(xB + 28 * sc).toFixed(1)}" y="${(yBody + 140 * sc).toFixed(1)}" width="${(165 * sc).toFixed(1)}" height="${(245 * sc).toFixed(1)}" fill="${p.cabFill}" stroke="${p.ink}" stroke-width="1.4"/>
       <rect x="${(xB + 193 * sc).toFixed(1)}" y="${(yBody + 235 * sc).toFixed(1)}" width="${(26 * sc).toFixed(1)}" height="${(42 * sc).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+      ${svgDimH(xB, xB + 208 * sc, yBody + 112 * sc, '208', p, -4, p.dimCyan, 7.2)}
       <!-- 4 Busbar insulators & copper bars in middle -->
       ${[0, 1, 2, 3].map((k) => {
         const by = yBody + (450 + k * 42) * sc;
@@ -149,16 +159,20 @@ function drawCabinetSideSections(xA, xB, yTop, sc, p) {
       <!-- Branch MCCB (lower) -->
       <rect x="${(xB + 28 * sc).toFixed(1)}" y="${(yBody + 680 * sc).toFixed(1)}" width="${(138 * sc).toFixed(1)}" height="${(210 * sc).toFixed(1)}" fill="${p.cabFill}" stroke="${p.ink}" stroke-width="1.4"/>
       <rect x="${(xB + 166 * sc).toFixed(1)}" y="${(yBody + 765 * sc).toFixed(1)}" width="${(22 * sc).toFixed(1)}" height="${(34 * sc).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+      ${svgDimH(xB, xB + 238 * sc, yBody + 654 * sc, '238', p, -4, p.dimCyan, 7.2)}
       <!-- Outgoing cable sweeping down through bottom gland -->
       <path d="M ${(xB + 95 * sc).toFixed(1)},${(yBody + 890 * sc).toFixed(1)} L ${(xB + 160 * sc).toFixed(1)},${(yBot + 24).toFixed(1)}" fill="none" stroke="${p.ink}" stroke-width="1.75"/>
       <!-- Inner dead-front door + outer door + T-handle -->
       <line x1="${(xB + dBody - 85 * sc).toFixed(1)}" y1="${(yBody + 22 * sc).toFixed(1)}" x2="${(xB + dBody - 85 * sc).toFixed(1)}" y2="${(yBot - 22 * sc).toFixed(1)}" stroke="${p.ink}" stroke-width="1.2" stroke-dasharray="6,2"/>
       <line x1="${(xB + dBody - 10 * sc).toFixed(1)}" y1="${yBody.toFixed(1)}" x2="${(xB + dBody - 10 * sc).toFixed(1)}" y2="${yBot.toFixed(1)}" stroke="${p.ink}" stroke-width="1.8"/>
       <path d="M ${(xB + dBody).toFixed(1)},${(yBody + hBody * 0.48).toFixed(1)} l 9,0 l 0,28 l -9,0" fill="none" stroke="${p.ink}" stroke-width="1.3"/>
-      <!-- Bracket pitch 760 + 200 & depth 400 -->
+      <!-- Bracket pitch 760 + 200, inner-door 92, depth 400, height 1080 -->
       ${svgDimV(xB - 26, yBot - 960 * sc, yBot - 200 * sc, '760', p, -8, p.dimCyan, 8.0, xB - 12)}
       ${svgDimV(xB - 26, yBot - 200 * sc, yBot, '200', p, -8, p.dimCyan, 8.0, xB - 12)}
-      ${svgDimV(xB + dBody + 22, yBody + 100 * sc, yBot - 75 * sc, '1080', p, 11, p.dimCyan, 8.2, xB + dBody)}
+      ${svgDimV(xB + dBody + roofOverFront + 12, yTop + 34 * sc, yBody, '50', p, 8, p.dimCyan, 7.0, xB + dBody + roofOverFront)}
+      ${svgDimV(xB + dBody + 26, yBody + 100 * sc, yBot - 75 * sc, '1080', p, 11, p.dimCyan, 8.2, xB + dBody)}
+      ${svgDimH(xB, xB + 140 * sc, yBot - 28 * sc, '140', p, -4, p.dimCyan, 7.0)}
+      ${svgDimH(xB + dBody - 92 * sc, xB + dBody, yBot - 28 * sc, '92', p, -4, p.dimCyan, 7.0)}
       ${svgDimH(xB, xB + dBody, yBot + 20, '400', p, 11, p.dimCyan, 8.2, yBot)}
     </g>
   `;
@@ -250,16 +264,17 @@ function renderTba139(sheet, catalogMeta, inp, result, p) {
         <circle cx="${(x0 + wLeft + wRight * 0.5 + dx).toFixed(1)}" cy="${(yBody + 148 + i * 16).toFixed(1)}" r="2.4" fill="${p.ink}"/>
       `).join('')}
 
-      <!-- 4 Horizontal Copper Busbars (3P + N) on Ribbed Standoff Insulators (PURE MONOCHROME INK!) -->
-      ${[0, 1, 2, 3].map((bi) => {
+      <!-- 4 Horizontal Copper Busbars (3P + N) on Ribbed Standoff Insulators (PURE MONOCHROME INK + crisp A/B/C/N marks!) -->
+      ${['A', 'B', 'C', 'N'].map((ph, bi) => {
         const by = yBody + 148 + bi * 16;
         return `
           <rect x="${(x0 + wLeft + 16).toFixed(1)}" y="${(by - 2.8).toFixed(1)}" width="${(wRight - 32).toFixed(1)}" height="5.6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.25"/>
           <rect x="${(x0 + wLeft + 24).toFixed(1)}" y="${(by - 5.5).toFixed(1)}" width="7.5" height="11" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05"/>
           <rect x="${(x0 + wBody - 31.5).toFixed(1)}" y="${(by - 5.5).toFixed(1)}" width="7.5" height="11" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05"/>
+          <text x="${(x0 + wBody - 12).toFixed(1)}" y="${(by + 2.6).toFixed(1)}" fill="${p.ink}" font-size="6.8" font-weight="800" text-anchor="middle">${ph}</text>
         `;
       }).join('')}
-      <text x="${(x0 + wBody - 14).toFixed(1)}" y="${yBody + 140}" fill="${p.ink}" font-size="7.2" font-weight="800" text-anchor="end">Thanh cái đồng 3P+N</text>
+      <text x="${(x0 + wBody - 14).toFixed(1)}" y="${yBody + 140}" fill="${p.ink}" font-size="7.4" font-weight="800" text-anchor="end">Thanh cái đồng 3P+N (${esc(elec.busbar_spec || '50x5')})</text>
 
       <!-- 4 Branch MCCBs on rails L25x3 + Busbar drop bars + Outgoing cables exiting through 4Φ60 glands -->
       <rect x="${(x0 + wLeft + 10).toFixed(1)}" y="${yBody + 236}" width="${(wRight - 20).toFixed(1)}" height="5.5" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.9"/>
@@ -700,11 +715,11 @@ function renderTba139C(sheet, catalogMeta, inp, p) {
   const exteriorFront = `
     <g font-family="'Segoe UI', Arial, sans-serif">
       ${drawRealisticCabinetExterior(x0, y0, wBody, hTotal, p, { leftRatio: 400 / 1200, showCables: true })}
-      <!-- Internal rail hidden dashed references + crisp leader lines matching TBA-139C p.50 -->
+      <!-- Internal rail hidden dashed references + crisp leader arrows matching TBA-139C p.50 -->
       <line x1="${x0 + 8}" y1="${(y0 + 190).toFixed(1)}" x2="${(x0 + wLeft - 6).toFixed(1)}" y2="${(y0 + 190).toFixed(1)}" stroke="${p.ink}" stroke-width="0.95" stroke-dasharray="5,3"/>
       <line x1="${(x0 + wLeft + 6).toFixed(1)}" y1="${(y0 + 178).toFixed(1)}" x2="${(x0 + wBody - 8).toFixed(1)}" y2="${(y0 + 178).toFixed(1)}" stroke="${p.ink}" stroke-width="0.95" stroke-dasharray="5,3"/>
-      <text x="${(x0 + wLeft / 2).toFixed(1)}" y="${(y0 + 184).toFixed(1)}" fill="${p.ink}" font-size="7.8" font-weight="800" text-anchor="middle">Thanh L25x3x399</text>
-      <text x="${(x0 + wLeft + (wBody - wLeft) * 0.62).toFixed(1)}" y="${(y0 + 172).toFixed(1)}" fill="${p.ink}" font-size="8.2" font-weight="800" text-anchor="middle">Thanh L25x3x786</text>
+      ${svgLeaderCallout(x0 + 20, y0 + 174, x0 + 48, y0 + 190, 'Thanh L25x3x399', p, { dir: 1, fontSize: 7.8, bold: true, shelfW: 72 })}
+      ${svgLeaderCallout(x0 + wLeft + 92, y0 + 198, x0 + wLeft + 74, y0 + 179, 'Thanh L25x3x786', p, { dir: 1, fontSize: 8.0, bold: true, shelfW: 74 })}
 
       <!-- Dimensions matching PDF p.50 (explicit witness lines + vector ticks!) -->
       ${svgDimH(x0 - over, x0 + wBody + over, y0 - 18, '1300', p, -5, p.dimCyan, 8.6, y0)}

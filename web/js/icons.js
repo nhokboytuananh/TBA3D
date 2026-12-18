@@ -74,7 +74,13 @@ export const LUCIDE_PATHS = {
   "hard-hat": "<path d=\"M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5\"/><path d=\"M14 6a6 6 0 0 1 6 6v3\"/><path d=\"M4 15v-3a6 6 0 0 1 6-6\"/><rect x=\"2\" y=\"15\" width=\"20\" height=\"4\" rx=\"1\"/>",
   "check": "<path d=\"M20 6 9 17l-5-5\"/>",
   "menu": "<line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\"/><line x1=\"4\" x2=\"20\" y1=\"6\" y2=\"6\"/><line x1=\"4\" x2=\"20\" y1=\"18\" y2=\"18\"/>",
-  "bolt": "<path d=\"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>"
+  "bolt": "<path d=\"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>",
+  "evn-bolt": "<path d=\"M13 2 4.5 13.5h6.5L10 22l9.5-12h-6.5L13 2z\"/>",
+  "evn-pole": "<path d=\"M12 2v20\"/><path d=\"M4 6h16\"/><path d=\"M6 10h12\"/><path d=\"M7 22l5-12 5 12\"/><path d=\"M8.5 17h7\"/><path d=\"M5 6v2\"/><path d=\"M19 6v2\"/>",
+  "evn-transformer": "<rect x=\"5\" y=\"8\" width=\"14\" height=\"12\" rx=\"1.5\"/><path d=\"M8 8V4\"/><path d=\"M12 8V3\"/><path d=\"M16 8V4\"/><path d=\"M2 11h3\"/><path d=\"M2 14h3\"/><path d=\"M2 17h3\"/><path d=\"M19 11h3\"/><path d=\"M19 14h3\"/><path d=\"M19 17h3\"/><path d=\"M12 11.5 10.5 14h3L12 16.5\"/>",
+  "evn-cabinet": "<path d=\"M4 6l8-3 8 3\"/><rect x=\"5\" y=\"6\" width=\"14\" height=\"15\" rx=\"1\"/><path d=\"M10 6v15\"/><path d=\"M14.5 10.5 13 13.5h2.5L14 16.5\"/><path d=\"M7.5 11v2\"/>",
+  "evn-insulator": "<path d=\"M12 2v3\"/><ellipse cx=\"12\" cy=\"7.5\" rx=\"5.5\" ry=\"2\"/><ellipse cx=\"12\" cy=\"12\" rx=\"6.5\" ry=\"2\"/><ellipse cx=\"12\" cy=\"16.5\" rx=\"5.5\" ry=\"2\"/><path d=\"M12 18.5V22\"/>",
+  "evn-blueprint": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"1.5\"/><path d=\"M7 8h10\"/><path d=\"M7 12h6\"/><path d=\"M7 16h4\"/><path d=\"M15 12h2v4h-2z\"/>"
 };
 
 export function icon(name, size = 15, extraClass = '') {

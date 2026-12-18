@@ -4,8 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="SubstationCAD 3D — Phần mềm thiết kế Trạm Biến Áp 22/35kV 3D trực quan, bản vẽ 2D CAD A3, bảng kê VTTB và dự toán chuẩn EVNCPC." />
-  <title>SubstationCAD 3D — Phần mềm Thiết kế Trạm Biến Áp 3D EVN</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230284c7'/%3E%3Ctext x='2' y='12' font-size='9' fill='white' font-family='sans-serif'%3E3D%3C/text%3E%3C/svg%3E" />
+  <title>SubstationCAD 3D — EVNCPC PC Quảng Ngãi | Thiết kế Trạm Biến Áp 3D</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/brand/favicon-192.png" />
+  <meta name="theme-color" content="#0b152a" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -20,23 +23,25 @@
   </script>
 </head>
 <body>
-  <!-- TOP COMMAND RIBBON (Uncluttered, High Contrast, Lucide Icons) -->
+  <!-- TOP COMMAND RIBBON (EVNCPC PC Quảng Ngãi Electric-Utility Identity) -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">3D</div>
-      <div>
-        SubstationCAD 3D
-        <small>TBA 22/35kV — EVNCPC · <span id="buildVersionBadge" style="opacity:0.85;font-family:'JetBrains Mono',monospace;">v2.5.0</span></small>
+      <div class="brand-logo-pill" title="EVNCPC — Công ty Điện lực Quảng Ngãi">
+        <img src="/assets/brand/evncpc-logo-transparent.png" alt="EVNCPC PC Quảng Ngãi" class="brand-evn-logo" width="60" height="44" />
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">SubstationCAD <span class="brand-3d-tag">3D</span></span>
+        <small>TBA 22/35kV — PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.9;font-family:'JetBrains Mono',monospace;">v2.5.0</span></small>
       </div>
     </div>
 
     <nav class="nav-tabs" aria-label="Điều hướng chính">
-      <button class="nav-tab active" data-tab="view3d">Mô hình 3D</button>
-      <button class="nav-tab" data-tab="view2d">Bản vẽ 2D CAD</button>
-      <button class="nav-tab" data-tab="viewLoadProfile">Đồ thị phụ tải</button>
-      <button class="nav-tab" data-tab="viewBom">Bảng kê VTTB</button>
-      <button class="nav-tab" data-tab="viewBudget">Dự toán &amp; Kinh tế</button>
-      <button class="nav-tab" data-tab="viewSpec">Thuyết minh</button>
+      <button class="nav-tab active" data-tab="view3d"><span data-lucide="evn-pole" data-size="14"></span><span>Mô hình 3D</span></button>
+      <button class="nav-tab" data-tab="view2d"><span data-lucide="evn-blueprint" data-size="14"></span><span>Bản vẽ 2D CAD</span></button>
+      <button class="nav-tab" data-tab="viewLoadProfile"><span data-lucide="trending-up" data-size="14"></span><span>Đồ thị phụ tải</span></button>
+      <button class="nav-tab" data-tab="viewBom"><span data-lucide="evn-transformer" data-size="14"></span><span>Bảng kê VTTB</span></button>
+      <button class="nav-tab" data-tab="viewBudget"><span data-lucide="evn-bolt" data-size="14"></span><span>Dự toán &amp; Kinh tế</span></button>
+      <button class="nav-tab" data-tab="viewSpec"><span data-lucide="file-text" data-size="14"></span><span>Thuyết minh</span></button>
     </nav>
 
     <div class="topbar-actions">
@@ -45,28 +50,28 @@
         <button id="btnRedo" class="btn-icon" type="button" title="Làm lại thao tác (Ctrl+Y)" disabled><span data-lucide="redo-2" data-size="15"></span></button>
       </div>
 
-      <button id="btnQuickSave" class="btn btn-primary" type="button" title="Lưu nhanh dự án vào trình duyệt (Ctrl+S)">
+      <button id="btnQuickSave" class="btn btn-primary btn-evn-primary" type="button" title="Lưu nhanh dự án vào trình duyệt (Ctrl+S)">
         <span id="saveDot" class="save-status-dot"></span>
-        <span data-lucide="save" data-size="14"></span>
+        <span data-lucide="evn-bolt" data-size="13" class="evn-bolt-spark"></span>
         <span>Lưu</span>
       </button>
 
       <input type="file" id="fileInput" accept=".pdf,.xlsx,.xls,.docx,.json" style="display:none" />
 
       <div class="menu-wrap export-menu-wrap">
-        <button id="btnExportMenu" class="btn btn-success" type="button" title="Xuất Excel 17 sheet, PDF bộ bản vẽ A3 (Mẫu 2026), Word, DXF, GLB, JSON">
-          <span data-lucide="package" data-size="14"></span>
+        <button id="btnExportMenu" class="btn btn-success btn-evn-export" type="button" title="Xuất Excel 17 sheet, PDF bộ bản vẽ A3 (Mẫu 2026), Word, DXF, GLB, JSON">
+          <span data-lucide="evn-cabinet" data-size="14"></span>
           <span>Xuất hồ sơ</span>
           <span data-lucide="chevron-down" data-size="13"></span>
         </button>
         <div id="exportDropdown" class="export-dropdown hidden">
           <button id="btnExportExcel" type="button" class="exp-item exp-hot"><span><span data-lucide="file-spreadsheet" data-size="15"></span>Dự toán Excel (17 sheet)</span><small>.xlsx</small></button>
-          <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="file-output" data-size="15"></span>Bộ Bản vẽ A3 Vector (Mẫu 2026)</span><small>.pdf</small></button>
+          <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="evn-blueprint" data-size="15"></span>Bộ Bản vẽ A3 Vector (Mẫu 2026)</span><small>.pdf</small></button>
           <div class="export-sep"></div>
           <button id="btnExportDocx" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 1 (Giải pháp KT)</span><small>.docx</small></button>
           <button id="btnExportDocxTcxd" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 2 (TCXD)</span><small>.docx</small></button>
           <button id="btnExportDxf" type="button" class="exp-item"><span><span data-lucide="ruler" data-size="15"></span>Bản vẽ AutoCAD 1:1 mm</span><small>.dxf</small></button>
-          <button id="btnExportGlb" type="button" class="exp-item"><span><span data-lucide="box" data-size="15"></span>Mô hình 3D Công nghiệp</span><small>.glb</small></button>
+          <button id="btnExportGlb" type="button" class="exp-item"><span><span data-lucide="evn-pole" data-size="15"></span>Mô hình 3D Công nghiệp</span><small>.glb</small></button>
           <button id="btnSaveJsonTop" type="button" class="exp-item"><span><span data-lucide="folder-down" data-size="15"></span>Tải file dự án rời</span><small>.json</small></button>
         </div>
       </div>
@@ -120,8 +125,8 @@
       </div>
 
       <div class="panel-left-scroll">
-        <div class="preset-box">
-          <label for="presetPickerBtn"><span data-lucide="zap" data-size="13"></span>Cấu hình trạm mẫu (Preset EVN)</label>
+        <div class="preset-box preset-box-evn">
+          <label for="presetPickerBtn"><span data-lucide="evn-bolt" data-size="13" class="evn-bolt-spark"></span><span>Cấu hình trạm mẫu (Preset EVN)</span><span class="evn-preset-chip">EVNCPC</span></label>
           <select id="presetSelect" class="sr-only-select" aria-hidden="true" tabindex="-1"></select>
           <div class="preset-picker">
             <button type="button" id="presetPickerBtn" class="preset-trigger" aria-haspopup="listbox" aria-expanded="false">
@@ -456,8 +461,13 @@
         <div class="canvas3d-wrap">
           <div id="canvas3d"></div>
           <div id="viewportLoader" class="viewport-loader">
-            <div class="spinner-ring"></div>
-            <div>Đang dựng mô hình 3D &amp; tính toán thông số EVN...</div>
+            <div class="evn-loader-emblem" aria-hidden="true">
+              <span class="evn-arc evn-arc-outer"></span>
+              <span class="evn-arc evn-arc-inner"></span>
+              <img src="/assets/brand/evncpc-star.png" alt="" class="evn-star-spin" width="44" height="44" />
+            </div>
+            <div class="evn-loader-brand">EVNCPC · PC QUẢNG NGÃI</div>
+            <div class="evn-loader-sub">Đang dựng mô hình 3D &amp; tính toán thông số EVN...</div>
           </div>
           <div class="viewport-hint"><span data-lucide="mouse" data-size="12"></span>Kéo trái xoay • Kéo phải pan • Cuộn zoom • Phím 1–8 • R căn giữa</div>
 
@@ -560,7 +570,7 @@
       <div class="kpi-card">
         <div class="kpi-title">
           <span class="kpi-title-left"><span data-lucide="zap" data-size="13"></span>Công suất &amp; Mang tải MBA</span>
-          <span id="calcSpinnerBadge" style="font-size:10.5px;color:#fbbf24;display:none;align-items:center;gap:3px;flex-shrink:0;"><span data-lucide="loader-2" data-size="11" class="spin-icon"></span>Tính...</span>
+          <span id="calcSpinnerBadge" class="evn-mini-loader" style="display:none;"><img src="/assets/brand/evncpc-star.png" alt="" class="evn-mini-star" width="13" height="13" /><span>Đang tính...</span></span>
         </div>
         <div class="kpi-row"><span>Tổng P lắp đặt (ΣPlđ)</span><strong id="kpiPld">Đang tính...</strong></div>
         <div id="rowPmaxFormula" class="kpi-row kpi-row-active" title="Pmax thiết kế chọn MBA = ΣPlđ × Ksd × Kđt">
@@ -607,6 +617,42 @@
       </div>
     </aside>
   </main>
+
+  <!-- EVNCPC PC QUẢNG NGÃI COMPACT BRAND FOOTER -->
+  <footer class="evn-footer" role="contentinfo">
+    <span class="evn-footer-left">
+      <img src="/assets/brand/evncpc-star.png" alt="" class="evn-footer-star" width="14" height="14" />
+      <strong>EVNCPC · PC Quảng Ngãi</strong>
+      <span class="evn-footer-sep">|</span>
+      <span>SubstationCAD 3D — Chuẩn TBA 22/35kV (TT38/2026 &amp; Bộ mẫu 51 tờ 2026)</span>
+    </span>
+    <span class="evn-footer-right" aria-hidden="true">
+      <span class="evn-dot-blue"></span>
+      <span class="evn-dot-red"></span>
+      <span class="evn-dot-gold"></span>
+    </span>
+  </footer>
+
+  <!-- EVNCPC GLOBAL BRANDED LOADING OVERLAY (replaces all generic spinners) -->
+  <div id="evnGlobalLoader" class="evn-global-loader hidden" role="status" aria-live="polite" aria-label="Đang xử lý dữ liệu điện lực">
+    <div class="evn-loader-card">
+      <div class="evn-loader-emblem evn-loader-emblem-lg" aria-hidden="true">
+        <span class="evn-arc evn-arc-outer"></span>
+        <span class="evn-arc evn-arc-inner"></span>
+        <span class="evn-arc-spark"></span>
+        <img src="/assets/brand/evncpc-star.png" alt="" class="evn-star-spin" width="54" height="54" />
+      </div>
+      <div class="evn-loader-brand">EVNCPC · PC QUẢNG NGÃI</div>
+      <div id="evnLoaderTitle" class="evn-loader-title">Đang xử lý dữ liệu điện lực...</div>
+      <div id="evnLoaderDetail" class="evn-loader-detail">Vui lòng chờ trong giây lát</div>
+      <div id="evnLoaderProgressWrap" class="evn-loader-progress-wrap hidden">
+        <div class="evn-loader-progress-track">
+          <div id="evnLoaderProgressBar" class="evn-loader-progress-bar" style="width:0%"></div>
+        </div>
+        <span id="evnLoaderProgressPct" class="evn-loader-progress-pct">0%</span>
+      </div>
+    </div>
+  </div>
 
   <!-- IMPORT MODAL -->
   <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">

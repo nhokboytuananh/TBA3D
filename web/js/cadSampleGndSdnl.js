@@ -16,6 +16,9 @@ import {
   cadSampleTitleBlock,
   svgSampleBomTable,
   svgSampleNotes,
+  svgCalloutBalloon,
+  svgLeaderCallout,
+  svgSectionCutArrow,
   svgDimH,
   svgDimV,
   svgWeldSymbol,
@@ -63,121 +66,118 @@ export function renderGndWireSheet(sheet, catalogMeta, inp, p) {
       <line x1="${xR1 - 48}" y1="${ey.toFixed(1)}" x2="${xR1}" y2="${ey.toFixed(1)}" stroke="${p.dimCyan}" stroke-width="0.75"/>
       <polygon points="${xR1 - 36},${ey.toFixed(1)} ${xR1 - 40},${(ey - 5).toFixed(1)} ${xR1 - 32},${(ey - 5).toFixed(1)}" fill="none" stroke="${p.dimCyan}" stroke-width="0.8"/>
       <text x="${xR1 - 52}" y="${(ey + 3).toFixed(1)}" fill="${p.ink}" font-size="8.0" font-weight="700" text-anchor="end">${mm}</text>
-      <polyline points="${xR1},${ey.toFixed(1)} ${xR1 + 14},${(ey - 8).toFixed(1)} ${xR1 + 26},${(ey - 8).toFixed(1)}" fill="none" stroke="${p.ink}" stroke-width="1.1"/>
-      <circle cx="${xR1 + 18}" cy="${(ey - 8).toFixed(1)}" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-      <text x="${xR1 + 30}" y="${(ey - 5).toFixed(1)}" fill="${p.inkMid}" font-size="7.4">cờ nối đất</text>
+      <polyline points="${xR1},${ey.toFixed(1)} ${xR1 + 14},${(ey - 8).toFixed(1)} ${xR1 + 26},${(ey - 8).toFixed(1)}" fill="none" stroke="${p.ink}" stroke-width="1.15"/>
+      <circle cx="${xR1 + 18}" cy="${(ey - 8).toFixed(1)}" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+      <text x="${xR1 + 30}" y="${(ey - 5).toFixed(1)}" fill="${p.ink}" font-size="7.8" font-weight="600">cờ nối đất</text>
     `;
   }).join('');
 
   const leftSvg = `
     <g font-family="'Segoe UI', Arial, sans-serif">
       <!-- 1. DÂY NỐI TIẾP ĐỊA CHỐNG SÉT (Φ12 mạ kẽm) -->
-      <text x="${xR1}" y="68" fill="${p.ink}" font-size="8.4" font-weight="800" text-anchor="middle">DÂY NỐI TIẾP ĐỊA</text>
-      <text x="${xR1}" y="80" fill="${p.ink}" font-size="8.4" font-weight="800" text-anchor="middle">CHỐNG SÉT</text>
-      <line x1="${xR1}" y1="${yTop}" x2="${xR1}" y2="${yGnd + 56}" stroke="${p.ink}" stroke-width="2.0"/>
+      <text x="${xR1}" y="68" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle">DÂY NỐI TIẾP ĐỊA</text>
+      <text x="${xR1}" y="80" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle">CHỐNG SÉT</text>
+      <line x1="${xR1}" y1="${yTop}" x2="${xR1}" y2="${yGnd + 56}" stroke="${p.ink}" stroke-width="2.1"/>
       <!-- Ống nhựa HDPE Fi20 (+3000 -> -300) -->
-      <rect x="${xR1 - 4}" y="${yPipeTop.toFixed(1)}" width="8" height="${(yGnd - yPipeTop + 18).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+      <rect x="${xR1 - 4}" y="${yPipeTop.toFixed(1)}" width="8" height="${(yGnd - yPipeTop + 18).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
       ${r1Flags}
-      <text x="${xR1 - 10}" y="${(yAtMm(5000) - 4).toFixed(1)}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="end">Dây nối tiếp địa Φ12</text>
-      <text x="${xR1 - 10}" y="${(yAtMm(5000) + 7).toFixed(1)}" fill="${p.inkMid}" font-size="7.0" text-anchor="end">mạ kẽm (L=${esc(g.lightning_wire_mm || 10500)})</text>
-      <text x="${xR1 - 10}" y="${(yPipeTop + 44).toFixed(1)}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="end">Ống nhựa</text>
-      <text x="${xR1 - 10}" y="${(yPipeTop + 55).toFixed(1)}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="end">HDPE Fi20</text>
+      ${svgLeaderCallout(xR1 - 16, yAtMm(5000), xR1 - 1, yAtMm(5000) + 12, 'Dây nối tiếp địa Φ12', p, { dir: -1, fontSize: 7.7, bold: true, shelfW: 84, subText: `mạ kẽm (L=${esc(g.lightning_wire_mm || 10500)})` })}
+      ${svgLeaderCallout(xR1 - 16, yPipeTop + 44, xR1 - 4, yPipeTop + 56, 'Ống nhựa HDPE Fi20', p, { dir: -1, fontSize: 7.7, bold: true, shelfW: 82 })}
       <!-- 0.00 Ground + Weld + Earth Symbol -->
-      <line x1="${xR1 - 44}" y1="${yGnd}" x2="${xR1 - 5}" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.0"/>
-      <text x="${xR1 - 28}" y="${yGnd - 4}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">0.00</text>
+      <line x1="${xR1 - 44}" y1="${yGnd}" x2="${xR1 - 5}" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.1"/>
+      <text x="${xR1 - 28}" y="${yGnd - 4}" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">0.00</text>
       <circle cx="${xR1}" cy="${yGnd + 30}" r="3" fill="${p.ink}"/>
-      <text x="${xR1 + 8}" y="${yGnd + 33}" fill="${p.ink}" font-size="7.2" font-weight="700">Hàn bằng que hàn</text>
+      ${svgLeaderCallout(xR1 + 14, yGnd + 24, xR1 + 2, yGnd + 30, 'Hàn bằng que hàn', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 72 })}
       ${gndEarthSymbol(xR1, yGnd + 64, p)}
-      <text x="${xR1}" y="${yGnd + 88}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">Nối vào hệ thống</text>
-      <text x="${xR1}" y="${yGnd + 99}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">tiếp địa chống sét</text>
+      <text x="${xR1}" y="${yGnd + 88}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">Nối vào hệ thống</text>
+      <text x="${xR1}" y="${yGnd + 99}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">tiếp địa chống sét</text>
 
-      <!-- 2. CHI TIẾT CỜ NỐI ĐẤT (TOP CENTER BOX: Khuy 100x40 + lỗ Φ20 + lỗ Φ10 + Dây nối Φ6 L=200) -->
+      <!-- 2. CHI TIẾT CỜ NỐI ĐẤT (TOP CENTER BOX: Khuy 100x40 + lỗ Φ20 + lỗ Φ10 + Dây nối Φ6 L=200 with crisp leaders!) -->
       <g transform="translate(232, 62)">
-        <rect x="0" y="0" width="234" height="148" fill="${p.bg}" stroke="${p.frame}" stroke-width="1.0"/>
-        <text x="117" y="18" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle" text-decoration="underline">CHI TIẾT CỜ NỐI ĐẤT</text>
+        <rect x="0" y="0" width="234" height="154" fill="${p.bg}" stroke="${p.frame}" stroke-width="1.05"/>
+        <text x="117" y="18" fill="${p.ink}" font-size="8.8" font-weight="800" text-anchor="middle" text-decoration="underline">CHI TIẾT CỜ NỐI ĐẤT</text>
         <!-- Khuy 100x40 -->
-        <rect x="26" y="64" width="56" height="22" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.2"/>
-        <circle cx="42" cy="75" r="5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.1"/>
-        <circle cx="68" cy="75" r="2.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
+        <rect x="26" y="68" width="56" height="22" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.25"/>
+        <circle cx="42" cy="79" r="5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.1"/>
+        <circle cx="68" cy="79" r="2.8" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
         <!-- Dây nối Φ6 L=200 -->
-        <rect x="68" y="72.5" width="132" height="5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.1"/>
-        <text x="54" y="50" fill="${p.ink}" font-size="7.2" font-weight="700" text-anchor="middle">Khuy nối đất</text>
-        <text x="148" y="50" fill="${p.ink}" font-size="7.2" font-weight="700" text-anchor="middle">Dây nối Φ6</text>
-        <text x="38" y="106" fill="${p.ink}" font-size="7.0" text-anchor="middle">lỗ Φ20</text>
-        <text x="72" y="106" fill="${p.ink}" font-size="7.0" text-anchor="middle">lỗ Φ10</text>
-        ${svgDimH(26, 82, 58, '100', p, -3, p.dimCyan, 6.8)}
-        ${svgDimV(15, 64, 86, '40', p, -5, p.dimCyan, 6.8)}
-        ${svgDimH(68, 200, 122, '200', p, 10, p.dimCyan, 7.2)}
+        <rect x="68" y="76.5" width="132" height="5" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+        ${svgLeaderCallout(58, 36, 48, 67, 'Khuy nối đất', p, { dir: -1, fontSize: 7.5, bold: true, shelfW: 52 })}
+        ${svgLeaderCallout(126, 42, 146, 76, 'Dây nối Φ6', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 52 })}
+        ${svgLeaderCallout(34, 114, 42, 84, 'lỗ Φ20', p, { dir: -1, fontSize: 7.5, bold: true, shelfW: 30 })}
+        ${svgLeaderCallout(84, 114, 68, 83, 'lỗ Φ10', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 30 })}
+        ${svgDimH(26, 82, 60, '100', p, -3, p.dimCyan, 7.0)}
+        ${svgDimV(15, 68, 90, '40', p, -5, p.dimCyan, 7.0)}
+        ${svgDimH(68, 200, 134, '200', p, 10, p.dimCyan, 7.4)}
       </g>
 
       <!-- 3. DÂY NỐI TIẾP ĐỊA LÀM VIỆC (Φ12 mạ kẽm, L=5000) -->
       <g>
-        <text x="${xR2}" y="278" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">DÂY NỐI TIẾP ĐỊA LÀM VIỆC</text>
-        <line x1="${xR2}" y1="312" x2="${xR2}" y2="${yGnd + 56}" stroke="${p.ink}" stroke-width="2.0"/>
-        <rect x="${xR2 - 4}" y="${yPipeTop.toFixed(1)}" width="8" height="${(yGnd - yPipeTop + 18).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        <text x="${xR2}" y="278" fill="${p.ink}" font-size="8.2" font-weight="800" text-anchor="middle">DÂY NỐI TIẾP ĐỊA LÀM VIỆC</text>
+        <line x1="${xR2}" y1="312" x2="${xR2}" y2="${yGnd + 56}" stroke="${p.ink}" stroke-width="2.1"/>
+        <rect x="${xR2 - 4}" y="${yPipeTop.toFixed(1)}" width="8" height="${(yGnd - yPipeTop + 18).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
         <!-- Upper neutral (MBA) + Lower neutral (Cabinet) -->
-        <polyline points="${xR2 - 38},312 ${xR2},312" fill="none" stroke="${p.ink}" stroke-width="1.2"/>
-        <circle cx="${xR2 - 14}" cy="306" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        <text x="${xR2 - 42}" y="324" fill="${p.inkMid}" font-size="7.0">Nối trung tính</text>
-        <text x="${xR2 + 8}" y="324" fill="${p.ink}" font-size="6.8">Hàn bằng que hàn</text>
-        <polyline points="${xR2 - 38},472 ${xR2},472" fill="none" stroke="${p.ink}" stroke-width="1.2"/>
-        <text x="${xR2 - 42}" y="484" fill="${p.inkMid}" font-size="7.0">Nối trung tính</text>
-        <text x="${xR2 + 8}" y="484" fill="${p.ink}" font-size="6.8">Hàn bằng que hàn</text>
-        <text x="${xR2 + 8}" y="410" fill="${p.ink}" font-size="7.2" font-weight="700">Dây nối tiếp địa Φ12</text>
-        <text x="${xR2 + 8}" y="421" fill="${p.inkMid}" font-size="6.8">mạ kẽm (L=${esc(g.work_wire_mm || 5000)})</text>
-        <text x="${xR2 - 8}" y="${(yPipeTop + 44).toFixed(1)}" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="end">HDPE Fi20</text>
-        <line x1="${xR2 - 36}" y1="${yGnd}" x2="${xR2 - 5}" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.0"/>
-        <text x="${xR2 - 22}" y="${yGnd - 4}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">0.00</text>
+        <polyline points="${xR2 - 38},312 ${xR2},312" fill="none" stroke="${p.ink}" stroke-width="1.25"/>
+        <circle cx="${xR2 - 14}" cy="306" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+        <text x="${xR2 - 42}" y="325" fill="${p.ink}" font-size="7.5" font-weight="600">Nối trung tính</text>
+        ${svgLeaderCallout(xR2 + 12, 326, xR2 + 1, 313, 'Hàn bằng que hàn', p, { dir: 1, fontSize: 7.2, bold: true, shelfW: 68 })}
+        <polyline points="${xR2 - 38},472 ${xR2},472" fill="none" stroke="${p.ink}" stroke-width="1.25"/>
+        <text x="${xR2 - 42}" y="485" fill="${p.ink}" font-size="7.5" font-weight="600">Nối trung tính</text>
+        ${svgLeaderCallout(xR2 + 12, 486, xR2 + 1, 473, 'Hàn bằng que hàn', p, { dir: 1, fontSize: 7.2, bold: true, shelfW: 68 })}
+        <text x="${xR2 + 8}" y="408" fill="${p.ink}" font-size="7.6" font-weight="700">Dây nối tiếp địa Φ12</text>
+        <text x="${xR2 + 8}" y="419" fill="${p.ink}" font-size="7.2">mạ kẽm (L=${esc(g.work_wire_mm || 5000)})</text>
+        <text x="${xR2 - 8}" y="${(yPipeTop + 44).toFixed(1)}" fill="${p.ink}" font-size="7.5" font-weight="700" text-anchor="end">HDPE Fi20</text>
+        <line x1="${xR2 - 36}" y1="${yGnd}" x2="${xR2 - 5}" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.1"/>
+        <text x="${xR2 - 22}" y="${yGnd - 4}" fill="${p.ink}" font-size="7.8" font-weight="800" text-anchor="middle">0.00</text>
         <circle cx="${xR2}" cy="${yGnd + 30}" r="3" fill="${p.ink}"/>
-        <text x="${xR2 + 8}" y="${yGnd + 33}" fill="${p.ink}" font-size="7.0">Hàn bằng que hàn</text>
+        ${svgLeaderCallout(xR2 + 12, yGnd + 24, xR2 + 2, yGnd + 30, 'Hàn bằng que hàn', p, { dir: 1, fontSize: 7.3, bold: true, shelfW: 68 })}
         ${gndEarthSymbol(xR2, yGnd + 64, p)}
-        <text x="${xR2}" y="${yGnd + 88}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">Nối vào hệ thống</text>
-        <text x="${xR2}" y="${yGnd + 99}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">tiếp địa làm việc</text>
+        <text x="${xR2}" y="${yGnd + 88}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">Nối vào hệ thống</text>
+        <text x="${xR2}" y="${yGnd + 99}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">tiếp địa làm việc</text>
       </g>
 
       <!-- 4. DÂY NỐI TIẾP ĐỊA CSV (Φ12 mạ kẽm, L=5000) -->
       <g>
-        <text x="${xR3}" y="278" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">DÂY NỐI TIẾP ĐỊA CSV</text>
-        <line x1="${xR3}" y1="312" x2="${xR3}" y2="${yGnd + 56}" stroke="${p.ink}" stroke-width="2.0"/>
-        <rect x="${xR3 - 4}" y="${yPipeTop.toFixed(1)}" width="8" height="${(yGnd - yPipeTop + 18).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-        <polyline points="${xR3 - 34},312 ${xR3},312" fill="none" stroke="${p.ink}" stroke-width="1.2"/>
-        <circle cx="${xR3 - 14}" cy="306" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        <text x="${xR3 - 38}" y="324" fill="${p.inkMid}" font-size="7.0">Nối đất CSV</text>
-        <text x="${xR3 + 8}" y="324" fill="${p.ink}" font-size="6.8">Hàn bằng que hàn</text>
-        <text x="${xR3 + 8}" y="410" fill="${p.ink}" font-size="7.2" font-weight="700">Dây nối tiếp địa Φ12</text>
-        <text x="${xR3 + 8}" y="421" fill="${p.inkMid}" font-size="6.8">mạ kẽm (L=${esc(g.csv_wire_mm || 5000)})</text>
-        <text x="${xR3 - 8}" y="${(yPipeTop + 44).toFixed(1)}" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="end">HDPE Fi20</text>
-        <line x1="${xR3 - 34}" y1="${yGnd}" x2="${xR3 - 5}" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.0"/>
-        <text x="${xR3 - 20}" y="${yGnd - 4}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">0.00</text>
+        <text x="${xR3}" y="278" fill="${p.ink}" font-size="8.2" font-weight="800" text-anchor="middle">DÂY NỐI TIẾP ĐỊA CSV</text>
+        <line x1="${xR3}" y1="312" x2="${xR3}" y2="${yGnd + 56}" stroke="${p.ink}" stroke-width="2.1"/>
+        <rect x="${xR3 - 4}" y="${yPipeTop.toFixed(1)}" width="8" height="${(yGnd - yPipeTop + 18).toFixed(1)}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+        <polyline points="${xR3 - 34},312 ${xR3},312" fill="none" stroke="${p.ink}" stroke-width="1.25"/>
+        <circle cx="${xR3 - 14}" cy="306" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+        <text x="${xR3 - 38}" y="325" fill="${p.ink}" font-size="7.5" font-weight="600">Nối đất CSV</text>
+        ${svgLeaderCallout(xR3 + 12, 326, xR3 + 1, 313, 'Hàn bằng que hàn', p, { dir: 1, fontSize: 7.2, bold: true, shelfW: 68 })}
+        <text x="${xR3 + 8}" y="408" fill="${p.ink}" font-size="7.6" font-weight="700">Dây nối tiếp địa Φ12</text>
+        <text x="${xR3 + 8}" y="419" fill="${p.ink}" font-size="7.2">mạ kẽm (L=${esc(g.csv_wire_mm || 5000)})</text>
+        <text x="${xR3 - 8}" y="${(yPipeTop + 44).toFixed(1)}" fill="${p.ink}" font-size="7.5" font-weight="700" text-anchor="end">HDPE Fi20</text>
+        <line x1="${xR3 - 34}" y1="${yGnd}" x2="${xR3 - 5}" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.1"/>
+        <text x="${xR3 - 20}" y="${yGnd - 4}" fill="${p.ink}" font-size="7.8" font-weight="800" text-anchor="middle">0.00</text>
         <circle cx="${xR3}" cy="${yGnd + 30}" r="3" fill="${p.ink}"/>
-        <text x="${xR3 + 8}" y="${yGnd + 33}" fill="${p.ink}" font-size="7.0">Hàn bằng que hàn</text>
+        ${svgLeaderCallout(xR3 + 12, yGnd + 24, xR3 + 2, yGnd + 30, 'Hàn bằng que hàn', p, { dir: 1, fontSize: 7.3, bold: true, shelfW: 68 })}
         ${gndEarthSymbol(xR3, yGnd + 64, p)}
-        <text x="${xR3}" y="${yGnd + 88}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">Nối vào hệ thống</text>
-        <text x="${xR3}" y="${yGnd + 99}" fill="${p.ink}" font-size="7.4" font-weight="700" text-anchor="middle">tiếp địa chống sét</text>
+        <text x="${xR3}" y="${yGnd + 88}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">Nối vào hệ thống</text>
+        <text x="${xR3}" y="${yGnd + 99}" fill="${p.ink}" font-size="7.8" font-weight="700" text-anchor="middle">tiếp địa chống sét</text>
       </g>
 
-      <!-- 5. SƠ ĐỒ ĐẤU NỐI TIẾP ĐỊA CSV (3 Realistic Ribbed Arresters + M35 + >=60cm + 4 đầu cốt bắt) -->
+      <!-- 5. SƠ ĐỒ ĐẤU NỐI TIẾP ĐỊA CSV (3 Realistic Ribbed Arresters + M35 + >=60cm + 4 đầu cốt bắt with crisp leaders!) -->
       <g transform="translate(490, 62)">
-        <text x="98" y="14" fill="${p.ink}" font-size="8.4" font-weight="800" text-anchor="middle" text-decoration="underline">SƠ ĐỒ ĐẤU NỐI TIẾP ĐỊA CSV</text>
+        <text x="98" y="14" fill="${p.ink}" font-size="8.6" font-weight="800" text-anchor="middle" text-decoration="underline">SƠ ĐỒ ĐẤU NỐI TIẾP ĐỊA CSV</text>
         ${[36, 98, 160].map((cx) => drawRealisticArrester(cx, 82, 42, p)).join('')}
-        <text x="10" y="66" fill="${p.ink}" font-size="7.4" font-weight="700">CSV</text>
+        ${svgLeaderCallout(14, 52, 31, 60, 'CSV', p, { dir: -1, fontSize: 7.8, bold: true, shelfW: 24 })}
         <!-- Flexible M35 copper leads converging into 4-lug clamp -->
-        <path d="M 36,82 L 36,130 L 98,158" fill="none" stroke="${p.ink}" stroke-width="1.6"/>
-        <line x1="98" y1="82" x2="98" y2="218" stroke="${p.ink}" stroke-width="1.8"/>
-        <path d="M 160,82 L 160,130 L 98,158" fill="none" stroke="${p.ink}" stroke-width="1.6"/>
+        <path d="M 36,82 L 36,130 L 98,158" fill="none" stroke="${p.ink}" stroke-width="1.65"/>
+        <line x1="98" y1="82" x2="98" y2="218" stroke="${p.ink}" stroke-width="1.85"/>
+        <path d="M 160,82 L 160,130 L 98,158" fill="none" stroke="${p.ink}" stroke-width="1.65"/>
         <!-- 4-lug clamp -->
-        <rect x="92" y="152" width="12" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
+        <rect x="92" y="152" width="12" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
         <circle cx="98" cy="158" r="2.2" fill="${p.ink}"/>
         <!-- Bottom lug -->
-        <rect x="93" y="216" width="10" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
-        <circle cx="98" cy="223" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
-        <!-- Exact EVNCPC labels -->
-        <text x="30" y="114" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="end">Dây đồng mềm M35</text>
-        <text x="166" y="114" fill="${p.ink}" font-size="7.0" font-weight="700">Chiều dài ≥60cm</text>
-        <text x="86" y="172" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="end">Dùng 4 đầu cốt bắt</text>
-        <text x="108" y="182" fill="${p.inkMid}" font-size="6.8">Dây nối tiếp địa từ</text>
-        <text x="108" y="192" fill="${p.inkMid}" font-size="6.8">CSV đến tiếp địa gốc</text>
-        <text x="88" y="226" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="end">đầu cốt bắt vào tiếp địa gốc</text>
+        <rect x="93" y="216" width="10" height="14" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+        <circle cx="98" cy="223" r="2.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+        <!-- Exact EVNCPC labels WITH crisp leaders -->
+        ${svgLeaderCallout(22, 108, 35, 114, 'Dây đồng mềm M35', p, { dir: -1, fontSize: 7.4, bold: true, shelfW: 78 })}
+        ${svgLeaderCallout(172, 108, 161, 114, 'Chiều dài ≥60cm', p, { dir: 1, fontSize: 7.4, bold: true, shelfW: 66 })}
+        ${svgLeaderCallout(82, 174, 92, 160, 'Dùng 4 đầu cốt bắt', p, { dir: -1, fontSize: 7.4, bold: true, shelfW: 78 })}
+        ${svgLeaderCallout(114, 184, 99, 176, 'Dây nối tiếp địa từ', p, { dir: 1, fontSize: 7.2, bold: true, shelfW: 78, subText: 'CSV đến tiếp địa gốc' })}
+        ${svgLeaderCallout(84, 232, 93, 224, 'đầu cốt bắt vào tiếp địa gốc', p, { dir: -1, fontSize: 7.4, bold: true, shelfW: 108 })}
       </g>
     </g>
   `;
@@ -416,52 +416,51 @@ export function renderGndPlanSheet(sheet, catalogMeta, inp, result, p) {
       ${auxRods > 0 ? [220, 260, 300, 340].map((rx) => `<rect x="${rx - 3}" y="81" width="6" height="6" fill="${p.ink}"/>`).join('') : ''}
       ${svgDimH(110, 280, 68, '10m', p, -3, p.dimCyan, 7.2)}
       ${svgDimH(280, 450, 68, '10m', p, -3, p.dimCyan, 7.2)}
-      ${auxRods > 0 ? svgDimH(220, 260, 102, '3m', p, 10, p.dimCyan, 6.8) + svgDimH(260, 300, 102, '3m', p, 10, p.dimCyan, 6.8) + svgDimH(300, 340, 102, '3m', p, 10, p.dimCyan, 6.8) : ''}
-      <text x="412" y="114" fill="${p.inkMid}" font-size="7.2" text-anchor="middle">${auxRods ? `${auxRods} cọc tiếp địa L63x63x6-2m` : ''} | Dây liên kết Φ12</text>
+      ${auxRods > 0 ? svgDimH(220, 260, 102, '3m', p, 10, p.dimCyan, 7.0) + svgDimH(260, 300, 102, '3m', p, 10, p.dimCyan, 7.0) + svgDimH(300, 340, 102, '3m', p, 10, p.dimCyan, 7.0) : ''}
+      ${svgLeaderCallout(346, 48, 316, 82, 'Dây liên kết cọc tiếp địa Φ12', p, { dir: 1, fontSize: 7.7, bold: true, shelfW: 118 })}
+      ${auxRods > 0 ? svgLeaderCallout(376, 126, 340, 86, `${auxRods} cọc tiếp địa`, p, { dir: 1, fontSize: 7.7, bold: true, shelfW: 96, subText: 'L63x63x6-2m' }) : ''}
     </g>
   `;
 
   // 2. Left Vertical Section: Rãnh tiếp địa (400 x 800!) + 4.000 + 6.000 (Lỗ khoan sâu 10m)
   const wellSection = `
     <g transform="translate(76, 250)" font-family="'Segoe UI', Arial, sans-serif">
-      <text x="58" y="0" fill="${p.ink}" font-size="8.2" font-weight="800" text-anchor="middle" text-decoration="underline">Rãnh tiếp địa</text>
-      <line x1="16" y1="22" x2="108" y2="22" stroke="${p.ink}" stroke-width="1.4"/>
+      <text x="58" y="0" fill="${p.ink}" font-size="8.5" font-weight="800" text-anchor="middle" text-decoration="underline">Rãnh tiếp địa</text>
+      <line x1="16" y1="22" x2="108" y2="22" stroke="${p.ink}" stroke-width="1.45"/>
       <rect x="16" y="22" width="92" height="9" fill="url(#soilHatch)"/>
       <!-- Trench 400 x 800 -->
-      <rect x="40" y="22" width="38" height="42" fill="${p.tblAltBg}" stroke="${p.ink}" stroke-width="1.0" stroke-dasharray="4,2"/>
+      <rect x="40" y="22" width="38" height="42" fill="${p.tblAltBg}" stroke="${p.ink}" stroke-width="1.05" stroke-dasharray="4,2"/>
       <!-- Borehole 10m: upper 4.000 Φ12 + lower 6.000 pipe Φ42-2.3mm -->
-      <line x1="59" y1="58" x2="59" y2="210" stroke="${p.ink}" stroke-width="1.8"/>
-      <rect x="55" y="210" width="8" height="196" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
+      <line x1="59" y1="58" x2="59" y2="210" stroke="${p.ink}" stroke-width="1.9"/>
+      <rect x="55" y="210" width="8" height="196" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.35"/>
       <polygon points="55,406 63,406 59,416" fill="${p.ink}"/>
       <!-- Borehole dashed walls -->
-      <line x1="50" y1="64" x2="50" y2="416" stroke="${p.inkMuted}" stroke-width="0.8" stroke-dasharray="4,3"/>
-      <line x1="68" y1="64" x2="68" y2="416" stroke="${p.inkMuted}" stroke-width="0.8" stroke-dasharray="4,3"/>
-      ${svgDimH(40, 78, 16, '400', p, -3, p.dimCyan, 6.8)}
-      ${svgDimV(20, 22, 64, '800', p, -6, p.dimCyan, 7.0)}
-      ${svgDimV(20, 64, 210, '4.000', p, -6, p.dimCyan, 7.0)}
-      ${svgDimV(20, 210, 412, '6.000', p, -6, p.dimCyan, 7.0)}
-      <text x="80" y="114" fill="${p.ink}" font-size="7.2" font-weight="700">Dây nối cọc tiếp</text>
-      <text x="80" y="125" fill="${p.ink}" font-size="7.2" font-weight="700">địa Φ12</text>
-      <text x="80" y="186" fill="${p.ink}" font-size="7.4" font-weight="800">Lỗ khoan sâu 10m</text>
+      <line x1="50" y1="64" x2="50" y2="416" stroke="${p.inkMuted}" stroke-width="0.85" stroke-dasharray="4,3"/>
+      <line x1="68" y1="64" x2="68" y2="416" stroke="${p.inkMuted}" stroke-width="0.85" stroke-dasharray="4,3"/>
+      ${svgDimH(40, 78, 16, '400', p, -3, p.dimCyan, 7.0)}
+      ${svgDimV(20, 22, 64, '800', p, -6, p.dimCyan, 7.2)}
+      ${svgDimV(20, 64, 210, '4.000', p, -6, p.dimCyan, 7.2)}
+      ${svgDimV(20, 210, 412, '6.000', p, -6, p.dimCyan, 7.2)}
+      ${svgLeaderCallout(84, 114, 61, 134, 'Dây nối cọc tiếp địa Φ12', p, { dir: 1, fontSize: 7.7, bold: true, shelfW: 96 })}
+      ${svgLeaderCallout(84, 188, 66, 228, 'Lỗ khoan sâu 10m', p, { dir: 1, fontSize: 7.8, bold: true, shelfW: 80 })}
     </g>
   `;
 
   // 3. Detail 2: Cọc tiếp địa ống thép tráng kẽm Φ42-2.3mm (Mối hàn h=6mm, 200 | 200)
   const pipeDetail = `
     <g transform="translate(274, 286)" font-family="'Segoe UI', Arial, sans-serif">
-      <text x="44" y="0" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">Cọc tiếp địa</text>
-      <text x="44" y="11" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle" text-decoration="underline">ống thép tráng kẽm</text>
+      <text x="44" y="0" fill="${p.ink}" font-size="8.4" font-weight="800" text-anchor="middle">Cọc tiếp địa</text>
+      <text x="44" y="11" fill="${p.ink}" font-size="8.4" font-weight="800" text-anchor="middle" text-decoration="underline">ống thép tráng kẽm</text>
       <!-- Top Φ12 lead + 200 overlap weld h=6mm + pipe Φ42-2.3mm -->
-      <line x1="48" y1="30" x2="48" y2="112" stroke="${p.ink}" stroke-width="1.8"/>
-      <rect x="40" y="68" width="12" height="278" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
+      <line x1="48" y1="30" x2="48" y2="112" stroke="${p.ink}" stroke-width="1.9"/>
+      <rect x="40" y="68" width="12" height="278" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.35"/>
       <polygon points="40,346 52,346 46,358" fill="${p.ink}"/>
-      ${svgDimV(68, 30, 68, '200', p, 8, p.dimCyan, 6.8)}
-      ${svgDimV(68, 68, 112, '200', p, 8, p.dimCyan, 6.8)}
-      ${svgDimV(24, 68, 354, '6000', p, -6, p.dimCyan, 7.0)}
-      <text x="2" y="66" fill="${p.ink}" font-size="7.0" font-weight="700">Mối hàn</text>
-      <text x="2" y="76" fill="${p.ink}" font-size="7.0" font-weight="700">h=6mm</text>
-      <text x="64" y="218" fill="${p.ink}" font-size="7.2" font-weight="700">Ống thép</text>
-      <text x="64" y="229" fill="${p.ink}" font-size="7.2" font-weight="700">tráng kẽm Φ42-2.3mm</text>
+      ${svgDimV(68, 30, 68, '200', p, 8, p.dimCyan, 7.0)}
+      ${svgDimV(68, 68, 112, '200', p, 8, p.dimCyan, 7.0)}
+      ${svgDimV(24, 68, 354, '6000', p, -6, p.dimCyan, 7.2)}
+      ${svgLeaderCallout(74, 34, 49, 46, 'Dây nối cọc tiếp địa Φ12', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 94 })}
+      ${svgWeldSymbol(44, 86, 'Mối hàn h=6mm', p, -1)}
+      ${svgLeaderCallout(72, 224, 52, 238, 'Ống thép tráng kẽm', p, { dir: 1, fontSize: 7.7, bold: true, shelfW: 84, subText: 'Φ42-2,3mm' })}
     </g>
   `;
 
@@ -469,23 +468,23 @@ export function renderGndPlanSheet(sheet, catalogMeta, inp, result, p) {
   const weldAndRoot = `
     <g transform="translate(466, 290)" font-family="'Segoe UI', Arial, sans-serif">
       <!-- Hàn nối tiếp địa -->
-      <text x="54" y="0" fill="${p.ink}" font-size="7.8" font-weight="800" text-anchor="middle" text-decoration="underline">Hàn nối tiếp địa</text>
-      <line x1="8" y1="32" x2="72" y2="32" stroke="${p.ink}" stroke-width="2.0"/>
-      <line x1="40" y1="36" x2="108" y2="36" stroke="${p.ink}" stroke-width="2.0"/>
-      ${svgDimH(40, 72, 20, '100', p, -3, p.dimCyan, 6.8)}
-      <text x="58" y="54" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="middle">Hàn nối h=6mm</text>
+      <text x="54" y="0" fill="${p.ink}" font-size="8.3" font-weight="800" text-anchor="middle" text-decoration="underline">Hàn nối tiếp địa</text>
+      <line x1="8" y1="32" x2="72" y2="32" stroke="${p.ink}" stroke-width="2.1"/>
+      <line x1="40" y1="36" x2="108" y2="36" stroke="${p.ink}" stroke-width="2.1"/>
+      ${svgDimH(40, 72, 20, '100', p, -3, p.dimCyan, 7.0)}
+      ${svgLeaderCallout(66, 60, 56, 37, 'Hàn nối h=6mm', p, { dir: 1, fontSize: 7.6, bold: true, shelfW: 66 })}
 
       <!-- Dây nối tiếp địa gốc -->
-      <g transform="translate(0, 96)">
-        <text x="110" y="0" fill="${p.ink}" font-size="7.8" font-weight="800" text-anchor="middle" text-decoration="underline">Dây nối tiếp địa gốc</text>
-        <rect x="8" y="26" width="44" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-        <circle cx="22" cy="35" r="4.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.0"/>
-        <rect x="52" y="32" width="166" height="6" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.1"/>
-        <text x="26" y="18" fill="${p.ink}" font-size="6.8" text-anchor="middle">Khuy nối đất</text>
-        <text x="144" y="24" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="middle">Dây nối Φ12</text>
-        <text x="22" y="60" fill="${p.ink}" font-size="6.8" text-anchor="middle">lỗ Φ20</text>
-        ${svgDimH(8, 52, 72, '100', p, 9, p.dimCyan, 6.6)}
-        ${svgDimH(52, 218, 72, '3000', p, 9, p.dimCyan, 7.0)}
+      <g transform="translate(0, 102)">
+        <text x="110" y="0" fill="${p.ink}" font-size="8.3" font-weight="800" text-anchor="middle" text-decoration="underline">Dây nối tiếp địa gốc</text>
+        <rect x="8" y="30" width="44" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+        <circle cx="22" cy="39" r="4.2" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.05"/>
+        <rect x="52" y="36" width="166" height="6" fill="${p.bg}" stroke="${p.ink}" stroke-width="1.15"/>
+        ${svgLeaderCallout(44, 16, 30, 30, 'Khuy nối đất', p, { dir: -1, fontSize: 7.4, bold: true, shelfW: 50 })}
+        ${svgLeaderCallout(118, 20, 134, 35, 'Dây nối Φ12', p, { dir: 1, fontSize: 7.6, bold: true, shelfW: 56 })}
+        ${svgLeaderCallout(34, 68, 23, 44, 'lỗ Φ20', p, { dir: 1, fontSize: 7.4, bold: true, shelfW: 32 })}
+        ${svgDimH(8, 52, 82, '100', p, 9, p.dimCyan, 7.0)}
+        ${svgDimH(52, 218, 82, '3000', p, 9, p.dimCyan, 7.4)}
       </g>
     </g>
   `;
@@ -595,12 +594,15 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       <rect x="${pL - 12}" y="${yCab - 36}" width="${pR - pL + 24}" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
       <rect x="${pL - 12}" y="${yCab + 10}" width="${pR - pL + 24}" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
       ${drawRealisticCabinetExterior(cx1 - 28, yCab - 48, 56, 64, p, { showCables: true })}
-      <text x="${pR + 18}" y="${yCab - 14}" fill="${p.ink}" font-size="7.0" font-weight="700">Xà đỡ tủ Pi 2,6</text>
-      <!-- HV & LV cable drops -->
-      <path d="M ${pL + 26},${yFco} L ${pL + 26},${yStg} L ${cx1 - 18},${yMba - 90}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
-      <path d="M ${cx1},${yFco} L ${cx1},${yStg} L ${cx1},${yMba - 90}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
-      <path d="M ${pR - 26},${yFco} L ${pR - 26},${yStg} L ${cx1 + 18},${yMba - 90}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
-      <path d="M ${cx1 - 26},${yMba - 68} Q ${pL + 10},${yMba - 64} ${pL + 10},${yCab + 20} L ${cx1 - 16},${yCab + 20}" fill="none" stroke="${p.ink}" stroke-width="1.5"/>
+      <!-- HV & LV cable drops strapped along poles + authentic EVNCPC callout leaders (Đai thép giữ cáp, Xà đỡ tủ điện cột Pi 2,6) -->
+      <path d="M ${pL + 26},${yFco} L ${pL + 26},${yStg} L ${cx1 - 18},${yMba - 90}" fill="none" stroke="${p.ink}" stroke-width="0.95"/>
+      <path d="M ${cx1},${yFco} L ${cx1},${yStg} L ${cx1},${yMba - 90}" fill="none" stroke="${p.ink}" stroke-width="0.95"/>
+      <path d="M ${pR - 26},${yFco} L ${pR - 26},${yStg} L ${cx1 + 18},${yMba - 90}" fill="none" stroke="${p.ink}" stroke-width="0.95"/>
+      <path d="M ${cx1 - 26},${yMba - 68} Q ${pL + 10},${yMba - 64} ${pL + 10},${yCab + 20} L ${cx1 - 16},${yCab + 20}" fill="none" stroke="${p.ink}" stroke-width="1.6"/>
+      <path d="M ${cx1 + 26},${yMba - 68} Q ${pR - 10},${yMba - 64} ${pR - 10},${yCab + 20} L ${cx1 + 16},${yCab + 20}" fill="none" stroke="${p.ink}" stroke-width="1.6"/>
+      ${[yMba - 40, yMba + 20, yMba + 68].map((sy) => `<line x1="${pR - 14}" y1="${sy}" x2="${pR + 8}" y2="${sy}" stroke="${p.ink}" stroke-width="1.4"/>`).join('')}
+      ${svgLeaderCallout(pR + 18, yMba - 46, pR - 2, yMba - 40, 'Đai thép giữ cáp', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 70 })}
+      ${svgLeaderCallout(pR + 18, yCab - 16, pR + 4, yCab - 33, 'Xà đỡ tủ điện cột', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 72, subText: 'Pi 2,6' })}
     `;
     sideStructure = `
       ${drawRealisticPoleBtlt(cx2, yTop, yGnd, 5.5, 9.5, p)}
@@ -611,6 +613,9 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       <rect x="${cx2 - 22}" y="${yMba}" width="44" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.2"/>
       ${drawRealisticMbaSide(cx2, yMba, 54, 68, p)}
       ${drawRealisticCabinetSide(cx2 - 14, yCab - 48, 28, 64, p, { doorOnLeft: true })}
+      <!-- HV jumper & LV cable drop on MẶT CẮT A-A matching PDF p.34 -->
+      <path d="M ${cx2 - 10},${yArmTop} Q ${cx2 - 24},${(yArmTop + yFco) / 2} ${cx2 - 16},${yFco - 4} L ${cx2 - 16},${yStg} L ${cx2 - 6},${yMba - 88}" fill="none" stroke="${p.ink}" stroke-width="1.0"/>
+      <path d="M ${cx2 + 12},${yMba - 68} L ${cx2 + 12},${yCab + 20} L ${cx2},${yCab + 20}" fill="none" stroke="${p.ink}" stroke-width="1.5"/>
     `;
   } else if (isSteel) {
     // TBA-127: Lattice Steel Tower (Front + Section A-A) — NO TC-MBA!
@@ -619,20 +624,28 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       <!-- Top ĐZ22kV arm -->
       <rect x="${cx1 - 56}" y="${yArmTop}" width="112" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
       ${[cx1 - 44, cx1, cx1 + 44].map((ix) => drawRealisticPinInsulator(ix, yArmTop, 0.72, p)).join('')}
+      ${svgLeaderCallout(cx1 + 60, yArmTop - 4, cx1 + 46, yArmTop, 'ĐZ 22kV', p, { dir: 1, fontSize: 7.5, bold: true, shelfW: 40 })}
       <!-- Xà FCO-CS -->
       <rect x="${cx1 - 52}" y="${yFco}" width="104" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
       ${[cx1 - 38, cx1, cx1 + 38].map((fx) => drawRealisticFco(fx, yFco, 0.76, p, 1)).join('')}
-      <text x="${cx1 + 58}" y="${yFco + 4}" fill="${p.ink}" font-size="7.2" font-weight="700">Xà FCO-CS</text>
+      ${svgLeaderCallout(cx1 + 58, yFco + 2, cx1 + 48, yFco + 4, 'Xà FCO-CS', p, { dir: 1, fontSize: 7.6, bold: true, shelfW: 48 })}
       <!-- Xà XĐSTG-CS -->
       <rect x="${cx1 - 48}" y="${yStg}" width="96" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
       ${[cx1 - 34, cx1, cx1 + 34].map((ix) => drawRealisticPinInsulator(ix, yStg, 0.72, p)).join('')}
-      <text x="${cx1 + 54}" y="${yStg + 4}" fill="${p.ink}" font-size="7.2" font-weight="700">Xà XĐSTG-CS</text>
+      ${svgLeaderCallout(cx1 + 56, yStg + 2, cx1 + 44, yStg + 4, 'Xà XĐSTG-CS', p, { dir: 1, fontSize: 7.6, bold: true, shelfW: 54 })}
       <!-- Xà XĐMBA-CS + Realistic MBA + Diagonal Braces into Steel Tower -->
       <rect x="${cx1 - 48}" y="${yMba}" width="96" height="11" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
       ${drawRealisticMbaFront(cx1, yMba, 76, 66, p, { label: `${elec.mba_kva || 400}kVA`, conservator: (elec.mba_kva || 400) >= 630 })}
-      <text x="${cx1 + 54}" y="${yMba + 6}" fill="${p.ink}" font-size="7.2" font-weight="700">Xà XĐMBA-CS</text>
+      ${svgLeaderCallout(cx1 + 56, yMba + 4, cx1 + 44, yMba + 6, 'Xà XĐMBA-CS', p, { dir: 1, fontSize: 7.6, bold: true, shelfW: 56 })}
+      <!-- HV jumper drops on front view -->
+      <path d="M ${cx1 - 38},${yFco} L ${cx1 - 34},${yStg} L ${cx1 - 18},${yMba - 86}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <path d="M ${cx1},${yFco} L ${cx1},${yStg} L ${cx1},${yMba - 86}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <path d="M ${cx1 + 38},${yFco} L ${cx1 + 34},${yStg} L ${cx1 + 18},${yMba - 86}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
       <!-- LV Cabinet centered on steel tower front -->
       ${drawRealisticCabinetExterior(cx1 - 28, yCab - 48, 56, 64, p, { showCables: true })}
+      <!-- Grounding lead callout matching PDF p.36 -->
+      <line x1="${cx1 - 24}" y1="${yMba + 12}" x2="${cx1 - 24}" y2="${yGnd + 16}" stroke="${p.gndGreen}" stroke-width="1.3"/>
+      ${svgLeaderCallout(cx1 - 42, yGnd - 18, cx1 - 24, yGnd - 8, 'Dây nối t.địa', p, { dir: -1, fontSize: 7.2, bold: true, shelfW: 54, subText: 'chống sét' })}
     `;
     sideStructure = `
       ${drawRealisticSteelTower(cx2, yTop, yGnd, 20, 46, p, 12)}
@@ -645,6 +658,10 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       <line x1="${cx2 + 18}" y1="${yMba + 62}" x2="${cx2 + 56}" y2="${yMba + 11}" stroke="${p.ink}" stroke-width="3.0"/>
       ${drawRealisticMbaSide(cx2 + 42, yMba, 48, 66, p)}
       ${drawRealisticCabinetSide(cx2 + 12, yCab - 48, 26, 64, p, { doorOnLeft: false })}
+      <!-- HV jumper & LV cable drop on MẶT CẮT A-A + XT 0,4kV callout matching PDF p.36 -->
+      <path d="M ${cx2 + 24},${yArmTop} L ${cx2 + 28},${yFco} L ${cx2 + 28},${yStg} L ${cx2 + 42},${yMba - 84}" fill="none" stroke="${p.ink}" stroke-width="0.95"/>
+      <path d="M ${cx2 + 30},${yMba - 64} L ${cx2 + 26},${yCab - 48}" fill="none" stroke="${p.ink}" stroke-width="1.4"/>
+      ${svgLeaderCallout(cx2 - 26, yStg - 18, cx2 - 10, yStg, 'XT 0,4kV cáp', p, { dir: -1, fontSize: 7.2, bold: true, shelfW: 58, subText: 'ABC-A(4x...)' })}
     `;
   } else {
     // TBA-123 (Cột đơn), TBA-124 (Cột đôi), TBA-126 (Cột đôi dọc)
@@ -659,7 +676,7 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       ${drawFrontPoles}
       <!-- Top XNG / XNGD -->
       <rect x="${cx1 - 36}" y="${yFco - 16}" width="72" height="7" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
-      <text x="${cx1 + 42}" y="${yFco - 10}" fill="${p.ink}" font-size="7.0" font-weight="700">${esc(g.top_arm_label || 'XNG')}</text>
+      <text x="${cx1 + 42}" y="${yFco - 10}" fill="${p.ink}" font-size="7.6" font-weight="800">${esc(g.top_arm_label || 'XNG')}</text>
       <!-- FCO arm -->
       <rect x="${cx1 - 16}" y="${yFco}" width="84" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.1"/>
       <line x1="${cx1 + 10}" y1="${yFco + 36}" x2="${cx1 + 48}" y2="${yFco + 8}" stroke="${p.ink}" stroke-width="2.0"/>
@@ -673,10 +690,12 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       ${drawRealisticMbaFront(cx1 + 48, yMba, 68, 66, p, { label: `${elec.mba_kva || 400}kVA`, conservator: (elec.mba_kva || 400) >= 630 })}
       <!-- Realistic Outdoor LV Cabinet mounted on pole at +1.500 -->
       ${drawRealisticCabinetExterior(cx1 - 28, yCab - 48, 56, 64, p, { showCables: true })}
+      ${svgLeaderCallout(cx1 + 48, yCab - 16, cx1 + 28, yCab - 16, 'TỦ ĐIỆN HẠ THẾ', p, { dir: 1, fontSize: 7.4, bold: true, shelfW: 70 })}
+      ${svgLeaderCallout(cx1 + 38, yGnd + 54, cx1 + 20, yGnd + 54, 'MÓNG CỘT', p, { dir: 1, fontSize: 7.4, bold: true, shelfW: 50 })}
       <!-- HV conductor drops -->
-      <path d="M ${cx1 + 26},${yFco} L ${cx1 + 26},${yStg} L ${cx1 + 32},${yMba - 88}" fill="none" stroke="${p.ink}" stroke-width="0.85"/>
-      <path d="M ${cx1 + 44},${yFco} L ${cx1 + 44},${yStg} L ${cx1 + 48},${yMba - 88}" fill="none" stroke="${p.ink}" stroke-width="0.85"/>
-      <path d="M ${cx1 + 62},${yFco} L ${cx1 + 62},${yStg} L ${cx1 + 64},${yMba - 88}" fill="none" stroke="${p.ink}" stroke-width="0.85"/>
+      <path d="M ${cx1 + 26},${yFco} L ${cx1 + 26},${yStg} L ${cx1 + 32},${yMba - 88}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <path d="M ${cx1 + 44},${yFco} L ${cx1 + 44},${yStg} L ${cx1 + 48},${yMba - 88}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <path d="M ${cx1 + 62},${yFco} L ${cx1 + 62},${yStg} L ${cx1 + 64},${yMba - 88}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
     `;
     sideStructure = `
       ${drawSidePoles}
@@ -687,24 +706,30 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       <rect x="${cx2 - 38}" y="${yMba}" width="76" height="11" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.2"/>
       ${drawRealisticMbaSide(cx2, yMba, 62, 66, p)}
       ${drawRealisticCabinetSide(cx2 + 6, yCab - 48, 26, 64, p, { doorOnLeft: false })}
+      <!-- HV jumper & LV cable drop on MẶT CẮT A-A matching PDF p.32/33/35 -->
+      <path d="M ${cx2 - 30},${yFco} L ${cx2 - 22},${yStg} L ${cx2 - 14},${yMba - 84}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <path d="M ${cx2},${yFco} L ${cx2},${yStg} L ${cx2},${yMba - 84}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <path d="M ${cx2 + 30},${yFco} L ${cx2 + 22},${yStg} L ${cx2 + 14},${yMba - 84}" fill="none" stroke="${p.ink}" stroke-width="0.9"/>
+      <path d="M ${cx2 + 20},${yMba - 64} L ${cx2 + 20},${yCab - 48}" fill="none" stroke="${p.ink}" stroke-width="1.4"/>
     `;
   }
 
   // Exact aligned elevation callouts on left edge
   const elevSvg = elevMap.map((em) => `
-    <line x1="106" y1="${em.y}" x2="${isHinh2 ? cx1 - 80 : cx1 - 24}" y2="${em.y}" stroke="${p.dimCyan}" stroke-width="0.65" stroke-dasharray="3,2"/>
-    <polygon points="108,${em.y} 104,${em.y - 5} 112,${em.y - 5}" fill="none" stroke="${p.dimCyan}" stroke-width="0.8"/>
-    <text x="102" y="${em.y === yGnd ? em.y - 4 : em.y + 3}" fill="${p.ink}" font-size="7.8" font-weight="800" text-anchor="end">${esc(em.lbl)}</text>
+    <line x1="106" y1="${em.y}" x2="${isHinh2 ? cx1 - 80 : cx1 - 24}" y2="${em.y}" stroke="${p.dimCyan}" stroke-width="0.7" stroke-dasharray="3,2"/>
+    <polygon points="108,${em.y} 104,${em.y - 5} 112,${em.y - 5}" fill="none" stroke="${p.dimCyan}" stroke-width="0.85"/>
+    <text x="102" y="${em.y === yGnd ? em.y - 4 : em.y + 3}" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="end">${esc(em.lbl)}</text>
   `).join('');
 
-  // Ground line for both views
+  // Ground line for both views + Section Cut A-A arrows on Elevation!
   const groundSvg = `
     <line x1="94" y1="${yGnd}" x2="348" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.5"/>
     <rect x="94" y="${yGnd}" width="254" height="14" fill="url(#soilHatch)"/>
     <line x1="382" y1="${yGnd}" x2="556" y2="${yGnd}" stroke="${p.ink}" stroke-width="1.5"/>
     <rect x="382" y="${yGnd}" width="174" height="14" fill="url(#soilHatch)"/>
-    <text x="${cx2}" y="68" fill="${p.ink}" font-size="9.0" font-weight="800" text-anchor="middle" text-decoration="underline">MẶT CẮT A-A</text>
-    ${g.note ? `<text x="106" y="746" fill="${p.ink}" font-size="8.0" font-weight="700">GHI CHÚ: <tspan font-weight="400">${esc(g.note)}</tspan></text>` : ''}
+    ${svgSectionCutArrow(cx1, yTop - 16, yGnd + 36, 'A', p, 1)}
+    <text x="${cx2}" y="68" fill="${p.ink}" font-size="9.4" font-weight="800" text-anchor="middle" text-decoration="underline">MẶT CẮT A-A</text>
+    ${g.note ? `<text x="106" y="752" fill="${p.ink}" font-size="8.8" font-weight="800">GHI CHÚ: <tspan font-weight="500">${esc(g.note)}</tspan></text>` : ''}
   `;
 
   // RIGHT HALF: Authentic EVNCPC SĐNL + Right-side Boxed Schedule matching PDF p.32-36!
@@ -736,8 +761,9 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       `).join('')}
       <line x1="20" y1="566" x2="${tblX}" y2="566" stroke="${p.inkMuted}" stroke-width="0.6" stroke-dasharray="4,3"/>
 
-      <!-- Overhead HV busbar & tap -->
+      <!-- Overhead HV busbar & tap (Phase A/B/C) -->
       <line x1="36" y1="42" x2="188" y2="42" stroke="${p.hvRed}" stroke-width="2.4"/>
+      <text x="40" y="36" fill="${p.hvRed}" font-size="7.2" font-weight="800">A, B, C (${elec.voltage_hv_kv || 22}kV)</text>
       <rect x="${diagX - 5}" y="42" width="10" height="6" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.2"/>
       <line x1="${diagX}" y1="48" x2="${diagX}" y2="124" stroke="${p.hvRed}" stroke-width="1.8"/>
 
@@ -757,11 +783,16 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       <line x1="${diagX + 78}" y1="187" x2="${diagX + 78}" y2="197" stroke="${p.gndGreen}" stroke-width="1.2"/>
       <line x1="${diagX + 82}" y1="190" x2="${diagX + 82}" y2="194" stroke="${p.gndGreen}" stroke-width="1.0"/>
 
-      <!-- 3-Phase Transformer Symbol -->
+      <!-- 3-Phase Transformer Symbol + Neutral Earthing (PE/N) -->
       <circle cx="${diagX}" cy="242" r="16" fill="${p.bg}" stroke="${p.hvRed}" stroke-width="1.8"/>
       <circle cx="${diagX}" cy="264" r="16" fill="${p.bg}" stroke="${p.lvBlue}" stroke-width="1.8"/>
       <text x="${diagX}" y="246" fill="${p.hvRed}" font-size="9.0" font-weight="800" text-anchor="middle">Δ</text>
       <text x="${diagX}" y="268" fill="${p.lvBlue}" font-size="9.0" font-weight="800" text-anchor="middle">Yo</text>
+      <line x1="${diagX + 16}" y1="264" x2="${diagX + 38}" y2="264" stroke="${p.gndGreen}" stroke-width="1.3"/>
+      <line x1="${diagX + 38}" y1="258" x2="${diagX + 38}" y2="270" stroke="${p.gndGreen}" stroke-width="1.4"/>
+      <line x1="${diagX + 41.5}" y1="260" x2="${diagX + 41.5}" y2="268" stroke="${p.gndGreen}" stroke-width="1.1"/>
+      <line x1="${diagX + 44.5}" y1="262" x2="${diagX + 44.5}" y2="266" stroke="${p.gndGreen}" stroke-width="0.9"/>
+      <text x="${diagX + 48}" y="267" fill="${p.gndGreen}" font-size="6.8" font-weight="800">N (TĐLV)</text>
 
       <!-- LV Drop Cable + 3xCT + Electronic Meter Wh -->
       <line x1="${diagX}" y1="280" x2="${diagX}" y2="412" stroke="${p.lvBlue}" stroke-width="2.0"/>
@@ -776,6 +807,7 @@ export function renderSdnlSheet(sheet, catalogMeta, inp, result, p) {
       <circle cx="${diagX}" cy="442" r="2.2" fill="${p.lvBlue}"/>
       <line x1="${diagX}" y1="442" x2="${diagX}" y2="462" stroke="${p.lvBlue}" stroke-width="2.0"/>
       <line x1="40" y1="462" x2="188" y2="462" stroke="${p.lvBlue}" stroke-width="2.8"/>
+      <text x="188" y="456" fill="${p.lvBlue}" font-size="7.2" font-weight="800" text-anchor="end">A, B, C, N (0,4kV)</text>
 
       <!-- Outgoing Branch Breakers & Feeders -->
       ${Array.from({ length: outN }, (_, i) => {

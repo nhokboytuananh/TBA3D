@@ -144,6 +144,9 @@ def build() -> None:
     required = [
         "index.html",
         "version.json",
+        "favicon.ico",
+        "assets/brand/evncpc-logo-transparent.png",
+        "assets/brand/evncpc-star.png",
         "js/main.js",
         "js/drawings2d.js",
         "js/cadSampleSheets.js",

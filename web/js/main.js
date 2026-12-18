@@ -43,6 +43,51 @@ import {
   renderAllActiveSvgs,
 } from './drawings2d.js';
 
+// Unified EVNCPC PC Quảng Ngãi Branded Loader (rotating EVN star + electric arcs + real progress)
+const EvnLoader = (() => {
+  let depth = 0;
+  function getEls() {
+    return {
+      root: document.getElementById('evnGlobalLoader'),
+      title: document.getElementById('evnLoaderTitle'),
+      detail: document.getElementById('evnLoaderDetail'),
+      progWrap: document.getElementById('evnLoaderProgressWrap'),
+      progBar: document.getElementById('evnLoaderProgressBar'),
+      progPct: document.getElementById('evnLoaderProgressPct'),
+    };
+  }
+  function show(title = 'Đang xử lý dữ liệu điện lực...', detail = '', pct = null) {
+    depth += 1;
+    update(title, detail, pct);
+    const { root } = getEls();
+    if (root) root.classList.remove('hidden');
+  }
+  function update(title, detail, pct = null) {
+    const { title: tEl, detail: dEl, progWrap, progBar, progPct } = getEls();
+    if (tEl && title !== undefined && title !== null) tEl.textContent = title;
+    if (dEl && detail !== undefined && detail !== null) dEl.textContent = detail;
+    if (progWrap && progBar && progPct) {
+      if (typeof pct === 'number' && Number.isFinite(pct)) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        progWrap.classList.remove('hidden');
+        progBar.style.width = `${clamped}%`;
+        progPct.textContent = `${clamped}%`;
+      } else {
+        progWrap.classList.add('hidden');
+      }
+    }
+  }
+  function hide(force = false) {
+    depth = force ? 0 : Math.max(0, depth - 1);
+    if (depth === 0) {
+      const { root } = getEls();
+      if (root) root.classList.add('hidden');
+    }
+  }
+  return { show, update, hide };
+})();
+if (typeof window !== 'undefined') window.EvnLoader = EvnLoader;
+
 const fmtVnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' đ';
 const fmtNum = (n, d = 1) => Number(n || 0).toLocaleString('vi-VN', { maximumFractionDigits: d });
 const fmtVndRaw = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
@@ -578,7 +623,7 @@ async function runCalculation(skipHistory = false) {
 
   const params = readFormToParams();
   if (!skipHistory) commitHistorySnapshot(params);
-  if (spinBadge) spinBadge.style.display = 'inline';
+  if (spinBadge) spinBadge.style.display = 'inline-flex';
   try {
     const result = await apiCalculate(params);
     saveDraftToLocal(params, false);
@@ -910,13 +955,18 @@ async function exportDrawingsDxf() {
   if (!currentResult) return;
   const sheets = getActiveSheetList();
   const isBw = Boolean(document.getElementById('chkPdfBw')?.checked);
+  const btnExp = document.getElementById('btnExportMenu');
+  btnExp?.classList.add('is-loading');
+  EvnLoader.show('Đang xuất bản vẽ AutoCAD (.dxf)', `Đóng gói ${sheets.length} tờ A3 tỉ lệ 1:1 mm...`, 35);
   showToast(`Đang xuất trọn bộ ${sheets.length} bản vẽ AutoCAD (.dxf) theo cấu hình...`);
   const svgs = renderAllActiveSvgs(currentResult, isBw ? 'bw' : 'paper');
+  EvnLoader.update('Đang xuất bản vẽ AutoCAD (.dxf)', 'Đang chuyển đổi vector sang định dạng DXF R2010...', 72);
   const kva = currentResult.electrical?.mba_kva || 400;
   const stCode = currentResult.inputs?.station_type || 'TBA';
   const fname = `BoBanVe_${stCode}_${kva}kVA_${sheets.length}To_A3.dxf`;
   try {
     const blob = await apiExportDxfDrawings(svgs, readFormToParams(), fname, showToast);
+    EvnLoader.update('Hoàn tất xuất DXF', fname, 100);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -928,6 +978,9 @@ async function exportDrawingsDxf() {
   } catch (err) {
     console.error(err);
     showToast('Lỗi xuất file DXF: ' + (err.message || err));
+  } finally {
+    btnExp?.classList.remove('is-loading');
+    EvnLoader.hide();
   }
 }
 
@@ -936,8 +989,12 @@ async function exportDrawingsPdf() {
   const sheets = getActiveSheetList();
   const isBw = document.getElementById('chkPdfBw')?.checked ?? true;
   const modeLabel = isBw ? 'Đen/Trắng chuẩn in' : 'Màu vector';
+  const btnExp = document.getElementById('btnExportMenu');
+  btnExp?.classList.add('is-loading');
+  EvnLoader.show('Đang xuất bộ bản vẽ A3 Vector (.pdf)', `Kết xuất ${sheets.length} tờ (${modeLabel})...`, 30);
   showToast(`Đang kết xuất trọn bộ ${sheets.length} bản vẽ A3 (${modeLabel}) PDF...`);
   const svgs = renderAllActiveSvgs(currentResult, isBw ? 'bw' : 'paper');
+  EvnLoader.update('Đang xuất bộ bản vẽ A3 Vector (.pdf)', 'Đang biên dịch PDF vector A3 chuẩn in ấn EVNCPC...', 70);
   const kva = currentResult.electrical?.mba_kva || 400;
   const stCode = currentResult.inputs?.station_type || 'TBA';
   const fname = `BoBanVe_${stCode}_${kva}kVA_${sheets.length}To_A3${isBw ? '_DT' : ''}.pdf`;
@@ -948,6 +1005,7 @@ async function exportDrawingsPdf() {
       `Ho so Ban ve Thiet ke TBA ${kva}kVA (${sheets.length} to A3 theo mau 2026) - ${currentResult.inputs?.substation_name || ''}`,
       showToast
     );
+    EvnLoader.update('Hoàn tất xuất PDF A3', fname, 100);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -959,6 +1017,9 @@ async function exportDrawingsPdf() {
   } catch (err) {
     console.error(err);
     showToast('Lỗi xuất file PDF bản vẽ: ' + (err.message || err));
+  } finally {
+    btnExp?.classList.remove('is-loading');
+    EvnLoader.hide();
   }
 }
 
@@ -1916,9 +1977,13 @@ function renderSpecView(result) {
 // --- EXPORTS ---
 async function downloadBackendFile(endpoint, fallbackName) {
   const params = readFormToParams();
+  const btnExp = document.getElementById('btnExportMenu');
+  btnExp?.classList.add('is-loading');
+  EvnLoader.show('Đang xuất hồ sơ kỹ thuật EVNCPC', `Đang tạo tệp ${fallbackName}...`, 40);
   showToast('Đang xuất hồ sơ kỹ thuật...');
   try {
     const blob = await apiExportBinary(endpoint, params, showToast);
+    EvnLoader.update('Hoàn tất tạo hồ sơ', fallbackName, 100);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -1930,6 +1995,9 @@ async function downloadBackendFile(endpoint, fallbackName) {
   } catch (err) {
     console.error(err);
     showToast('Lỗi xuất file: ' + (err.message || err));
+  } finally {
+    btnExp?.classList.remove('is-loading');
+    EvnLoader.hide();
   }
 }
 
@@ -2143,7 +2211,14 @@ async function initApp() {
   });
 
   // Load EVN catalog & presets (auto-switches to Pyodide WASM on static Netlify deploy)
-  catalogData = await apiGetCatalog();
+  EvnLoader.show('Đang khởi tạo dữ liệu Trạm Biến Áp', 'Tải danh mục thiết bị & bộ định mức EVNCPC...', 28);
+  try {
+    catalogData = await apiGetCatalog();
+    EvnLoader.update('Đang dựng mô hình & tính toán', 'Áp dụng thông số chuẩn EVNCPC...', 68);
+  } catch (err) {
+    EvnLoader.hide(true);
+    throw err;
+  }
 
   const kvaSel = document.getElementById('inp_mba_kva');
   catalogData.mba_kvas.forEach((k) => {
@@ -3032,6 +3107,8 @@ async function initApp() {
     saveDraftToLocal(readFormToParams(), true);
     showToast('Sẵn sàng! Đã tải cấu hình: ' + catalogData.presets[firstPresetKey].substation_name);
   }
+  EvnLoader.update('Sẵn sàng thiết kế TBA 3D', 'Hoàn tất khởi tạo dữ liệu EVNCPC', 100);
+  EvnLoader.hide(true);
 }
 
 initApp();

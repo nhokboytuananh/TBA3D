@@ -17,31 +17,26 @@ let pyodideReadyPromise = null;
 const loadedPyFeatures = new Set();
 const fetchedFiles = new Set();
 
-function setOverlayProgress(show, title = '', detail = '') {
-  let el = document.getElementById('pyBootOverlay');
-  if (!show) {
-    if (el) el.remove();
+function setOverlayProgress(show, title = '', detail = '', pct = null) {
+  if (typeof window !== 'undefined' && window.EvnLoader) {
+    if (!show) {
+      window.EvnLoader.hide();
+    } else {
+      window.EvnLoader.show(title || 'Đang khởi động lõi tính toán điện EVN...', detail || '', pct);
+    }
     return;
   }
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'pyBootOverlay';
-    el.style.cssText = [
-      'position:fixed;inset:0;z-index:9999;background:rgba(9,14,26,0.88);backdrop-filter:blur(6px);',
-      'display:flex;align-items:center;justify-content:center;color:#e2e8f0;font-family:inherit;',
-    ].join('');
-    el.innerHTML = `
-      <div style="max-width:440px;width:90%;background:#111a2e;border:1px solid #334155;border-radius:14px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,0.55);text-align:center;">
-        <div style="margin-bottom:10px;color:#38bdf8;display:flex;justify-content:center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></div>
-        <div id="pyBootTitle" style="font-size:15px;font-weight:700;color:#38bdf8;margin-bottom:6px;"></div>
-        <div id="pyBootDetail" style="font-size:12.5px;color:#94a3b8;line-height:1.5;"></div>
-      </div>`;
-    document.body.appendChild(el);
+  const el = document.getElementById('evnGlobalLoader');
+  if (!el) return;
+  if (!show) {
+    el.classList.add('hidden');
+    return;
   }
-  const tEl = document.getElementById('pyBootTitle');
-  const dEl = document.getElementById('pyBootDetail');
-  if (tEl) tEl.textContent = title;
-  if (dEl) dEl.textContent = detail;
+  const tEl = document.getElementById('evnLoaderTitle');
+  const dEl = document.getElementById('evnLoaderDetail');
+  if (tEl && title) tEl.textContent = title;
+  if (dEl) dEl.textContent = detail || '';
+  el.classList.remove('hidden');
 }
 
 function loadScriptOnce(src) {
