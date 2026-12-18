@@ -391,6 +391,55 @@ function syncConditionalSubBoxes() {
   if (appChk && appBox) appBox.classList.toggle('hidden', !appChk.checked);
 }
 
+function syncStationPoleControls(isUserSwitch = false) {
+  const stSel = document.getElementById('inp_station_type');
+  const poleSel = document.getElementById('inp_pole_type');
+  const fndSel = document.getElementById('inp_foundation_type');
+  const poleLbl = document.getElementById('lbl_pole_type');
+  const grpBtlt = document.getElementById('optgrp_pole_btlt');
+  const grpSteel = document.getElementById('optgrp_pole_steel');
+  if (!stSel || !poleSel) return;
+  const isSteel = stSel.value === 'treo_cot_sat';
+  if (poleLbl) poleLbl.textContent = isSteel ? 'Loại trụ sắt hình (m)' : 'Loại cột BTLT';
+  if (grpBtlt) grpBtlt.disabled = isSteel;
+  if (grpSteel) grpSteel.disabled = !isSteel;
+
+  const curPole = poleSel.value || '';
+  if (isSteel && !curPole.startsWith('CS-')) {
+    const m = curPole.match(/([\d.]+)/);
+    const len = m ? parseFloat(m[1]) : 12;
+    poleSel.value = len <= 10.5 ? 'CS-10' : (len <= 12.5 ? 'CS-12' : (len <= 14.5 ? 'CS-14' : 'CS-16'));
+  } else if (!isSteel && curPole.startsWith('CS-')) {
+    const m = curPole.match(/([\d.]+)/);
+    const len = m ? parseFloat(m[1]) : 12;
+    poleSel.value = len <= 10.2 ? 'BTLT-10' : (len <= 12.5 ? 'BTLT-12' : (len <= 14.5 ? 'BTLT-14' : 'BTLT-16'));
+  }
+
+  if (fndSel) {
+    const optMcs = fndSel.querySelector('option[value="MONG-COT-SAT"]');
+    if (optMcs) optMcs.disabled = !isSteel;
+    if (isSteel) {
+      fndSel.value = 'MONG-COT-SAT';
+    } else if (fndSel.value === 'MONG-COT-SAT') {
+      fndSel.value = 'MT-5';
+    }
+  }
+
+  // Khi người dùng vừa chuyển sang trụ sắt hoặc đổi chiều cao trụ sắt -> đồng bộ cao trình chuẩn TBA-127
+  if (isUserSwitch && isSteel) {
+    const m = (poleSel.value || 'CS-12').match(/([\d.]+)/);
+    const h = m ? parseFloat(m[1]) : 12;
+    const fcoEl = document.getElementById('inp_elevation_fco_m');
+    const laEl = document.getElementById('inp_elevation_la_m');
+    const mbaEl = document.getElementById('inp_elevation_mba_m');
+    const cabEl = document.getElementById('inp_elevation_cabinet_m');
+    if (fcoEl) fcoEl.value = fmtDecClean(Math.max(7.5, h - 1.0), 2);
+    if (laEl) laEl.value = fmtDecClean(Math.max(6.0, h - 2.5), 2);
+    if (mbaEl && (!parseDec(mbaEl.value, 0) || parseDec(mbaEl.value, 4) > 5.0)) mbaEl.value = '4';
+    if (cabEl && !parseDec(cabEl.value, 0)) cabEl.value = '1.5';
+  }
+}
+
 function populateForm(params) {
   currentParams = structuredClone(params);
   TEXT_FIELDS.forEach((k) => {
@@ -423,6 +472,7 @@ function populateForm(params) {
   if (capHInp && (!params.pole_cap_height_m || Number(params.pole_cap_height_m) <= 0)) capHInp.value = '1.5';
   const appSpanInp = document.getElementById('inp_approach_span_m');
   if (appSpanInp && (!params.approach_span_m || Number(params.approach_span_m) <= 0)) appSpanInp.value = '25';
+  syncStationPoleControls(false);
   syncConditionalSubBoxes();
   renderLoadEditor(params.loads || []);
 }
@@ -2210,6 +2260,9 @@ async function initApp() {
           delete currentParams.item_overrides[id].is_stock;
         });
       }
+      if (k === 'station_type' || (k === 'pole_type' && document.getElementById('inp_station_type')?.value === 'treo_cot_sat')) {
+        syncStationPoleControls(true);
+      }
       if (k === 'pole_cap_enabled' || k === 'has_approach_span' || k === 'pole_cap_height_m') {
         syncConditionalSubBoxes();
       }
@@ -2467,7 +2520,7 @@ async function initApp() {
             <ul>${errs.map((msg) => `<li>${escHtml(msg)}</li>`).join('')}</ul>
           </div>
           <div style="font-size:12px;color:var(--text-secondary);">
-            Hãy bấm <strong>Xuất file định mức mẫu (.xlsx)</strong> để tải file chuẩn có khóa cấu trúc, chỉ chỉnh sửa các ô nền xanh nhạt rồi nhập lại.
+            Hãy bấm <strong>Xuất file định mức mẫu (.xlsx)</strong> để tải file chuẩn, chỉ chỉnh sửa các ô nền vàng nhạt (đã mở khóa) rồi nhập lại.
           </div>
         `;
       } else {

@@ -234,7 +234,7 @@
                   <option value="treo_cot_doi_ngang_16m">Trạm treo cột đôi BTLT (12m/14m/16m)</option>
                   <option value="treo_2cot_hinh2">Trạm treo cột hình II (Pi 2,6m)</option>
                   <option value="treo_cot_doi_doc">Trạm treo cột đôi dọc BTLT (TBA-126, 134–138)</option>
-                  <option value="treo_cot_sat">Trạm treo cột sắt (TBA-127, 130–133)</option>
+                  <option value="treo_cot_sat">Trạm treo trụ sắt (TBA-127, 130–133)</option>
                 </optgroup>
                 <optgroup label="Kiểu trạm mở rộng (chưa có tờ mẫu 2026)">
                   <option value="gian_2cot">Trạm giàn 2 cột có sàn thao tác (320–1000kVA)</option>
@@ -251,21 +251,29 @@
             </div>
             <div class="grid-2">
               <div class="field">
-                <label>Loại cột BTLT</label>
+                <label id="lbl_pole_type">Loại cột BTLT / Trụ sắt</label>
                 <select id="inp_pole_type">
-                  <option value="BTLT-8.5">BTLT 8,5m</option>
-                  <option value="BTLT-10">BTLT 10m</option>
-                  <option value="BTLT-10.5">BTLT 10,5m</option>
-                  <option value="BTLT-12">BTLT 12m</option>
-                  <option value="BTLT-14">BTLT 14m</option>
-                  <option value="BTLT-16">BTLT 16m</option>
-                  <option value="BTLT-18">BTLT 18m</option>
-                  <option value="BTLT-20">BTLT 20m</option>
+                  <optgroup id="optgrp_pole_btlt" label="Cột bê tông ly tâm (BTLT)">
+                    <option value="BTLT-8.5">BTLT 8,5m</option>
+                    <option value="BTLT-10">BTLT 10m</option>
+                    <option value="BTLT-10.5">BTLT 10,5m</option>
+                    <option value="BTLT-12">BTLT 12m</option>
+                    <option value="BTLT-14">BTLT 14m</option>
+                    <option value="BTLT-16">BTLT 16m</option>
+                    <option value="BTLT-18">BTLT 18m</option>
+                    <option value="BTLT-20">BTLT 20m</option>
+                  </optgroup>
+                  <optgroup id="optgrp_pole_steel" label="Trụ sắt hình mạ kẽm (TBA-127, 130–133)">
+                    <option value="CS-10">Cột sắt hình 10m (TBA-127)</option>
+                    <option value="CS-12">Cột sắt hình 12m (CS-12)</option>
+                    <option value="CS-14">Cột sắt hình 14m (CS-14)</option>
+                    <option value="CS-16">Cột sắt hình 16m (CS-16)</option>
+                  </optgroup>
                 </select>
               </div>
               <div class="field">
                 <label>Cao cột riêng (m, 0=Chuẩn)</label>
-                <input type="text" inputmode="decimal" id="inp_pole_custom_length_m" title="Để 0 nếu dùng chiều cao chuẩn theo loại cột BTLT" />
+                <input type="text" inputmode="decimal" id="inp_pole_custom_length_m" title="Để 0 nếu dùng chiều cao chuẩn theo loại cột BTLT / Trụ sắt" />
               </div>
             </div>
             <div class="field">
@@ -367,8 +375,9 @@
               <div class="field">
                 <label>Loại móng cột</label>
                 <select id="inp_foundation_type">
-                  <option value="MT-5">Móng đơn MT-5</option>
-                  <option value="MTD-5">Móng đôi MTD-5</option>
+                  <option value="MT-5">Móng đơn MT-5 (BTLT)</option>
+                  <option value="MTD-5">Móng đôi MTD-5 (BTLT 2 cột)</option>
+                  <option value="MONG-COT-SAT">Móng cột sắt bu lông neo (M-CS)</option>
                 </select>
               </div>
               <div class="field">

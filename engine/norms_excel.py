@@ -15,6 +15,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side, Protecti
 from openpyxl.utils import get_column_letter
 
 from .norms_loader import load_norm_pack, load_norm_registry
+from .xlsx_cache import inject_cached_formula_values
 
 TEMPLATE_SIGNATURE = "SCAD3D_NORM_TEMPLATE_V1"
 REQUIRED_SHEETS = [
@@ -70,11 +71,13 @@ _F_HEAD = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
 _F_LOCK = Font(name="Calibri", size=10, color="1E293B")
 _F_LOCK_B = Font(name="Calibri", size=10, bold=True, color="0F172A")
 _F_EDIT = Font(name="Calibri", size=10, bold=True, color="0037B8")
+_F_FORM = Font(name="Calibri", size=10, bold=True, color="065F46")
 _F_NOTE = Font(name="Calibri", size=9.5, italic=True, color="475569")
 _FILL_HEAD = PatternFill("solid", fgColor="1E3A5F")
 _FILL_SEC = PatternFill("solid", fgColor="DBEAFE")
 _FILL_LOCK = PatternFill("solid", fgColor="F1F5F9")
-_FILL_EDIT = PatternFill("solid", fgColor="EFF6FF")
+_FILL_EDIT = PatternFill("solid", fgColor="FFF9C4")
+_FILL_FORM = PatternFill("solid", fgColor="ECFDF5")
 _AL_L = Alignment(horizontal="left", vertical="center", wrap_text=True)
 _AL_C = Alignment(horizontal="center", vertical="center", wrap_text=True)
 _AL_R = Alignment(horizontal="right", vertical="center")
@@ -90,11 +93,18 @@ def _suggest_next_version_id(cur_id: str) -> str:
 
 
 def _protect_sheet(ws) -> None:
+    """
+    Protect structural/header/formula cells WITHOUT password while keeping EVERY unlocked
+    yellow input cell 100% selectable & editable in Microsoft Excel.
+    IMPORTANT OOXML (ECMA-376) semantics:
+      selectLockedCells=False & selectUnlockedCells=False => ALLOW selecting cells!
+      (Setting True writes ="1" in XML which PROHIBITS selecting even unlocked cells in Excel!)
+    """
     ws.protection.sheet = True
-    ws.protection.selectLockedCells = True
-    ws.protection.selectUnlockedCells = True
-    ws.protection.formatColumns = True
-    ws.protection.formatRows = True
+    ws.protection.selectLockedCells = False
+    ws.protection.selectUnlockedCells = False
+    ws.protection.formatColumns = False
+    ws.protection.formatRows = False
 
 
 def _parse_iso_date(val: Any, field_label: str) -> Tuple[Optional[str], Optional[str]]:
@@ -182,7 +192,7 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
             cell.protection = _PROT_LOCK
             cell.alignment = _AL_L
 
-    ws1.cell(3, 1, "HƯỚNG DẪN: Chỉ chỉnh sửa các ô NỀN XANH NHẠT (đã mở khóa). Khi nhập lại, phần mềm kiểm tra chặt chẽ và hiện bảng đối chiếu cũ → mới trước khi lưu thành phiên bản mới.").font = _F_NOTE
+    ws1.cell(3, 1, "HƯỚNG DẪN: Ô NỀN VÀNG NHẠT là ô nhập thông số (đã mở khóa sửa trực tiếp); ô nền xám/xanh lá là ô khóa hoặc công thức (không sửa trực tiếp). Không đặt mật khẩu bảo vệ sheet.").font = _F_NOTE
     ws1.merge_cells("A3:E3")
 
     info_rows = [
@@ -240,7 +250,7 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
     # ------------------------------------------------------------------
     ws2 = wb.create_sheet("Bang_ty_le")
     ws2.cell(1, 1, "BẢNG ĐỊNH MỨC TỶ LỆ % THEO MỐC NỘI SUY (QLDA, TƯ VẤN, GIÁM SÁT, HSMT, QUYẾT TOÁN, KIỂM TOÁN)").font = _F_TITLE
-    ws2.cell(2, 1, "Mỗi bảng gồm 2 dòng: MOC_TY_DONG (mốc tăng dần > 0) và TY_LE_PCT (% hợp lý 0 < r ≤ 25). Chỉ sửa ô nền xanh.").font = _F_NOTE
+    ws2.cell(2, 1, "HƯỚNG DẪN: Mỗi bảng gồm 2 dòng MOC_TY_DONG (mốc tăng dần > 0) và TY_LE_PCT (0 < r ≤ 25%). Ô NỀN VÀNG NHẠT là ô nhập thông số (đã mở khóa sửa trực tiếp); ô nền xám không sửa.").font = _F_NOTE
     headers2 = ["table_key", "STT", "Tên bảng", "Cơ sở tra cứu", "Loại dòng"] + [f"Mốc {i}" for i in range(1, 13)]
     for c, h in enumerate(headers2, start=1):
         hc = ws2.cell(3, c, h)
@@ -283,7 +293,7 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
     # ------------------------------------------------------------------
     ws3 = wb.create_sheet("He_so_Mac_dinh")
     ws3.cell(1, 1, "HỆ SỐ CHI PHÍ (CPC, NHÀ TẠM, KXD, LNTT, VAT) & THAM SỐ MẶC ĐỊNH (QLDA, HSMT, QT, KT, BẢO HIỂM, LÃI VAY)").font = _F_TITLE
-    ws3.cell(2, 1, "Chỉ sửa cột E (Giá trị). Giá trị logic nhập TRUE hoặc FALSE; tỷ lệ phần thập phân (VD 0.65 = 65%) hoặc (%) tùy mô tả.").font = _F_NOTE
+    ws3.cell(2, 1, "HƯỚNG DẪN: Chỉ sửa cột E (Ô NỀN VÀNG NHẠT, đã mở khóa). Giá trị logic nhập TRUE hoặc FALSE; tỷ lệ phần thập phân (VD 0.65 = 65%) hoặc (%) tùy mô tả.").font = _F_NOTE
     for c, h in enumerate(["Nhóm", "Khóa (key)", "Diễn giải", "Kiểu", "Giá trị (Sửa ô này)", "Miền hợp lệ / Ghi chú"], start=1):
         hc = ws3.cell(3, c, h)
         hc.font = _F_HEAD; hc.fill = _FILL_HEAD; hc.alignment = _AL_C; hc.border = _B_ALL; hc.protection = _PROT_LOCK
@@ -332,16 +342,19 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
     # ------------------------------------------------------------------
     ws4 = wb.create_sheet("Nhan_cong_May_TC")
     ws4.cell(1, 1, "ĐƠN GIÁ NHÂN CÔNG & CA MÁY THI CÔNG / THIẾT BỊ THÍ NGHIỆM").font = _F_TITLE
-    ws4.cell(2, 1, "Phần I: Nhân công (dòng bắt đầu NHAN_CONG). Phần II: Ca máy (dòng bắt đầu MAY_TC). Chỉ sửa các ô số nền xanh.").font = _F_NOTE
-    headers4 = ["Nhóm", "Mã", "Tên nhóm nhân công / máy", "ĐVT", "HCB / Nguyên giá", "Đơn giá NC / Số ca năm", "HCB BQ / Nhiên liệu", "Mã NC lái", "Số lái / ca", "Đơn giá ca máy (VNĐ)"]
+    ws4.cell(2, 1, "HƯỚNG DẪN: Ô NỀN VÀNG NHẠT là ô nhập thông số (đã mở khóa sửa trực tiếp); cột K (nền xanh lá nhạt) là Ô CÔNG THỨC TỰ TÍNH (không sửa trực tiếp).").font = _F_NOTE
+    headers4 = ["Nhóm", "Mã", "Tên nhóm nhân công / máy", "ĐVT", "HCB / Nguyên giá", "Đơn giá NC / Số ca năm", "HCB BQ / Nhiên liệu", "Mã NC lái", "Số lái / ca", "Đơn giá ca máy (VNĐ)", "ĐG áp dụng (Công thức)"]
     for c, h in enumerate(headers4, start=1):
         hc = ws4.cell(3, c, h)
         hc.font = _F_HEAD; hc.fill = _FILL_HEAD; hc.alignment = _AL_C; hc.border = _B_ALL; hc.protection = _PROT_LOCK
     ws4.row_dimensions[3].height = 26
     ws4.freeze_panes = "D4"
 
+    nc_row_map: Dict[str, int] = {}
+    mc_row_map: Dict[str, int] = {}
     r4 = 4
     for code, nc in pack.get("labor_rates", {}).items():
+        nc_row_map[code] = r4
         row_data = ["NHAN_CONG", code, nc.get("name", ""), nc.get("unit", "công"), nc.get("hcb", 1.0), nc.get("base_rate", 0), nc.get("avg_hcb", 1.0), "", "", ""]
         for ci, v in enumerate(row_data, start=1):
             cell = ws4.cell(r4, ci, v)
@@ -354,9 +367,12 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
                 cell.font = _F_LOCK_B if ci == 2 else _F_LOCK
                 cell.fill = _FILL_LOCK; cell.protection = _PROT_LOCK
                 cell.alignment = _AL_C if ci in (1, 2, 4) else _AL_L
+        ck = ws4.cell(r4, 11, f"=ROUND(E{r4}*F{r4}/G{r4},0)")
+        ck.font = _F_FORM; ck.fill = _FILL_FORM; ck.protection = _PROT_LOCK; ck.alignment = _AL_R; ck.number_format = "#,##0"; ck.border = _B_ALL
         r4 += 1
 
     for code, mc in pack.get("machine_rates", {}).items():
+        mc_row_map[code] = r4
         row_data = ["MAY_TC", code, mc.get("name", ""), mc.get("unit", "ca"), mc.get("orig_price", 0), mc.get("shifts_yr", 200), mc.get("fuel_cost", 0), mc.get("driver_nc") or "", mc.get("driver_cnt", 0.0), mc.get("shift_rate", 0)]
         for ci, v in enumerate(row_data, start=1):
             cell = ws4.cell(r4, ci, v)
@@ -369,9 +385,11 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
                 cell.font = _F_LOCK_B if ci == 2 else _F_LOCK
                 cell.fill = _FILL_LOCK; cell.protection = _PROT_LOCK
                 cell.alignment = _AL_C if ci in (1, 2, 4, 8) else _AL_L
+        ck = ws4.cell(r4, 11, f"=J{r4}")
+        ck.font = _F_FORM; ck.fill = _FILL_FORM; ck.protection = _PROT_LOCK; ck.alignment = _AL_R; ck.number_format = "#,##0"; ck.border = _B_ALL
         r4 += 1
 
-    for col, w in {"A": 12, "B": 18, "C": 52, "D": 8, "E": 17, "F": 16, "G": 15, "H": 16, "I": 12, "J": 18}.items():
+    for col, w in {"A": 12, "B": 18, "C": 52, "D": 8, "E": 17, "F": 16, "G": 15, "H": 16, "I": 12, "J": 18, "K": 20}.items():
         ws4.column_dimensions[col].width = w
     _protect_sheet(ws4)
 
@@ -380,8 +398,8 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
     # ------------------------------------------------------------------
     ws5 = wb.create_sheet("Hao_phi_Lap_dat")
     ws5.cell(1, 1, "BẢNG HAO PHÍ VẬT LIỆU PHỤ, NHÂN CÔNG & MÁY THI CÔNG (TT38 / ĐM36 / TT05 / ĐM203)").font = _F_TITLE
-    ws5.cell(2, 1, "Không xóa/đổi norm_key (cột A). Chỉ chỉnh sửa các cột nền xanh: Mã hiệu, Nội dung, VLP, hao phí NC1/NC2/MTC.").font = _F_NOTE
-    headers5 = ["norm_key", "Phần", "Mã hiệu", "Nội dung công việc", "ĐVT", "Vật liệu phụ (đ)", "Mã NC1", "Hao phí NC1", "Mã NC2", "Hao phí NC2", "Mã MTC", "Hao phí MTC"]
+    ws5.cell(2, 1, "HƯỚNG DẪN: Không xóa/đổi norm_key (cột A). Ô NỀN VÀNG NHẠT là ô nhập thông số (đã mở khóa); cột M (nền xanh lá nhạt) là ĐƠN GIÁ TRỰC TIẾP TỰ TÍNH (không sửa trực tiếp).").font = _F_NOTE
+    headers5 = ["norm_key", "Phần", "Mã hiệu", "Nội dung công việc", "ĐVT", "Vật liệu phụ (đ)", "Mã NC1", "Hao phí NC1", "Mã NC2", "Hao phí NC2", "Mã MTC", "Hao phí MTC", "ĐG Trực tiếp (CT)"]
     for c, h in enumerate(headers5, start=1):
         hc = ws5.cell(3, c, h)
         hc.font = _F_HEAD; hc.fill = _FILL_HEAD; hc.alignment = _AL_C; hc.border = _B_ALL; hc.protection = _PROT_LOCK
@@ -409,18 +427,27 @@ def export_norm_template_bytes(version_id: Optional[str] = None) -> bytes:
                 cell.font = _F_LOCK_B if ci == 1 else _F_LOCK
                 cell.fill = _FILL_LOCK; cell.protection = _PROT_LOCK
                 cell.alignment = _AL_C if ci in (1, 2, 5, 7, 9, 11) else _AL_L
+        # Live cross-sheet direct unit price formula referencing Nhan_cong_May_TC!K
+        terms = [f"F{r5}"]
+        if n.get("nc1") and n["nc1"] in nc_row_map:
+            terms.append(f"ROUND(H{r5}*Nhan_cong_May_TC!K{nc_row_map[n['nc1']]},0)")
+        if n.get("nc2") and n["nc2"] in nc_row_map:
+            terms.append(f"ROUND(J{r5}*Nhan_cong_May_TC!K{nc_row_map[n['nc2']]},0)")
+        if n.get("mtc") and n["mtc"] in mc_row_map:
+            terms.append(f"ROUND(L{r5}*Nhan_cong_May_TC!K{mc_row_map[n['mtc']]},0)")
+        cm = ws5.cell(r5, 13, "=" + "+".join(terms))
+        cm.font = _F_FORM; cm.fill = _FILL_FORM; cm.protection = _PROT_LOCK; cm.alignment = _AL_R; cm.number_format = "#,##0"; cm.border = _B_ALL
         r5 += 1
 
-    for col, w in {"A": 18, "B": 10, "C": 16, "D": 58, "E": 10, "F": 15, "G": 18, "H": 12, "I": 14, "J": 12, "K": 14, "L": 12}.items():
+    for col, w in {"A": 18, "B": 10, "C": 16, "D": 58, "E": 10, "F": 15, "G": 18, "H": 12, "I": 14, "J": 12, "K": 14, "L": 12, "M": 19}.items():
         ws5.column_dimensions[col].width = w
     _protect_sheet(ws5)
 
-    # Lock workbook structure so sheets cannot be casually renamed/deleted
-    wb.security.lockStructure = True
-
+    wb.calculation.calcMode = "auto"
+    wb.calculation.fullCalcOnLoad = True
     buf = io.BytesIO()
     wb.save(buf)
-    return buf.getvalue()
+    return inject_cached_formula_values(wb, buf.getvalue())
 
 
 def parse_and_validate_norm_excel(raw_bytes: bytes, base_version_id: Optional[str] = None) -> Dict[str, Any]:
@@ -442,7 +469,7 @@ def parse_and_validate_norm_excel(raw_bytes: bytes, base_version_id: Optional[st
             "errors": [
                 "File không đúng định mức mẫu chuẩn (không nhận file dự toán tự do).",
                 f"Thiếu sheet bắt buộc: {', '.join(missing_sheets)}.",
-                "Vui lòng bấm 'Xuất file định mức mẫu (.xlsx)' để tải file chuẩn, sửa các ô nền xanh rồi nhập lại.",
+                "Vui lòng bấm 'Xuất file định mức mẫu (.xlsx)' để tải file chuẩn, sửa các ô nền vàng nhạt (đã mở khóa) rồi nhập lại.",
             ],
         }
 

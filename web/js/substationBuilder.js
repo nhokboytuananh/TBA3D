@@ -360,6 +360,185 @@ function createBTLTPole(x, z, aboveBaseM, buriedM, topR, botR, mats, labelInfo, 
   return tagPart(g, labelInfo);
 }
 
+function createSteelStrut(pA, pB, thick, mat) {
+  const dir = new THREE.Vector3().subVectors(pB, pA);
+  const len = dir.length();
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(thick, len, thick), mat);
+  mesh.position.copy(pA).addScaledVector(dir, 0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return mesh;
+}
+
+function createLatticeSteelTower(x, z, aboveH, botW, topW, mats, labelInfo) {
+  const g = new THREE.Group();
+  const baseY = 0.25; // Đỉnh cổ móng BTCT nổi +0,25m
+  const topY = Math.max(aboveH, 6.0);
+  const h = topY - baseY;
+  const hb = botW / 2;
+  const ht = topW / 2;
+
+  // 1) 4 thanh biên góc thép hình L75-L90 thu dần từ chân (0,95m) lên đỉnh (0,44m)
+  const signs = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const cornerAt = (t, sx, sz) => new THREE.Vector3(
+    x + sx * THREE.MathUtils.lerp(hb, ht, t),
+    baseY + t * h,
+    z + sz * THREE.MathUtils.lerp(hb, ht, t)
+  );
+  signs.forEach(([sx, sz]) => {
+    g.add(createSteelStrut(cornerAt(0, sx, sz), cornerAt(1, sx, sz), 0.068, mats.galvSteel));
+    // Bản mã góc chân cột (gusset) tại mặt bích
+    const gus = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.14), mats.darkSteel);
+    gus.position.set(x + sx * hb, baseY + 0.11, z + sz * hb);
+    g.add(gus);
+  });
+
+  // 2) Các khoang giằng ngang + thanh chéo chữ X trên cả 4 mặt giàn thép
+  const nBays = Math.max(8, Math.round(h / 1.05));
+  for (let i = 0; i <= nBays; i++) {
+    const t = i / nBays;
+    // Thanh giằng ngang khung vuông 4 cạnh
+    for (let f = 0; f < 4; f++) {
+      const [sx1, sz1] = signs[f];
+      const [sx2, sz2] = signs[(f + 1) % 4];
+      g.add(createSteelStrut(cornerAt(t, sx1, sz1), cornerAt(t, sx2, sz2), 0.036, mats.galvSteel));
+    }
+    if (i < nBays) {
+      const tNext = (i + 1) / nBays;
+      for (let f = 0; f < 4; f++) {
+        const [sx1, sz1] = signs[f];
+        const [sx2, sz2] = signs[(f + 1) % 4];
+        const p00 = cornerAt(t, sx1, sz1);
+        const p01 = cornerAt(t, sx2, sz2);
+        const p10 = cornerAt(tNext, sx1, sz1);
+        const p11 = cornerAt(tNext, sx2, sz2);
+        // Thanh giằng chéo X kép trên mỗi mặt khoang
+        g.add(createSteelStrut(p00, p11, 0.028, mats.galvSteel));
+        g.add(createSteelStrut(p01, p10, 0.028, mats.galvSteel));
+      }
+    }
+  }
+
+  // 3) Mặt bích đỉnh cột + bản mã chân cột & 8 bu-lông neo M24
+  const topCap = new THREE.Mesh(new THREE.BoxGeometry(topW + 0.08, 0.045, topW + 0.08), mats.galvSteel);
+  topCap.position.set(x, topY + 0.02, z);
+  g.add(topCap);
+
+  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(botW + 0.22, 0.045, botW + 0.22), mats.darkSteel);
+  basePlate.position.set(x, baseY + 0.022, z);
+  g.add(basePlate);
+
+  // 8 bu-lông neo M24 có đai ốc nổi trên mặt bích chân cột
+  const boltOff = hb + 0.055;
+  const boltPts = [
+    [-boltOff, -boltOff], [-boltOff * 0.42, -boltOff], [boltOff * 0.42, -boltOff], [boltOff, -boltOff],
+    [-boltOff, boltOff], [-boltOff * 0.42, boltOff], [boltOff * 0.42, boltOff], [boltOff, boltOff],
+  ];
+  boltPts.forEach(([bx, bz]) => {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.14, 6), mats.galvSteel);
+    bolt.position.set(x + bx, baseY + 0.07, z + bz);
+    g.add(bolt);
+  });
+
+  // 4) Chốt leo cột dọc thanh biên trái (-X, +Z) từ +2.2m lên tới đỉnh
+  for (let yStep = 2.4; yStep < topY - 0.5; yStep += 0.42) {
+    const t = (yStep - baseY) / h;
+    const pLeg = cornerAt(t, -1, 1);
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), mats.darkSteel);
+    rung.rotation.z = Math.PI / 2;
+    rung.position.set(pLeg.x - 0.08, yStep, pLeg.z);
+    g.add(rung);
+  }
+
+  return tagPart(g, labelInfo);
+}
+
+function createSteelTowerFoundation(x, z, botW, mats) {
+  const g = new THREE.Group();
+  const depthM = 1.9;
+  const len = 1.8;
+  const wid = 1.8;
+
+  // BT lót móng M100 (dày 100mm)
+  const lean = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 0.12, wid + 0.2), mats.leanConcrete);
+  lean.position.set(x, -depthM - 0.06, z);
+  g.add(lean);
+
+  // Đế móng BTCT M150/B15 (1800×1800×450mm)
+  const baseBlock = new THREE.Mesh(new THREE.BoxGeometry(len, 0.45, wid), mats.concreteDark);
+  baseBlock.position.set(x, -depthM + 0.225, z);
+  g.add(baseBlock);
+
+  // Cổ móng trụ vuông BTCT nổi +0,25m đỡ bản mã chân cột sắt
+  const neckW = Math.max(1.22, botW + 0.28);
+  const neckH = depthM - 0.45 + 0.25;
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(neckW, neckH, neckW), mats.concrete);
+  neck.position.set(x, -depthM + 0.45 + neckH / 2, z);
+  g.add(neck);
+
+  // Lồng cốt thép móng (hiển thị khi X-Ray)
+  for (let i = -3; i <= 3; i++) {
+    const barX = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len - 0.18, 6), mats.rebarSteel);
+    barX.rotation.z = Math.PI / 2;
+    barX.position.set(x, -depthM + 0.14, z + i * (wid / 7.5));
+    const barZ = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, wid - 0.18, 6), mats.rebarSteel);
+    barZ.rotation.x = Math.PI / 2;
+    barZ.position.set(x + i * (len / 7.5), -depthM + 0.17, z);
+    g.add(barX, barZ);
+  }
+
+  return tagPart(g, {
+    title: 'Móng cột sắt BTCT có bu lông neo (M-CS)',
+    code: 'M-CS',
+    specs: 'KT: 1800×1800×1900mm | BT M150: 2,35m³ | BT lót M100: 0,40m³ | Cốt thép: 165kg | 8×Bulông neo M24×900',
+    category: 'Phần Xây dựng — Móng cột sắt',
+  });
+}
+
+function createSteelTowerMBASupport(towerX, mbaX, yMba, mbaDims, halfWAtMba, halfWAtBrace, mats) {
+  // Đúng kết cấu bản vẽ mẫu TBA-130 (XĐMBA-CS): 2×U160 L=2200 ôm mặt trụ sắt + 2×U80 đỡ MBA + 2×L70x70x7 thanh chống xiên vào thân trụ (KHÔNG có TC-MBA đứng xuống đất)
+  const g = new THREE.Group();
+  const beamLen = 2.20;
+  const beamStartX = towerX - halfWAtMba - 0.12;
+  const beamCenterX = beamStartX + beamLen / 2;
+  const beamHalfZ = Math.max(0.36, halfWAtMba + 0.05);
+
+  for (const s of [-1, 1]) {
+    // 2 dầm chính U160x68-5,0 (L=2200)
+    const uBeam = new THREE.Mesh(new THREE.BoxGeometry(beamLen, 0.16, 0.072), mats.galvSteel);
+    uBeam.position.set(beamCenterX, yMba - 0.08, s * beamHalfZ);
+    g.add(uBeam);
+
+    // 2 thanh chống xiên L70x70x7 (L=2680) chống từ đầu dầm U160 về thân trụ sắt ở cao trình thấp hơn ~1,1m
+    const pTop = new THREE.Vector3(beamStartX + beamLen - 0.22, yMba - 0.14, s * beamHalfZ);
+    const pBot = new THREE.Vector3(towerX + halfWAtBrace, yMba - 1.15, s * (halfWAtBrace + 0.02));
+    g.add(createSteelStrut(pTop, pBot, 0.068, mats.galvSteel));
+
+    // Cùm siết thanh chống vào trụ sắt (L70x70x7)
+    const lowerClamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, (halfWAtBrace + 0.12) * 2), mats.darkSteel);
+    lowerClamp.position.set(towerX + halfWAtBrace + 0.02, yMba - 1.15, 0);
+    g.add(lowerClamp);
+  }
+
+  // 2 thanh đỡ chân đế MBA U80x40-4,5 (L=800) đặt ngang trên dầm chính
+  for (const dx of [-mbaDims.l * 0.28, mbaDims.l * 0.28]) {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, beamHalfZ * 2 + 0.12), mats.galvSteel);
+    seat.position.set(mbaX + dx, yMba + 0.02, 0);
+    g.add(seat);
+  }
+
+  // Thanh cùm ôm lưng trụ sắt (L70x70x7 L=260)
+  const rearClamp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, beamHalfZ * 2 + 0.14), mats.darkSteel);
+  rearClamp.position.set(towerX - halfWAtMba - 0.04, yMba - 0.08, 0);
+  g.add(rearClamp);
+
+  return tagPart(g, {
+    title: 'Xà đỡ MBA cột sắt (XĐMBA-CS — TBA-130)',
+    code: 'TBA-130 / XĐMBA-CS',
+    specs: '2×U160×68-5,0 (L=2200) + 2×U80 đỡ MBA + 2×L70×70×7 chống xiên vào thân trụ sắt | KL mạ kẽm: 164,50 kg',
+    category: 'Phần Xây dựng — Xà đỡ MBA cột sắt',
+  });
+}
+
 function createPoleFoundation(x, z, fndType, buriedM, mats) {
   const g = new THREE.Group();
   const isDouble = fndType === 'MTD-5';
@@ -1803,16 +1982,103 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     root.add(lvCab.group);
     animRefs.cabinetDoorPivots.push(lvCab.leftPivot, lvCab.rightPivot);
 
-  } else if (stype === 'treo_1cot' || stype === 'treo_cot_sat') {
-    // Trạm treo trên 1 cột đơn BTLT hoặc Cột sắt
+  } else if (stype === 'treo_cot_sat') {
+    // TRẠM TREO TRỤ SẮT HOÀN CHỈNH (ĐÚNG MẪU TBA-127, TBA-130, TBA-131, TBA-132, TBA-133)
+    mainPoleX = 0;
+    const towerBotW = (g.pole_bot_r_m || 0.475) * 2; // 0.95m (khớp TBA-130)
+    const towerTopW = (g.pole_top_r_m || 0.22) * 2;  // 0.44m
+    const towerH = Math.max(g.pole_above_m || 10.0, 8.0);
+    const halfWAt = (y) => THREE.MathUtils.lerp(towerBotW / 2, towerTopW / 2, THREE.MathUtils.clamp((y - 0.25) / Math.max(1, towerH - 0.25), 0, 1));
+
+    mbaX = 1.18;
+    const phaseXs = [mbaX - 0.46, mbaX + 0.0, mbaX + 0.46];
+
+    // 1) Trụ sắt giàn thép mạ kẽm + Móng bu lông neo M-CS (KHÔNG cột BTLT, KHÔNG TC-MBA)
+    root.add(createLatticeSteelTower(0, 0, towerH, towerBotW, towerTopW, mats, {
+      title: `Trụ sắt giàn thép mạ kẽm (${g.pole_code || inp.pole_type})`,
+      code: g.pole_code || inp.pole_type,
+      specs: `Cao ${g.pole_length_m}m | Chân ${Math.round(towerBotW * 1000)}mm → Đỉnh ${Math.round(towerTopW * 1000)}mm | 4 thanh biên thép góc + giằng chéo chữ X | Móng M-CS 8×M24`,
+      category: 'Kết cấu trụ sắt giàn thép',
+    }));
+    root.add(createSteelTowerFoundation(0, 0, towerBotW, mats));
+
+    // 2) Đỉnh trụ sắt: Xà đường dây trung áp ĐZ22/35kV
+    const topC = createTopLineCrossarm(0, towerH - 0.12, 0, g.top_crossarm, elec.voltage_hv_kv, mats, true);
+    root.add(topC.group);
+    topWirePoints = topC.wirePoints;
+
+    // 3) Tầng trên (elev_fco_m, mẫu +9,0m): Xà FCO-CS (TBA-133: 2×L70x70x7 L=2500 + 3 tấm bắt FCO-CSV)
+    const fcoHw = halfWAt(g.elev_fco_m);
+    const fcoClampG = new THREE.Group();
+    const fcoClampL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, (fcoHw + 0.14) * 2), mats.galvSteel);
+    fcoClampL.position.set(-fcoHw - 0.04, g.elev_fco_m, 0);
+    const fcoClampR = fcoClampL.clone();
+    fcoClampR.position.x = fcoHw + 0.04;
+    fcoClampG.add(fcoClampL, fcoClampR);
+    root.add(fcoClampG);
+
+    const fcoRes = createFCOCrossarm(0, g.elev_fco_m, 0, elec, mats, fcoClosed, { phaseXs, spanBeamWidth: 2.50 });
+    root.add(fcoRes.group);
+    fcoTopPoints = fcoRes.fcoTops;
+    fcoBotPoints = fcoRes.fcoBots;
+    animRefs.fcoFusePivots.push(...fcoRes.fusePivots);
+
+    // Nếu CSV đặt trên xà (không gắn nắp MBA): gắn 3 chống sét van cạnh FCO trên tấm bắt FCO-CSV (TBA-133)
+    if (laMount !== 'mba_lid') {
+      const laRes = createLACrossarm(0, g.elev_fco_m - 0.04, -0.34, elec, mats, { phaseXs, withPinInsulators: false, spanBeamWidth: 2.10 });
+      root.add(laRes.group);
+      laTopPoints = laRes.laTops;
+    }
+
+    // 4) Tầng giữa (elev_la_m, mẫu +7,5m): Xà đỡ sứ trung gian XĐSTG-CS (TBA-132: L70x70x7 L=2000 + cùm L=940)
+    const stgRes = createPinGuideCrossarm(0, g.elev_la_m, 0, phaseXs, 'TBA-132 / XĐSTG-CS', 'Xà đỡ sứ trung gian cột sắt (L70x70x7 L=2000)', elec.voltage_hv_kv, mats, -halfWAt(g.elev_la_m) - 0.15);
+    root.add(stgRes.group);
+    midPinPoints = stgRes.pinTops;
+    pinTopPoints = stgRes.pinTops;
+
+    // 5) Tầng MBA (+4,0m): Xà đỡ MBA cột sắt XĐMBA-CS (TBA-130) + Máy biến áp 3 pha (+ TĐ-CSV nắp MBA nếu laMount==='mba_lid')
+    root.add(createSteelTowerMBASupport(0, mbaX, g.elev_mba_m, g.mba_dims_m, halfWAt(g.elev_mba_m), halfWAt(g.elev_mba_m - 1.15), mats));
+    const mbaRes = createTransformer3D(mbaX, g.elev_mba_m, 0, g.mba_dims_m, elec, mats, { thermalMode, loadPct: result.load_summary.load_pct, laMount });
+    root.add(mbaRes.group);
+    hvTargetPoints = mbaRes.hvPoints;
+    lvStartPoints = mbaRes.lvPoints;
+
+    // 6) Tầng tủ hạ thế (+1,5m): Xà đỡ tủ cột sắt (TBA-131: 2×L70x70x7 L=1500 ôm trụ) + Tủ hạ áp đặt mặt đối diện (-X)
+    const cabHw = halfWAt(g.elev_cab_m + g.cabinet_dims_m.h * 0.5);
+    cabPos.set(-(cabHw + g.cabinet_dims_m.d * 0.5 + 0.18), g.elev_cab_m, 0.0);
+    const cabArmG = new THREE.Group();
+    for (const by of [cabPos.y + 0.24, cabPos.y + g.cabinet_dims_m.h - 0.34]) {
+      const armFront = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 1.48), mats.galvSteel);
+      armFront.position.set(-cabHw - 0.06, by, 0);
+      const armBack = armFront.clone();
+      armBack.position.set(cabHw + 0.06, by, 0);
+      const sideClamp1 = new THREE.Mesh(new THREE.BoxGeometry((cabHw + 0.12) * 2, 0.065, 0.065), mats.galvSteel);
+      sideClamp1.position.set(0, by, cabHw + 0.05);
+      const sideClamp2 = sideClamp1.clone();
+      sideClamp2.position.z = -(cabHw + 0.05);
+      cabArmG.add(armFront, armBack, sideClamp1, sideClamp2);
+    }
+    root.add(tagPart(cabArmG, {
+      title: 'Xà đỡ tủ điện cột sắt (TBA-131)',
+      code: 'TBA-131',
+      specs: '2×L70×70×7 (L=1500) + 2×L70×70×7 cùm xà + tấm ốp -6×60 | KL mạ kẽm: 50,53 kg',
+      category: 'Phần Xây dựng — Giá đỡ tủ hạ áp cột sắt',
+    }));
+    const lvCab = createLVCabinet3D(cabPos.x, cabPos.y, cabPos.z, g.cabinet_dims_m, elec, g.outgoing_feeders, mats, doorOpen);
+    lvCab.group.rotation.y = -Math.PI / 2; // Quay mặt cửa tủ hướng ra ngoài (-X) thuận tiện thao tác
+    root.add(lvCab.group);
+    animRefs.cabinetDoorPivots.push(lvCab.leftPivot, lvCab.rightPivot);
+
+  } else if (stype === 'treo_1cot') {
+    // Trạm treo trên 1 cột đơn BTLT
     mainPoleX = 0;
     mbaX = 0.92;
     const phaseXs = [mbaX - 0.44, mbaX + 0.02, mbaX + 0.48];
 
     root.add(createBTLTPole(0, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
-      title: stype === 'treo_cot_sat' ? `Cột sắt (${inp.pole_type})` : `Cột BTLT đơn (${inp.pole_type})`, code: inp.pole_type,
+      title: `Cột BTLT đơn (${inp.pole_type})`, code: inp.pole_type,
       specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m = ${g.pole_above_m}m` : ''}, chôn ${g.pole_buried_m}m)`,
-      category: stype === 'treo_cot_sat' ? 'Kết cấu cột sắt' : 'Kết cấu cột BTLT',
+      category: 'Kết cấu cột BTLT',
     }, capOpts));
     root.add(createPoleFoundation(0, 0, 'MT-5', g.pole_buried_m, mats));
 
@@ -1985,14 +2251,16 @@ export function buildSubstationAssembly(result, mats, options = {}) {
 
   // 3. Hệ thống tiếp địa ngầm + dây lên tiếp địa CT-TBA
   root.add(createGroundingGrid3D(g.grounding_type, g.grounding_rods, mainPoleX, mats));
+  const gndOffX = stype === 'treo_cot_sat' ? -0.44 : -0.18;
+  const gndOffZ = stype === 'treo_cot_sat' ? -0.42 : -0.14;
   const gndPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.6, 8), mats.galvSteel);
-  gndPipe.position.set(mainPoleX - 0.18, 1.25, -0.14);
+  gndPipe.position.set(mainPoleX + gndOffX, 1.25, gndOffZ);
   const gndLead = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, g.elev_la_m, 8), mats.groundCopper);
-  gndLead.position.set(mainPoleX - 0.18, g.elev_la_m / 2, -0.14);
+  gndLead.position.set(mainPoleX + gndOffX, g.elev_la_m / 2, gndOffZ);
   root.add(gndPipe, gndLead);
 
-  // 4. Biển báo EVNCPC trên cột
-  root.add(createSignageSet(mainPoleX, 0, inp, mats));
+  // 4. Biển báo EVNCPC trên cột (gắn sát mặt trước khung trụ sắt nếu treo_cot_sat)
+  root.add(createSignageSet(mainPoleX, stype === 'treo_cot_sat' ? 0.24 : 0, inp, mats));
 
   // 5. ĐẤU DÂY TRUNG ÁP THỰC TẾ — HỖ TRỢ NHÁNH RẼ TỪ TRỤ ĐIỆN GẦN NHẤT (DỰNG TRỤ MỚI) HOẶC ĐI THẲNG TRÊN TUYẾN!
   const buildNearestPoleBranch3D = (tbaTargetPts, anchorX, anchorZ, alongZDir) => {
@@ -2234,6 +2502,67 @@ export function buildSubstationAssembly(result, mats, options = {}) {
         }
       }
     });
+  } else if (stype === 'treo_cot_sat' && topWirePoints.length >= 3) {
+    // Trạm treo trụ sắt (TBA-127): ĐZ22/35kV -> Xà FCO-CS (+9,0m) -> Xà XĐSTG-CS (+7,5m) -> Sứ trung áp MBA (+4,0m)
+    const lineSpan = 16;
+    if (g.has_approach_span) {
+      buildNearestPoleBranch3D(topWirePoints, topWirePoints[0].x, 0, false);
+    }
+    topWirePoints.forEach((pMid, idx) => {
+      let c2Curve = null;
+      if (!g.has_approach_span) {
+        const pLeft = new THREE.Vector3(-lineSpan, pMid.y + 0.18, pMid.z);
+        const pRight = new THREE.Vector3(lineSpan, pMid.y + 0.18, pMid.z);
+        const c1 = createCatenaryTube(pLeft, pMid, 0.48, 0.014, mats.bareAlu);
+        const c2 = createCatenaryTube(pMid, pRight, 0.48, 0.014, mats.bareAlu);
+        root.add(c1.mesh, c2.mesh);
+        animRefs.energyCurves.push(c1.curve);
+        c2Curve = c2.curve;
+      }
+
+      if (fcoTopPoints[idx] && fcoBotPoints[idx] && midPinPoints[idx] && hvTargetPoints[idx]) {
+        const phaseX = fcoTopPoints[idx].x;
+        const tapPt = c2Curve
+          ? c2Curve.getPoint(THREE.MathUtils.clamp((phaseX - pMid.x) / (lineSpan - pMid.x), 0.01, 0.5))
+          : pMid.clone();
+        const tapClamp = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), mats.redCap);
+        tapClamp.position.copy(tapPt);
+        root.add(tapClamp);
+
+        const toFco = createSmoothCable([
+          tapPt.clone(),
+          new THREE.Vector3(phaseX, (tapPt.y + fcoTopPoints[idx].y) / 2, 0.34),
+          fcoTopPoints[idx].clone(),
+        ], 0.013, mats.hvCable);
+        const fcoToStg = createSmoothCable([
+          fcoBotPoints[idx].clone(),
+          new THREE.Vector3(phaseX, (fcoBotPoints[idx].y + midPinPoints[idx].y) / 2, 0.30),
+          midPinPoints[idx].clone(),
+        ], 0.014, mats.hvCable);
+        const stgToMba = createSmoothCable([
+          midPinPoints[idx].clone(),
+          new THREE.Vector3(
+            THREE.MathUtils.lerp(midPinPoints[idx].x, hvTargetPoints[idx].x, 0.5),
+            THREE.MathUtils.lerp(midPinPoints[idx].y, hvTargetPoints[idx].y, 0.52),
+            0.22
+          ),
+          hvTargetPoints[idx].clone(),
+        ], 0.014, mats.hvCable);
+
+        root.add(toFco.mesh, fcoToStg.mesh, stgToMba.mesh);
+        animRefs.energyCurves.push(toFco.curve);
+        if (fcoClosed) animRefs.energyCurves.push(fcoToStg.curve, stgToMba.curve);
+
+        if (laTopPoints[idx]) {
+          const laTap = createSmoothCable([
+            fcoBotPoints[idx].clone(),
+            new THREE.Vector3(phaseX, fcoBotPoints[idx].y - 0.12, (fcoBotPoints[idx].z + laTopPoints[idx].z) / 2),
+            laTopPoints[idx].clone(),
+          ], 0.012, mats.hvCable);
+          root.add(laTap.mesh);
+        }
+      }
+    });
   } else if (topWirePoints.length >= 3) {
     // Trạm treo 1 cột / 2 cột hình II / Kiosk: Đường dây đi thẳng qua hoặc đấu nhánh rẽ từ trụ gần nhất
     const lineSpan = 16;
@@ -2399,7 +2728,11 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     { y: g.elev_mba_m + g.mba_dims_m.h / 2, label: `+${g.elev_mba_m.toFixed(2)}m MBA ${elec.mba_kva}kVA${laMount === 'mba_lid' ? ' + TĐ-CSV' : ''}`, col: '#22c55e' },
     { y: g.elev_cab_m + g.cabinet_dims_m.h / 2, label: `+${g.elev_cab_m.toFixed(2)}m Tủ hạ áp AT-${elec.mccb_a}A`, col: '#a855f7' },
     { y: 0.12, label: `±0.00m Mặt đất tự nhiên`, col: '#cbd5e1' },
-    { y: -g.pole_buried_m, label: `-${g.pole_buried_m.toFixed(2)}m Đáy móng ${g.foundation_type}`, col: '#94a3b8' },
+    (() => {
+      const fndDepthM = g.pole_buried_m > 0 ? g.pole_buried_m : ((result.structural?.foundation_spec?.depth_mm || 1900) / 1000);
+      const fndCodeLbl = result.structural?.foundation_spec?.code || g.foundation_type;
+      return { y: -fndDepthM, label: `-${fndDepthM.toFixed(2)}m Đáy móng ${fndCodeLbl}`, col: '#94a3b8' };
+    })(),
   ];
   const verticalDimG = animRefs.verticalDimGroup;
   const tickAnchorX = stype === 'treo_2cot_hinh2' ? mainPoleX - (g.pole_spacing_m || 0) : mainPoleX;

@@ -832,6 +832,19 @@
       "mtc": "M102.0105",
       "mtc_q": 0.12
     },
+    "LD_COT_THEP": {
+      "section": "TT36",
+      "code": "3.02.30.111",
+      "name": "Lắp dựng cột thép hình / giàn thép mạ kẽm TBA bằng cần trục (ĐM36)",
+      "unit": "tấn",
+      "vlp": 85000,
+      "nc1": "NCXD-N04-TT37",
+      "nc1_q": 6.45,
+      "nc2": null,
+      "nc2_q": 0.0,
+      "mtc": "M102.0105",
+      "mtc_q": 0.38
+    },
     "LD_XA_THEP": {
       "section": "TT36",
       "code": "3.06.15.001",

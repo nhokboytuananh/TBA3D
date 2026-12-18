@@ -436,9 +436,13 @@ def select_sample_drawings(
             "key": "pl_foundation",
             "kind": "supplemental",
             "no": "PL-04",
-            "title": "MÓNG CỘT BTLT MT-5 / MTD-5 (TỜ BỔ SUNG CHƯƠNG TRÌNH)",
-            "short_label": "PL-04: Móng cột BTLT",
-            "scale": "1:20",
+            "title": (
+                "MÓNG CỘT SẮT BTCT BU LÔNG NEO M-CS (TỜ BỔ SUNG CHƯƠNG TRÌNH)"
+                if station_type == "treo_cot_sat"
+                else "MÓNG CỘT BTLT MT-5 / MTD-5 (TỜ BỔ SUNG CHƯƠNG TRÌNH)"
+            ),
+            "short_label": "PL-04: Móng cột sắt" if station_type == "treo_cot_sat" else "PL-04: Móng cột BTLT",
+            "scale": "1:25",
             "group": "supplemental",
         },
     ]

@@ -2027,14 +2027,21 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
   const W = 1320, H = 840;
   const isDouble = fnd.code === 'MTD-5';
   const isKiosk = fnd.code === 'BT-KIOSK';
+  const isSteelFnd = fnd.code === 'M-CS';
   const is16m = g.station_type === 'treo_cot_doi_ngang_16m';
-  const buriedMm = Math.round(g.pole_buried_m * 1000);
+  const hasTcFnd = (result.sample_drawings?.selected_sample_ids || []).includes('TBA-129');
+  const buriedMm = isSteelFnd ? (fnd.depth_mm || 1900) : Math.max(1200, Math.round((g.pole_buried_m || 2.0) * 1000));
 
   const rebarRows = isKiosk ? [
     ['1', 'Thép lưới đáy bệ móng (phương X)', 'Ø12 - CB300', '4100', '22', '3,64', '80,08'],
     ['2', 'Thép lưới đáy bệ móng (phương Y)', 'Ø12 - CB300', '2700', '30', '2,40', '72,00'],
     ['3', 'Thép lưới trên + thành hố thu dầu', 'Ø12 - CB300', '3800', '42', '3,38', '141,96'],
     ['4', 'Thép đai & thép cấu tạo góc', 'Ø8 - CB240', '1650', '140', '0,65', '91,00'],
+  ] : isSteelFnd ? [
+    ['1', 'Thép lưới đáy móng (2 phương X, Y)', 'Ø14 - CB300', '1720', '24', '2,08', '49,92'],
+    ['2', 'Thép dọc cổ móng trụ vuông', 'Ø16 - CB300', '2050', '16', '3,24', '51,84'],
+    ['3', 'Thép đai gia cường cổ móng (@150)', 'Ø8 - CB240', '4100', '14', '1,62', '22,68'],
+    ['4', 'Bu lông neo chân trụ sắt + bản mã', '8×M24 - 5.6', '900', '8', '5,07', '40,56'],
   ] : isDouble ? [
     ['1', 'Thép chủ chịu lực đáy móng (dọc)', 'Ø12 - CB300', '3250', '11', '2,89', '31,79'],
     ['2', 'Thép phân bố đáy móng (ngang)', 'Ø10 - CB240', '2050', '18', '1,26', '22,68'],
@@ -2114,6 +2121,14 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
             `).join('')}
             <rect x="${planCx - collarW / 2}" y="${blockTopY - collarH}" width="${collarW}" height="${collarH}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.3"/>
             <rect x="${planCx - collarW / 2}" y="${blockTopY - collarH}" width="${collarW}" height="${collarH}" fill="url(#concHatch)"/>
+          ` : isSteelFnd ? `
+            <!-- Cổ móng BTCT nổi +0.25m + bản mã chân trụ sắt + 8 bu lông neo M24 -->
+            <rect x="${planCx - fndLpx * 0.34}" y="${gLineY - 18}" width="${fndLpx * 0.68}" height="${blockTopY - (gLineY - 18)}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.4"/>
+            <rect x="${planCx - fndLpx * 0.34}" y="${gLineY - 18}" width="${fndLpx * 0.68}" height="${blockTopY - (gLineY - 18)}" fill="url(#concHatch)"/>
+            <rect x="${planCx - fndLpx * 0.30}" y="${gLineY - 24}" width="${fndLpx * 0.60}" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.3"/>
+            <line x1="${planCx - fndLpx * 0.24}" y1="${gLineY - 30}" x2="${planCx - fndLpx * 0.24}" y2="${gLineY + 46}" stroke="${p.hvRed}" stroke-width="1.6"/>
+            <line x1="${planCx + fndLpx * 0.24}" y1="${gLineY - 30}" x2="${planCx + fndLpx * 0.24}" y2="${gLineY + 46}" stroke="${p.hvRed}" stroke-width="1.6"/>
+            <text x="${planCx}" y="${gLineY - 34}" fill="${p.ink}" font-size="8.0" font-weight="800" text-anchor="middle">Bản mã chân trụ + 8×M24×900</text>
           ` : `
             <polygon points="${planCx - poleTopRpx},26 ${planCx + poleTopRpx},26 ${planCx + poleRpx},${botY - 12} ${planCx - poleRpx},${botY - 12}" fill="${p.poleFill}" stroke="${p.ink}" stroke-width="1.4"/>
             <rect x="${planCx - collarW / 2}" y="${blockTopY - collarH}" width="${collarW}" height="${collarH}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.3"/>
@@ -2127,7 +2142,7 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
           ` : ''}
           <rect x="${fndLeftX - leanOffPx}" y="${botY}" width="${fndLpx + leanOffPx * 2}" height="${Math.max(9, 100 * sFnd)}" fill="url(#leanHatch)" stroke="${p.ink}" stroke-width="1.1"/>
 
-          <text x="${fndRightX + 18}" y="${blockTopY - 8}" fill="${p.ink}" font-size="8.8" font-weight="700">BT chèn M200</text>
+          <text x="${fndRightX + 18}" y="${blockTopY - 8}" fill="${p.ink}" font-size="8.8" font-weight="700">${isSteelFnd ? 'Cổ móng M150' : 'BT chèn M200'}</text>
           <text x="${fndRightX + 18}" y="${blockTopY + 14}" fill="${p.ink}" font-size="8.8" font-weight="700">BT móng M150</text>
           <text x="${fndRightX + 18}" y="${botY + 8}" fill="${p.ink}" font-size="8.8" font-weight="700">BT lót M100</text>
 
@@ -2135,7 +2150,7 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
           ${!isKiosk ? `
             ${svgDimV(fndLeftX - 18, blockTopY, botY, `${isDouble ? 450 : 450}`, p, -6, p.dimCyan, 7.6)}
             <text x="${fndLeftX - 24}" y="${botY + 8}" fill="${p.inkMuted}" font-size="7.6" text-anchor="end">lót 100</text>
-            <text x="${planCx + poleTopRpx + 14}" y="${Math.max(42, gLineY - 18)}" fill="${p.ink}" font-size="8.0" font-weight="700" text-anchor="start">Øđáy=${poleBotDiaMm}mm</text>
+            ${!isSteelFnd ? `<text x="${planCx + poleTopRpx + 14}" y="${Math.max(42, gLineY - 18)}" fill="${p.ink}" font-size="8.0" font-weight="700" text-anchor="start">Øđáy=${poleBotDiaMm}mm</text>` : ''}
           ` : ''}
           ${svgDimH(fndLeftX, fndRightX, botY + 26, `L = ${fnd.length_mm} mm`, p, 12)}
         `;
@@ -2187,6 +2202,16 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
             ${svgDimH(planCx - halfSpPx, planCx + halfSpPx, planCy - colH / 2 - 12, `Tim 2 cột = ${poleSpMm}`, p, -4, p.dimCyan, 8.6)}
             <rect x="${planCx + halfSpPx + poleRpx - 6}" y="${planCy + colH / 2 + 4}" width="66" height="14" rx="2" fill="${p.bg}" opacity="0.92"/>
             ${svgDimH(planCx + halfSpPx + poleRpx, fndRightX, planCy + colH / 2 + 12, `a_bv=${coverMm}mm`, p, 11, covCol, 8.2)}
+          ` : isSteelFnd ? `
+            <!-- Mặt bằng cổ móng vuông BTCT + bản mã chân trụ sắt 950×950 + 8 bu lông neo M24 -->
+            <rect x="${planCx - fndLpx * 0.34}" y="${planCy - fndWpx * 0.34}" width="${fndLpx * 0.68}" height="${fndWpx * 0.68}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.35" opacity="0.90"/>
+            <rect x="${planCx - fndLpx * 0.27}" y="${planCy - fndWpx * 0.27}" width="${fndLpx * 0.54}" height="${fndWpx * 0.54}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.25"/>
+            <line x1="${planCx - fndLpx * 0.27}" y1="${planCy - fndWpx * 0.27}" x2="${planCx + fndLpx * 0.27}" y2="${planCy + fndWpx * 0.27}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+            <line x1="${planCx + fndLpx * 0.27}" y1="${planCy - fndWpx * 0.27}" x2="${planCx - fndLpx * 0.27}" y2="${planCy + fndWpx * 0.27}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+            ${[[-0.24,-0.24],[-0.08,-0.24],[0.08,-0.24],[0.24,-0.24],[-0.24,0.24],[-0.08,0.24],[0.08,0.24],[0.24,0.24]].map(([bx,by]) =>
+              `<circle cx="${(planCx + fndLpx * bx).toFixed(1)}" cy="${(planCy + fndWpx * by).toFixed(1)}" r="2.6" fill="${p.hvRed}" stroke="${p.ink}" stroke-width="0.7"/>`
+            ).join('')}
+            <text x="${planCx}" y="${planCy + 3}" fill="${p.ink}" font-size="8.2" font-weight="800" text-anchor="middle">8×M24 (M-CS)</text>
           ` : `
             <rect x="${planCx - colW / 2}" y="${planCy - colH / 2}" width="${colW}" height="${colH}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.2" opacity="0.88"/>
             <circle cx="${planCx}" cy="${planCy}" r="${poleRpx}" fill="${p.poleFill}" stroke="${p.ink}" stroke-width="1.7"/>
@@ -2202,9 +2227,10 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
     </g>
 
     <!-- =============================================================== -->
-    <!-- 3. MÓNG THANH CHỐNG MBA (ĐÚNG TỈ LỆ 1100×500 = 2.2:1 hay 600×600) -->
+    <!-- 3. MÓNG THANH CHỐNG MBA (CHỈ KHI CÓ TBA-129) HOẶC BU LÔNG NEO M-CS -->
     <!-- =============================================================== -->
     <g transform="translate(526, 76)">
+      ${hasTcFnd ? `
       <text x="0" y="12" fill="${p.dimCyan}" font-size="11.2" font-weight="800">3. MÓNG THANH CHỐNG MBA</text>
       <text x="0" y="27" fill="${p.inkMuted}" font-size="8.8">KT ${tcDim}×900 | BT M150 (${tcConc}m³)</text>
       <text x="0" y="39" fill="${p.inkMuted}" font-size="8.6">${tcBolt}</text>
@@ -2247,21 +2273,43 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
           </text>
         `;
       })()}
+      ` : isSteelFnd ? `
+      <text x="0" y="12" fill="${p.dimCyan}" font-size="11.0" font-weight="800">3. CỤM BU LÔNG NEO TRỤ SẮT</text>
+      <text x="0" y="27" fill="${p.inkMuted}" font-size="8.6">8×M24×900 (Cấp bền 5.6) + Bản mã</text>
+      <text x="0" y="39" fill="${p.inkMuted}" font-size="8.4">Không dùng móng TC-MBA (TBA-129)</text>
+      <g transform="translate(36, 66)">
+        <rect x="0" y="18" width="150" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.2"/>
+        <text x="75" y="11" fill="${p.ink}" font-size="8.0" font-weight="700" text-anchor="middle">Bản mã chân trụ -20mm (950×950)</text>
+        <path d="M 38,6 L 38,140 Q 38,154 52,154 L 68,154" fill="none" stroke="${p.hvRed}" stroke-width="2.4"/>
+        <path d="M 112,6 L 112,140 Q 112,154 98,154 L 82,154" fill="none" stroke="${p.hvRed}" stroke-width="2.4"/>
+        <rect x="31" y="12" width="14" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.9"/>
+        <rect x="105" y="12" width="14" height="6" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="0.9"/>
+        ${svgDimV(14, 18, 154, 'L = 900', p, -6, p.dimCyan, 7.8)}
+        ${svgDimH(38, 112, 174, 'Tâm bu lông (8×M24)', p, 10, p.dimCyan, 7.6)}
+      </g>
+      <text x="112" y="278" fill="${p.ink}" font-size="8.2" font-weight="700" text-anchor="middle">Mạ kẽm phần ren nổi ≥ 150mm</text>
+      <text x="112" y="294" fill="${p.inkMuted}" font-size="8.0" text-anchor="middle">Lắp dưỡng định vị trước khi đổ BT M150</text>
+      ` : `
+      <text x="0" y="12" fill="${p.dimCyan}" font-size="11.0" font-weight="800">3. GHI CHÚ MÓNG PHỤ</text>
+      <text x="0" y="34" fill="${p.inkMuted}" font-size="8.6">Cấu hình trạm hiện tại không sử dụng</text>
+      <text x="0" y="49" fill="${p.inkMuted}" font-size="8.6">thanh chống MBA đứng (TBA-101) nên</text>
+      <text x="0" y="64" fill="${p.inkMuted}" font-size="8.6">không phát sinh móng TC-MBA (TBA-129).</text>
+      `}
 
       <!-- Section 3B: Bent/Hooked Rebar Shapes & Spacing a -->
       <g transform="translate(0, 396)">
         <rect x="0" y="0" width="232" height="202" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="0.9"/>
         <text x="116" y="16" fill="${p.dimCyan}" font-size="9.2" font-weight="800" text-anchor="middle">CHI TIẾT UỐN CỐT THÉP &amp; a</text>
         <!-- Thanh số 1: Main longitudinal hooked bar (135 deg hook = 10d) -->
-        <text x="12" y="36" fill="${p.ink}" font-size="8.1" font-weight="700">① Thép chủ đáy (${isKiosk || isDouble ? 'Ø12 CB300' : 'Ø10 CB240'}) a=150mm:</text>
+        <text x="12" y="36" fill="${p.ink}" font-size="8.1" font-weight="700">① Thép chủ đáy (${isSteelFnd ? 'Ø14 CB300' : (isKiosk || isDouble ? 'Ø12 CB300' : 'Ø10 CB240')}) a=150mm:</text>
         <polyline points="26,52 26,68 206,68 206,52" fill="none" stroke="${p.hvRed}" stroke-width="2.2"/>
         <line x1="26" y1="52" x2="36" y2="60" stroke="${p.hvRed}" stroke-width="1.6"/>
         <line x1="206" y1="52" x2="196" y2="60" stroke="${p.hvRed}" stroke-width="1.6"/>
-        ${svgDimH(26, 206, 80, `L = ${isKiosk ? '4100' : (isDouble ? '3250' : '2080')} mm (móc 10d)`, p, 10, p.dimCyan, 7.6)}
+        ${svgDimH(26, 206, 80, `L = ${isSteelFnd ? '1720' : (isKiosk ? '4100' : (isDouble ? '3250' : '2080'))} mm (móc 10d)`, p, 10, p.dimCyan, 7.6)}
         <!-- Thanh số 2: Cross distribution bar -->
-        <text x="12" y="106" fill="${p.ink}" font-size="8.1" font-weight="700">② Thép phân bố (${isKiosk ? 'Ø12' : 'Ø10'}) a=150–200mm:</text>
+        <text x="12" y="106" fill="${p.ink}" font-size="8.1" font-weight="700">② ${isSteelFnd ? 'Thép dọc cổ móng (Ø16 CB300)' : `Thép phân bố (${isKiosk ? 'Ø12' : 'Ø10'}) a=150–200mm`}:</text>
         <polyline points="42,118 42,130 190,130 190,118" fill="none" stroke="${p.lvBlue}" stroke-width="2.0"/>
-        ${svgDimH(42, 190, 141, `L = ${isKiosk ? '2700' : (isDouble ? '2050' : '1480')} mm`, p, 10, p.dimCyan, 7.6)}
+        ${svgDimH(42, 190, 141, `L = ${isSteelFnd ? '2050' : (isKiosk ? '2700' : (isDouble ? '2050' : '1480'))} mm`, p, 10, p.dimCyan, 7.6)}
         <!-- Thanh số 3: Closed stirrup Ø8 -->
         <text x="12" y="164" fill="${p.ink}" font-size="8.1" font-weight="700">③ Đai cổ móng (Ø8 CB240) a=150mm:</text>
         <rect x="64" y="171" width="104" height="22" rx="3" fill="none" stroke="${p.gndGreen}" stroke-width="1.8"/>
@@ -2314,7 +2362,7 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
           ['1', `Bê tông đúc móng ${fnd.code} mác M150 đá 2×4`, 'm³', String(fnd.bt_mong_m3)],
           ['2', `Bê tông lót đáy móng ${fnd.code} mác M100 đá 4×6`, 'm³', String(fnd.bt_lot_m3)],
           ['3', `Bê tông chèn gốc cột mác M200 đá 1×2`, 'm³', String(fnd.bt_chen_m3 || 0)],
-          ['4', `Bê tông móng thanh chống MBA (M150 đá 2×4)`, 'm³', isKiosk ? '0' : tcConc],
+          ['4', `Bê tông móng thanh chống MBA (M150 đá 2×4)`, 'm³', hasTcFnd ? tcConc : '0'],
           ['5', `Tổng bê tông móng toàn trạm (theo số lượng cột)`, 'm³', String(st.total_concrete_m3)],
           ['6', `Đào đất hố móng (cấp đất II–III) & đắp đầm chặt`, 'm³', String(fnd.excavation_m3)],
         ].map((r, idx) => {
@@ -2333,7 +2381,7 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
 
     ${svgNotesBox(42, 690, 686, 'GHI CHÚ THI CÔNG MÓNG & CỐT THÉP (B15/M150 · CB300 · TCVN 1651:2018):', STD_NOTES_FOUNDATION, p, 98, 8.1).svg}
 
-    ${cadTitleBlock(inp, `MẶT BẰNG & MẶT CẮT MÓNG CỘT (${fnd.code}) & MÓNG TC-MBA`, 'PL-04', '1:25', p, W, H)}
+    ${cadTitleBlock(inp, hasTcFnd ? `MẶT BẰNG & MẶT CẮT MÓNG CỘT (${fnd.code}) & MÓNG TC-MBA` : `MẶT BẰNG & MẶT CẮT MÓNG CỘT (${fnd.code})`, 'PL-04', '1:25', p, W, H)}
   </svg>`;
 }
 
@@ -2416,7 +2464,7 @@ function renderBomSingleSheet(result, paperTheme, sectionKind) {
       <rect x="0" y="0" width="690" height="122" fill="${p.tblAltBg}" stroke="${p.frame}" stroke-width="1.1"/>
       <text x="14" y="20" fill="${p.dimCyan}" font-weight="800">TỔNG HỢP CHỈ TIÊU KHỐI LƯỢNG &amp; DỰ TOÁN (ĐỒNG BỘ 100% VỚI CATALOG MẪU &amp; DỰ TOÁN):</text>
       <text x="14" y="42">• Tổng thép mạ kẽm (Xà &amp; dây TĐ cột ${st.crossarm_steel_kg ?? st.total_steel_galv_kg} kg + TĐ ngầm ${st.grounding_steel_kg ?? 0} kg): <tspan fill="${p.lvBlue}" font-weight="800">${st.total_steel_galv_kg} kg</tspan></text>
-      <text x="14" y="61">• Tổng khối lượng bê tông móng cột &amp; móng TC-MBA (TBA-129): <tspan fill="${p.lvBlue}" font-weight="800">${st.total_concrete_m3} m³</tspan> (Móng ${esc(st.foundation_spec?.code || 'MT-5')})</text>
+      <text x="14" y="61">• Tổng khối lượng bê tông móng cột${(result.sample_drawings?.selected_sample_ids || []).includes('TBA-129') ? ' &amp; móng TC-MBA (TBA-129)' : ''}: <tspan fill="${p.lvBlue}" font-weight="800">${st.total_concrete_m3} m³</tspan> (Móng ${esc(st.foundation_spec?.code || 'MT-5')})</text>
       <text x="14" y="80">• Hệ thống tiếp địa (${esc(st.grounding.code || st.grounding.type)} — ${st.grounding.rod_count} cọc/giếng): <tspan fill="${st.grounding.passed ? p.gndGreen : p.hvRed}" font-weight="800">R_tđ = ${st.grounding.r_total_ohm} Ω (${st.grounding.passed ? 'ĐẠT' : 'CHƯA ĐẠT'})</tspan></text>
       <text x="14" y="99">• TMĐT áp dụng (Sau VAT): <tspan fill="${p.hvRed}" font-weight="800">${bg ? fmtVnd(bg.total_after_tax) + ' VNĐ' : '-'}</tspan> | Tiết kiệm tồn kho: ${fmtVnd(result.budget?.stock_savings || 0)} VNĐ</text>
       <text x="14" y="114" fill="${p.inkMuted}" font-size="8.1">Tờ bổ sung của chương trình (${sheetNo}) — Căn cứ định mức: ${esc(result.norm_meta?.short_doc || 'TT38/2026/TT-BXD')}.</text>

@@ -50,7 +50,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
       - Green (#006400): Cross-sheet formula links
     """
     import openpyxl
-    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side, Protection
     from openpyxl.utils import get_column_letter
     from .xlsx_cache import inject_cached_formula_values
 
@@ -80,9 +80,11 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
 
     FILL_NAVY = PatternFill("solid", fgColor="1B365D")
     FILL_SEC = PatternFill("solid", fgColor="DCE6F1")
-    FILL_TOT = PatternFill("solid", fgColor="FFF2CC")
+    FILL_TOT = PatternFill("solid", fgColor="FDE68A")
     FILL_ALT = PatternFill("solid", fgColor="F8FAFC")
-    FILL_INPUT = PatternFill("solid", fgColor="EFF6FF")
+    FILL_INPUT = PatternFill("solid", fgColor="FFF9C4")
+    PROT_UNLOCK = Protection(locked=False)
+    PROT_LOCK = Protection(locked=True)
 
     THIN = Side(border_style="thin", color="94A3B8")
     MED = Side(border_style="medium", color="1B365D")
@@ -153,7 +155,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_gia["A1"].font = F_TITLE
     ws_gia["A2"] = "=TDT!$A$4"
     ws_gia["A2"].font = F_LINK_B
-    ws_gia["A3"] = "Ghi chú: Các ô màu xanh dương là đơn giá gốc có thể chỉnh sửa; toàn bộ dự toán (MS-LD -> XD/TB -> Tong hop -> TDT) tự động cập nhật."
+    ws_gia["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (chữ xanh) là ô nhập đơn giá gốc (đã mở khóa) — sửa trực tiếp để toàn bộ dự toán (MS-LD → XD/TB → Tong hop → TDT) tự động tính lại."
     ws_gia["A3"].font = F_NOTE
     style_header_row(ws_gia, 5, ["STT", "Mã VTTB", "Tên Vật tư - Thiết bị", "ĐVT", "Đơn giá gốc (VNĐ)", "Phân loại", "Nguồn tham chiếu"])
 
@@ -237,6 +239,35 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         tlxa_row_map[arm["code"]] = tx_r
         tx_r += 1
     tx_last_cat = tx_r - 1
+
+    # Bổ sung các cấu kiện xà/giá đỡ theo Bộ bản vẽ mẫu 2026 (TBA-101..138) đang dùng trong cấu hình hiện tại
+    sample_steel_idx = 0
+    for it in bom["civil"]:
+        if it["unit"] == "Kg" and it["code"] not in tlxa_row_map and it["id"].startswith("civil_sample_"):
+            sample_steel_idx += 1
+            m_galv = float(it["qty"])
+            ws_tlxa.cell(tx_r, 1, f"M{sample_steel_idx}").alignment = AL_C
+            ws_tlxa.cell(tx_r, 2, it["name"]).alignment = AL_L
+            ws_tlxa.cell(tx_r, 3, it["code"]).alignment = AL_C
+            ws_tlxa.cell(tx_r, 4, "Kg").alignment = AL_C
+            c_raw = ws_tlxa.cell(tx_r, 5, m_galv)
+            c_raw.font = F_INPUT; c_raw.number_format = NUM_DEC; c_raw.alignment = AL_R
+            c_cut = ws_tlxa.cell(tx_r, 6, 0.0)
+            c_cut.font = F_INPUT; c_cut.number_format = NUM_DEC; c_cut.alignment = AL_R
+            c_galv = ws_tlxa.cell(tx_r, 7, f"=ROUND(E{tx_r}-F{tx_r},2)")
+            c_galv.font = F_BOLD; c_galv.number_format = NUM_DEC; c_galv.alignment = AL_R
+            ws_tlxa.cell(tx_r, 8, it.get("note", "Theo bộ bản vẽ mẫu 2026")).alignment = AL_L
+            c_mult = ws_tlxa.cell(tx_r, 9, 1)
+            c_mult.font = F_INPUT_B; c_mult.fill = FILL_INPUT; c_mult.alignment = AL_C; c_mult.number_format = "0"
+            c_used = ws_tlxa.cell(tx_r, 10, f"=ROUND(G{tx_r}*I{tx_r},2)")
+            c_used.font = F_BOLD; c_used.number_format = NUM_DEC; c_used.alignment = AL_R
+            for col in range(1, 11):
+                ws_tlxa.cell(tx_r, col).border = B_ALL
+                if col in (1, 2, 3, 4, 8):
+                    ws_tlxa.cell(tx_r, col).font = F_BOLD if col == 2 else F_NORM
+            tlxa_row_map[it["code"]] = tx_r
+            tlxa_galv_by_code[it["code"]] = m_galv
+            tx_r += 1
 
     # Chụp đầu cột nối dài ngọn (nếu được bật)
     r_tl_cap: Optional[int] = None
@@ -404,7 +435,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_msld["A1"].font = F_TITLE
     ws_msld["A2"] = "=TDT!$A$4"
     ws_msld["A2"].font = F_LINK_B
-    ws_msld["A3"] = 'Hướng dẫn: Đổi cột F giữa "Tồn kho" và "Mua mới" (màu xanh dương) hoặc chỉnh khối lượng cột E để tự động tính lại toàn bộ Dự toán & Nhân công lắp đặt!'
+    ws_msld["A3"] = 'Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E khối lượng, cột F "Tồn kho"/"Mua mới") là ô nhập thông số (đã mở khóa) — sửa trực tiếp để tự tính lại Dự toán & Nhân công; ô công thức không sửa trực tiếp.'
     ws_msld["A3"].font = F_NOTE
     style_header_row(ws_msld, 5, [
         "STT", "Mã hiệu", "Tên Vật tư - Thiết bị Điện", "ĐVT", "Khối lượng",
@@ -617,7 +648,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_nc["A1"].font = F_TITLE
     ws_nc["A2"] = "=TDT!$A$4"
     ws_nc["A2"].font = F_LINK_B
-    ws_nc["A3"] = "Ghi chú: Sửa đơn giá nhân công bình quân tại cột F (màu xanh dương) để tự động cập nhật May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> TDT -> PTKTTC."
+    ws_nc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E HCB, cột F Đơn giá NC, cột G HCB BQ) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT."
     ws_nc["A3"].font = F_NOTE
     style_header_row(ws_nc, 5, [
         "STT", "Mã nhân công", "Nhóm nhân công xây dựng & lắp đặt điện", "ĐVT",
@@ -658,7 +689,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_mtc["A1"].font = F_TITLE
     ws_mtc["A2"] = "=TDT!$A$4"
     ws_mtc["A2"].font = F_LINK_B
-    ws_mtc["A3"] = "Ghi chú: Cột H (Lương thợ lái máy) liên kết trực tiếp từ Sheet Nhan_cong; Cột G & I là nhiên liệu & khấu hao có thể chỉnh sửa."
+    ws_mtc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E, F, G nhiên liệu, I khấu hao) là ô nhập thông số; cột H (lương lái) & cột J (ĐG ca máy) là Ô CÔNG THỨC tự động tính lại (không sửa trực tiếp)."
     ws_mtc["A3"].font = F_NOTE
     style_header_row(ws_mtc, 5, [
         "STT", "Mã máy", "Tên máy thi công & thiết bị thí nghiệm", "ĐVT",
@@ -705,7 +736,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_dgld["A1"].font = F_TITLE
     ws_dgld["A2"] = "=TDT!$A$4"
     ws_dgld["A2"].font = F_LINK_B
-    ws_dgld["A3"] = "Ghi chú: Đơn giá Nhân công (G, I) liên kết từ Sheet Nhan_cong; Đơn giá Ca máy (L) liên kết từ Sheet May_TC; Tự động truyền sang DT_LapDat."
+    ws_dgld["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E VLP, F ĐM NC1, H ĐM NC2, K ĐM MTC) là ô nhập định mức; cột G, I, J, L, M, N là Ô CÔNG THỨC tự tính (không sửa trực tiếp)."
     ws_dgld["A3"].font = F_NOTE
     style_header_row(ws_dgld, 5, [
         "STT", "Mã hiệu ĐM", "Tên công tác lắp đặt / xây dựng / thí nghiệm", "ĐVT",
@@ -842,6 +873,9 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                     c_qty.font = F_LINK
                 elif ls == "civil" and lr in mong_row_map:
                     c_qty = ws_dtld.cell(dt_r, 5, f"='ctiet mong-tdia'!E{mong_row_map[lr]}"); c_qty.font = F_LINK
+                elif ls == "civil_steel_pole_tons" and "civil_poles" in mong_row_map:
+                    c_qty = ws_dtld.cell(dt_r, 5, f"=ROUND('ctiet mong-tdia'!E{mong_row_map['civil_poles']}*{struct['pole_spec']['mass_kg']/1000.0:.4f},3)")
+                    c_qty.font = F_LINK
                 elif ls == "civil_poles_sum":
                     pole_refs = [f"'ctiet mong-tdia'!E{mong_row_map[k]}" for k in ("civil_poles", "civil_approach_poles") if k in mong_row_map]
                     if pole_refs:
@@ -910,7 +944,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_vc["A1"].font = F_TITLE
     ws_vc["A2"] = "=TDT!$A$4"
     ws_vc["A2"].font = F_LINK_B
-    ws_vc["A3"] = "Ghi chú: Điều chỉnh Cự ly vận chuyển (cột E, km) hoặc đơn giá cước (F, G) để tự động cập nhật Chi phí vận chuyển trên Sheet XD & TB."
+    ws_vc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E cự ly km, F đơn giá cước, G bốc xếp) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H và chi phí vận chuyển trên XD & TB."
     ws_vc["A3"].font = F_NOTE
     style_header_row(ws_vc, 5, [
         "STT", "Nội dung vận chuyển vật tư - thiết bị", "Phương tiện vận chuyển",
@@ -1427,7 +1461,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
 
     # Helper / Parameters Block (Rows 60..80 — ZERO circular references!)
     ws_th.cell(60, 1, "TS").alignment = AL_C
-    ws_th.cell(60, 2, "THAM SỐ TÙY CHỌN & CƠ SỞ TÍNH KHÉP KÍN (Ô XANH CÓ THỂ CHỈNH — KHÔNG VÒNG LẶP EXCEL)").font = F_SEC
+    ws_th.cell(60, 2, "THAM SỐ TÙY CHỌN & CƠ SỞ TÍNH KHÉP KÍN (Ô NỀN VÀNG NHẠT ĐÃ MỞ KHÓA CHỈNH TRỰC TIẾP — Ô CÔNG THỨC TỰ TÍNH LẠI)").font = F_SEC
     ws_th.merge_cells(start_row=60, start_column=2, end_row=60, end_column=9)
     for col in range(1, 10):
         ws_th.cell(60, col).fill = FILL_SEC; ws_th.cell(60, col).border = B_ALL
@@ -1846,6 +1880,25 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         for h in range(24):
             lp_widths[get_column_letter(7 + h)] = 7.5
         setup_sheet(ws_lp, lp_widths)
+
+    # Universal post-pass across ALL sheets:
+    # - Keep every sheet UNPROTECTED (no password, no editing lock)
+    # - Unlock all editable input cells (F_INPUT / F_INPUT_B) + highlight pale yellow (#FFF9C4)
+    # - Keep all formula cells locked-flagged & clearly distinguished (never yellow input fill)
+    for ws in wb.worksheets:
+        ws.protection.sheet = False
+        ws.protection.selectLockedCells = False
+        ws.protection.selectUnlockedCells = False
+        for row in ws.iter_rows():
+            for cell in row:
+                v = cell.value
+                if isinstance(v, str) and v.startswith("="):
+                    cell.protection = PROT_LOCK
+                else:
+                    f_rgb = (cell.font.color.rgb or "") if (cell.font and cell.font.color and cell.font.color.type == "rgb") else ""
+                    if f_rgb.endswith("0000FF"):
+                        cell.protection = PROT_UNLOCK
+                        cell.fill = FILL_INPUT
 
     wb.calculation.calcMode = "auto"
     wb.calculation.fullCalcOnLoad = True

@@ -311,7 +311,93 @@ function renderArmFcoSheet(sheet, catalogMeta, inp, p) {
     );
   }
 
-  // ---- CANTILEVER VARIANTS: TBA-102 (Cột đôi), TBA-103/103A (Cột đơn), TBA-133 (Cột sắt), TBA-137 (Đôi dọc) ----
+  // ---- SPECIAL CASE: TBA-133 (XÀ FCO TBA CỘT SẮT — PDF p.41: Square Steel Tower 660mm + Twin L70 L=2500 (1) + 3×-80x8 L=950 FCO-CSV Plates (2) + Twin L70 L=780 Clamps (3)!) ----
+  if (variant === 'steel') {
+    const ax0 = 84, aw = 520, ay = 104;
+    const tCx = ax0 + aw / 2;
+    const tw = 64; // Square steel tower width (~660mm at FCO elevation)
+    const scA = aw / barLen;
+    const plateXs = [ax0 + aw * (560 / barLen), ax0 + aw * ((560 + 650) / barLen), ax0 + aw * ((560 + 650 + 650) / barLen)];
+    const leftSvg = `
+      <g font-family="'Segoe UI', Arial, sans-serif">
+        <!-- 1. Front Elevation: Square Lattice Steel Tower + Twin L70x70x7 L=2500 (1) + 3 Plates (2) + Clamps (3) -->
+        ${drawRealisticSteelTower(tCx, ay - 34, ay + 58, tw - 6, tw + 6, p, 4)}
+        <rect x="${ax0}" y="${ay}" width="${aw}" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+        <line x1="${ax0}" y1="${ay + 3.5}" x2="${ax0 + aw}" y2="${ay + 3.5}" stroke="${p.ink}" stroke-width="0.65"/>
+        <!-- Rear clamp bar (3) & bolts (4) straddling tower legs -->
+        <rect x="${tCx - tw / 2 - 12}" y="${ay - 3}" width="12" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        <rect x="${tCx + tw / 2}" y="${ay - 3}" width="12" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        <!-- 3 FCO-CSV mounting plates (2) -->
+        ${plateXs.map((fx, i) => `
+          <rect x="${(fx - 7).toFixed(1)}" y="${ay - 5}" width="14" height="20" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+          <circle cx="${fx.toFixed(1)}" cy="${ay + 5}" r="2.0" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+          ${i === 0 ? svgCalloutCircle(fx - 18, ay - 16, '2', p, 7.5) : ''}
+        `).join('')}
+        ${svgCalloutCircle(ax0 + 26, ay + 28, '1', p, 7.5)}
+        ${svgCalloutCircle(tCx + tw / 2 + 24, ay + 28, '3', p, 7.5)}
+        ${svgDimChainH(ax0, g.top_spans || [560, 650, 1210], scA, ay - 28, p, { totalMm: barLen, extFromY: ay, labelDir: -1, fontSize: 6.8 })}
+
+        <!-- 2. Top-Down Plan View: Square Steel Tower (660x660) + Twin L=2500 (1) + Twin L=780 Clamps (3) + 3×-80x8 L=950 Plates (2) -->
+        <g transform="translate(0, 102)">
+          <rect x="${tCx - tw / 2}" y="${ay - 12}" width="${tw}" height="${tw}" fill="${p.tblAltBg}" stroke="${p.ink}" stroke-width="1.3"/>
+          <line x1="${tCx - tw / 2}" y1="${ay - 12}" x2="${tCx + tw / 2}" y2="${ay - 12 + tw}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+          <line x1="${tCx + tw / 2}" y1="${ay - 12}" x2="${tCx - tw / 2}" y2="${ay - 12 + tw}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+          <!-- Twin L70 L=2500 clamping front & back of tower -->
+          <rect x="${ax0}" y="${ay - 20}" width="${aw}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          <rect x="${ax0}" y="${ay - 12 + tw}" width="${aw}" height="8" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          <!-- Twin transverse clamping bars L=780 (3) -->
+          <rect x="${tCx - tw / 2 - 10}" y="${ay - 28}" width="8" height="${tw + 32}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+          <rect x="${tCx + tw / 2 + 2}" y="${ay - 28}" width="8" height="${tw + 32}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+          <!-- 3×-80x8 L=950 FCO-CSV plates (2) spanning both L70 bars -->
+          ${plateXs.map((fx) => `
+            <rect x="${(fx - 6).toFixed(1)}" y="${ay - 30}" width="12" height="${tw + 36}" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.05"/>
+            <circle cx="${fx.toFixed(1)}" cy="${ay - 24}" r="1.9" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+            <circle cx="${fx.toFixed(1)}" cy="${ay + tw}" r="1.9" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.85"/>
+          `).join('')}
+          ${svgCalloutCircle(tCx + tw / 2 + 24, ay + 20, '4', p, 7.2)}
+          ${svgDimH(tCx - tw / 2, tCx + tw / 2, ay + tw + 18, '660 (Cột sắt)', p, 9, p.dimCyan, 6.8)}
+        </g>
+
+        <!-- 3. CHI TIẾT ②: TẤM BẮT FCO-CSV (-80x8, L=950) & CHI TIẾT ③: THANH CÙM XÀ (L70x70x7, L=780) -->
+        <line x1="36" y1="322" x2="696" y2="322" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
+        <g transform="translate(56, 338)">
+          ${secTitle(156, 0, `CHI TIẾT ②: TẤM BẮT FCO-CSV (-80x8, L=${g.fco_plate_mm || 950})`, p, 8.1)}
+          ${svgCalloutCircle(8, 36, '2', p, 7.5)}
+          <rect x="28" y="26" width="268" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+          <circle cx="40" cy="34" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+          ${drawSlottedHole(64, 34, 8, 3.6, p)}
+          ${drawSlottedHole(260, 34, 8, 3.6, p)}
+          <circle cx="284" cy="34" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+          <text x="162" y="19" fill="${p.ink}" font-size="6.8" font-weight="700" text-anchor="middle">2 lỗ Φ22 + 2 lỗ Φ18-30</text>
+          <polyline points="28,60 46,52 278,52 296,60" fill="none" stroke="${p.ink}" stroke-width="2.6"/>
+          <text x="303" y="61" fill="${p.dimCyan}" font-size="6.8" font-weight="700">15°</text>
+          ${svgDimChainH(28, g.fco_plate_segs || [25, 65, 730, 65, 25], 268 / (g.fco_plate_mm || 950), 76, p, { totalMm: g.fco_plate_mm || 950, labelDir: 1, fontSize: 6.4 })}
+        </g>
+
+        <g transform="translate(414, 336)">
+          ${drawSteelBarDetail(
+            24, 16, 232, 16, g.clamp_len_mm || 780,
+            [60, Math.max(200, (g.clamp_len_mm || 780) - 120), 60],
+            '2 lỗ φ20 (cùm cột sắt)',
+            `CHI TIẾT ③: THANH CÙM XÀ (L=${g.clamp_len_mm || 780})`,
+            '3', p
+          )}
+        </g>
+
+        <!-- 4. CHI TIẾT ①: THANH XÀ (L70x70x7, L=2500 — Top face & Side face!) -->
+        <line x1="36" y1="454" x2="696" y2="454" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
+        ${drawSteelBarDetail(68, 474, 590, 16, barLen, g.bar_top_segs || [910, 680, 910], g.bar_top_holes || '4 lỗ φ20 + 3 lỗ φ18', `CHI TIẾT ① (MẶT TRÊN — ${g.profile || 'L70x70x7'}, L=${barLen})`, '1', p)}
+        ${drawSteelBarDetail(68, 592, 590, 16, barLen, g.bar_side_segs || [600, 650, 1250], g.bar_side_holes || '3 lỗ φ18', `CHI TIẾT ① (MẶT BÊN — L=${barLen})`, null, p)}
+      </g>
+    `;
+    return wrapSheetSvg(
+      sheet.drawing_no,
+      sheet.title,
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    );
+  }
+
+  // ---- CANTILEVER VARIANTS: TBA-102 (Cột đôi), TBA-103/103A (Cột đơn), TBA-137 (Đôi dọc) ----
   // Authentic EVNCPC orientation: bar cantilevers to the LEFT with diagonal brace on LEFT + top-down plan below!
   const ax0 = 78, aw = 340, ay = 104, braceH = 92;
   const topSpans = Array.isArray(g.top_spans) && g.top_spans.length ? g.top_spans : [750, 420, 420];
@@ -478,7 +564,89 @@ function renderArmStgSheet(sheet, catalogMeta, inp, p) {
     );
   }
 
-  // ---- OTHER STG VARIANTS (DZTA-105, DZTA-106, TBA-132 Cột sắt, TBA-136 Đôi dọc) ----
+  // ---- SPECIAL CASE: TBA-132 (XÀ ĐỠ SỨ TRUNG GIAN TBA CỘT SẮT — PDF p.40: Square Tower 660mm + L=2000 (1) + Clamp L=940 (2) + 6×L50 L=70 (3) + 3×L50 L=300 (4)!) ----
+  if (variant === 'steel') {
+    const ax0 = 94, aw = 500, ay = 108;
+    const tCx = ax0 + aw / 2;
+    const tw = 66;
+    const clampLen = Number(g.clamp_len_mm || 940);
+    const insXs = [ax0 + aw * 0.14, ax0 + aw * 0.50, ax0 + aw * 0.86];
+    const leftSvg = `
+      <g font-family="'Segoe UI', Arial, sans-serif">
+        <!-- 1. Front Elevation: Square Steel Tower + Bar (1) L=2000 + Clamp (2) L=940 + 3 Stand-off Insulator Brackets (3)+(4) -->
+        ${drawRealisticSteelTower(tCx, ay - 38, ay + 54, tw - 6, tw + 6, p, 4)}
+        <rect x="${ax0}" y="${ay}" width="${aw}" height="12" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+        <line x1="${ax0}" y1="${ay + 3.5}" x2="${ax0 + aw}" y2="${ay + 3.5}" stroke="${p.ink}" stroke-width="0.65"/>
+        ${insXs.map((ix, i) => `
+          <rect x="${(ix - 8).toFixed(1)}" y="${ay - 6}" width="16" height="18" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+          ${drawRealisticPinInsulator(ix, ay - 6, 0.72, p)}
+          ${i === 0 ? svgCalloutCircle(ix - 20, ay - 20, '4', p, 7.2) : ''}
+          ${i === 2 ? svgCalloutCircle(ix + 22, ay + 6, '3', p, 7.2) : ''}
+        `).join('')}
+        ${svgCalloutCircle(ax0 + 26, ay + 28, '1', p, 7.5)}
+        ${svgDimH(ax0, ax0 + aw, ay - 36, `L = ${barLen}`, p, -4, p.dimCyan, 7.4)}
+
+        <!-- 2. Top-Down Plan View: Square Tower (660) + Main Bar (1) L=2000 + Rear Clamp (2) L=940 + 3×L=300 Brackets (4) -->
+        <g transform="translate(0, 108)">
+          <rect x="${tCx - tw / 2}" y="${ay - 8}" width="${tw}" height="${tw}" fill="${p.tblAltBg}" stroke="${p.ink}" stroke-width="1.3"/>
+          <line x1="${tCx - tw / 2}" y1="${ay - 8}" x2="${tCx + tw / 2}" y2="${ay - 8 + tw}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+          <line x1="${tCx + tw / 2}" y1="${ay - 8}" x2="${tCx - tw / 2}" y2="${ay - 8 + tw}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+          <!-- Main bar (1) on front face -->
+          <rect x="${ax0}" y="${ay - 8 + tw}" width="${aw}" height="9" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          <!-- Rear clamp bar (2) L=940 on back face -->
+          <rect x="${tCx - 118}" y="${ay - 17}" width="236" height="9" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          <!-- 4 clamping bolts M16x200 (5) -->
+          ${[tCx - 54, tCx - 38, tCx + 38, tCx + 54].map((bx) => `
+            <line x1="${bx}" y1="${ay - 22}" x2="${bx}" y2="${ay + tw + 6}" stroke="${p.ink}" stroke-width="1.1" stroke-dasharray="5,2"/>
+          `).join('')}
+          <!-- 3 protruding insulator bars (4) L=300 + plates (3) -->
+          ${insXs.map((ix) => `
+            <rect x="${(ix - 5).toFixed(1)}" y="${ay - 8 + tw}" width="10" height="34" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+            <circle cx="${ix.toFixed(1)}" cy="${ay + tw + 18}" r="2.6" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.9"/>
+          `).join('')}
+          ${svgCalloutCircle(tCx - 134, ay - 12, '2', p, 7.2)}
+          ${svgCalloutCircle(tCx + 68, ay + 24, '5', p, 7.2)}
+          ${svgDimH(tCx - tw / 2, tCx + tw / 2, ay - 26, '660 (Cột sắt)', p, -4, p.dimCyan, 6.8)}
+        </g>
+
+        <!-- 3. CHI TIẾT ③ (Tấm ốp bắt sứ L50x50x5, L=70) & CHI TIẾT ④ (Thanh bắt sứ đứng L50x50x5, L=300) -->
+        <line x1="36" y1="336" x2="696" y2="336" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
+        <g transform="translate(68, 354)">
+          ${secTitle(96, 0, `CHI TIẾT ③: TẤM ỐP BẮT SỨ (L50x5, L=${g.plate_mm || 70})`, p, 8.0)}
+          ${svgCalloutCircle(8, 38, '3', p, 7.5)}
+          <rect x="28" y="20" width="46" height="34" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+          <circle cx="51" cy="37" r="3.4" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+          <text x="51" y="15" fill="${p.ink}" font-size="6.8" font-weight="700" text-anchor="middle">lỗ Φ18</text>
+          ${svgDimH(28, 74, 66, String(g.plate_mm || 70), p, 9, p.dimCyan, 6.8)}
+          ${drawAngleSection(108, 20, 34, 6, p)}
+          ${svgDimV(96, 20, 54, '50', p, -5, p.dimCyan, 6.6)}
+          ${svgDimH(108, 142, 66, '50', p, 9, p.dimCyan, 6.6)}
+        </g>
+
+        <g transform="translate(316, 354)">
+          ${drawSteelBarDetail(
+            24, 14, 310, 16, g.ins_bar_mm || 300,
+            [40, 110, 110, 40],
+            '1 lỗ Φ22 (bắt sứ đứng) + 2 lỗ Φ18',
+            `CHI TIẾT ④: THANH BẮT SỨ ĐỨNG (L50x50x5, L=${g.ins_bar_mm || 300})`,
+            '4', p
+          )}
+        </g>
+
+        <!-- 4. CHI TIẾT ①: THANH XÀ (L70x70x7, L=2000) & CHI TIẾT ②: THANH CÙM XÀ (L70x70x7, L=940) -->
+        <line x1="36" y1="466" x2="696" y2="466" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
+        ${drawSteelBarDetail(68, 484, 580, 17, barLen, g.bar1_segs || [1000, 1000], g.bar1_holes || '10 lỗ φ18', `CHI TIẾT ①: THANH XÀ (${g.profile || 'L70x70x7'}, L=${barLen})`, '1', p)}
+        ${drawSteelBarDetail(68, 598, 430, 17, clampLen, g.bar2_segs || [30, 170, 540, 170, 30], g.bar2_holes || '10 lỗ φ18', `CHI TIẾT ②: THANH CÙM XÀ (${g.profile || 'L70x70x7'}, L=${clampLen})`, '2', p)}
+      </g>
+    `;
+    return wrapSheetSvg(
+      sheet.drawing_no,
+      sheet.title,
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    );
+  }
+
+  // ---- OTHER STG VARIANTS (DZTA-105, DZTA-106, TBA-136 Đôi dọc) ----
   const insLen = Number(g.ins_bar_len_mm || g.ins_bar_mm || 1700);
   const ax0 = 84, aw = 340, ay = 114, braceH = 96;
   const poleCx = ax0 + aw - 76;
@@ -841,6 +1009,79 @@ function renderArmCabSheet(sheet, catalogMeta, inp, p) {
   const bar2Len = hasBar2 ? Number(g.bar2_len_mm) : 0;
   const isHinh2 = variant === 'hinh2';
   const isDual = variant === 'dual' || variant === 'dual_long';
+
+  // ---- SPECIAL CASE: TBA-131 (XÀ ĐỠ TỦ ĐIỆN CỘT SẮT — PDF p.39: Square Lattice Steel Tower + 2×L70 (1) + 2×L70 Clamp (2) + 2×-6x60 L=175 Plate (3)!) ----
+  if (variant === 'steel') {
+    const tCx = 248, tw = 74;
+    const leftSvg = `
+      <g font-family="'Segoe UI', Arial, sans-serif">
+        ${secTitle(250, 52, `LẮP RÁP ${sheet.title} (${sheet.drawing_no})`, p, 9.2)}
+        <!-- 1. Front Elevation: Square Steel Tower + 2 Tiers of L70x70x7 Cabinet Support Bars (1)+(2) + Welded Plate (3) -->
+        ${drawRealisticSteelTower(tCx, 72, 246, tw - 4, tw + 6, p, 5)}
+        <rect x="116" y="108" width="264" height="13" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+        <rect x="116" y="198" width="264" height="13" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+        <!-- Welded gusset plates (3) -6x60 L=175 -->
+        <rect x="132" y="121" width="14" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        <rect x="350" y="121" width="14" height="16" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.0"/>
+        ${svgCalloutCircle(396, 114, '1', p, 7.5)}
+        ${svgCalloutCircle(396, 140, '3', p, 7.2)}
+        ${svgCalloutCircle(100, 204, '2', p, 7.5)}
+        ${svgDimV(84, 114, 204, String(tierSp), p, -7, p.dimCyan, 7.4)}
+
+        <!-- 2. Top-Down Plan View: Square Lattice Steel Tower (NOT round pole!) clamped by Bar (1) & Clamp Bar (2) + M16x300 (4) -->
+        <g transform="translate(0, 200)">
+          <rect x="${tCx - tw / 2}" y="60" width="${tw}" height="${tw}" fill="${p.tblAltBg}" stroke="${p.ink}" stroke-width="1.3"/>
+          <line x1="${tCx - tw / 2}" y1="60" x2="${tCx + tw / 2}" y2="${60 + tw}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+          <line x1="${tCx + tw / 2}" y1="60" x2="${tCx - tw / 2}" y2="${60 + tw}" stroke="${p.inkMuted}" stroke-width="0.7" stroke-dasharray="4,2"/>
+          <rect x="116" y="51" width="264" height="9" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          <rect x="116" y="${60 + tw}" width="264" height="9" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="1.15"/>
+          ${[tCx - tw / 2 - 14, tCx + tw / 2 + 14].map((bx) => `
+            <line x1="${bx}" y1="44" x2="${bx}" y2="${60 + tw + 16}" stroke="${p.ink}" stroke-width="1.15" stroke-dasharray="5,2"/>
+          `).join('')}
+          ${svgCalloutCircle(396, 56, '1', p, 7.2)}
+          ${svgCalloutCircle(396, 60 + tw + 4, '2', p, 7.2)}
+          ${svgCalloutCircle(tCx + tw / 2 + 30, 96, '4', p, 7.2)}
+          ${svgDimH(tCx - tw / 2, tCx + tw / 2, 60 + tw + 24, 'Cột sắt (vuông)', p, 9, p.dimCyan, 6.8)}
+        </g>
+
+        <!-- 3. CHI TIẾT ③: TẤM ỐP XÀ (-6x60, L=175, hàn vào ①) -->
+        <g transform="translate(446, 86)">
+          ${secTitle(116, 0, `CHI TIẾT ③: TẤM ỐP XÀ (-6x60, L=${g.plate_mm || 175})`, p, 8.0)}
+          ${svgCalloutCircle(10, 42, '3', p, 7.5)}
+          <rect x="36" y="24" width="160" height="36" fill="${p.steelFill}" stroke="${p.ink}" stroke-width="${LW.outline}"/>
+          <circle cx="64" cy="42" r="3.4" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+          <circle cx="168" cy="42" r="3.4" fill="${p.bg}" stroke="${p.ink}" stroke-width="0.95"/>
+          <text x="116" y="18" fill="${p.ink}" font-size="7.0" font-weight="700" text-anchor="middle">2 lỗ Ø20 (hàn vào ①)</text>
+          ${svgDimH(36, 196, 74, String(g.plate_mm || 175), p, 9, p.dimCyan, 7.0)}
+          ${svgDimV(210, 24, 60, '60', p, 8, p.dimCyan, 6.8)}
+          ${svgWeldSymbol(116, 60, 146, 98, 'h=6', p)}
+        </g>
+
+        <line x1="36" y1="388" x2="696" y2="388" stroke="${p.frame}" stroke-width="0.6" stroke-dasharray="4,3"/>
+        <!-- 4. CHI TIẾT ①: THANH XÀ ĐỠ TỦ ĐIỆN (L70x70x7, hình 1300 / BK 1500, 10 lỗ Ø20) -->
+        ${drawSteelBarDetail(
+          68, 412, 570, 18, bar1Len,
+          g.bar1_segs || [50, 50, 160, 50, 50, 580, 50, 50, 160, 50, 50],
+          g.bar1_holes || '10 lỗ Ø20',
+          `CHI TIẾT ①: THANH XÀ ĐỠ TỦ ĐIỆN (${g.profile || 'L70x70x7'}, L = ${bar1Len} mm — BK: ${g.bar1_bom_mm || 1500})`,
+          '1', p
+        )}
+        <!-- 5. CHI TIẾT ②: THANH CÙM XÀ ĐỠ TỦ ĐIỆN (L70x70x7, hình 1300 / BK 1500, 8 lỗ Ø20) -->
+        ${drawSteelBarDetail(
+          68, 548, 570, 18, bar2Len || bar1Len,
+          g.bar2_segs || [50, 50, 160, 50, 680, 50, 160, 50, 50],
+          g.bar2_holes || '8 lỗ Ø20',
+          `CHI TIẾT ②: THANH CÙM XÀ ĐỠ TỦ ĐIỆN (${g.profile || 'L70x70x7'}, L = ${bar2Len || bar1Len} mm — BK: ${g.bar2_bom_mm || 1500})`,
+          '2', p
+        )}
+      </g>
+    `;
+    return wrapSheetSvg(
+      sheet.drawing_no,
+      sheet.title,
+      svgSheetFrame(p, '', '') + leftSvg + renderRightColumn(sheet, catalogMeta, inp, p)
+    );
+  }
 
   // For TBA-114 (6 holes Φ20 = two 3-hole clusters at ends: 40|30|30 + 640 + 30|30|40)
   const holeFracs114 = sheet.id === 'TBA-114'
