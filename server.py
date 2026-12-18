@@ -270,6 +270,57 @@ def api_export_pdf_drawings(payload: Dict[str, Any]):
     )
 
 
+def _read_local_git_sha(root: Path) -> str:
+    git_dir = root / ".git"
+    head_file = git_dir / "HEAD"
+    if not head_file.is_file():
+        return ""
+    head = head_file.read_text(encoding="utf-8").strip()
+    if not head.startswith("ref:"):
+        return head if len(head) >= 7 else ""
+    ref_rel = head.split(":", 1)[1].strip()
+    ref_file = git_dir / ref_rel
+    if ref_file.is_file():
+        return ref_file.read_text(encoding="utf-8").strip()
+    packed = git_dir / "packed-refs"
+    if packed.is_file():
+        for line in packed.read_text(encoding="utf-8").splitlines():
+            if not line or line.startswith("#") or line.startswith("^"):
+                continue
+            parts = line.split(" ", 1)
+            if len(parts) == 2 and parts[1].strip() == ref_rel:
+                return parts[0].strip()
+    return ""
+
+
+@app.get("/version.json")
+def serve_version_json():
+    import subprocess
+    commit_short, commit_full = "local", "local"
+    try:
+        commit_full = subprocess.check_output(
+            ["git", "-C", str(BASE_DIR), "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        commit_short = commit_full[:7]
+    except Exception:
+        try:
+            full = _read_local_git_sha(BASE_DIR)
+            if full:
+                commit_full = full
+                commit_short = full[:7]
+        except Exception:
+            pass
+    return {
+        "app_version": "2.5.0",
+        "commit": commit_short,
+        "commit_full": commit_full,
+        "platform": "fastapi-local",
+        "drawings_standard": "EVNCPC/QNPC 2026 (TBA-101..TBA-139D)",
+    }
+
+
 @app.get("/")
 def serve_index():
     return FileResponse(WEB_DIR / "index.html")

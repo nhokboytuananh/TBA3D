@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261217_cad5" />
+  <link rel="stylesheet" href="/styles.css?v=20261218_v25" />
   <script type="importmap">
   {
     "imports": {
@@ -26,7 +26,7 @@
       <div class="brand-badge">3D</div>
       <div>
         SubstationCAD 3D
-        <small>TBA 22/35kV — EVNCPC</small>
+        <small>TBA 22/35kV — EVNCPC · <span id="buildVersionBadge" style="opacity:0.85;font-family:'JetBrains Mono',monospace;">v2.5.0</span></small>
       </div>
     </div>
 
@@ -54,7 +54,7 @@
       <input type="file" id="fileInput" accept=".pdf,.xlsx,.xls,.docx,.json" style="display:none" />
 
       <div class="menu-wrap export-menu-wrap">
-        <button id="btnExportMenu" class="btn btn-success" type="button" title="Xuất Excel, PDF 17 tờ A3, Word, DXF, GLB, JSON">
+        <button id="btnExportMenu" class="btn btn-success" type="button" title="Xuất Excel 17 sheet, PDF bộ bản vẽ A3 (Mẫu 2026), Word, DXF, GLB, JSON">
           <span data-lucide="package" data-size="14"></span>
           <span>Xuất hồ sơ</span>
           <span data-lucide="chevron-down" data-size="13"></span>
@@ -682,9 +682,9 @@
           <ul style="padding-left:18px;margin-top:5px;">
             <li><strong>Bước 1:</strong> Chọn Preset EVN mẫu hoặc nhập thủ công ở cột trái (Tên CT, phụ tải, Ksd/Kđt/Cosφ, kiểu cột, chụp đầu cột, dây nhánh rẽ).</li>
             <li><strong>Bước 2:</strong> Mở tab <strong>Đồ thị phụ tải</strong> để chỉnh lịch vận hành 24h (SX Chính 80–90% &amp; SX Thử 50–60%) và số ngày làm việc/tháng.</li>
-            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (17 tờ BV-01 → BV-16B, có chế độ xem &amp; in đen trắng).</li>
+            <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (bộ tờ mẫu EVNCPC/QNPC 2026 <strong>TBA-101 → TBA-139D</strong> tự chọn theo cấu hình cột đơn/đôi/hình II/đôi dọc/trụ sắt + phụ lục PL, có chế độ xem &amp; in đen trắng A3).</li>
             <li><strong>Bước 4:</strong> Hiệu chỉnh VTTB tồn kho/mua mới ở <strong>Bảng kê VTTB</strong>; kiểm tra NPV/IRR/Dòng tiền 15 năm trong <strong>Dự toán &amp; Kinh tế</strong>.</li>
-            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 17 sheet</strong>, <strong>PDF 17 tờ A3</strong>, <strong>DXF tỉ lệ 1:1 mm</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
+            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 17 sheet</strong> (ô nền vàng mở khóa sửa trực tiếp), <strong>PDF bộ bản vẽ A3 vector (Mẫu 2026)</strong>, <strong>DXF tỉ lệ 1:1 mm</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
           </ul>
         </div>
         <div style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.28);border-radius:8px;padding:11px 13px;">
@@ -705,10 +705,14 @@
             <li><strong>File .DXF xuất ra</strong> tỉ lệ <strong>1:1 mm</strong> (<code>$DIMLFAC = 1.0</code>).</li>
           </ul>
         </div>
+        <div style="margin-top:8px;font-size:11.2px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:6px;">
+          <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D)</span>
+          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.5.0</strong></span>
+        </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261217_cad4"></script>
+  <script type="module" src="/js/main.js?v=20261218_v25"></script>
 </body>
 </html>

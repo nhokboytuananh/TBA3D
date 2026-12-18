@@ -2975,6 +2975,24 @@ async function initApp() {
     URL.revokeObjectURL(url);
   });
 
+  // Populate build version badge from window.__SCAD_BUILD__ or /version.json
+  (async () => {
+    try {
+      let info = window.__SCAD_BUILD__ || null;
+      if (!info) {
+        const resp = await fetch('/version.json', { cache: 'no-store' });
+        if (resp.ok) info = await resp.json();
+      }
+      if (info && info.commit) {
+        const lbl = `v${info.app_version || '2.5.0'} · ${info.commit}`;
+        const b1 = document.getElementById('buildVersionBadge');
+        const b2 = document.getElementById('helpBuildVersion');
+        if (b1) b1.textContent = lbl;
+        if (b2) b2.textContent = info.built_at ? `${lbl} (${info.built_at})` : lbl;
+      }
+    } catch { /* ignore */ }
+  })();
+
   // Boot: restore auto-saved localStorage draft if available, else default EVN preset
   const firstPresetKey = Object.keys(catalogData.presets)[0];
   let restoredDraft = null;

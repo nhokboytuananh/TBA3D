@@ -78,7 +78,8 @@ async function detectBackendMode() {
 async function fetchToVfs(py, urlPath, vfsPath, binary = false) {
   if (fetchedFiles.has(vfsPath)) return;
   const bust = urlPath.includes('?') ? '&' : '?';
-  const resp = await fetch(`${urlPath}${bust}v=20261217_dt2`, { cache: 'no-store' });
+  const ver = (typeof window !== 'undefined' && window.__SCAD_BUILD__?.commit) || '20261218_v25';
+  const resp = await fetch(`${urlPath}${bust}v=${encodeURIComponent(ver)}`, { cache: 'no-store' });
   if (!resp.ok) throw new Error(`Thiếu tài nguyên tĩnh ${urlPath} (HTTP ${resp.status})`);
   const dir = vfsPath.slice(0, vfsPath.lastIndexOf('/'));
   if (dir) {
@@ -216,6 +217,8 @@ async function ensurePyFeature(feature, onStatus) {
     await py.runPythonAsync(`import micropip\nawait micropip.install("openpyxl")`);
     await Promise.all([
       fetchToVfs(py, '/py/engine/xlsx_cache.py', '/app/engine/xlsx_cache.py'),
+      fetchToVfs(py, '/py/engine/dxf_r2010_tpl.py', '/app/engine/dxf_r2010_tpl.py'),
+      fetchToVfs(py, '/py/engine/svg_dxf.py', '/app/engine/svg_dxf.py'),
       fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
       fetchToVfs(py, '/py/engine/norms_excel.py', '/app/engine/norms_excel.py'),
     ]);
@@ -226,6 +229,8 @@ async function ensurePyFeature(feature, onStatus) {
     await Promise.all([
       fetchToVfs(py, '/py/engine/docx_bcktkt.py', '/app/engine/docx_bcktkt.py'),
       fetchToVfs(py, '/py/engine/docx_load_profile.py', '/app/engine/docx_load_profile.py'),
+      fetchToVfs(py, '/py/engine/dxf_r2010_tpl.py', '/app/engine/dxf_r2010_tpl.py'),
+      fetchToVfs(py, '/py/engine/svg_dxf.py', '/app/engine/svg_dxf.py'),
       fetchToVfs(py, '/py/engine/exporters.py', '/app/engine/exporters.py'),
       fetchToVfs(py, '/py/templates/template_TM1_GiaiPhapKyThuat.docx', '/app/templates/template_TM1_GiaiPhapKyThuat.docx', true),
       fetchToVfs(py, '/py/templates/template_TM2_TCXD.docx', '/app/templates/template_TM2_TCXD.docx', true),
