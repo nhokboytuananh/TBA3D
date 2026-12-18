@@ -1940,9 +1940,9 @@ body {
   height: 2.2px;
 }
 .nav-tab {
-  gap: 4.5px;
-  padding: 5px 8.5px;
-  font-size: 11.6px;
+  gap: 4px;
+  padding: 5px 7.5px;
+  font-size: 11.5px;
 }
 .nav-tab .lucide-icon {
   color: #60a5fa;
