@@ -581,7 +581,8 @@ def resolve_wage_and_labor(
     if subzone_param not in ("east", "west"):
         subzone_param = "east"
 
-    region_manual = bool(params.get("wage_region_manual", False))
+    # v2.15.0: KHÓA hoàn toàn vùng/cột giá theo xã/phường — bỏ mọi đường đổi tay thủ công.
+    region_manual = False
     req_region = str(params.get("wage_region") or "").strip().upper()
     if req_region not in VALID_REGIONS:
         req_region = ""
@@ -595,29 +596,18 @@ def resolve_wage_and_labor(
 
     if prov_id == "quang_ngai":
         inferred = infer_quang_ngai_locality(ward_raw, fallback_subzone=subzone_param)
-        if region_manual and req_region:
-            region = req_region
-            subzone = subzone_param
-            if region == "III":
-                zone_code = "col8" if subzone == "west" else "col7"
-                col_number = "[8]" if subzone == "west" else "[7]"
-            elif region == "IV":
-                zone_code = "col10" if subzone == "west" else "col9"
-                col_number = "[10]" if subzone == "west" else "[9]"
-            region_note = f"Chọn trực tiếp Vùng {region}" + (f", Cột {col_number}" if col_number else "") + " (ghi đè tự suy từ xã/phường)"
-        else:
-            region = inferred["region"]
-            subzone = inferred["subzone"]
-            zone_code = inferred["zone_code"]
-            col_number = inferred["col_number"]
-            special_coeff = inferred["special_coeff"]
-            special_note = inferred["special_note"]
-            special_codes = inferred["special_codes"]
-            region_note = inferred["inferred_reason"]
+        region = inferred["region"]
+        subzone = inferred["subzone"]
+        zone_code = inferred["zone_code"]
+        col_number = inferred["col_number"]
+        special_coeff = inferred["special_coeff"]
+        special_note = inferred["special_note"]
+        special_codes = inferred["special_codes"]
+        region_note = inferred["inferred_reason"] + " (đã khóa theo xã/phường)"
     else:
-        region = req_region or prov_info["default_region"]
+        region = prov_info["default_region"]
         subzone = "east"
-        region_note = f"Vùng {region} tại {prov_info['name']}" + (f" ({ward_raw})" if ward_raw else "")
+        region_note = f"Vùng {region} tại {prov_info['name']}" + (f" ({ward_raw})" if ward_raw else "") + " (đã khóa theo địa bàn)"
 
     min_wage_meta = MIN_WAGE_TABLES[year]
     min_wage_reg = min_wage_meta["regions"][region]
@@ -823,7 +813,8 @@ def resolve_wage_and_labor(
             else ("Kon Tum cũ" if (prov_id == "quang_ngai" and subzone == "west") else prov_info["name"])
         ),
         "region": region,
-        "region_manual": region_manual,
+        "region_manual": False,
+        "region_locked": True,
         "region_note": region_note,
         "year": year,
         "min_wage_monthly": min_wage_reg["monthly"],

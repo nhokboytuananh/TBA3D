@@ -34,6 +34,7 @@ from .catalog import (
 from .norms_loader import load_norm_pack, build_norm_meta
 from .sample_drawings import select_sample_drawings
 from .wage_data import resolve_wage_and_labor
+from .survey_cost import compute_survey_cost
 
 
 def extract_tt38_options(params: Dict[str, Any], default_opts: Dict[str, Any] | None = None) -> Dict[str, Any]:
@@ -95,6 +96,7 @@ def calc_tt38_budget(
     gpmb_bt: float = 0.0,
     gpmb_vat: float = 0.0,
     cp_ks: float | None = None,
+    cp_ks_vat: float | None = None,
     nt_override_bt: float | None = None,
     opts: Dict[str, Any] | None = None,
     rate_tables: Dict[str, Any] | None = None,
@@ -130,6 +132,7 @@ def calc_tt38_budget(
     ks_override = cp_ks if cp_ks is not None else (ks_custom_val if ks_custom_val > 0 else None)
     ks_is_custom = ks_override is not None
     tv_ks = excel_round(ks_override if ks_is_custom else ks_auto_est)
+    tv_ks_vat = excel_round(cp_ks_vat) if cp_ks_vat is not None else excel_round(0.10 * tv_ks)
     r_bcktkt = interp_tt38(base_qlda / 1e9, tbls["bcktkt"]["thresholds"], tbls["bcktkt"]["rates"])
     k_bcktkt = 1.15 if o["bcktkt_renovation"] else 1.0
     tv_bcktkt = excel_round((r_bcktkt / 100.0) * base_qlda * k_bcktkt)
@@ -186,7 +189,7 @@ def calc_tt38_budget(
     # Giải hệ tuyến tính khép kín cho Quyết toán (NĐ 193/2026), Kiểm toán (NĐ 193/2026),
     # Lãi vay (p_loan × r_yr × months/12 × TMĐT_bt_noDP) và HSMT gói tư vấn (GS + KT)
     k_lv = (o["loan_ratio_pct"] / 100.0) * (o["loan_rate_yr_pct"] / 100.0) * (o["loan_months"] / 12.0)
-    tv_vat_fixed = sum(excel_round(0.10 * x) for x in (tv_ks, tv_bcktkt, tv_tttk, tv_ttdt, tv_gs_xd, tv_gs_tb, tv_gs_ks))
+    tv_vat_fixed = tv_ks_vat + sum(excel_round(0.10 * x) for x in (tv_bcktkt, tv_tttk, tv_ttdt, tv_gs_xd, tv_gs_tb, tv_gs_ks))
     khac_vat_fixed = excel_round(0.10 * khac_bh) + excel_round(0.10 * khac_nt)
     a_bt = gpmb_bt + xd_bt + tb_bt + qlda + tv_ks + tv_bcktkt + tv_tttk + tv_ttdt + hsmt_xl["total"] + hsmt_tb["total"] + tv_gs_total + khac_bh + khac_nt
     a_vat = gpmb_vat + xd_vat + tb_vat + tv_vat_fixed + khac_vat_fixed
@@ -299,6 +302,8 @@ def calc_tt38_budget(
         },
         "tv_detail": {
             "ks": tv_ks,
+            "ks_vat": tv_ks_vat,
+            "ks_after_tax": tv_ks + tv_ks_vat,
             "bcktkt": tv_bcktkt,
             "tttk": tv_tttk,
             "ttdt": tv_ttdt,
@@ -1300,7 +1305,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             fco_code, "Cái", 3, UNIT_PRICES_VND["fco_35kv" if is_35kv else "fco_24kv"],
             stock_eligible=True, category="TB"
         )
-        add_elec("elec_fuse", f"Dây chảy bằng chì {fuse_code}", fuse_code, "Dây", 3, UNIT_PRICES_VND["fuse_link"], stock_eligible=True, category="VL")
+        add_elec("elec_fuse", f"Dây chảy bằng chì {fuse_code}", fuse_code, "Dây", 3, UNIT_PRICES_VND["fuse_link"], stock_eligible=True, category="TB", note="Phụ kiện FCO — phân loại Thiết bị theo Tờ trình 273/QLĐT")
 
     # Tủ điện hạ áp + MCCB + TI + Công tơ + Thanh cái (dùng cab_w, cab_h, cab_d đã xử lý ở trên)
     cab_price = UNIT_PRICES_VND["cabinet_steel_large"] if mba_kva >= 630 else UNIT_PRICES_VND["cabinet_composite"]
@@ -1326,7 +1331,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "elec_insulator",
             f"Sứ đứng Pinpost kèm ty {hv_max_kv:g}kV" + (f" (gồm {approach_intermediate_poles} cột trung gian)" if approach_intermediate_poles > 0 else ""),
             insulator_code, "Bộ", ins_qty, UNIT_PRICES_VND["pin_insulator_35kv" if is_35kv else "pin_insulator_24kv"],
-            stock_eligible=True, category="VL"
+            stock_eligible=True, category="TB", note="Cách điện — Thiết bị theo Tờ trình 273/QLĐT"
         )
     if has_approach_span:
         single_phase_wire_m = round(approach_span_m * 1.04 + 3.0 + approach_intermediate_poles * 1.2, 1)
@@ -1335,22 +1340,22 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "elec_approach_wire",
             f"{approach_wire_spec['name']} từ trụ gần nhất → TBA (L={approach_span_m:g}m × 3 pha)",
             approach_wire_spec["code"], "Mét", approach_wire_total_m, approach_wire_spec["price_m"],
-            stock_eligible=True, category="VL",
-            note=f"3 pha × {single_phase_wire_m}m (kể cả độ võng 4% & lèo đấu nối)"
+            stock_eligible=True, category="TB",
+            note=f"Dây dẫn điện (Thiết bị — Tờ trình 273/QLĐT); 3 pha × {single_phase_wire_m}m (kể cả độ võng 4% & lèo đấu nối)"
         )
         add_elec(
             "elec_tension_insulator",
             f"Chuỗi cách điện néo Polymer {hv_max_kv:g}kV kèm móc treo & khóa néo dây (2 đầu khoảng vượt)",
             f"CĐN-{hv_max_kv:g}kV", "Chuỗi", 6,
             UNIT_PRICES_VND["tension_insulator_35kv" if is_35kv else "tension_insulator_24kv"],
-            stock_eligible=True, category="VL",
-            note="3 chuỗi tại trụ gần nhất + 3 chuỗi tại cột TBA"
+            stock_eligible=True, category="TB",
+            note="Cách điện & phụ kiện đường dây (Thiết bị — Tờ trình 273/QLĐT)"
         )
         add_elec(
             "elec_approach_clamp",
             "Kẹp đấu rẽ nhánh trung thế & bọc cách điện tại trụ hiện hữu gần nhất",
             "KĐR-NR", "Cái", 3, UNIT_PRICES_VND["tap_clamp_kdrb35"],
-            stock_eligible=False, category="VL"
+            stock_eligible=False, category="TB", note="Phụ kiện đường dây — Thiết bị theo Tờ trình 273/QLĐT"
         )
     else:
         approach_wire_total_m = 0.0
@@ -1359,7 +1364,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         f"Cáp đồng bọc PVC/XLPE trung áp {hv_cable_spec}",
         "M/XLPE-35" if not is_35kv else "M/XLPE-50", "Mét", hv_cable_len,
         UNIT_PRICES_VND["xlpe_35kv_m50_m" if is_35kv else "xlpe_24kv_m35_m"],
-        stock_eligible=True, category="VL"
+        stock_eligible=True, category="TB", note="Dây dẫn / Cáp điện — Thiết bị theo Tờ trình 273/QLĐT"
     )
     ph_unit_price = UNIT_PRICES_VND.get(f"cxv_{lv_phase_mm2}_m", UNIT_PRICES_VND["cxv_240_m"])
     n_unit_price = UNIT_PRICES_VND.get(f"cxv_{lv_neutral_mm2}_m", UNIT_PRICES_VND["cxv_120_m"])
@@ -1368,29 +1373,29 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "elec_lv_cable",
             f"Cáp đồng đơn lõi bọc XLPE/PVC 0,6kV CXV-1×{lv_phase_mm2}mm² ({lv_total_cores} sợi đơn × {lv_cable_len:g}m)",
             f"CXV-{lv_phase_mm2}", "Mét", round(lv_total_cores * lv_cable_len, 2), ph_unit_price,
-            stock_eligible=True, category="VL",
-            note=f"{mba['lv_cable_spec']} ({lv_total_cores} sợi đơn, Icp={lv_amp_total}A)"
+            stock_eligible=True, category="TB",
+            note=f"Cáp điện (Thiết bị — Tờ trình 273/QLĐT); {mba['lv_cable_spec']} ({lv_total_cores} sợi đơn, Icp={lv_amp_total}A)"
         )
     else:
         add_elec(
             "elec_lv_cable",
             f"Cáp đồng đơn lõi pha XLPE/PVC 0,6kV CXV-1×{lv_phase_mm2}mm² ({3 * lv_phase_runs} sợi pha × {lv_cable_len:g}m)",
             f"CXV-{lv_phase_mm2}", "Mét", round(3 * lv_phase_runs * lv_cable_len, 2), ph_unit_price,
-            stock_eligible=True, category="VL",
-            note=f"3 pha × {lv_phase_runs} sợi/pha, Icp={lv_amp_total}A"
+            stock_eligible=True, category="TB",
+            note=f"Cáp điện (Thiết bị — Tờ trình 273/QLĐT); 3 pha × {lv_phase_runs} sợi/pha, Icp={lv_amp_total}A"
         )
         add_elec(
             "elec_lv_neutral",
             f"Cáp đồng đơn lõi trung tính XLPE/PVC 0,6kV CXV-1×{lv_neutral_mm2}mm² ({lv_neutral_runs} sợi N × {lv_cable_len:g}m)",
             f"CXV-{lv_neutral_mm2}", "Mét", round(lv_neutral_runs * lv_cable_len, 2), n_unit_price,
-            stock_eligible=True, category="VL",
-            note=f"Trung tính {lv_neutral_runs}×CXV-{lv_neutral_mm2}"
+            stock_eligible=True, category="TB",
+            note=f"Cáp điện (Thiết bị — Tờ trình 273/QLĐT); trung tính {lv_neutral_runs}×CXV-{lv_neutral_mm2}"
         )
-    add_elec("elec_cdrb", "Cụm đấu rẽ dây bọc trung thế 50-95mm2 (Hotline)", "CĐRB-50", "Cái", 3, UNIT_PRICES_VND["tap_clamp_cdrb50"], stock_eligible=False, category="VL")
-    add_elec("elec_kr", "Kẹp đấu rẽ + kẹp răng trung thế 16-120mm2", "KR-16-120", "Cái", 6, UNIT_PRICES_VND["tooth_clamp_kr"], stock_eligible=True, category="VL")
+    add_elec("elec_cdrb", "Cụm đấu rẽ dây bọc trung thế 50-95mm2 (Hotline)", "CĐRB-50", "Cái", 3, UNIT_PRICES_VND["tap_clamp_cdrb50"], stock_eligible=False, category="TB", note="Phụ kiện đường dây/TBA — Thiết bị theo Tờ trình 273/QLĐT")
+    add_elec("elec_kr", "Kẹp đấu rẽ + kẹp răng trung thế 16-120mm2", "KR-16-120", "Cái", 6, UNIT_PRICES_VND["tooth_clamp_kr"], stock_eligible=True, category="TB", note="Phụ kiện đường dây/TBA — Thiết bị theo Tờ trình 273/QLĐT")
     lug_qty = lv_total_cores * 2 + 6
     lug_price = UNIT_PRICES_VND["lug_240"] if lv_phase_mm2 >= 185 else UNIT_PRICES_VND["lug_120"]
-    add_elec("elec_lugs", f"Đầu cốt ép đồng 1 lỗ các loại (M{lv_phase_mm2} / M{lv_neutral_mm2} / M35)", f"ĐCB-M{lv_phase_mm2}", "Cái", lug_qty, lug_price, stock_eligible=True, category="VL")
+    add_elec("elec_lugs", f"Đầu cốt ép đồng 1 lỗ các loại (M{lv_phase_mm2} / M{lv_neutral_mm2} / M35)", f"ĐCB-M{lv_phase_mm2}", "Cái", lug_qty, lug_price, stock_eligible=True, category="TB", note="Đầu cốt — phân loại Thiết bị theo Tờ trình 273/QLĐT")
     add_elec("elec_caps", "Bộ nắp chụp cách điện silicon (CSV, FCO trên/dưới, sứ MBA)", "NC-24kV", "Bộ", 3,
              UNIT_PRICES_VND["cap_la"] + UNIT_PRICES_VND["cap_fco_top"] + UNIT_PRICES_VND["cap_fco_bot"] + UNIT_PRICES_VND["cap_hv_bushing"] + UNIT_PRICES_VND["cap_lv_bushing"],
              stock_eligible=False, category="VL")
@@ -2296,6 +2301,13 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     tb_before_tax_new = excel_round(cost_tb_buy_new + tb_install["before_tax"] + tb_test["before_tax"] + nt_tb_total)
 
     tt38_opts = extract_tt38_options(params, active_defaults)
+    _loc_lbl = " · ".join(x for x in (wage_context.get("ward"), wage_context.get("province_name")) if x)
+    survey_cost = compute_survey_cost(params, location_label=_loc_lbl)
+    params["survey_items"] = survey_cost["items"]
+
+    # Always use Phu luc 02 survey cost unless caller passed explicit legacy cp_ks_custom without survey_items
+    _ks_bt = survey_cost["total_before_tax"]
+    _ks_vat = survey_cost["total_vat"]
 
     def summarize_budget(xd_bt: float, tb_bt: float, xd_mat_bt: float, tb_mat_bt: float) -> Dict[str, Any]:
         # Match Tong hop!G8 & Tong hop!G16 per-row 10% VAT rounding (bao gồm dòng riêng Nhà tạm 1,1%)
@@ -2309,6 +2321,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         res_b = calc_tt38_budget(
             xd_bt=xd_bt, tb_bt=tb_bt, xd_vat=xd_vat, tb_vat=tb_vat,
             nt_xd=nt_xd_total, nt_tb=nt_tb_total, tn_tb=tn_tb_total,
+            cp_ks=_ks_bt, cp_ks_vat=_ks_vat,
             opts=tt38_opts, rate_tables=active_tables, default_opts=active_defaults,
         )
         res_b["kxd_xd"] = excel_round(kxd_xd_total)
@@ -2691,6 +2704,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "labor_rates": list(active_labor.values()),
             "machine_rates": list(active_machines.values()),
             "wage_context": wage_context,
+            "survey_cost": survey_cost,
+            "classification_standard": "Tờ trình 273/QLĐT ngày 23/11/2026",
             "norm_meta": norm_meta,
             "ptkttc": ptkttc,
         },

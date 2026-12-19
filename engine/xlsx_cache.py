@@ -435,6 +435,19 @@ class _WorkbookEvaluator:
                 nums = [_to_num(a) for a in cfs if isinstance(a, (int, float, bool))]
                 return sum(cf / ((1.0 + rate) ** (t + 1)) for t, cf in enumerate(nums))
 
+            if fn == "INT":
+                args = parse_arg_values(allow_ranges=False)
+                return float(math.floor(_to_num(args[0]) + 1e-12)) if args else 0.0
+
+            if fn == "ROUNDDOWN":
+                args = parse_arg_values(allow_ranges=False)
+                if not args:
+                    return 0.0
+                val = _to_num(args[0])
+                digits = int(_to_num(args[1])) if len(args) > 1 else 0
+                scale = 10 ** digits
+                return math.trunc(val * scale + (1e-12 if val >= 0 else -1e-12)) / scale
+
             if fn == "IRR":
                 args = parse_arg_values(allow_ranges=True)
                 nums = [_to_num(a) for a in args if isinstance(a, (int, float, bool))]

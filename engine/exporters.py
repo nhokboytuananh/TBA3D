@@ -491,8 +491,16 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             ws_msld.cell(r, col).border = B_TOT
         return r, r + 2
 
-    msld_tb_tot_row, next_r = write_msld_block(6, "A. PHẦN THIẾT BỊ ĐIỆN CHÍNH (Đưa sang Sheet TB)", tb_items)
-    msld_vl_tot_row, _ = write_msld_block(next_r, "B. PHẦN VẬT LIỆU ĐIỆN (Đưa sang Sheet XD)", vl_items)
+    msld_tb_tot_row, next_r = write_msld_block(
+        6,
+        "A. PHẦN THIẾT BỊ — TỜ TRÌNH 273/QLĐT NGÀY 23/11/2026 (MBA, TU/TI, FCO/ATM, chống sét, DÂY DẪN ĐIỆN, CÁP ĐIỆN, cách điện, phụ kiện đường dây/TBA gồm ĐẦU CỐT, tủ trọn bộ → Sheet TB)",
+        tb_items,
+    )
+    msld_vl_tot_row, _ = write_msld_block(
+        next_r,
+        "B. PHẦN VẬT TƯ — TỜ TRÌNH 273/QLĐT NGÀY 23/11/2026 (Nắp chụp, ống HDPE/Φ105 + đai thép, tiếp địa, biển báo → Sheet XD)",
+        vl_items,
+    )
     setup_sheet(ws_msld, {"A": 6, "B": 17, "C": 46, "D": 8, "E": 11, "F": 16, "G": 16, "H": 16, "I": 18, "J": 18})
 
     # ==========================================================================
@@ -1616,7 +1624,108 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             ws_tv.cell(r, col).border = B_ALL
             if r == 6:
                 ws_tv.cell(r, col).fill = FILL_TOT
-    setup_sheet(ws_tv, {"A": 6, "B": 48, "C": 26, "D": 14, "E": 18, "F": 16, "G": 18})
+
+    # PHỤ LỤC 02: BẢNG TÍNH CHI PHÍ KHẢO SÁT (CÔNG THỨC SỐNG + Ô VÀNG MỞ KHÓA)
+    survey_data = budget_meta.get("survey_cost") or {}
+    survey_items = survey_data.get("items") or []
+    ks_sec_r = 9
+    ws_tv.cell(ks_sec_r, 1, "PHỤ LỤC 02: BẢNG TÍNH CHI PHÍ KHẢO SÁT HIỆN TRẠNG (NHẬP Ô VÀNG — TỰ TÍNH LẠI & LINK TỔNG HỢP)").font = F_SEC
+    ws_tv.merge_cells(start_row=ks_sec_r, start_column=1, end_row=ks_sec_r, end_column=11)
+    for col in range(1, 12):
+        ws_tv.cell(ks_sec_r, col).fill = FILL_SEC
+        ws_tv.cell(ks_sec_r, col).border = B_ALL
+    ws_tv.cell(ks_sec_r + 1, 1, f"Địa bàn khảo sát: {survey_data.get('location_label') or loc_disp} | Quy ước: ô nền vàng nhạt (mở khóa) chỉnh trực tiếp; cột Thành tiền, VAT (=INT), Sau thuế & Tổng cộng là công thức sống.").font = F_NOTE
+    ws_tv.merge_cells(start_row=ks_sec_r + 1, start_column=1, end_row=ks_sec_r + 1, end_column=11)
+
+    ks_hdr_r = ks_sec_r + 2
+    style_header_row(ws_tv, ks_hdr_r, [
+        "STT", "Hạng mục khảo sát", "Số người / Chuyến", "Số ngày / Lượt",
+        "Km / Trạm", "ĐM lít/100km", "Đơn giá (đ)", "Thành tiền trước thuế (đ)",
+        "VAT (%)", "Thuế VAT (đ)", "Tổng sau thuế (đ)"
+    ])
+    ks_first_r = ks_hdr_r + 1
+    kr = ks_first_r
+    for idx, it in enumerate(survey_items, 1):
+        kind = it.get("kind") or "person_day"
+        ws_tv.cell(kr, 1, idx).alignment = AL_C
+        c_nm = ws_tv.cell(kr, 2, it.get("name") or "")
+        c_nm.alignment = AL_L; c_nm.font = F_NORM
+        if kind == "fuel":
+            c_c = ws_tv.cell(kr, 3, float(it.get("trips", 0)))
+            c_d = ws_tv.cell(kr, 4, float(it.get("legs", 0)))
+            c_e = ws_tv.cell(kr, 5, float(it.get("km", 0)))
+            c_f = ws_tv.cell(kr, 6, float(it.get("lit_per_100", 15)))
+            c_g = ws_tv.cell(kr, 7, float(it.get("unit_price", 0)))
+            f_bt = f"=ROUND(C{kr}*D{kr}*E{kr}*F{kr}/100*G{kr},0)"
+            c_c.fill = FILL_INPUT; c_d.fill = FILL_INPUT; c_e.fill = FILL_INPUT; c_f.fill = FILL_INPUT; c_g.fill = FILL_INPUT
+            c_c.font = F_INPUT; c_d.font = F_INPUT; c_e.font = F_INPUT; c_f.font = F_INPUT; c_g.font = F_INPUT
+            c_e.number_format = "0.##"; c_f.number_format = "0.##"
+            c_g.number_format = "#,##0.00"
+        elif kind == "toll":
+            c_c = ws_tv.cell(kr, 3, float(it.get("trips", 0)))
+            c_d = ws_tv.cell(kr, 4, float(it.get("legs", 0)))
+            c_e = ws_tv.cell(kr, 5, float(it.get("stations", 0)))
+            c_f = ws_tv.cell(kr, 6, "-")
+            c_g = ws_tv.cell(kr, 7, float(it.get("unit_price", 40000)))
+            f_bt = f"=ROUND(C{kr}*D{kr}*E{kr}*G{kr},0)"
+            c_c.fill = FILL_INPUT; c_d.fill = FILL_INPUT; c_e.fill = FILL_INPUT; c_g.fill = FILL_INPUT
+            c_c.font = F_INPUT; c_d.font = F_INPUT; c_e.font = F_INPUT; c_g.font = F_INPUT
+            c_f.font = F_NORM; c_f.alignment = AL_C
+            c_g.number_format = NUM_VND
+        else:
+            c_c = ws_tv.cell(kr, 3, float(it.get("people", 1 if kind == "lump_sum" else 0)))
+            c_d = ws_tv.cell(kr, 4, float(it.get("days", 1 if kind == "lump_sum" else 0)))
+            c_e = ws_tv.cell(kr, 5, "-")
+            c_f = ws_tv.cell(kr, 6, "-")
+            c_g = ws_tv.cell(kr, 7, float(it.get("unit_price", 0)))
+            f_bt = f"=ROUND(C{kr}*D{kr}*G{kr},0)"
+            c_c.fill = FILL_INPUT; c_d.fill = FILL_INPUT; c_g.fill = FILL_INPUT
+            c_c.font = F_INPUT; c_d.font = F_INPUT; c_g.font = F_INPUT
+            c_e.font = F_NORM; c_f.font = F_NORM; c_e.alignment = AL_C; c_f.alignment = AL_C
+            c_g.number_format = NUM_VND
+        c_c.alignment = AL_R if isinstance(c_c.value, (int, float)) else AL_C
+        c_d.alignment = AL_R if isinstance(c_d.value, (int, float)) else AL_C
+        if isinstance(c_e.value, (int, float)):
+            c_e.alignment = AL_R
+        if isinstance(c_f.value, (int, float)):
+            c_f.alignment = AL_R
+        c_g.alignment = AL_R
+
+        c_bt = ws_tv.cell(kr, 8, f_bt)
+        c_bt.font = F_NORM; c_bt.alignment = AL_R; c_bt.number_format = NUM_VND
+
+        c_vp = ws_tv.cell(kr, 9, float(it.get("vat_pct", 0)))
+        c_vp.font = F_INPUT; c_vp.fill = FILL_INPUT; c_vp.alignment = AL_C; c_vp.number_format = "0.##"
+
+        c_vat = ws_tv.cell(kr, 10, f"=INT(H{kr}*I{kr}/100)")
+        c_vat.font = F_NORM; c_vat.alignment = AL_R; c_vat.number_format = NUM_VND
+
+        c_at = ws_tv.cell(kr, 11, f"=H{kr}+J{kr}")
+        c_at.font = F_BOLD; c_at.alignment = AL_R; c_at.number_format = NUM_VND
+
+        for col in range(1, 12):
+            ws_tv.cell(kr, col).border = B_ALL
+            if col == 1:
+                ws_tv.cell(kr, col).font = F_NORM
+        kr += 1
+
+    ks_last_r = max(ks_first_r, kr - 1)
+    ks_tot_r = kr
+    ws_tv.cell(ks_tot_r, 2, "TỔNG CỘNG CHI PHÍ KHẢO SÁT (PHỤ LỤC 02)").font = F_BOLD
+    c_kst_bt = ws_tv.cell(ks_tot_r, 8, f"=SUM(H{ks_first_r}:H{ks_last_r})" if survey_items else 0)
+    c_kst_v = ws_tv.cell(ks_tot_r, 10, f"=SUM(J{ks_first_r}:J{ks_last_r})" if survey_items else 0)
+    c_kst_at = ws_tv.cell(ks_tot_r, 11, f"=SUM(K{ks_first_r}:K{ks_last_r})" if survey_items else 0)
+    for c in (c_kst_bt, c_kst_v, c_kst_at):
+        c.number_format = NUM_VND; c.alignment = AL_R
+    for col in range(1, 12):
+        cell = ws_tv.cell(ks_tot_r, col)
+        cell.fill = FILL_TOT; cell.font = F_BOLD; cell.border = B_TOT
+
+    # Explicitly keep input cells unlocked & sheet unlocked so Excel edits work seamlessly
+    setup_sheet(ws_tv, {
+        "A": 6, "B": 34, "C": 13, "D": 13, "E": 11, "F": 12,
+        "G": 15, "H": 18, "I": 9, "J": 15, "K": 18,
+    })
 
     # ==========================================================================
     # SHEET 2: Tong hop (Bảng 2: Tổng hợp Dự toán chi tiết — CHUẨN TT38/2026, NĐ 214/2025, NĐ 193/2026)
@@ -1703,9 +1812,9 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         (22, "III", "CHI PHÍ QUẢN LÝ DỰ ÁN", "TT38/2026 PL VIII × (XD+TB-NT) × k_tự × k_TB × k_KV", f"='TT38-2026'!H{r_qlda}/100", "đồng", "=ROUND(D22*(F8+F16-F62-F63)*F64*F65*F66,0)", 0, "=F22+G22", f"=ROUND(D22*{I_QLDA_BASE}*F64*{I_K_TB}*F66,0)", "sec"),
 
         (24, "IV", "CHI PHÍ TƯ VẤN ĐẦU TƯ XÂY DỰNG", "Tổng chi phí tư vấn (TT38/2026 & NĐ 214/2025)", "", "đồng", "=F25+F26+F27+F28+F29+F34+F39+F44", "=G25+G26+G27+G28+G29+G34+G39+G44", "=H25+H26+H27+H28+H29+H34+H39+H44", "=I25+I26+I27+I28+I29+I34+I39+I44", "sec"),
-        (25, "4.1", "Chi phí khảo sát địa hình / hiện trạng",
-         "DTKS chi tiết (ô F25 nhập tay)" if budget_meta["active"].get("ks_is_custom") else "Tạm tính — nhập thay ô F25 khi có DTKS",
-         "", "đồng", tv_d["ks"], "=ROUND(F25*0.1,0)", "=F25+G25", "=H25", "input"),
+        (25, "4.1", "Chi phí khảo sát địa hình / hiện trạng (Phụ lục 02)",
+         "Link công thức sống từ Sheet TV (Phụ lục 02)",
+         "", "đồng", f"=TV!H{ks_tot_r}", f"=TV!J{ks_tot_r}", "=F25+G25", "=H25", "link"),
         (26, "4.2", "Chi phí lập Báo cáo Kinh tế - Kỹ thuật", "Link Sheet TV (TT38/2026 Bảng 2)", "", "đồng", "=TV!E6", "=TV!F6", "=TV!G6", f"=ROUND({I_QLDA_BASE}*TV!D6*TV!D7,0)+ROUND(ROUND({I_QLDA_BASE}*TV!D6*TV!D7,0)*0.1,0)", "link"),
         (27, "4.3", "Chi phí thẩm định thiết kế xây dựng",
          f"TT38 Bảng 3 × (Gxd-NT) × 1,2 × k_nott (tối thiểu {_td_min_vn} đ khi k_nott=0,8)",

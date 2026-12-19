@@ -1339,7 +1339,7 @@ function renderBOMView(result) {
       <button id="btnBomResetAll" class="btn btn-sm">${icon('rotate-ccw', 13)}Khôi phục mặc định</button>
     </div>
 
-    <h3 class="budget-sec-title" style="color:#b45309;margin-top:8px;">I. PHẦN THIẾT BỊ VÀ VẬT LIỆU ĐIỆN</h3>
+    <h3 class="budget-sec-title" style="color:#b45309;margin-top:8px;">I. PHẦN THIẾT BỊ VÀ VẬT TƯ ĐIỆN (PHÂN LOẠI THEO TỜ TRÌNH 273/QLĐT NGÀY 23/11/2026)</h3>
     <div class="table-scroll">
       <table class="data-table bom-table">
         <thead>
@@ -1349,9 +1349,20 @@ function renderBOMView(result) {
           </tr>
         </thead>
         <tbody>
-          ${renderRows(bom.electrical, false)}
+          ${(() => {
+            const tbList = bom.electrical.filter((x) => x.category === 'TB');
+            const vlList = bom.electrical.filter((x) => x.category !== 'TB');
+            const tbSum = tbList.reduce((s, x) => s + x.total, 0);
+            const vlSum = vlList.reduce((s, x) => s + x.total, 0);
+            return `
+              <tr class="bom-group-row" data-bomgroup="TB"><td colspan="6">A. THIẾT BỊ — Tờ trình 273/QLĐT (MBA, TU/TI, RC/LBS/FCO/ATM, chống sét, rơ le, DÂY DẪN ĐIỆN, CÁP ĐIỆN, cách điện, phụ kiện đường dây/TBA gồm ĐẦU CỐT, tủ trọn bộ)</td><td class="num">${fmtVnd(tbSum)}</td><td></td></tr>
+              ${renderRows(tbList, false)}
+              <tr class="bom-group-row is-vl" data-bomgroup="VL"><td colspan="6">B. VẬT TƯ — Tờ trình 273/QLĐT (nắp chụp, ống HDPE/Φ105 + đai thép, tiếp địa, biển báo)</td><td class="num">${fmtVnd(vlSum)}</td><td></td></tr>
+              ${renderRows(vlList, false)}
+            `;
+          })()}
           <tr class="tot-row">
-            <td colspan="6">TỔNG PHẦN ĐIỆN (Mua mới 100%: ${fmtVnd(sumElecNew)})<br><small style="font-weight:500;color:var(--text-dim)">Thiết bị chính [TB]: ${fmtVnd(rec.bom_elec_tb ?? 0)} · Vật liệu điện [VL→XD]: ${fmtVnd(rec.bom_elec_vl ?? 0)}</small></td>
+            <td colspan="6">TỔNG PHẦN ĐIỆN (Mua mới 100%: ${fmtVnd(sumElecNew)})<br><small style="font-weight:500;color:var(--text-dim)">Thiết bị [TB]: ${fmtVnd(rec.bom_elec_tb ?? 0)} · Vật tư [VL→XD]: ${fmtVnd(rec.bom_elec_vl ?? 0)} (theo Tờ trình 273/QLĐT 23/11/2026)</small></td>
             <td class="num" style="color:#047857">${fmtVnd(sumElec)}</td><td></td>
           </tr>
         </tbody>
@@ -1761,17 +1772,17 @@ function renderBudgetView(result) {
             </div>
 
             <div class="field">
-              <label for="selWageRegion">Vùng lương tối thiểu (I–IV)</label>
-              <select id="selWageRegion">
+              <label for="selWageRegion">Vùng / Cột giá (🔒 tự nhận &amp; khóa)</label>
+              <select id="selWageRegion" disabled aria-disabled="true" title="Tự động nhận và khóa theo xã/phường đã chọn — không cho đổi tay">
                 <option value="I" ${curRegion === 'I' ? 'selected' : ''}>Vùng I</option>
                 <option value="II" ${curRegion === 'II' ? 'selected' : ''}>Vùng II</option>
-                <option value="III" ${curRegion === 'III' ? 'selected' : ''}>Vùng III</option>
-                <option value="IV" ${curRegion === 'IV' ? 'selected' : ''}>Vùng IV</option>
+                <option value="III" ${curRegion === 'III' ? 'selected' : ''}>Vùng III${curCol ? ` · Cột ${escAttr(curCol)}` : ''}</option>
+                <option value="IV" ${curRegion === 'IV' ? 'selected' : ''}>Vùng IV${curCol ? ` · Cột ${escAttr(curCol)}` : ''}</option>
               </select>
-              <div class="wage-field-sub">
-                ${wc.region_manual
-                  ? `Đang chọn trực tiếp Vùng ${escAttr(curRegion)}${curCol ? ` (Cột ${escAttr(curCol)})` : ''}.${isQn ? '<button type="button" id="btnAutoWageRegion" class="wage-inline-link-btn">Tự suy từ xã/phường</button>' : ''}`
-                  : (isQn ? `Tự nhận Vùng ${escAttr(curRegion)}${curCol ? ` · Cột ${escAttr(curCol)}` : ''} từ 96 địa bàn QĐ 797 (có thể đổi tay).` : 'Chọn vùng I–IV theo địa bàn áp dụng.')}
+              <div class="wage-field-sub" id="wageRegionLockNote">
+                ${isQn
+                  ? `🔒 Đã khóa: <strong>Vùng ${escAttr(curRegion)}${curCol ? ` · Cột ${escAttr(curCol)}` : ''}</strong> tự nhận theo xã/phường (đổi xã/phường để đổi vùng/cột).`
+                  : `🔒 Đã khóa theo địa bàn: <strong>Vùng ${escAttr(curRegion)}</strong>.`}
               </div>
             </div>
 
@@ -1944,13 +1955,108 @@ function renderBudgetView(result) {
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_audit" ${opts.include_audit !== false ? 'checked' : ''} /> Kiểm toán độc lập (NĐ 193/2026)</label>
         <label class="check-row" style="margin:0;"><input type="checkbox" class="tt38-opt-chk" data-ttkey="include_insurance" ${opts.include_insurance ? 'checked' : ''} /> Bảo hiểm CT (CV 1000/VN-ĐL3)</label>
       </div>
-      <div class="field" style="margin-bottom:9px;">
-        <label style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-          <span>Khảo sát — tạm tính (VNĐ, nhập thay khi có DTKS)</span>
-          ${ksIsCustom ? `<button type="button" id="btnResetKsAuto" class="sec-reset-btn" title="Quay về mức tạm tính tự động ${fmtVnd(ksAutoEst)}">Về tạm tính</button>` : ''}
-        </label>
-        <input type="text" inputmode="numeric" id="inp_cp_ks_custom" class="tt38-ks-inp" value="${ksIsCustom ? fmtVndRaw(tvd.ks || 0) : ''}" placeholder="Tạm tính: ${fmtVndRaw(ksAutoEst)} (để trống = tự động)" />
-        <small style="font-size:10.6px;color:var(--text-dim);">${ksIsCustom ? 'Đang dùng số nhập tay từ dự toán khảo sát chi tiết.' : `Tạm tính = max(12tr; 1,8% × (XD+TB)) = ${fmtVnd(ksAutoEst)}.`}</small>
+      <div style="margin-bottom:9px;">
+        ${(() => {
+          const sc = result.budget?.survey_cost || {};
+          const scItems = Array.isArray(sc.items) ? sc.items : [];
+          const scLoc = sc.location_label || 'Nghĩa Lộ · Quảng Ngãi';
+          const escS = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          return `
+            <section id="budgetSurveyCostSec" class="ks-card" aria-label="Bảng nhập liệu chi phí khảo sát Phụ lục 02">
+              <div class="ks-head">
+                <div class="ks-title">${icon('clipboard-list', 15)}CHI PHÍ KHẢO SÁT — PHỤ LỤC 02 (NHẬP TRỰC TIẾP · CHẢY VÀO TMĐT &amp; EXCEL)</div>
+                <div class="ks-actions">
+                  <span class="wage-pill wage-pill-loc" id="ksTotBtPill">Trước thuế: <strong>${fmtVnd(sc.total_before_tax || 0)}</strong></span>
+                  <span class="wage-pill wage-pill-override" id="ksTotVatPill">VAT: <strong>${fmtVnd(sc.total_vat || 0)}</strong></span>
+                  <span class="wage-pill wage-pill-ok" id="ksTotAtPill">Sau thuế: <strong>${fmtVnd(sc.total_after_tax || 0)}</strong></span>
+                  <button type="button" id="btnAddKsRow" class="btn btn-sm">+ Thêm dòng</button>
+                  <button type="button" id="btnResetKsDefault" class="btn btn-sm" title="Khôi phục 5 dòng mẫu Phụ lục 02 (739.975 / 63.997 / 803.972 đ)">Mặc định PL 02</button>
+                </div>
+              </div>
+              <div class="table-scroll table-auto-h">
+                <table class="data-table" id="surveyCostTable" style="font-size:11.8px;">
+                  <thead>
+                    <tr>
+                      <th style="width:36px;text-align:center;">STT</th>
+                      <th>Hạng mục</th>
+                      <th class="num" style="width:76px;">Số người</th>
+                      <th class="num" style="width:76px;">Số ngày</th>
+                      <th class="num" style="width:104px;">Đơn giá</th>
+                      <th class="num" style="width:106px;">Thành tiền</th>
+                      <th class="num" style="width:118px;">VAT</th>
+                      <th class="num" style="width:108px;">Sau thuế</th>
+                      <th style="width:42px;text-align:center;">Xóa</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${scItems.map((it, idx) => {
+                      const kind = it.kind || 'person_day';
+                      let qtyPeopleCell = '';
+                      let qtyDaysCell = '';
+                      let extraSub = '';
+                      if (kind === 'fuel') {
+                        qtyPeopleCell = `<span style="color:#64748b;font-size:10.5px;">${fmtDecClean(it.trips ?? 1, 2)} ch.</span>`;
+                        qtyDaysCell = `<span style="color:#64748b;font-size:10.5px;">${fmtDecClean(it.legs ?? 2, 2)} lượt</span>`;
+                        extraSub = `
+                          <div class="ks-sub-grid">
+                            <label class="ks-sub-field">Chuyến<input type="text" inputmode="decimal" class="ks-inp" data-ksidx="${idx}" data-ksfield="trips" value="${fmtDecClean(it.trips ?? 1, 2)}" /></label>
+                            <label class="ks-sub-field">Lượt<input type="text" inputmode="decimal" class="ks-inp" data-ksidx="${idx}" data-ksfield="legs" value="${fmtDecClean(it.legs ?? 2, 2)}" /></label>
+                            <label class="ks-sub-field">Km<input type="text" inputmode="decimal" class="ks-inp" data-ksidx="${idx}" data-ksfield="km" value="${fmtDecClean(it.km ?? 26, 2)}" /></label>
+                            <label class="ks-sub-field">Lít/100km<input type="text" inputmode="decimal" class="ks-inp" data-ksidx="${idx}" data-ksfield="lit_per_100" value="${fmtDecClean(it.lit_per_100 ?? 15, 2)}" /></label>
+                          </div>
+                          <div style="font-size:10.3px;color:#047857;margin-top:3px;">Địa danh: <strong id="ksFuelLoc">${escS(it.location_label || scLoc)}</strong> · Tiêu hao: ${fmtNum(it.liters ?? 0, 2)} lít · Đơn giá chưa VAT (19.740 ÷ 1,1 ≈ 17.945,45 đ/lít)</div>
+                        `;
+                      } else if (kind === 'toll') {
+                        qtyPeopleCell = `<span style="color:#64748b;font-size:10.5px;">${fmtDecClean(it.trips ?? 0, 2)} ch.</span>`;
+                        qtyDaysCell = `<span style="color:#64748b;font-size:10.5px;">${fmtDecClean(it.stations ?? 0, 2)} trạm</span>`;
+                        extraSub = `
+                          <div class="ks-sub-grid">
+                            <label class="ks-sub-field">Chuyến<input type="text" inputmode="decimal" class="ks-inp" data-ksidx="${idx}" data-ksfield="trips" value="${fmtDecClean(it.trips ?? 0, 2)}" /></label>
+                            <label class="ks-sub-field">Lượt<input type="text" inputmode="decimal" class="ks-inp" data-ksidx="${idx}" data-ksfield="legs" value="${fmtDecClean(it.legs ?? 0, 2)}" /></label>
+                            <label class="ks-sub-field">Số trạm<input type="text" inputmode="decimal" class="ks-inp" data-ksidx="${idx}" data-ksfield="stations" value="${fmtDecClean(it.stations ?? 0, 2)}" /></label>
+                          </div>
+                        `;
+                      } else {
+                        qtyPeopleCell = `<input type="text" inputmode="decimal" class="ks-num-inp ks-inp" data-ksidx="${idx}" data-ksfield="people" value="${fmtDecClean(it.people ?? 0, 2)}" aria-label="Số người dòng ${idx + 1}" />`;
+                        qtyDaysCell = `<input type="text" inputmode="decimal" class="ks-num-inp ks-inp" data-ksidx="${idx}" data-ksfield="days" value="${fmtDecClean(it.days ?? 0, 2)}" aria-label="Số ngày dòng ${idx + 1}" />`;
+                      }
+                      const priceDisp = kind === 'fuel' ? fmtDecClean(it.unit_price ?? 0, 2) : fmtDecClean(it.unit_price ?? 0, 0);
+                      return `
+                        <tr data-ksid="${escS(it.id || '')}" data-kskind="${escS(kind)}">
+                          <td style="text-align:center;">${idx + 1}</td>
+                          <td>
+                            <input type="text" class="ks-name-inp ks-inp" data-ksidx="${idx}" data-ksfield="name" value="${escS(it.name || '')}" aria-label="Tên hạng mục ${idx + 1}" />
+                            ${extraSub}
+                          </td>
+                          <td class="num">${qtyPeopleCell}</td>
+                          <td class="num">${qtyDaysCell}</td>
+                          <td class="num"><input type="text" inputmode="decimal" class="ks-num-inp ks-price-inp ks-inp" data-ksidx="${idx}" data-ksfield="unit_price" value="${priceDisp}" aria-label="Đơn giá dòng ${idx + 1}" /></td>
+                          <td class="num"><strong>${fmtVnd(it.before_tax || 0)}</strong></td>
+                          <td class="num" style="white-space:nowrap;">
+                            <input type="text" inputmode="decimal" class="ks-num-inp ks-vat-inp ks-inp" data-ksidx="${idx}" data-ksfield="vat_pct" value="${fmtDecClean(it.vat_pct ?? 0, 1)}" title="Thuế suất VAT (%)" aria-label="VAT % dòng ${idx + 1}" />%
+                            <div style="font-size:10.8px;color:#475569;">${fmtVnd(it.vat || 0)}</div>
+                          </td>
+                          <td class="num"><strong style="color:#047857;">${fmtVnd(it.after_tax || 0)}</strong></td>
+                          <td style="text-align:center;"><button type="button" class="ks-del-btn" data-ksdel="${idx}" title="Xóa dòng này" aria-label="Xóa dòng ${idx + 1}">✕</button></td>
+                        </tr>
+                      `;
+                    }).join('')}
+                    <tr style="background:#dbeafe;font-weight:800;" id="ksTotalRow">
+                      <td colspan="5" style="text-align:right;">TỔNG CỘNG CHI PHÍ KHẢO SÁT (PHỤ LỤC 02):</td>
+                      <td class="num" id="ksSumBeforeTax">${fmtVnd(sc.total_before_tax || 0)}</td>
+                      <td class="num" id="ksSumVat">${fmtVnd(sc.total_vat || 0)}</td>
+                      <td class="num" style="color:#047857;" id="ksSumAfterTax">${fmtVnd(sc.total_after_tax || 0)}</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <small style="display:block;font-size:10.6px;color:var(--text-dim);margin-top:5px;">
+                Lưu ý: Thành tiền làm tròn 0 số lẻ; Thuế VAT tính bằng <code>INT(Thành tiền × VAT%/100)</code> khớp Phụ lục 02 (139.975 × 10% = 13.997 đ; tổng mẫu = 739.975 / 63.997 / 803.972 đ). Xuất Excel nằm tại Sheet <strong>TV (Phụ lục 02)</strong> với công thức sống &amp; ô vàng mở khóa.
+              </small>
+            </section>
+          `;
+        })()}
       </div>
       <div class="pt-cfg-grid-even">
         <div class="field"><label>Tỷ lệ bảo hiểm (%)</label><input type="text" inputmode="decimal" class="tt38-opt-inp" data-ttkey="insurance_rate_pct" data-dec="3" value="${fmtDecClean(opts.insurance_rate_pct ?? 0.389, 3)}" /></div>
@@ -1971,7 +2077,7 @@ function renderBudgetView(result) {
         <tbody>
           <tr><td>1.6 / 2.4</td><td>Nhà tạm để ở &amp; điều hành thi công (tách riêng)</td><td class="basis-col">1,1% × TT (đã trừ khỏi cơ sở QLDA/GS/HSMT)</td><td class="num">1,1%</td><td class="num">XD ${fmtVnd(a.nt_xd || 0)} | TB ${fmtVnd(a.nt_tb || 0)}</td></tr>
           <tr><td>Ghi chú</td><td>CP công tác không XĐ KL từ thiết kế</td><td class="basis-col">2,0% × TT (ĐÃ GỒM trong khối XD/TB, không cộng thêm)</td><td class="num">2,0%</td><td class="num">XD ${fmtVnd(a.kxd_xd || 0)} | TB ${fmtVnd(a.kxd_tb || 0)}</td></tr>
-          <tr data-bkey="det_ks"><td>4.1</td><td>Khảo sát địa hình / hiện trạng</td><td class="basis-col">${ksIsCustom ? 'Theo dự toán khảo sát chi tiết (nhập thay)' : 'Tạm tính: tối thiểu 12tr hoặc 1,8% × (Gxd+Gtb) — nhập thay khi có DTKS'}</td><td class="num">—</td><td class="num">${fmtVnd(tvd.ks || 0)}</td></tr>
+          <tr data-bkey="det_ks"><td>4.1</td><td>Khảo sát địa hình / hiện trạng (Phụ lục 02)</td><td class="basis-col">Lấy trực tiếp từ bảng Chi phí khảo sát Phụ lục 02 (VAT: ${fmtVnd(tvd.ks_vat ?? 0)} · sau thuế: ${fmtVnd(tvd.ks_after_tax ?? ((tvd.ks || 0) + (tvd.ks_vat || 0)))})</td><td class="num">—</td><td class="num">${fmtVnd(tvd.ks || 0)}</td></tr>
           <tr data-bkey="det_bcktkt"><td>4.2</td><td>Lập Báo cáo KTKT</td><td class="basis-col">TT38/2026 Bảng 2 × (XD+TB-NT)</td><td class="num">${fmtNum(rates.bcktkt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.bcktkt || 0)}</td></tr>
           <tr data-bkey="det_tttk"><td>4.3</td><td>Thẩm định thiết kế xây dựng</td><td class="basis-col">TT38 Bảng 3 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)}${opts.td_no_consultant_check !== false ? ` (tối thiểu ${fmtVnd(a.solver?.td_min_nott ?? opts.td_min_nott ?? 1600000)})` : ' (chưa chốt min khi thuê TV)'}</td><td class="num">${fmtNum(rates.tttk ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.tttk || 0)}</td></tr>
           <tr data-bkey="det_ttdt"><td>4.4</td><td>Thẩm định dự toán xây dựng</td><td class="basis-col">TT38 Bảng 4 × (Gxd-NT) × 1,2 × ${fmtNum(opts.td_no_consultant_check !== false ? 0.8 : 1.0, 1)} × 1,2${opts.td_no_consultant_check !== false ? ` (tối thiểu ${fmtVnd(a.solver?.td_min_nott ?? opts.td_min_nott ?? 1600000)})` : ' (chưa chốt min khi thuê TV)'}</td><td class="num">${fmtNum(rates.ttdt ?? 0, 3)}%</td><td class="num">${fmtVnd(tvd.ttdt || 0)}</td></tr>
@@ -1993,7 +2099,7 @@ function renderBudgetView(result) {
     ${result.budget?.reconciliation ? (() => {
       const r = result.budget.reconciliation;
       return `
-        <h3 class="budget-sec-title" style="color:#1d4ed8;">BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD &amp; TB (TRƯỚC THUẾ VAT)</h3>
+        <h3 class="budget-sec-title" style="color:#1d4ed8;">BẢNG ĐỐI CHIẾU PHÂN LOẠI TỪ BẢNG KÊ VTTB SANG DỰ TOÁN XD &amp; TB (TỜ TRÌNH 273/QLĐT 23/11/2026)</h3>
         <div class="table-scroll">
           <table class="data-table">
             <thead>
@@ -2511,20 +2617,7 @@ function renderBudgetView(result) {
     });
   }
 
-  el.querySelector('#selWageRegion')?.addEventListener('change', (e) => {
-    if (!currentParams) currentParams = {};
-    currentParams.wage_region = e.target.value;
-    currentParams.wage_region_manual = true;
-    runCalculation();
-    showToast(`Đã chuyển trực tiếp sang Vùng ${e.target.value}`);
-  });
-
-  el.querySelector('#btnAutoWageRegion')?.addEventListener('click', () => {
-    if (!currentParams) currentParams = {};
-    currentParams.wage_region_manual = false;
-    runCalculation();
-    showToast('Đã khôi phục chế độ tự suy vùng lương từ xã/phường');
-  });
+  // v2.15.0: Vùng/Cột giá đã KHÓA theo xã/phường — đã bỏ hoàn toàn handler đổi tay #selWageRegion & #btnAutoWageRegion.
 
   el.querySelector('#selWageYear')?.addEventListener('change', (e) => {
     if (!currentParams) currentParams = {};
@@ -2589,25 +2682,60 @@ function renderBudgetView(result) {
     }
   });
 
-  // Wire editable survey cost override (B.5)
-  const ksInp = el.querySelector('#inp_cp_ks_custom');
-  if (ksInp) {
-    ksInp.addEventListener('input', () => {
-      const digits = ksInp.value.replace(/\D/g, '');
-      ksInp.value = digits ? Number(digits).toLocaleString('vi-VN') : '';
-    });
-    ksInp.addEventListener('change', () => {
-      const pr = parseIntPrice(ksInp.value);
-      if (!currentParams) currentParams = {};
-      currentParams.cp_ks_custom = pr;
+  // Wire Chi phí khảo sát Phụ lục 02 live editable table (v2.15.0)
+  const ensureSurveyItemsMutable = () => {
+    if (!currentParams) currentParams = {};
+    if (!Array.isArray(currentParams.survey_items) || !currentParams.survey_items.length) {
+      const curItems = result.budget?.survey_cost?.items || [];
+      currentParams.survey_items = structuredClone(curItems);
+    }
+    return currentParams.survey_items;
+  };
+  el.querySelectorAll('.ks-inp').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const idx = parseInt(inp.dataset.ksidx, 10);
+      const field = inp.dataset.ksfield;
+      if (Number.isNaN(idx) || !field) return;
+      const items = ensureSurveyItemsMutable();
+      if (!items[idx]) return;
+      if (field === 'name') {
+        items[idx].name = inp.value.trim() || 'Hạng mục khảo sát';
+      } else {
+        items[idx][field] = Math.max(0, parseDec(inp.value, 0));
+      }
       runCalculation();
     });
-  }
-  el.querySelector('#btnResetKsAuto')?.addEventListener('click', () => {
-    if (!currentParams) currentParams = {};
-    currentParams.cp_ks_custom = 0;
+  });
+  el.querySelectorAll('.ks-del-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.ksdel, 10);
+      if (Number.isNaN(idx)) return;
+      const items = ensureSurveyItemsMutable();
+      items.splice(idx, 1);
+      runCalculation();
+      showToast('Đã xóa dòng chi phí khảo sát');
+    });
+  });
+  el.querySelector('#btnAddKsRow')?.addEventListener('click', () => {
+    const items = ensureSurveyItemsMutable();
+    items.push({
+      id: `ks_custom_${Date.now()}`,
+      kind: 'person_day',
+      name: 'Chi phí khảo sát bổ sung',
+      people: 1,
+      days: 1,
+      unit_price: 0,
+      vat_pct: 10,
+      locked_kind: false,
+    });
     runCalculation();
-    showToast('Đã đưa chi phí khảo sát về mức tạm tính tự động');
+    showToast('Đã thêm dòng chi phí khảo sát mới');
+  });
+  el.querySelector('#btnResetKsDefault')?.addEventListener('click', () => {
+    if (!currentParams) currentParams = {};
+    delete currentParams.survey_items;
+    runCalculation();
+    showToast('Đã khôi phục 5 dòng chi phí khảo sát mặc định Phụ lục 02');
   });
 
   // Animate big KPI counters cleanly to exact target integer (Section D)
@@ -3939,7 +4067,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.14.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.15.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

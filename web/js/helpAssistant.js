@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.14.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.15.0';
 }
 
 export function getMascotUrl(mood) {
@@ -358,7 +358,7 @@ export const HELP_KB = [
         contextLine: ctxLine,
         steps: [
           'Thông tư 36/2022/TT-BCT chỉ ban hành định mức hao phí (không tự cho đơn giá tiền). Đơn giá nhân công xây dựng do Sở Xây dựng công bố theo địa bàn.',
-          'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & ĐƠN GIÁ NHÂN CÔNG (QĐ 797/QĐ-SXD · 4 CỘT)” để chọn Tỉnh/TP, Xã/Phường/Đặc khu (tự nhận Vùng + Cột) và Năm áp dụng (2026 / 2027).',
+          'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & ĐƠN GIÁ NHÂN CÔNG (QĐ 797/QĐ-SXD · 4 CỘT)” để chọn Tỉnh/TP, Xã/Phường/Đặc khu và Năm áp dụng (2026 / 2027). Ô Vùng / Cột giá tự nhận và ĐÃ KHÓA (không cho đổi tay) để đảm bảo đúng địa bàn.',
           'Quảng Ngãi đã nạp đủ 96 địa bàn theo QĐ 797/QĐ-SXD ngày 31/12/2025 Phụ lục II (4 cột): [7] Vùng III Quảng Ngãi cũ (14 xã/phường), [8] Vùng III Kon Tum cũ (11), [9] Vùng IV Quảng Ngãi cũ (42), [10] Vùng IV Kon Tum cũ (29).',
           'Hệ số tự động: Tây Trà, Tây Trà Bồng, Thanh Bồng = mục I cột [9] × 1,10; Đặc khu Lý Sơn = mục I cột [9] × 1,17 (ghi rõ trên giao diện và Excel). Có thể sửa tay từng ô vàng và khôi phục mặc định địa phương.',
         ],

@@ -694,9 +694,23 @@ def _update_tm1_tables(doc: Document, ctx: Dict[str, Any]) -> None:
             for old_row in list(t32.rows[data_start:]):
                 tbl_el.remove(old_row._tr)
 
-            # Insert real calculated TBA BOM items (Electrical + Civil)
-            all_bom_items: List[Dict[str, Any]] = list(bom.get("electrical") or []) + list(bom.get("civil") or [])
-            for item in all_bom_items:
+            # Insert real calculated TBA BOM items classified per Tờ trình 273/QLĐT ngày 23/11/2026
+            elec_items = list(bom.get("electrical") or [])
+            tb_bom = [x for x in elec_items if x.get("category") == "TB"]
+            vl_bom = [x for x in elec_items if x.get("category") != "TB"] + list(bom.get("civil") or [])
+
+            def _append_bom_header(hdr_text: str):
+                h_tr = copy.deepcopy(tpl_tr)
+                tbl_el.append(h_tr)
+                h_row = t32.rows[-1]
+                _set_cell_text_keep_style(h_row.cells[0], hdr_text, highlight=False)
+                for p in h_row.cells[0].paragraphs:
+                    for run in p.runs:
+                        run.bold = True
+                for ci in range(1, min(4, len(h_row.cells))):
+                    _set_cell_text_keep_style(h_row.cells[ci], "", highlight=False)
+
+            def _append_bom_item(item: Dict[str, Any]):
                 new_tr = copy.deepcopy(tpl_tr)
                 tbl_el.append(new_tr)
                 new_row = t32.rows[-1]
@@ -714,6 +728,13 @@ def _update_tm1_tables(doc: Document, ctx: Dict[str, Any]) -> None:
                 _set_cell_text_keep_style(new_row.cells[1], unit, highlight=False)
                 _set_cell_text_keep_style(new_row.cells[2], code, highlight=False)
                 _set_cell_text_keep_style(new_row.cells[3], qty_str, highlight=False)
+
+            _append_bom_header("PHẦN A: THIẾT BỊ (Tờ trình 273/QLĐT ngày 23/11/2026 — gồm MBA, TU/TI, FCO/ATM, chống sét, dây dẫn điện, cáp điện, cách điện, phụ kiện đường dây/TBA gồm đầu cốt, tủ trọn bộ)")
+            for item in tb_bom:
+                _append_bom_item(item)
+            _append_bom_header("PHẦN B: VẬT TƯ (Tờ trình 273/QLĐT ngày 23/11/2026 — gồm cột, xà, dây néo, tiếp địa, vỏ tủ riêng, đai thép/nắp chụp, ống HDPE, vật liệu khác)")
+            for item in vl_bom:
+                _append_bom_item(item)
 
     # TBL[33]: Phụ lục 1 Chương 8 — BẢNG TÍNH TOÁN TIẾP ĐỊA (26 rows)
     if len(tables) > 33 and len(tables[33].rows) >= 26:
