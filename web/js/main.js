@@ -49,6 +49,10 @@ import {
   fetchSampleSvg,
   prefetchSampleSheets,
 } from './sampleSvgLoader.js';
+import {
+  preloadTitleBlockManifest,
+  applyTitleBlockOverlay,
+} from './sampleTitleBlockOverlay.js';
 
 // Unified EVNCPC PC Quảng Ngãi Branded Loader (rotating EVN star + electric arcs + real progress)
 const EvnLoader = (() => {
@@ -946,6 +950,59 @@ function updateCadSheetStripActive() {
 
 let _cadRenderSeq = 0;
 
+const TITLEBLOCK_INPUT_FIELDS = [
+  'investor',
+  'consultant',
+  'sign_director',
+  'sign_project_lead',
+  'sign_design_lead',
+  'sign_designer',
+  'design_year',
+];
+
+function getLiveTitleBlockInputs() {
+  const base = currentResult?.inputs || currentParams || {};
+  const out = {};
+  for (const field of TITLEBLOCK_INPUT_FIELDS) {
+    const el = document.getElementById(`inp_${field}`);
+    out[field] = el ? String(el.value ?? '') : String(base[field] ?? '');
+  }
+  return out;
+}
+
+function syncLiveTitleBlockToState(saveDraft = false) {
+  const liveTb = getLiveTitleBlockInputs();
+  if (currentParams && typeof currentParams === 'object') {
+    Object.assign(currentParams, liveTb);
+  }
+  if (currentResult && currentResult.inputs && typeof currentResult.inputs === 'object') {
+    Object.assign(currentResult.inputs, liveTb);
+  }
+  if (saveDraft) {
+    saveDraftToLocal(readFormToParams(), false);
+  }
+  return liveTb;
+}
+
+function refreshActive2DTitleBlock() {
+  const liveTb = syncLiveTitleBlockToState(true);
+  const host = document.getElementById('cadSvgInner') || document.getElementById('cadSvgWrap');
+  if (!host) return;
+  if (String(activeSheet2D || '').startsWith('sample:')) {
+    const sheetId = activeSheet2D.slice('sample:'.length);
+    const svgEl = host.querySelector('svg');
+    if (svgEl) {
+      applyTitleBlockOverlay(svgEl, sheetId, liveTb);
+    }
+    return;
+  }
+  const view2dEl = document.getElementById('view2d');
+  if (currentResult && view2dEl && view2dEl.classList.contains('active')) {
+    host.innerHTML = renderDrawingSheetByKey(activeSheet2D, currentResult, cadPaperTheme);
+    requestAnimationFrame(applyCadZoomUI);
+  }
+}
+
 function render2DSheet() {
   if (!currentResult) return;
   rebuildCadSheetStrip();
@@ -959,7 +1016,7 @@ function render2DSheet() {
   const host = document.getElementById('cadSvgInner') || document.getElementById('cadSvgWrap');
   if (!host) return;
 
-  // Authentic 2026 sample sheets: lazy-load exact extracted PDF vector SVG on demand
+  // Authentic 2026 sample sheets: lazy-load exact extracted PDF vector SVG on demand + dynamic title-block overlay
   if (String(activeSheet2D || '').startsWith('sample:')) {
     const view2dEl = document.getElementById('view2d');
     const is2dVisible = Boolean(view2dEl && view2dEl.classList.contains('active'));
@@ -974,11 +1031,19 @@ function render2DSheet() {
       return;
     }
 
-    const cached = getCachedSampleSvg(sheetId);
-    if (cached) {
-      host.innerHTML = cached;
+    const mountExactSample = (svgMarkup) => {
+      host.innerHTML = svgMarkup;
+      const svgEl = host.querySelector('svg');
+      if (svgEl) {
+        applyTitleBlockOverlay(svgEl, sheetId, getLiveTitleBlockInputs());
+      }
       requestAnimationFrame(applyCadZoomUI);
       prefetchSampleSheets(adjSampleIds);
+    };
+
+    const cached = getCachedSampleSvg(sheetId);
+    if (cached) {
+      mountExactSample(cached);
       return;
     }
 
@@ -992,9 +1057,7 @@ function render2DSheet() {
     fetchSampleSvg(sheetId)
       .then((svgMarkup) => {
         if (seq !== _cadRenderSeq) return;
-        host.innerHTML = svgMarkup;
-        requestAnimationFrame(applyCadZoomUI);
-        prefetchSampleSheets(adjSampleIds);
+        mountExactSample(svgMarkup);
       })
       .catch((err) => {
         if (seq !== _cadRenderSeq) return;
@@ -1006,12 +1069,18 @@ function render2DSheet() {
   }
 
   _cadRenderSeq += 1;
+  syncLiveTitleBlockToState(false);
   host.innerHTML = renderDrawingSheetByKey(activeSheet2D, currentResult, cadPaperTheme);
   requestAnimationFrame(applyCadZoomUI);
 }
 
 async function exportDrawingsDxf() {
   if (!currentResult) return;
+  syncLiveTitleBlockToState(false);
+  const liveParams = readFormToParams();
+  if (currentResult.inputs && typeof currentResult.inputs === 'object') {
+    Object.assign(currentResult.inputs, liveParams);
+  }
   const sheets = getActiveSheetList();
   const isBw = Boolean(document.getElementById('chkPdfBw')?.checked);
   const btnExp = document.getElementById('btnExportMenu');
@@ -1024,7 +1093,7 @@ async function exportDrawingsDxf() {
   const stCode = currentResult.inputs?.station_type || 'TBA';
   const fname = `BoBanVe_${stCode}_${kva}kVA_${sheets.length}To_A3.dxf`;
   try {
-    const blob = await apiExportDxfDrawings(svgs, readFormToParams(), fname, showToast);
+    const blob = await apiExportDxfDrawings(svgs, liveParams, fname, showToast);
     EvnLoader.update('Hoàn tất xuất DXF', fname, 100);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1045,6 +1114,7 @@ async function exportDrawingsDxf() {
 
 async function exportDrawingsPdf() {
   if (!currentResult) return;
+  const liveTb = syncLiveTitleBlockToState(false);
   const sheets = getActiveSheetList();
   const isBw = document.getElementById('chkPdfBw')?.checked ?? true;
   const modeLabel = isBw ? 'Vector Mẫu 2026' : 'Màu vector';
@@ -1052,7 +1122,7 @@ async function exportDrawingsPdf() {
   btnExp?.classList.add('is-loading');
   EvnLoader.show('Đang xuất bộ bản vẽ A3 Vector (.pdf)', `Kết xuất ${sheets.length} tờ (${modeLabel})...`, 30);
   showToast(`Đang kết xuất trọn bộ ${sheets.length} bản vẽ A3 (${modeLabel}) PDF...`);
-  // Send lightweight sample_id refs for exact 2026 PDF vector sheets (keeps payload <180KB on Vercel!)
+  // Send lightweight sample_id refs + live titleblock_inputs (keeps payload <180KB on Vercel!)
   const svgs = sheets.map((s) => {
     if (s.kind === 'sample' && s.no) {
       return { sample_id: s.no, sheet_title: s.title || '' };
@@ -1068,7 +1138,9 @@ async function exportDrawingsPdf() {
       svgs,
       fname,
       `Ho so Ban ve Thiet ke TBA ${kva}kVA (${sheets.length} to A3 theo mau 2026) - ${currentResult.inputs?.substation_name || ''}`,
-      showToast
+      showToast,
+      'a3',
+      liveTb
     );
     EvnLoader.update('Hoàn tất xuất PDF A3', fname, 100);
     const url = URL.createObjectURL(blob);
@@ -3120,6 +3192,15 @@ async function initApp() {
     URL.revokeObjectURL(url);
   });
 
+  // Instant zero-lag title-block overlay binding on all 7 title-block inputs + manifest preload
+  preloadTitleBlockManifest();
+  TITLEBLOCK_INPUT_FIELDS.forEach((field) => {
+    const el = document.getElementById(`inp_${field}`);
+    if (el) {
+      el.addEventListener('input', () => refreshActive2DTitleBlock());
+    }
+  });
+
   // Populate build version badge from window.__SCAD_BUILD__ or /version.json
   (async () => {
     try {
@@ -3129,7 +3210,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.8.1'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.8.2'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

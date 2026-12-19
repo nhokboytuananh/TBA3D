@@ -17,7 +17,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-APP_VERSION = "2.8.1"
+APP_VERSION = "2.8.2"
 
 
 def _read_git_head_sha(root: Path) -> str:
@@ -152,6 +152,7 @@ def build() -> None:
         "assets/samples/TBA-139.svg.gz",
         "js/main.js",
         "js/sampleSvgLoader.js",
+        "js/sampleTitleBlockOverlay.js",
         "js/evnBackdrop.js",
         "js/drawings2d.js",
         "js/cadSampleSheets.js",

@@ -579,12 +579,13 @@ export function cadSampleTitleBlock(sheetMeta, catalogMeta, inp, p, w = SHEET_W,
   const bw = 496, bh = 122;
   const bx = w - 16 - bw, by = h - 16 - bh;
   const style = sheetMeta?.title_block_style === 'B' ? 'B' : 'A';
-  const org1 = catalogMeta?.org_top || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG';
-  const org2 = catalogMeta?.org_sub || 'CÔNG TY ĐIỆN LỰC QUẢNG NGÃI';
+  const org1 = (inp?.investor ? String(inp.investor).trim().toLocaleUpperCase('vi-VN') : '') || catalogMeta?.org_top || 'TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG';
+  const org2 = (inp?.consultant ? String(inp.consultant).trim().toLocaleUpperCase('vi-VN') : '') || catalogMeta?.org_sub || 'CÔNG TY ĐIỆN LỰC QUẢNG NGÃI';
   const docType = catalogMeta?.doc_type || 'BẢN VẼ ĐỊNH HƯỚNG';
   const stage = catalogMeta?.stage || 'BCKT-KT';
-  const dateLabel = catalogMeta?.date_label || 'Tháng 1/2026';
-  const dateShort = catalogMeta?.date_short || '1/2026';
+  const yrClean = String(inp?.design_year || '').trim().match(/\d{4}/)?.[0] || '';
+  const dateLabel = yrClean ? `Tháng 1/${yrClean}` : (catalogMeta?.date_label || 'Tháng 1/2026');
+  const dateShort = yrClean ? `1/${yrClean}` : (catalogMeta?.date_short || '1/2026');
 
   const drawNo = sheetMeta?.drawing_no || sheetMeta?.no || '';
   const titleText = String(sheetMeta?.title || '').trim();
@@ -647,10 +648,11 @@ export function cadSampleTitleBlock(sheetMeta, catalogMeta, inp, p, w = SHEET_W,
     ${signRoles.map(([role, name], idx) => {
       const yTop = 34 + idx * 22;
       const lineSvg = idx > 0 ? `<line x1="0" y1="${yTop}" x2="${leftW}" y2="${yTop}" stroke="${p.frame}" stroke-width="0.7"/>` : '';
+      const nameFs = name.length > 26 ? 5.2 : (name.length > 20 ? 6.0 : (name.length > 15 ? 6.8 : 7.6));
       return `
         ${lineSvg}
         <text x="5" y="${yTop + 14.5}" fill="${p.ink}" font-size="7.8" font-weight="600">${esc(role)}</text>
-        <text x="106" y="${yTop + 14.5}" fill="${p.ink}" font-size="7.8" font-weight="${name ? '700' : '400'}" text-anchor="middle">${esc(name || '')}</text>
+        <text x="106" y="${yTop + 14.5}" fill="${p.ink}" font-size="${nameFs}" font-weight="400" text-anchor="middle">${esc(name || '')}</text>
       `;
     }).join('')}
 

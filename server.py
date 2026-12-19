@@ -295,7 +295,8 @@ def api_export_pdf_drawings(payload: Dict[str, Any]):
     fname = payload.get("filename") or "BoBanVe_TBA_A3.pdf"
     title = payload.get("title") or "Bo Ban Ve Thiet Ke Tram Bien Ap (EVNCPC)"
     page_size = payload.get("page_size") or "a3"
-    content = export_drawings_pdf_bytes(svgs, title=title, page_size=page_size)
+    titleblock_inputs = payload.get("titleblock_inputs") if isinstance(payload.get("titleblock_inputs"), dict) else None
+    content = export_drawings_pdf_bytes(svgs, title=title, page_size=page_size, titleblock_inputs=titleblock_inputs)
     return Response(
         content=content,
         media_type="application/pdf",
@@ -336,7 +337,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         val = (os.environ.get(env_key) or "").strip()
         if val:
             return {
-                "app_version": "2.8.1",
+                "app_version": "2.8.2",
                 "commit": val[:7],
                 "commit_full": val,
                 "platform": plat,
@@ -359,7 +360,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "app_version": "2.8.1",
+        "app_version": "2.8.2",
         "commit": commit_short,
         "commit_full": commit_full,
         "platform": "fastapi-local",

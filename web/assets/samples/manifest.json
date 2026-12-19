@@ -13,7 +13,51 @@
       "opt_bytes": 354025,
       "gz_bytes": 127081,
       "paths": 421,
-      "embedded_images": 10
+      "embedded_images": 10,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-102": {
       "pdf_page": 2,
@@ -24,7 +68,51 @@
       "opt_bytes": 359310,
       "gz_bytes": 108878,
       "paths": 564,
-      "embedded_images": 5
+      "embedded_images": 5,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-103": {
       "pdf_page": 3,
@@ -35,7 +123,51 @@
       "opt_bytes": 550073,
       "gz_bytes": 221161,
       "paths": 567,
-      "embedded_images": 11
+      "embedded_images": 11,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-103A": {
       "pdf_page": 4,
@@ -46,7 +178,51 @@
       "opt_bytes": 384685,
       "gz_bytes": 127932,
       "paths": 564,
-      "embedded_images": 7
+      "embedded_images": 7,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-104": {
       "pdf_page": 5,
@@ -57,7 +233,51 @@
       "opt_bytes": 345892,
       "gz_bytes": 108691,
       "paths": 465,
-      "embedded_images": 9
+      "embedded_images": 9,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "DZTA-105": {
       "pdf_page": 6,
@@ -68,7 +288,51 @@
       "opt_bytes": 458339,
       "gz_bytes": 182643,
       "paths": 386,
-      "embedded_images": 7
+      "embedded_images": 7,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "DZTA-106": {
       "pdf_page": 7,
@@ -79,7 +343,51 @@
       "opt_bytes": 502832,
       "gz_bytes": 204676,
       "paths": 487,
-      "embedded_images": 11
+      "embedded_images": 11,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-107": {
       "pdf_page": 8,
@@ -90,7 +398,51 @@
       "opt_bytes": 623637,
       "gz_bytes": 224887,
       "paths": 1314,
-      "embedded_images": 15
+      "embedded_images": 15,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "TBA-108": {
       "pdf_page": 9,
@@ -101,7 +453,51 @@
       "opt_bytes": 691551,
       "gz_bytes": 281945,
       "paths": 738,
-      "embedded_images": 11
+      "embedded_images": 11,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-108A": {
       "pdf_page": 10,
@@ -112,7 +508,51 @@
       "opt_bytes": 650083,
       "gz_bytes": 231076,
       "paths": 734,
-      "embedded_images": 3
+      "embedded_images": 3,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-109": {
       "pdf_page": 11,
@@ -123,7 +563,51 @@
       "opt_bytes": 677820,
       "gz_bytes": 284823,
       "paths": 700,
-      "embedded_images": 11
+      "embedded_images": 11,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-110": {
       "pdf_page": 12,
@@ -134,7 +618,51 @@
       "opt_bytes": 482649,
       "gz_bytes": 93647,
       "paths": 1655,
-      "embedded_images": 1
+      "embedded_images": 1,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 9.61,
+        "cells": {
+          "org": {
+            "x": 677.0,
+            "y": 672.6,
+            "w": 222.68,
+            "h": 34.2
+          },
+          "sign_director": {
+            "x": 729.08,
+            "y": 709.2,
+            "w": 87.92,
+            "h": 16.56
+          },
+          "sign_project_lead": {
+            "x": 729.08,
+            "y": 728.16,
+            "w": 87.92,
+            "h": 17.64
+          },
+          "sign_design_lead": {
+            "x": 729.08,
+            "y": 748.2,
+            "w": 87.92,
+            "h": 17.4
+          },
+          "sign_designer": {
+            "x": 729.08,
+            "y": 768.0,
+            "w": 87.92,
+            "h": 16.68
+          },
+          "design_year": {
+            "x": 950.0,
+            "y": 771.6,
+            "w": 61.76,
+            "h": 13.08,
+            "prefix": "1/",
+            "font_size": 9.61
+          }
+        }
+      }
     },
     "TBA-110A": {
       "pdf_page": 13,
@@ -145,7 +673,51 @@
       "opt_bytes": 924373,
       "gz_bytes": 400564,
       "paths": 706,
-      "embedded_images": 11
+      "embedded_images": 11,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-111": {
       "pdf_page": 14,
@@ -156,7 +728,51 @@
       "opt_bytes": 481673,
       "gz_bytes": 158429,
       "paths": 1024,
-      "embedded_images": 11
+      "embedded_images": 11,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-112": {
       "pdf_page": 15,
@@ -167,7 +783,51 @@
       "opt_bytes": 628922,
       "gz_bytes": 219454,
       "paths": 1000,
-      "embedded_images": 4
+      "embedded_images": 4,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-112A": {
       "pdf_page": 16,
@@ -178,7 +838,51 @@
       "opt_bytes": 445221,
       "gz_bytes": 131316,
       "paths": 1003,
-      "embedded_images": 3
+      "embedded_images": 3,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-113": {
       "pdf_page": 17,
@@ -189,7 +893,51 @@
       "opt_bytes": 497798,
       "gz_bytes": 116268,
       "paths": 1442,
-      "embedded_images": 1
+      "embedded_images": 1,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.45,
+        "cells": {
+          "org": {
+            "x": 683.84,
+            "y": 694.4,
+            "w": 242.6,
+            "h": 37.44
+          },
+          "sign_director": {
+            "x": 740.48,
+            "y": 734.24,
+            "w": 95.96,
+            "h": 18.12
+          },
+          "sign_project_lead": {
+            "x": 740.48,
+            "y": 754.76,
+            "w": 95.96,
+            "h": 19.44
+          },
+          "sign_design_lead": {
+            "x": 740.48,
+            "y": 776.6,
+            "w": 95.96,
+            "h": 19.2
+          },
+          "sign_designer": {
+            "x": 740.48,
+            "y": 798.2,
+            "w": 95.96,
+            "h": 18.36
+          },
+          "design_year": {
+            "x": 980.84,
+            "y": 802.04,
+            "w": 67.52,
+            "h": 14.52,
+            "prefix": "1/",
+            "font_size": 10.45
+          }
+        }
+      }
     },
     "TBA-114": {
       "pdf_page": 19,
@@ -200,7 +948,51 @@
       "opt_bytes": 276951,
       "gz_bytes": 73204,
       "paths": 604,
-      "embedded_images": 1
+      "embedded_images": 1,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-115": {
       "pdf_page": 20,
@@ -211,7 +1003,51 @@
       "opt_bytes": 321029,
       "gz_bytes": 103626,
       "paths": 601,
-      "embedded_images": 4
+      "embedded_images": 4,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "DZTA-115A": {
       "pdf_page": 21,
@@ -222,7 +1058,51 @@
       "opt_bytes": 331466,
       "gz_bytes": 107743,
       "paths": 605,
-      "embedded_images": 4
+      "embedded_images": 4,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-116": {
       "pdf_page": 22,
@@ -233,7 +1113,51 @@
       "opt_bytes": 655851,
       "gz_bytes": 240435,
       "paths": 1435,
-      "embedded_images": 13
+      "embedded_images": 13,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "TBA-117": {
       "pdf_page": 23,
@@ -244,7 +1168,51 @@
       "opt_bytes": 309381,
       "gz_bytes": 117054,
       "paths": 333,
-      "embedded_images": 11
+      "embedded_images": 11,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-118": {
       "pdf_page": 24,
@@ -255,7 +1223,51 @@
       "opt_bytes": 628668,
       "gz_bytes": 226831,
       "paths": 527,
-      "embedded_images": 4
+      "embedded_images": 4,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-119": {
       "pdf_page": 25,
@@ -266,7 +1278,51 @@
       "opt_bytes": 451041,
       "gz_bytes": 116084,
       "paths": 532,
-      "embedded_images": 3
+      "embedded_images": 3,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-119A": {
       "pdf_page": 26,
@@ -277,7 +1333,51 @@
       "opt_bytes": 493554,
       "gz_bytes": 151686,
       "paths": 533,
-      "embedded_images": 4
+      "embedded_images": 4,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-120": {
       "pdf_page": 27,
@@ -288,7 +1388,51 @@
       "opt_bytes": 439887,
       "gz_bytes": 158706,
       "paths": 502,
-      "embedded_images": 5
+      "embedded_images": 5,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-120A": {
       "pdf_page": 28,
@@ -299,7 +1443,51 @@
       "opt_bytes": 382754,
       "gz_bytes": 119342,
       "paths": 442,
-      "embedded_images": 2
+      "embedded_images": 2,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-121": {
       "pdf_page": 29,
@@ -310,7 +1498,51 @@
       "opt_bytes": 441846,
       "gz_bytes": 150779,
       "paths": 575,
-      "embedded_images": 6
+      "embedded_images": 6,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-122": {
       "pdf_page": 30,
@@ -321,7 +1553,51 @@
       "opt_bytes": 788675,
       "gz_bytes": 331346,
       "paths": 626,
-      "embedded_images": 5
+      "embedded_images": 5,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-122A": {
       "pdf_page": 31,
@@ -332,7 +1608,51 @@
       "opt_bytes": 989673,
       "gz_bytes": 137305,
       "paths": 2181,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.07,
+        "cells": {
+          "org": {
+            "x": 763.52,
+            "y": 716.96,
+            "w": 172.52,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 808.52,
+            "y": 750.56,
+            "w": 68.6,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 808.52,
+            "y": 771.2,
+            "w": 68.6,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 808.52,
+            "y": 790.52,
+            "w": 68.6,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 808.52,
+            "y": 812.6,
+            "w": 68.6,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.84,
+            "y": 817.88,
+            "w": 74.48,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.07
+          }
+        }
+      }
     },
     "TBA-123": {
       "pdf_page": 32,
@@ -343,7 +1663,51 @@
       "opt_bytes": 378199,
       "gz_bytes": 74333,
       "paths": 1086,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-124": {
       "pdf_page": 33,
@@ -354,7 +1718,51 @@
       "opt_bytes": 382981,
       "gz_bytes": 76316,
       "paths": 1104,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.59,
+            "y": 710.28,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.51,
+            "y": 743.16,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.51,
+            "y": 763.44,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.51,
+            "y": 782.4,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.51,
+            "y": 803.88,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 931.19,
+            "y": 809.04,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-125": {
       "pdf_page": 34,
@@ -365,7 +1773,51 @@
       "opt_bytes": 449273,
       "gz_bytes": 80537,
       "paths": 1425,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "TBA-126": {
       "pdf_page": 35,
@@ -376,7 +1828,51 @@
       "opt_bytes": 380740,
       "gz_bytes": 76454,
       "paths": 1083,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.59,
+            "y": 710.28,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.51,
+            "y": 743.16,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.51,
+            "y": 763.44,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.51,
+            "y": 782.4,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.51,
+            "y": 803.88,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 931.19,
+            "y": 809.04,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-127": {
       "pdf_page": 36,
@@ -387,7 +1883,51 @@
       "opt_bytes": 385786,
       "gz_bytes": 78978,
       "paths": 1096,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.59,
+            "y": 710.28,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.51,
+            "y": 743.16,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.51,
+            "y": 763.44,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.51,
+            "y": 782.4,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.51,
+            "y": 803.88,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 931.19,
+            "y": 809.04,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-129": {
       "pdf_page": 37,
@@ -398,7 +1938,51 @@
       "opt_bytes": 163607,
       "gz_bytes": 34810,
       "paths": 256,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 7.92,
+        "cells": {
+          "org": {
+            "x": 759.32,
+            "y": 710.49,
+            "w": 168.8,
+            "h": 30.48
+          },
+          "sign_director": {
+            "x": 803.24,
+            "y": 743.37,
+            "w": 67.16,
+            "h": 17.88
+          },
+          "sign_project_lead": {
+            "x": 803.24,
+            "y": 763.65,
+            "w": 67.16,
+            "h": 16.56
+          },
+          "sign_design_lead": {
+            "x": 803.24,
+            "y": 782.61,
+            "w": 67.16,
+            "h": 19.08
+          },
+          "sign_designer": {
+            "x": 803.24,
+            "y": 804.09,
+            "w": 67.16,
+            "h": 19.2
+          },
+          "design_year": {
+            "x": 930.92,
+            "y": 809.25,
+            "w": 72.8,
+            "h": 14.04,
+            "prefix": "Tháng 1/",
+            "font_size": 7.92
+          }
+        }
+      }
     },
     "TBA-130": {
       "pdf_page": 38,
@@ -409,7 +1993,51 @@
       "opt_bytes": 568028,
       "gz_bytes": 202814,
       "paths": 633,
-      "embedded_images": 4
+      "embedded_images": 4,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-131": {
       "pdf_page": 39,
@@ -420,7 +2048,51 @@
       "opt_bytes": 671574,
       "gz_bytes": 299269,
       "paths": 404,
-      "embedded_images": 6
+      "embedded_images": 6,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-132": {
       "pdf_page": 40,
@@ -431,7 +2103,51 @@
       "opt_bytes": 518822,
       "gz_bytes": 153209,
       "paths": 937,
-      "embedded_images": 3
+      "embedded_images": 3,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-133": {
       "pdf_page": 41,
@@ -442,7 +2158,51 @@
       "opt_bytes": 361591,
       "gz_bytes": 118482,
       "paths": 467,
-      "embedded_images": 5
+      "embedded_images": 5,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-134": {
       "pdf_page": 42,
@@ -453,7 +2213,51 @@
       "opt_bytes": 636327,
       "gz_bytes": 256428,
       "paths": 701,
-      "embedded_images": 5
+      "embedded_images": 5,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-135": {
       "pdf_page": 43,
@@ -464,7 +2268,51 @@
       "opt_bytes": 379059,
       "gz_bytes": 130769,
       "paths": 608,
-      "embedded_images": 4
+      "embedded_images": 4,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-136": {
       "pdf_page": 44,
@@ -475,7 +2323,51 @@
       "opt_bytes": 348884,
       "gz_bytes": 110947,
       "paths": 479,
-      "embedded_images": 3
+      "embedded_images": 3,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-137": {
       "pdf_page": 45,
@@ -486,7 +2378,51 @@
       "opt_bytes": 394916,
       "gz_bytes": 141232,
       "paths": 475,
-      "embedded_images": 6
+      "embedded_images": 6,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-138": {
       "pdf_page": 46,
@@ -497,7 +2433,51 @@
       "opt_bytes": 460965,
       "gz_bytes": 137937,
       "paths": 1020,
-      "embedded_images": 5
+      "embedded_images": 5,
+      "titleblock": {
+        "type": "A",
+        "role_font_size": 8.04,
+        "cells": {
+          "org": {
+            "x": 762.92,
+            "y": 716.88,
+            "w": 172.64,
+            "h": 31.2
+          },
+          "sign_director": {
+            "x": 807.92,
+            "y": 750.48,
+            "w": 68.72,
+            "h": 18.24
+          },
+          "sign_project_lead": {
+            "x": 807.92,
+            "y": 771.12,
+            "w": 68.72,
+            "h": 16.92
+          },
+          "sign_design_lead": {
+            "x": 807.92,
+            "y": 790.44,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "sign_designer": {
+            "x": 807.92,
+            "y": 812.52,
+            "w": 68.72,
+            "h": 19.68
+          },
+          "design_year": {
+            "x": 938.36,
+            "y": 817.8,
+            "w": 74.36,
+            "h": 14.4,
+            "prefix": "Tháng 1/",
+            "font_size": 8.04
+          }
+        }
+      }
     },
     "TBA-139": {
       "pdf_page": 47,
@@ -508,7 +2488,51 @@
       "opt_bytes": 510685,
       "gz_bytes": 97003,
       "paths": 1463,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "TBA-139A": {
       "pdf_page": 48,
@@ -519,7 +2543,51 @@
       "opt_bytes": 402115,
       "gz_bytes": 77798,
       "paths": 830,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "TBA-139B": {
       "pdf_page": 49,
@@ -530,7 +2598,51 @@
       "opt_bytes": 479320,
       "gz_bytes": 86351,
       "paths": 1392,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "TBA-139C": {
       "pdf_page": 50,
@@ -541,7 +2653,51 @@
       "opt_bytes": 430575,
       "gz_bytes": 93056,
       "paths": 1007,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     },
     "TBA-139D": {
       "pdf_page": 51,
@@ -552,7 +2708,51 @@
       "opt_bytes": 381059,
       "gz_bytes": 68678,
       "paths": 289,
-      "embedded_images": 0
+      "embedded_images": 0,
+      "titleblock": {
+        "type": "B",
+        "role_font_size": 10.32,
+        "cells": {
+          "org": {
+            "x": 681.8,
+            "y": 690.21,
+            "w": 238.88,
+            "h": 36.84
+          },
+          "sign_director": {
+            "x": 737.6,
+            "y": 729.45,
+            "w": 94.52,
+            "h": 17.76
+          },
+          "sign_project_lead": {
+            "x": 737.6,
+            "y": 749.61,
+            "w": 94.52,
+            "h": 19.2
+          },
+          "sign_design_lead": {
+            "x": 737.6,
+            "y": 771.21,
+            "w": 94.52,
+            "h": 18.72
+          },
+          "sign_designer": {
+            "x": 737.6,
+            "y": 792.33,
+            "w": 94.52,
+            "h": 18.12
+          },
+          "design_year": {
+            "x": 974.36,
+            "y": 796.17,
+            "w": 66.44,
+            "h": 14.28,
+            "prefix": "1/",
+            "font_size": 10.32
+          }
+        }
+      }
     }
   },
   "totals": {
@@ -562,5 +2762,18 @@
     "raw_mb": 52.41,
     "opt_mb": 23.13,
     "gz_mb": 7.3
+  },
+  "titleblock_summary": {
+    "type_A_count": 39,
+    "type_B_count": 11,
+    "geometry_clusters": 5,
+    "fields": [
+      "org",
+      "sign_director",
+      "sign_project_lead",
+      "sign_design_lead",
+      "sign_designer",
+      "design_year"
+    ]
   }
 }

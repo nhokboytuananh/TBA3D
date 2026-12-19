@@ -2443,7 +2443,146 @@ def _load_sample_svg_bytes(sample_id: str) -> Optional[bytes]:
     return None
 
 
-def export_drawings_pdf_bytes(svg_pages: List[Any], title: str = "Bo Ban Ve TBA", page_size: str = "a3") -> bytes:
+_SAMPLE_MANIFEST_CACHE: Optional[Dict[str, Any]] = None
+
+
+def _load_sample_manifest() -> Dict[str, Any]:
+    global _SAMPLE_MANIFEST_CACHE
+    if _SAMPLE_MANIFEST_CACHE is not None:
+        return _SAMPLE_MANIFEST_CACHE
+    mf_path = Path(__file__).resolve().parent.parent / "web" / "assets" / "samples" / "manifest.json"
+    if mf_path.is_file():
+        import json
+        _SAMPLE_MANIFEST_CACHE = json.loads(mf_path.read_text(encoding="utf-8"))
+    else:
+        _SAMPLE_MANIFEST_CACHE = {}
+    return _SAMPLE_MANIFEST_CACHE
+
+
+def _draw_pdf_titleblock_overlay(
+    page: Any,
+    sample_id: str,
+    tb_inputs: Optional[Dict[str, Any]],
+    scale_x: float = 1.0,
+    scale_y: float = 1.0,
+) -> None:
+    """
+    Overlay dynamic user-entered title-block fields (4 signers, organization, design year)
+    directly onto the exact measured PDF cell rects for `sample_id`.
+    Uses PyMuPDF built-in Unicode Serif (`insert_htmlbox` -> Noto Serif / Charis SIL) so all
+    Vietnamese diacritics render crisply and remain selectable on BOTH Windows and Vercel Linux!
+    """
+    import html as html_lib
+    import re
+    import fitz
+
+    if not tb_inputs or not isinstance(tb_inputs, dict):
+        return
+    mf = _load_sample_manifest()
+    entry = (mf.get("sheets") or {}).get(sample_id)
+    tb = (entry or {}).get("titleblock") if isinstance(entry, dict) else None
+    if not tb or not tb.get("cells"):
+        return
+
+    cells = tb["cells"]
+    tb_type = tb.get("type", "A")
+    role_fs = float(tb.get("role_font_size") or (10.0 if tb_type == "B" else 8.0))
+    sc_font = min(scale_x, scale_y)
+
+    def _norm(s: Any) -> str:
+        return re.sub(r"\s+", " ", str(s or "").strip()).upper()
+
+    def _cell_rect(c: Dict[str, Any]) -> fitz.Rect:
+        return fitz.Rect(
+            float(c["x"]) * scale_x,
+            float(c["y"]) * scale_y,
+            (float(c["x"]) + float(c["w"])) * scale_x,
+            (float(c["y"]) + float(c["h"])) * scale_y,
+        )
+
+    def _draw_fitted_box(rect: fitz.Rect, text: str, base_fs: float, bold: bool = False) -> None:
+        # Mask exact inner cell with pure white (never touches PDF border lines!)
+        page.draw_rect(rect, color=None, fill=(1, 1, 1), overlay=True)
+        txt = re.sub(r"\s+", " ", str(text or "").strip())
+        if not txt:
+            return
+        # Slight horizontal inset inside mask rect
+        pad_x = min(2.0 * scale_x, rect.width * 0.04)
+        inner = fitz.Rect(rect.x0 + pad_x, rect.y0 + 0.4, rect.x1 - pad_x, rect.y1 - 0.4)
+        fs_pt = max(4.5, min(base_fs * sc_font, inner.height * 0.62))
+        weight = "700" if bold else "400"
+        esc_txt = html_lib.escape(txt)
+        # Prefer clean single-line auto-shrink for standard names (<=26 chars); allow clean 2-line wrap for ultra-long names
+        single_line = len(txt) <= 26 or (" " not in txt)
+        ws_css = "white-space:nowrap;" if single_line else ""
+        # Estimate font shrink for single-line strings so vertical centering matches actual rendered cap-height
+        est_w = len(txt) * fs_pt * 0.46
+        eff_fs = fs_pt if (not single_line or est_w <= inner.width) else max(4.4, fs_pt * (inner.width / max(1.0, est_w)))
+        html_snippet = (
+            f'<div style="font-family:serif;font-size:{eff_fs:.2f}pt;font-weight:{weight};'
+            f'color:#000000;text-align:center;line-height:1.08;margin:0;padding:0;{ws_css}">{esc_txt}</div>'
+        )
+        n_lines = 1 if single_line else 2
+        est_text_h = eff_fs * (1.18 if n_lines == 1 else 2.2)
+        v_off = max(0.0, (inner.height - est_text_h) * 0.44)
+        draw_r = fitz.Rect(inner.x0, inner.y0 + v_off, inner.x1, inner.y1)
+        rc = page.insert_htmlbox(draw_r, html_snippet, scale_low=0.35, overlay=True)
+        if rc[0] < 0:
+            # Fallback allowing wrap inside full cell height
+            html_wrap = (
+                f'<div style="font-family:serif;font-size:{fs_pt:.2f}pt;font-weight:{weight};'
+                f'color:#000000;text-align:center;line-height:1.06;margin:0;padding:0;">{esc_txt}</div>'
+            )
+            page.insert_htmlbox(inner, html_wrap, scale_low=0.22, overlay=True)
+
+    # 1) All 4 signer name cells (same semantic row order on both Type A and Type B)
+    for key in ("sign_director", "sign_project_lead", "sign_design_lead", "sign_designer"):
+        c = cells.get(key)
+        if not c:
+            continue
+        val = str(tb_inputs.get(key) or "").strip()
+        r = _cell_rect(c)
+        if val:
+            _draw_fitted_box(r, val, min(role_fs, float(c["h"]) * 0.56), bold=False)
+        else:
+            page.draw_rect(r, color=None, fill=(1, 1, 1), overlay=True)
+
+    # 2) Organization cell (only when user customized investor/consultant vs native EVNCPC/QNPC text)
+    org_c = cells.get("org")
+    if org_c:
+        def1 = "TỔNG CÔNG TY ĐIỆN LỰC MIỀN TRUNG"
+        def2 = "CÔNG TY ĐIỆN LỰC QUẢNG NGÃI"
+        inv = str(tb_inputs.get("investor") or "").strip()
+        con = str(tb_inputs.get("consultant") or "").strip()
+        if (inv and _norm(inv) != _norm(def1)) or (con and _norm(con) != _norm(def2)):
+            r_org = _cell_rect(org_c)
+            page.draw_rect(r_org, color=None, fill=(1, 1, 1), overlay=True)
+            line1 = (inv or def1).upper()
+            line2 = (con or def2).upper()
+            mid_y = r_org.y0 + r_org.height * 0.48
+            r_top = fitz.Rect(r_org.x0, r_org.y0 + 0.6, r_org.x1, mid_y)
+            r_bot = fitz.Rect(r_org.x0, mid_y, r_org.x1, r_org.y1 - 0.6)
+            org_fs = 9.2 if tb_type == "B" else 8.0
+            _draw_fitted_box(r_top, line1, org_fs, bold=False)
+            _draw_fitted_box(r_bot, line2, org_fs, bold=True)
+
+    # 3) Design year cell ("Tháng 1/<year>" on A, "1/<year>" on B) when changed from 2026
+    yr_c = cells.get("design_year")
+    if yr_c:
+        raw_yr = str(tb_inputs.get("design_year") or "").strip()
+        m_yr = re.search(r"\d{4}", raw_yr)
+        yr = m_yr.group(0) if m_yr else raw_yr
+        if yr and yr != "2026":
+            prefix = str(yr_c.get("prefix") or ("1/" if tb_type == "B" else "Tháng 1/"))
+            _draw_fitted_box(_cell_rect(yr_c), f"{prefix}{yr}", float(yr_c.get("font_size") or role_fs), bold=False)
+
+
+def export_drawings_pdf_bytes(
+    svg_pages: List[Any],
+    title: str = "Bo Ban Ve TBA",
+    page_size: str = "a3",
+    titleblock_inputs: Optional[Dict[str, Any]] = None,
+) -> bytes:
     """
     Convert a list of engineering SVG sheets into a publication-grade multi-page
     ISO A3 Landscape (420×297mm) or A4 Landscape (297×210mm) Vector PDF via PyMuPDF.
@@ -2451,7 +2590,8 @@ def export_drawings_pdf_bytes(svg_pages: List[Any], title: str = "Bo Ban Ve TBA"
       - Raw SVG markup strings (supplemental PL-01..PL-06B / CB-01..CB-02 sheets)
       - Lightweight sample sheet refs `{"sample_id": "TBA-139", "sheet_title": "..."}`
         resolved directly from `web/assets/samples/<id>.svg.gz` (100% exact PDF vector layer,
-        keeping request payloads tiny and immune to serverless body limits).
+        keeping request payloads tiny and immune to serverless body limits) plus dynamic
+        Vietnamese title-block overlay rendered cleanly with PyMuPDF Unicode Serif fonts.
     """
     import html
     import re
@@ -2465,11 +2605,15 @@ def export_drawings_pdf_bytes(svg_pages: List[Any], title: str = "Bo Ban Ve TBA"
         pg_w, pg_h = 1190.55, 841.89  # ISO A3 Landscape in points (420 × 297 mm)
         supp_margin = 14.0
 
+    scale_x = pg_w / 1190.55
+    scale_y = pg_h / 841.89
+
     toc: List[List[Any]] = []
     for item in svg_pages:
         is_exact_sample = False
         s_no_override = ""
         s_ti_override = ""
+        item_tb_inputs = titleblock_inputs
         svg_bytes: Optional[bytes] = None
         svg_str = ""
 
@@ -2481,6 +2625,8 @@ def export_drawings_pdf_bytes(svg_pages: List[Any], title: str = "Bo Ban Ve TBA"
             is_exact_sample = True
             s_no_override = sid
             s_ti_override = str(item.get("sheet_title") or "").strip()
+            if isinstance(item.get("titleblock_inputs"), dict):
+                item_tb_inputs = item["titleblock_inputs"]
         elif isinstance(item, str) and "<svg" in item:
             svg_str = item
             is_exact_sample = 'cad-svg-sample-exact' in svg_str
@@ -2502,6 +2648,10 @@ def export_drawings_pdf_bytes(svg_pages: List[Any], title: str = "Bo Ban Ve TBA"
             target_rect = fitz.Rect(supp_margin, supp_margin, pg_w - supp_margin, pg_h - supp_margin)
         page.show_pdf_page(target_rect, src_pdf, 0, keep_proportion=True)
         src_pdf.close()
+
+        # Overlay dynamic title-block fields (4 signers, org, year) onto exact sample sheet cells!
+        if is_exact_sample and s_no_override and item_tb_inputs:
+            _draw_pdf_titleblock_overlay(page, s_no_override, item_tb_inputs, scale_x=scale_x, scale_y=scale_y)
 
         if s_no_override:
             s_no = s_no_override

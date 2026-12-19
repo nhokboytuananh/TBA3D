@@ -412,13 +412,13 @@ bytes(export_dxf_bytes(calculate_substation(json.loads(_req_params_json)), svg_p
   return new Blob([jsU8], { type: 'application/dxf' });
 }
 
-export async function apiExportPdfDrawings(svgs, filename, title, onStatus, pageSize = 'a3') {
+export async function apiExportPdfDrawings(svgs, filename, title, onStatus, pageSize = 'a3', titleblockInputs = null) {
   const m = await detectBackendMode();
   if (m === 'fastapi') {
     const resp = await fetch('/api/export/pdf-drawings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ svgs, filename, title, page_size: pageSize }),
+      body: JSON.stringify({ svgs, filename, title, page_size: pageSize, titleblock_inputs: titleblockInputs }),
     });
     if (!resp.ok) throw new Error('Lỗi xuất file PDF!');
     return resp.blob();
@@ -451,12 +451,14 @@ export async function apiExportPdfDrawings(svgs, filename, title, onStatus, page
   const offY = (pgH - drawH) / 2;
 
   const { fetchSampleSvg } = await import('./sampleSvgLoader.js');
+  const { applyTitleBlockOverlayToSvgString } = await import('./sampleTitleBlockOverlay.js');
   for (let i = 0; i < svgs.length; i++) {
     if (i > 0) pdf.addPage(fmt, 'landscape');
     onStatus?.(`Đang kết xuất trang ${i + 1}/${svgs.length}...`);
     let svgItem = svgs[i];
     if (svgItem && typeof svgItem === 'object' && svgItem.sample_id) {
-      svgItem = await fetchSampleSvg(svgItem.sample_id);
+      const rawSample = await fetchSampleSvg(svgItem.sample_id);
+      svgItem = await applyTitleBlockOverlayToSvgString(rawSample, svgItem.sample_id, svgItem.titleblock_inputs || titleblockInputs);
     }
     const dataUrl = await svgStringToCanvasDataUrl(svgItem, pxW, pxH);
     pdf.addImage(dataUrl, 'PNG', offX, offY, drawW, drawH, undefined, 'FAST');
