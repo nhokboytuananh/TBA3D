@@ -2750,3 +2750,492 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
     grid-template-columns: 1fr;
   }
 }
+
+/* === v2.10.0: Offline EVNCPC Help Assistant (Floating FAB + Slide-in Panel) === */
+.scad-help-root {
+  position: fixed;
+  z-index: 9500;
+  pointer-events: none;
+}
+
+.scad-help-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 34px;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 58%, #0284c7 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(29, 78, 216, 0.36), 0 2px 6px rgba(15, 23, 42, 0.18);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  pointer-events: auto;
+  z-index: 9502;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.scad-help-fab:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 14px 30px rgba(29, 78, 216, 0.44), 0 0 0 3px rgba(250, 204, 21, 0.36);
+}
+
+.scad-help-fab:focus-visible,
+.scad-help-icon-btn:focus-visible,
+.scad-help-send:focus-visible,
+.scad-help-chip:focus-visible,
+.scad-help-act-btn:focus-visible,
+.scad-help-textarea:focus-visible {
+  outline: 2.5px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+.scad-help-fab.is-open {
+  transform: scale(0.94);
+  background: linear-gradient(135deg, #1e40af 0%, #0369a1 100%);
+}
+
+.scad-help-fab-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.42);
+  pointer-events: none;
+  animation: scadHelpPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.scad-help-fab.is-open .scad-help-fab-ring {
+  animation: none;
+  opacity: 0;
+}
+
+.scad-help-fab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+}
+
+.scad-help-fab-tip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.scad-help-fab:hover .scad-help-fab-tip,
+.scad-help-fab:focus-visible .scad-help-fab-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.scad-help-fab.is-open .scad-help-fab-tip {
+  display: none;
+}
+
+@keyframes scadHelpPulse {
+  0%   { transform: scale(0.96); opacity: 0.72; }
+  70%  { transform: scale(1.24); opacity: 0; }
+  100% { transform: scale(1.24); opacity: 0; }
+}
+
+/* Slide-in Assistant Panel */
+.scad-help-panel {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  bottom: 94px;
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100vh - 154px);
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(29, 78, 216, 0.22);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22), 0 4px 14px rgba(29, 78, 216, 0.12);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 9501;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(100% + 28px));
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.scad-help-panel.is-open {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+}
+
+.scad-help-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 12px;
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 58%, #0284c7 100%);
+  color: #ffffff;
+  border-bottom: 2px solid #facc15;
+}
+
+.scad-help-head-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.scad-help-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+
+.scad-help-head-text {
+  min-width: 0;
+}
+
+.scad-help-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scad-help-sub {
+  margin: 2px 0 0;
+  font-size: 10.4px;
+  color: rgba(224, 242, 254, 0.96);
+  line-height: 1.26;
+  white-space: normal;
+}
+
+.scad-help-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.scad-help-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease;
+}
+
+.scad-help-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+/* Messages Scroll Area */
+.scad-help-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 12px 14px;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scad-help-msg {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+
+.scad-help-msg-user {
+  justify-content: flex-end;
+}
+
+.scad-help-msg-bot {
+  justify-content: flex-start;
+}
+
+.scad-help-bubble {
+  max-width: 92%;
+  border-radius: 12px;
+  font-size: 12.4px;
+  line-height: 1.48;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.scad-help-bubble-user {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  color: #ffffff;
+  padding: 8px 11px;
+  border-bottom-right-radius: 4px;
+  white-space: pre-wrap;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2);
+}
+
+.scad-help-bubble-bot {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(29, 78, 216, 0.15);
+  padding: 10px 11px;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  width: 100%;
+}
+
+.scad-help-card-title {
+  font-size: 12.6px;
+  font-weight: 800;
+  color: #1e3a8a;
+  margin-bottom: 5px;
+}
+
+.scad-help-ctx-pill {
+  background: #eff6ff;
+  border: 1px solid rgba(29, 78, 216, 0.2);
+  color: #1d4ed8;
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: 11.2px;
+  font-weight: 600;
+  margin-bottom: 7px;
+  line-height: 1.38;
+}
+
+.scad-help-intro {
+  margin: 0 0 6px;
+  color: #334155;
+  font-size: 12.2px;
+}
+
+.scad-help-steps {
+  margin: 0 0 7px;
+  padding-left: 18px;
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scad-help-steps li {
+  line-height: 1.45;
+}
+
+.scad-help-note {
+  background: #fffbeb;
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  color: #92400e;
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 11.4px;
+  line-height: 1.4;
+  margin-bottom: 7px;
+}
+
+.scad-help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.scad-help-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(29, 78, 216, 0.34);
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11.4px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.scad-help-act-btn:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+
+.scad-help-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.4);
+}
+
+.scad-help-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11.2px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.scad-help-chip:hover {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.35);
+}
+
+/* Input Bar */
+.scad-help-input-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 9px 10px;
+  background: #ffffff;
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.scad-help-textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  max-height: 104px;
+  resize: none;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 12.6px;
+  line-height: 1.38;
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+.scad-help-textarea:focus {
+  background: #ffffff;
+  border-color: #1d4ed8;
+}
+
+.scad-help-send {
+  width: 38px;
+  height: 36px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.scad-help-send:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.scad-help-send:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* Target Element Spotlight Highlight (Quick Action) */
+.scad-help-highlight {
+  position: relative;
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px #f59e0b, 0 0 0 7px rgba(29, 78, 216, 0.28) !important;
+  animation: scadHelpFlash 1.1s ease-in-out 3;
+}
+
+@keyframes scadHelpFlash {
+  0%, 100% { box-shadow: 0 0 0 3px #f59e0b, 0 0 0 7px rgba(29, 78, 216, 0.28); }
+  50%      { box-shadow: 0 0 0 4px #1d4ed8, 0 0 0 11px rgba(250, 204, 21, 0.45); }
+}
+
+/* Mobile Full-Screen Panel (<= 640px) */
+@media (max-width: 640px) {
+  .scad-help-fab {
+    right: 12px;
+    bottom: 32px;
+    width: 48px;
+    height: 48px;
+  }
+  .scad-help-fab-tip {
+    display: none;
+  }
+  .scad-help-panel {
+    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .scad-help-fab.is-open {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .scad-help-fab-ring,
+  .scad-help-highlight {
+    animation: none !important;
+  }
+  .scad-help-panel,
+  .scad-help-fab,
+  .scad-help-fab-tip {
+    transition: none !important;
+  }
+}

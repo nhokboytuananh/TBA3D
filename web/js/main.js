@@ -53,6 +53,7 @@ import {
   preloadTitleBlockManifest,
   applyTitleBlockOverlay,
 } from './sampleTitleBlockOverlay.js';
+import { initHelpAssistant } from './helpAssistant.js';
 
 // Unified EVNCPC PC Quảng Ngãi Branded Loader (rotating EVN star + electric arcs + real progress)
 const EvnLoader = (() => {
@@ -3589,7 +3590,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.9.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.10.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;
@@ -3637,6 +3638,69 @@ async function initApp() {
     saveDraftToLocal(readFormToParams(), true);
     showToast('Sẵn sàng! Đã tải cấu hình: ' + catalogData.presets[firstPresetKey].substation_name);
   }
+  // Mount offline SubstationCAD 3D Help Assistant with live app context
+  initHelpAssistant({
+    showToast,
+    getContext: () => {
+      const activeTab = document.querySelector('.nav-tab.active')?.dataset?.tab || 'view3d';
+      const stEl = document.getElementById('inp_station_type');
+      const poleEl = document.getElementById('inp_pole_type');
+      const fndEl = document.getElementById('inp_foundation_type');
+      const fndAutoEl = document.getElementById('inp_foundation_auto');
+      const fndMethodEl = document.getElementById('inp_foundation_method');
+      const gndEl = document.getElementById('inp_grounding_type');
+      const haulEl = document.getElementById('inp_haul_distance_km');
+      const vctcEl = document.getElementById('inp_vctc_distance_m');
+      const roadEl = document.getElementById('inp_vc_road_coeff');
+      const underEl = document.getElementById('inp_vc_underload_coeff');
+
+      const str = currentResult?.structural || {};
+      const geom = currentResult?.geometry || {};
+      const elec = currentResult?.electrical || {};
+      const vcCfg = currentResult?.budget?.transport_cfg || {};
+      const fndSpec = str.foundation_spec || {};
+      const sheets = typeof getActiveSheetList === 'function' ? getActiveSheetList() : [];
+      const curSheet = sheets.find((s) => s.key === activeSheet2D);
+
+      const poleCode = poleEl?.value || currentParams?.pole_type || '';
+      const rawLen = geom.pole_length_m || str.pole_length_m || 0;
+      const poleLen = rawLen ? `${fmtDecClean(rawLen, 1)}m` : '';
+      const poleDisplay = poleCode && poleLen ? `${poleCode} (${poleLen})` : (poleCode || poleLen);
+
+      const haulVal = haulEl?.value !== '' && haulEl?.value !== undefined
+        ? parseDec(haulEl.value, vcCfg.haul_distance_km ?? 60)
+        : (vcCfg.haul_distance_km ?? currentParams?.haul_distance_km);
+      const vctcVal = vctcEl?.value !== '' && vctcEl?.value !== undefined
+        ? parseDec(vctcEl.value, vcCfg.vctc_distance_m ?? 0)
+        : (vcCfg.vctc_distance_m ?? currentParams?.vctc_distance_m ?? 0);
+
+      const tmdtTxt = document.getElementById('kpiBudget')?.textContent?.trim();
+      const rTdTxt = document.getElementById('kpiGnd')?.textContent?.trim();
+
+      return {
+        activeTab,
+        stationType: stEl?.value || currentParams?.station_type || '',
+        poleDisplay,
+        mbaKva: elec.mba_kva || Number(document.getElementById('inp_mba_kva')?.value) || undefined,
+        voltageHv: elec.voltage_hv_kv || Number(document.getElementById('inp_voltage_hv_kv')?.value) || undefined,
+        foundationCode: fndSpec.code || fndEl?.value || '',
+        foundationAuto: fndAutoEl ? Boolean(fndAutoEl.checked) : undefined,
+        foundationRec: str.foundation_recommended_code || str.foundation_recommended_key || '',
+        foundationMethod: fndMethodEl?.value || currentParams?.foundation_method || 'CG',
+        haulKm: Number.isFinite(haulVal) ? fmtDecClean(haulVal, 1) : undefined,
+        vctcM: Number.isFinite(vctcVal) ? fmtDecClean(vctcVal, 0) : 0,
+        vcRoadCoeff: roadEl?.value ? fmtDecClean(parseDec(roadEl.value, 1), 2) : (vcCfg.vc_road_coeff ?? 1),
+        vcUnderloadCoeff: underEl?.value ? fmtDecClean(parseDec(underEl.value, 1), 2) : (vcCfg.vc_underload_coeff ?? 1),
+        vcCode: vcCfg.codes_active?.pole?.haul_code || '',
+        groundingLabel: gndEl?.selectedOptions?.[0]?.textContent?.trim() || '',
+        rTd: rTdTxt && rTdTxt !== '-' ? rTdTxt : '',
+        sheetCount: sheets.length || 0,
+        activeSheetLabel: curSheet ? (curSheet.short_label || curSheet.no || curSheet.key) : '',
+        tmdtText: tmdtTxt && tmdtTxt !== '-' && !tmdtTxt.includes('Đang tính') ? tmdtTxt : '',
+      };
+    },
+  });
+
   EvnLoader.update('Sẵn sàng thiết kế TBA 3D', 'Hoàn tất khởi tạo dữ liệu EVNCPC', 100);
   EvnLoader.hide(true);
 }
