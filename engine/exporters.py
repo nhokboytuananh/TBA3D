@@ -691,31 +691,60 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     setup_sheet(ws_mong, {"A": 6, "B": 22, "C": 44, "D": 8, "E": 13, "F": 15, "G": 16, "H": 15, "I": 17, "J": 17, "K": 36})
 
     # ==========================================================================
-    # SHEET 7: Nhan_cong (Bảng Đơn giá Nhân công Xây dựng & Lắp đặt TT37/EVNCPC)
+    # SHEET 7: Nhan_cong (Bảng Đơn giá Nhân công Xây dựng & Lắp đặt TT37/2026/TT-BXD)
     # ==========================================================================
-    ws_nc["A1"] = "BẢNG ĐƠN GIÁ NHÂN CÔNG XÂY DỰNG & LẮP ĐẶT ĐIỆN (TT37 / EVNCPC 2026–2027)"
-    ws_nc["A1"].font = F_TITLE
-    ws_nc["A2"] = "=TDT!$A$4"
-    ws_nc["A2"].font = F_LINK_B
-    ws_nc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E HCB, cột F Đơn giá NC, cột G HCB BQ) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT."
-    ws_nc["A3"].font = F_NOTE
-    style_header_row(ws_nc, 5, [
-        "STT", "Mã nhân công", "Nhóm nhân công xây dựng & lắp đặt điện", "ĐVT",
-        "Hệ số cấp bậc (HCB)", "Đơn giá NC bình quân (VNĐ/công)", "HCB bình quân", "Đơn giá NC áp dụng (VNĐ/công)"
-    ])
-    nc_row_map: Dict[str, int] = {}
-    nc_r = 6
+    wage_ctx = budget_meta.get("wage_context") or {}
     norm_meta = result.get("norm_meta") or build_norm_meta(load_norm_pack())
     norm_pack = load_norm_pack(norm_meta["version_id"])
-    active_labor = norm_pack["labor_rates"]
-    active_machines = norm_pack["machine_rates"]
+    base_labor_pack = norm_pack["labor_rates"]
+    # Lấy bảng đơn giá nhân công & ca máy đã chuẩn hóa theo địa điểm/vùng/năm + nhập tay
+    res_labor_list = budget_meta.get("labor_rates") or list(base_labor_pack.values())
+    active_labor: Dict[str, Dict[str, Any]] = {nc["code"]: nc for nc in res_labor_list if isinstance(nc, dict) and nc.get("code")}
+    if not active_labor:
+        active_labor = base_labor_pack
+    res_machine_list = budget_meta.get("machine_rates") or list(norm_pack["machine_rates"].values())
+    active_machines: Dict[str, Dict[str, Any]] = {mc["code"]: mc for mc in res_machine_list if isinstance(mc, dict) and mc.get("code")}
+    if not active_machines:
+        active_machines = norm_pack["machine_rates"]
     active_install = norm_pack["install_norms"]
     active_tables = norm_pack["rate_tables"]
     active_defaults = norm_pack["defaults"]
     active_coeffs = norm_pack["cost_coefficients"]
 
+    loc_prov = wage_ctx.get("province_name") or "Quảng Ngãi"
+    loc_ward = wage_ctx.get("ward") or ""
+    loc_reg = wage_ctx.get("region") or "III"
+    loc_yr = wage_ctx.get("year") or 2026
+    loc_ltt = int(wage_ctx.get("min_wage_monthly") or 4_140_000)
+    loc_ltt_doc = wage_ctx.get("min_wage_doc") or "Nghị định 293/2025/NĐ-CP"
+    loc_src = wage_ctx.get("published_source") or "Công văn 4895/SXD-KTVL (Sở XD Quảng Ngãi, 01/07/2026)"
+    loc_warn = wage_ctx.get("warning_message") or ""
+    loc_disp = f"{loc_prov}" + (f" · {loc_ward}" if loc_ward else "")
+
+    ws_nc["A1"] = f"BẢNG ĐƠN GIÁ NHÂN CÔNG XÂY DỰNG & LẮP ĐẶT ĐIỆN — {loc_prov.upper()} (VÙNG {loc_reg}, NĂM {loc_yr})"
+    ws_nc["A1"].font = F_TITLE
+    ws_nc["A2"] = "=TDT!$A$4"
+    ws_nc["A2"].font = F_LINK_B
+    ws_nc["A3"] = (
+        f"Địa điểm: {loc_disp} | Vùng {loc_reg} · Năm {loc_yr} | "
+        f"LTT vùng (tham chiếu): {loc_ltt:,} đ/tháng ({loc_ltt_doc}) | Nguồn ĐG NC: {loc_src}"
+    ).replace(",", ".")
+    ws_nc["A3"].font = F_NOTE
+    ws_nc["A4"] = (
+        f"LƯU Ý: {loc_warn} — " if loc_warn else ""
+    ) + "Ô NỀN VÀNG NHẠT (cột F Đơn giá NC) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT. TT36/2022/TT-BCT chỉ quy định định mức hao phí; đơn giá NC áp dụng theo công bố Sở XD địa phương (TT36 & TT37/2026/TT-BXD từ 01/07/2026)."
+    ws_nc["A4"].font = F_NOTE
+    style_header_row(ws_nc, 5, [
+        "STT", "Mã nhân công", "Nhóm nhân công xây dựng & lắp đặt điện", "ĐVT",
+        "Hệ số cấp bậc (HCB)", "Đơn giá NC áp dụng (ô vàng, VNĐ/công)", "HCB bình quân", "Đơn giá NC tính toán (VNĐ/công)", "Nguồn / Trạng thái"
+    ])
+    nc_row_map: Dict[str, int] = {}
+    nc_r = 6
+    labor_rows_by_code = {r["code"]: r for r in (wage_ctx.get("labor_rows") or []) if isinstance(r, dict) and r.get("code")}
+
     for idx, (code, nc) in enumerate(active_labor.items(), 1):
         nc_row_map[code] = nc_r
+        lr_meta = labor_rows_by_code.get(code, {})
         ws_nc.cell(nc_r, 1, idx).alignment = AL_C
         ws_nc.cell(nc_r, 2, code).alignment = AL_C
         ws_nc.cell(nc_r, 3, nc["name"]).alignment = AL_L
@@ -724,21 +753,22 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         c_f = ws_nc.cell(nc_r, 6, nc["base_rate"]); c_f.font = F_INPUT_B; c_f.fill = FILL_INPUT; c_f.alignment = AL_R; c_f.number_format = NUM_VND
         c_g = ws_nc.cell(nc_r, 7, nc["avg_hcb"]); c_g.font = F_INPUT; c_g.alignment = AL_R; c_g.number_format = "0.00"
         c_h = ws_nc.cell(nc_r, 8, f"=ROUND(E{nc_r}*F{nc_r}/G{nc_r},0)"); c_h.font = F_BOLD; c_h.alignment = AL_R; c_h.number_format = NUM_VND
-        for col in range(1, 9):
+        c_i = ws_nc.cell(nc_r, 9, lr_meta.get("source_tag") or nc.get("rate_source") or loc_src); c_i.font = F_NOTE; c_i.alignment = AL_L
+        for col in range(1, 10):
             ws_nc.cell(nc_r, col).border = B_ALL
             if col in (1, 2, 3, 4):
                 ws_nc.cell(nc_r, col).font = F_NORM
         nc_r += 1
-    setup_sheet(ws_nc, {"A": 6, "B": 18, "C": 52, "D": 8, "E": 15, "F": 20, "G": 14, "H": 22})
+    setup_sheet(ws_nc, {"A": 6, "B": 18, "C": 50, "D": 8, "E": 14, "F": 20, "G": 13, "H": 20, "I": 34})
 
     # ==========================================================================
     # SHEET 8: May_TC (Bảng Giá Ca Máy Thi Công & Thiết Bị Thí Nghiệm EVNCPC)
     # ==========================================================================
-    ws_mtc["A1"] = "BẢNG TÍNH GIÁ CA MÁY THI CÔNG & THIẾT BỊ THÍ NGHIỆM (EVNCPC 2026–2027)"
+    ws_mtc["A1"] = f"BẢNG TÍNH GIÁ CA MÁY THI CÔNG & THIẾT BỊ THÍ NGHIỆM ({loc_prov.upper()} · VÙNG {loc_reg} · NĂM {loc_yr})"
     ws_mtc["A1"].font = F_TITLE
     ws_mtc["A2"] = "=TDT!$A$4"
     ws_mtc["A2"].font = F_LINK_B
-    ws_mtc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E, F, G nhiên liệu, I khấu hao) là ô nhập thông số; cột H (lương lái) & cột J (ĐG ca máy) là Ô CÔNG THỨC tự động tính lại (không sửa trực tiếp)."
+    ws_mtc["A3"] = "Hướng dẫn: Cột H (lương thợ lái) tự động liên kết theo Nhan_cong!H; cột G (nhiên liệu) & cột I (khấu hao/SC) đang giữ mặt bằng tham chiếu QNg 2026 (ô nhập thông số — sửa tay nếu áp dụng tỉnh/thời điểm khác); cột J là Ô CÔNG THỨC tự tính."
     ws_mtc["A3"].font = F_NOTE
     style_header_row(ws_mtc, 5, [
         "STT", "Mã máy", "Tên máy thi công & thiết bị thí nghiệm", "ĐVT",
@@ -767,7 +797,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             c_dr.font = F_NORM
             drv_wage = 0
         c_dr.alignment = AL_R; c_dr.number_format = NUM_VND
-        dep_other = max(0, round(mc["shift_rate"] - mc["fuel_cost"] - drv_wage))
+        dep_other = int(mc["dep_other_cost"]) if "dep_other_cost" in mc else max(0, round(mc["shift_rate"] - mc["fuel_cost"] - drv_wage))
         c_do = ws_mtc.cell(mc_r, 9, dep_other); c_do.font = F_INPUT; c_do.alignment = AL_R; c_do.number_format = NUM_VND
         c_tot = ws_mtc.cell(mc_r, 10, f"=ROUND(G{mc_r}+H{mc_r}+I{mc_r},0)")
         c_tot.font = F_BOLD; c_tot.fill = FILL_TOT; c_tot.alignment = AL_R; c_tot.number_format = NUM_VND
@@ -1874,7 +1904,10 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_tdt["A4"].font = F_SUB
     ws_tdt["A5"] = f"Trạm: {inp.get('substation_name', '')} | Công suất: {elec['mba_kva']}kVA - {elec['voltage_label']} | Số hiệu: {inp.get('project_code', '')} | Ngày lập: {datetime.now().strftime('%d/%m/%Y')}"
     ws_tdt["A5"].font = F_NOTE
-    ws_tdt["A6"] = f"Định mức theo {norm_meta['short_doc']} — dữ liệu cập nhật đến ngày {norm_meta['updated_date_vn']} | Phiên bản: v{norm_meta['app_version']} / {norm_meta['version_id']}"
+    ws_tdt["A6"] = (
+        f"Địa điểm: {loc_disp} (Vùng {loc_reg}, năm {loc_yr}) | "
+        f"ĐG NC: {loc_src} | Định mức: {norm_meta['short_doc']} (v{norm_meta['app_version']})"
+    )
     ws_tdt["A6"].font = F_NOTE
     ws_tdt["G6"] = "Đơn vị tính: đồng"
     ws_tdt["G6"].font = F_NOTE; ws_tdt["G6"].alignment = AL_R

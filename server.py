@@ -36,6 +36,7 @@ from engine.catalog import (
     GROUNDING_CATALOG,
 )
 from engine.calculator import calculate_substation
+from engine.wage_data import get_wage_catalog_payload
 from engine.parsers import (
     parse_pdf_bytes,
     parse_xlsx_bytes,
@@ -113,6 +114,7 @@ def get_catalog() -> Dict[str, Any]:
         "crossarms": CROSSARM_CATALOG,
         "foundations": FOUNDATION_CATALOG,
         "groundings": GROUNDING_CATALOG,
+        "wage_catalog": get_wage_catalog_payload(),
     }
 
 
@@ -337,7 +339,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         val = (os.environ.get(env_key) or "").strip()
         if val:
             return {
-                "app_version": "2.12.1",
+                "app_version": "2.13.0",
                 "commit": val[:7],
                 "commit_full": val,
                 "platform": plat,
@@ -360,7 +362,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "app_version": "2.12.1",
+        "app_version": "2.13.0",
         "commit": commit_short,
         "commit_full": commit_full,
         "platform": "fastapi-local",

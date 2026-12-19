@@ -33,6 +33,7 @@ from .catalog import (
 )
 from .norms_loader import load_norm_pack, build_norm_meta
 from .sample_drawings import select_sample_drawings
+from .wage_data import resolve_wage_and_labor
 
 
 def extract_tt38_options(params: Dict[str, Any], default_opts: Dict[str, Any] | None = None) -> Dict[str, Any]:
@@ -1715,8 +1716,18 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     # Load selected versioned norm pack from engine/norms/*.json (default: newest active)
     norm_pack = load_norm_pack(params.get("norm_version"))
     norm_meta = build_norm_meta(norm_pack)
-    active_labor = norm_pack["labor_rates"]
-    active_machines = norm_pack["machine_rates"]
+    wage_resolved = resolve_wage_and_labor(params, norm_pack["labor_rates"], norm_pack["machine_rates"])
+    wage_context = wage_resolved["wage_context"]
+    active_labor = wage_resolved["effective_labor"]
+    active_machines = wage_resolved["effective_machines"]
+    # Ghi chuẩn hóa thông số địa điểm/bảng lương vào params để đồng bộ JSON/lưu nháp
+    params["location_province"] = wage_context["province_id"]
+    params["location_ward"] = wage_context["ward"]
+    params["location_subzone"] = wage_context["subzone"]
+    params["wage_region"] = wage_context["region"]
+    params["wage_region_manual"] = wage_context["region_manual"]
+    params["wage_year"] = wage_context["year"]
+    params["labor_rate_overrides"] = wage_context["labor_rate_overrides"]
     active_install = norm_pack["install_norms"]
     active_tables = norm_pack["rate_tables"]
     active_defaults = norm_pack["defaults"]
@@ -2679,6 +2690,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "transport_vctc_items": vctc_items,
             "labor_rates": list(active_labor.values()),
             "machine_rates": list(active_machines.values()),
+            "wage_context": wage_context,
             "norm_meta": norm_meta,
             "ptkttc": ptkttc,
         },

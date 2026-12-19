@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.12.1';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.13.0';
 }
 
 export function getMascotUrl(mood) {
@@ -331,6 +331,44 @@ export const HELP_KB = [
           'Móng tự đề xuất theo chiều cao cột thế nào?',
           'Các đơn giá còn thiếu nhập ở ô nào?',
           'Xuất Excel sửa được thế nào?',
+        ],
+      };
+    },
+  },
+
+  {
+    id: 'location_wage_labor',
+    group: 'h',
+    title: 'Chọn địa điểm xây dựng & Bảng lương / Đơn giá nhân công',
+    phrases: [
+      'bang luong', 'dia diem xay dung', 'chon dia diem', 'chon tinh', 'chon xa phuong',
+      'vung luong', 'vung 3', 'vung 4', 'vung iii', 'vung iv', 'luong toi thieu',
+      'don gia nhan cong', 'gia nhan cong', 'nhan cong tu thay doi', 'bang luong co tu thay doi',
+      '4895', '4895 sxd', 'tt37 2026', 'tt36 2026', 'nhom nhan cong', 'quang ngai 2026', 'quang ngai 2027',
+      'luong 2027', 'nd 399', 'nd 293', 'khoi phuc mac dinh dia phuong',
+    ],
+    keywords: ['bang luong', 'dia diem', 'vung luong', 'luong toi thieu', 'nhan cong', 'quang ngai', '4895', 'tt37', '399', '293'],
+    buildReply(ctx) {
+      const locStr = [ctx.wageProvince || 'Quảng Ngãi', ctx.wageWard].filter(Boolean).join(' · ');
+      const ctxLine = `Hiện tại: ${locStr} · Vùng ${ctx.wageRegion || 'III'} · Năm ${ctx.wageYear || 2026}${ctx.wageMinMonthly ? ` (LTT vùng tham chiếu: ${ctx.wageMinMonthly}/tháng)` : ''}.`;
+      return {
+        contextLine: ctxLine,
+        steps: [
+          'Thông tư 36/2022/TT-BCT chỉ ban hành định mức hao phí (không ấn định đơn giá tiền). Đơn giá nhân công do Sở Xây dựng địa phương công bố theo địa bàn. Từ 01/07/2026, Thông tư 36/2026/TT-BXD & Thông tư 37/2026/TT-BXD chuyển sang phân nhóm nhân công (Nhóm 1–4, Vận hành máy, Lái xe, Kỹ sư — bỏ bậc thợ), đã gồm lương, phụ cấp và BHXH/BHYT/BHTN/KPCĐ.',
+          'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & BẢNG LƯƠNG / ĐƠN GIÁ NHÂN CÔNG” để chọn Tỉnh/TP, Xã/Phường (hoặc chọn trực tiếp Vùng I–IV) và Năm áp dụng (2026 / 2027).',
+          'Với Quảng Ngãi: 25 xã/phường Vùng III tự động nhận Vùng III (LTT 2026: 4.140.000 đ/tháng theo NĐ 293/2025/NĐ-CP; từ 01/01/2027: 4.450.000 đ/tháng theo NĐ 399/2026/NĐ-CP), các địa bàn còn lại tự suy Vùng IV (2026: 3.700.000 đ; 2027: 4.040.000 đ). Bảng đơn giá nhân công 2026 nạp đúng Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở XD Quảng Ngãi).',
+          'Bạn có thể sửa tay trực tiếp từng ô vàng trong bảng đơn giá nhân công (dự toán, ca máy & Excel tính lại ngay) hoặc bấm “Khôi phục mặc định địa phương” để về số gốc.',
+        ],
+        note: 'Phân biệt rõ: Lương tối thiểu vùng I–IV chỉ là căn cứ tham chiếu, app KHÔNG tự bịa/nhân tỷ lệ để ra đơn giá nhân công. Với Quảng Ngãi năm 2027 (chưa có quyết định ĐG NC mới) hoặc tỉnh/TP khác chưa có bảng công bố, app cảnh báo rõ và giữ ô vàng để nhập tay.',
+        actions: [
+          { label: 'Mở mục Địa điểm & Bảng lương', tab: 'viewBudget', selector: '#budgetLocationWageSec' },
+          { label: 'Chọn Tỉnh / Xã-phường / Vùng', tab: 'viewBudget', selector: '#selWageProvince', focus: true },
+          { label: 'Sửa ô vàng đơn giá NC', tab: 'viewBudget', selector: '#wageLaborTable .wage-rate-inp', focus: true },
+        ],
+        followUps: [
+          'Quyết định 4970/QĐ-BCT đã được thay bằng Thông tư 36/2022/TT-BCT thế nào?',
+          'Xuất Excel sửa được thế nào?',
+          'Các đơn giá còn thiếu nhập ở ô nào?',
         ],
       };
     },
@@ -826,6 +864,19 @@ export function matchHelpIntent(rawQuery) {
   if (q.includes('4970') || q.includes('bac hang')) {
     byId.legacy_4970_to_tt36.score += 24;
   }
+  // "bảng lương" / "địa điểm" / "vùng lương" / "đơn giá nhân công" / "lương tối thiểu" -> location_wage_labor
+  if (
+    q.includes('bang luong') ||
+    q.includes('dia diem') ||
+    q.includes('vung luong') ||
+    q.includes('luong toi thieu') ||
+    q.includes('don gia nhan cong') ||
+    q.includes('gia nhan cong') ||
+    q.includes('4895') ||
+    (q.includes('nhan cong') && (q.includes('vung') || q.includes('tinh') || q.includes('quang ngai') || q.includes('2027') || q.includes('thay doi') || q.includes('tt37')))
+  ) {
+    byId.location_wage_labor.score += 22;
+  }
   // "vận chuyển" + "thủ công" / "cự ly" / "mốc" -> transport_config
   if ((q.includes('van chuyen') || q.includes('cu ly') || q.includes('vctc') || q.includes('vctmk')) && !q.includes('dao mong') && !q.includes('4970') && !q.includes('bac hang')) {
     byId.transport_config.score += 10;
@@ -878,10 +929,10 @@ function getStarterChipsForContext(ctx) {
   switch (ctx?.activeTab) {
     case 'viewBudget':
       return [
+        'Bảng lương nhân công có tự thay đổi theo địa điểm không?',
         'Nhập cự ly vận chuyển ở đâu?',
         'Xuất Excel sửa được thế nào?',
         'Các đơn giá còn thiếu nhập ở ô nào?',
-        'Đào móng thủ công khác cơ giới chỗ nào?',
       ];
     case 'view2d':
       return [
@@ -914,6 +965,7 @@ const TOPIC_SAMPLE_QUESTION = {
   station_double_pole: 'Chọn cấu hình cột đôi / hình II ở đâu?',
   foundation_auto_manual: 'Móng tự đề xuất theo chiều cao cột thế nào?',
   foundation_method_tc: 'Đào móng thủ công khác cơ giới chỗ nào?',
+  location_wage_labor: 'Bảng lương nhân công có tự thay đổi theo địa điểm không?',
   legacy_4970_to_tt36: 'Quyết định 4970/QĐ-BCT đã được thay bằng Thông tư 36/2022/TT-BCT thế nào?',
   transport_config: 'Nhập cự ly vận chuyển ở đâu?',
   grounding_setup: 'Chọn hệ thống tiếp địa ở đâu?',

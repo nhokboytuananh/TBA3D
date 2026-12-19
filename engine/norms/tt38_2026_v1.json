@@ -36,10 +36,10 @@
         "effective_date": "2026-07-01"
       },
       {
-        "group": "Định mức lắp đặt điện & đóng cọc tiếp địa",
+        "group": "Định mức hao phí lắp đặt điện & đóng cọc tiếp địa (không có đơn giá tiền)",
         "doc_no": "ĐM36 — TT36/2022/TT-BCT",
         "issued_date": "2022-12-22",
-        "effective_date": "2023-02-06"
+        "effective_date": "2023-02-10"
       },
       {
         "group": "Định mức thí nghiệm hiệu chỉnh thiết bị điện",
@@ -60,10 +60,10 @@
         "effective_date": "2005-03-02"
       },
       {
-        "group": "Đơn giá nhân công & ca máy tham chiếu",
-        "doc_no": "TT37 / EVNCPC 2026–2027",
-        "issued_date": "2026-01-15",
-        "effective_date": "2026-01-15"
+        "group": "Đơn giá nhân công theo địa phương & ca máy (bỏ bậc thợ từ 01/07/2026)",
+        "doc_no": "TT36 & TT37/2026/TT-BXD · CV 4895/SXD-KTVL (Quảng Ngãi)",
+        "issued_date": "2026-07-01",
+        "effective_date": "2026-07-01"
       }
     ],
     "changelog": [

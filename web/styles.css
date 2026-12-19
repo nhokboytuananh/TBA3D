@@ -3445,3 +3445,281 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   ĐỊA ĐIỂM XÂY DỰNG & BẢNG LƯƠNG / ĐƠN GIÁ NHÂN CÔNG (v2.13.0)
+   ========================================================================== */
+.wage-cfg-card {
+  background: #ffffff;
+  border: 1px solid rgba(29, 78, 216, 0.22);
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin: 12px 0 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.wage-cfg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.wage-cfg-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e3a8a;
+  letter-spacing: 0.1px;
+}
+
+.wage-head-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.wage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  line-height: 1.3;
+}
+
+.wage-pill-loc {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: rgba(29, 78, 216, 0.22);
+}
+
+.wage-pill-ok {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: rgba(4, 120, 87, 0.25);
+}
+
+.wage-pill-warn {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: rgba(180, 83, 9, 0.32);
+}
+
+.wage-pill-override {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: rgba(146, 64, 14, 0.3);
+}
+
+.wage-cfg-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.wage-cfg-grid .field {
+  margin: 0;
+  min-width: 0;
+}
+
+.wage-cfg-grid label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.wage-cfg-grid select,
+.wage-cfg-grid input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 33px;
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 12px;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.wage-cfg-grid select:focus,
+.wage-cfg-grid input[type="text"]:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.wage-field-sub {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.wage-inline-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 4px;
+  color: #1d4ed8;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wage-distinction-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.wage-info-box {
+  border-radius: 9px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  border: 1px solid #e2e8f0;
+}
+
+.wage-info-minwage {
+  background: #f0f9ff;
+  border-color: rgba(2, 132, 199, 0.22);
+}
+
+.wage-info-published {
+  background: #f0fdf4;
+  border-color: rgba(21, 128, 61, 0.22);
+}
+
+.wage-info-published.is-warn {
+  background: #fffbeb;
+  border-color: rgba(217, 119, 6, 0.34);
+}
+
+.wage-info-box-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  color: #1e3a8a;
+  margin-bottom: 3px;
+}
+
+.wage-info-big {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.wage-warn-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 11.8px;
+  line-height: 1.48;
+  font-weight: 500;
+}
+
+.wage-table-headbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 11px 0 6px;
+}
+
+.wage-rate-inp {
+  width: 112px;
+  max-width: 100%;
+  text-align: right;
+  font-weight: 700;
+  font-size: 12px;
+  color: #1e3a8a;
+  background: #fef9c3;
+  border: 1px solid #eab308;
+  border-radius: 6px;
+  padding: 4px 7px;
+  box-sizing: border-box;
+}
+
+.wage-rate-inp:focus {
+  outline: none;
+  border-color: #2563eb;
+  background: #fef08a;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.wage-rate-inp.is-override {
+  background: #fde68a;
+  border-color: #d97706;
+  color: #78350f;
+}
+
+.wage-audit-details {
+  margin-top: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.wage-audit-details > summary {
+  cursor: pointer;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.wage-audit-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.wage-audit-body {
+  padding: 0 10px 10px;
+}
+
+@media (max-width: 980px) {
+  .wage-cfg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .wage-cfg-card {
+    padding: 10px;
+  }
+  .wage-cfg-grid,
+  .wage-distinction-grid {
+    grid-template-columns: 1fr;
+  }
+  .wage-rate-inp {
+    width: 96px;
+  }
+}

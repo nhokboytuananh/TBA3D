@@ -112,6 +112,7 @@ async function ensurePyodideCore() {
         fetchToVfs(py, '/py/engine/norms/tt12_2021_legacy.json', '/app/engine/norms/tt12_2021_legacy.json'),
         fetchToVfs(py, '/py/engine/sample_drawings_catalog.json', '/app/engine/sample_drawings_catalog.json'),
         fetchToVfs(py, '/py/engine/sample_drawings.py', '/app/engine/sample_drawings.py'),
+        fetchToVfs(py, '/py/engine/wage_data.py', '/app/engine/wage_data.py'),
         fetchToVfs(py, '/py/engine/catalog.py', '/app/engine/catalog.py'),
         fetchToVfs(py, '/py/engine/calculator.py', '/app/engine/calculator.py'),
       ]);
@@ -173,6 +174,7 @@ from engine.catalog import (
     CROSSARM_CATALOG, FOUNDATION_CATALOG, GROUNDING_CATALOG,
 )
 from engine.calculator import calculate_substation
+from engine.wage_data import get_wage_catalog_payload
 
 def _api_catalog_json():
     return json.dumps({
@@ -184,6 +186,7 @@ def _api_catalog_json():
         "crossarms": CROSSARM_CATALOG,
         "foundations": FOUNDATION_CATALOG,
         "groundings": GROUNDING_CATALOG,
+        "wage_catalog": get_wage_catalog_payload(),
     }, ensure_ascii=False)
 
 def _api_calculate_json(params_json):
