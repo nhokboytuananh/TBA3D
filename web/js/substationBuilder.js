@@ -539,44 +539,51 @@ function createSteelTowerMBASupport(towerX, mbaX, yMba, mbaDims, halfWAtMba, hal
   });
 }
 
-function createPoleFoundation(x, z, fndType, buriedM, mats) {
+function createPoleFoundation(x, z, fndSpecOrType, buriedM, mats) {
   const g = new THREE.Group();
-  const isDouble = fndType === 'MTD-5';
-  const len = isDouble ? 3.4 : 2.2;
-  const wid = isDouble ? 2.2 : 1.6;
+  const fndSpec = (fndSpecOrType && typeof fndSpecOrType === 'object') ? fndSpecOrType : null;
+  const fndCode = fndSpec ? (fndSpec.display_code || fndSpec.code || 'MT-1') : String(fndSpecOrType || 'MT-1');
+  const isDouble = fndSpec ? Boolean(fndSpec.is_double) : /^MT[DĐ]/i.test(fndCode);
+  const len = fndSpec ? Math.max(1.2, ((fndSpec.body_l_mm || fndSpec.length_mm || (isDouble ? 2200 : 1900)) / 1000)) : (isDouble ? 2.4 : 1.9);
+  const wid = fndSpec ? Math.max(1.0, ((fndSpec.body_w_mm || fndSpec.width_mm || (isDouble ? 1800 : 1400)) / 1000)) : (isDouble ? 2.0 : 1.4);
+  const depthM = fndSpec && fndSpec.depth_mm ? (fndSpec.depth_mm / 1000) : buriedM;
 
-  // BT lót móng M100 (dày 0.1m)
-  const lean = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 0.12, wid + 0.2), mats.leanConcrete);
-  lean.position.set(x, -buriedM - 0.06, z);
+  // BT lót móng M100 (dày 0.1m, rộng hơn mỗi phía 100mm theo DZTA-36/46C)
+  const lean = new THREE.Mesh(new THREE.BoxGeometry(len + 0.2, 0.10, wid + 0.2), mats.leanConcrete);
+  lean.position.set(x, -depthM - 0.05, z);
   g.add(lean);
 
-  // Bệ móng chính BT M150
-  const baseBlock = new THREE.Mesh(new THREE.BoxGeometry(len, 0.45, wid), mats.concreteDark);
-  baseBlock.position.set(x, -buriedM + 0.225, z);
+  // Bệ móng chính BT M150 đá 20x40
+  const baseH = isDouble ? 0.40 : 0.42;
+  const baseBlock = new THREE.Mesh(new THREE.BoxGeometry(len, baseH, wid), mats.concreteDark);
+  baseBlock.position.set(x, -depthM + baseH / 2, z);
   g.add(baseBlock);
 
-  // Cổ móng BT chèn M200
-  const neckW = isDouble ? 2.6 : 0.95;
-  const neck = new THREE.Mesh(new THREE.BoxGeometry(neckW, 0.65, 0.95), mats.concrete);
-  neck.position.set(x, -buriedM + 0.77, z);
+  // Cổ móng BT chèn M200 đá 10x20
+  const neckW = isDouble ? Math.min(len - 0.2, Math.max(1.2, len * 0.68)) : Math.min(len - 0.2, 0.85);
+  const neckD = isDouble ? Math.min(wid - 0.2, Math.max(0.8, wid * 0.56)) : Math.min(wid - 0.2, 0.85);
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(neckW, 0.60, neckD), mats.concrete);
+  neck.position.set(x, -depthM + baseH + 0.30, z);
   g.add(neck);
 
   // Lưới thép cốt móng (hiển thị khi X-Ray)
   const rebarGroup = new THREE.Group();
   for (let i = -3; i <= 3; i++) {
-    const barX = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len - 0.15, 6), mats.rebarSteel);
+    const barX = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, len - 0.14, 6), mats.rebarSteel);
     barX.rotation.z = Math.PI / 2;
-    barX.position.set(x, -buriedM + 0.14, z + i * (wid / 7.5));
+    barX.position.set(x, -depthM + 0.12, z + i * (wid / 7.5));
     rebarGroup.add(barX);
   }
   g.add(rebarGroup);
 
+  const specsStr = fndSpec
+    ? `KT: ${fndSpec.length_mm}×${fndSpec.width_mm}×${fndSpec.depth_mm}mm | Lót M100: ${fndSpec.bt_lot_m3}m³ · Móng M150: ${fndSpec.bt_mong_m3}m³ · Chèn M200: ${fndSpec.bt_chen_m3}m³ | Thép: ${fndSpec.rebar_kg}kg · VK: ${fndSpec.formwork_m2 ?? 0}m²`
+    : `KT: ${(len * 1000).toFixed(0)}×${(wid * 1000).toFixed(0)}×${(depthM * 1000).toFixed(0)}mm`;
+
   return tagPart(g, {
-    title: isDouble ? 'Móng cột BTLT đôi MTD-5' : 'Móng cột BTLT đơn MT-5',
-    code: fndType,
-    specs: isDouble
-      ? 'KT: 3400×2200mm | BT M150: 3,65m³ | BT lót M100: 0,65m³ | Cốt thép: 62,5kg'
-      : 'KT: 2200×1600mm | BT M150: 1,75m³ | BT lót M100: 0,35m³ | Cốt thép: 28,2kg',
+    title: fndSpec?.name || (isDouble ? `Móng cột BTLT đôi ${fndCode}` : `Móng cột BTLT đơn ${fndCode}`),
+    code: fndCode,
+    specs: specsStr,
     category: 'Phần Xây dựng — Nền móng',
   });
 }
@@ -1806,12 +1813,13 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       category: 'Kết cấu cột BTLT',
     }, capOpts));
 
-    // Móng cột
-    if (g.foundation_type === 'MTD-5') {
-      root.add(createPoleFoundation(0, 0, 'MTD-5', g.pole_buried_m, mats));
+    // Móng cột (đồng bộ theo chủng loại móng đã chọn)
+    const activeFndSpec = result.structural?.foundation_spec || { code: g.foundation_code || g.foundation_type, is_double: Boolean(g.foundation_is_double) };
+    if (activeFndSpec.is_double) {
+      root.add(createPoleFoundation(0, 0, activeFndSpec, g.pole_buried_m, mats));
     } else {
-      root.add(createPoleFoundation(leftPoleX, 0, 'MT-5', g.pole_buried_m, mats));
-      root.add(createPoleFoundation(rightPoleX, 0, 'MT-5', g.pole_buried_m, mats));
+      root.add(createPoleFoundation(leftPoleX, 0, activeFndSpec, g.pole_buried_m, mats));
+      root.add(createPoleFoundation(rightPoleX, 0, activeFndSpec, g.pole_buried_m, mats));
     }
 
     // Xà ngang liên kết 2 cột hình II
@@ -1902,7 +1910,7 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     mbaX = poleX2 + 1.02;
     const phaseXs = [mbaX - 0.44, mbaX, mbaX + 0.44];
 
-    // 2 Cột BTLT đứng sát nhau (960mm tâm-tâm) trên móng đôi MTD-5
+    const twinFndSpec = result.structural?.foundation_spec || { code: g.foundation_code || 'MTĐB-3a', is_double: true };
     root.add(createBTLTPole(poleX1, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT đôi trái (${inp.pole_type})`, code: inp.pole_type,
       specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m` : ''}, chôn ${g.pole_buried_m}m) | Khoảng cách tâm ${Math.round(sp * 1000)}mm`,
@@ -1910,10 +1918,10 @@ export function buildSubstationAssembly(result, mats, options = {}) {
     }, capOpts));
     root.add(createBTLTPole(poleX2, 0, poleAboveBase, g.pole_buried_m, g.pole_top_r_m, g.pole_bot_r_m, mats, {
       title: `Cột BTLT đôi phải (${inp.pole_type})`, code: inp.pole_type,
-      specs: `Vị trí cột ${inp.pole_number} — XT ${inp.feeder_name} | Móng đôi MTD-5`,
+      specs: `Vị trí cột ${inp.pole_number} — XT ${inp.feeder_name} | Móng ${twinFndSpec.display_code || twinFndSpec.code}`,
       category: 'Kết cấu cột đôi',
     }, capOpts));
-    root.add(createPoleFoundation(0, 0, g.foundation_type === 'MT-5' ? 'MT-5' : 'MTD-5', g.pole_buried_m, mats));
+    root.add(createPoleFoundation(0, 0, twinFndSpec, g.pole_buried_m, mats));
 
     // Cổ dê thép ghép 2 cột dọc thân
     for (const cy of [2.4, 5.8, 9.2, 12.6]) {
@@ -2080,7 +2088,7 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       specs: `Cao ${g.pole_length_m}m (nổi ${poleAboveBase}m${capOpts ? ` + chụp ${capOpts.height_m}m = ${g.pole_above_m}m` : ''}, chôn ${g.pole_buried_m}m)`,
       category: 'Kết cấu cột BTLT',
     }, capOpts));
-    root.add(createPoleFoundation(0, 0, 'MT-5', g.pole_buried_m, mats));
+    root.add(createPoleFoundation(0, 0, result.structural?.foundation_spec || g.foundation_code || 'MT-1', g.pole_buried_m, mats));
 
     const topC = createTopLineCrossarm(0, g.pole_above_m - 0.15, 0, g.top_crossarm, elec.voltage_hv_kv, mats, true);
     root.add(topC.group);
@@ -2134,11 +2142,12 @@ export function buildSubstationAssembly(result, mats, options = {}) {
       title: `Cột BTLT trạm giàn phải (${inp.pole_type})`, code: inp.pole_type,
       specs: `Cao ${g.pole_length_m}m${capOpts ? ` + chụp ${capOpts.height_m}m` : ''} | Khoảng cách 2 cột ${sp}m`, category: 'Kết cấu cột BTLT',
     }, capOpts));
-    if (g.foundation_type === 'MTD-5') {
-      root.add(createPoleFoundation(0, 0, 'MTD-5', g.pole_buried_m, mats));
+    const gianFndSpec = result.structural?.foundation_spec || { code: g.foundation_code || 'MT-2', is_double: Boolean(g.foundation_is_double) };
+    if (gianFndSpec.is_double) {
+      root.add(createPoleFoundation(0, 0, gianFndSpec, g.pole_buried_m, mats));
     } else {
-      root.add(createPoleFoundation(lx, 0, 'MT-5', g.pole_buried_m, mats));
-      root.add(createPoleFoundation(rx, 0, 'MT-5', g.pole_buried_m, mats));
+      root.add(createPoleFoundation(lx, 0, gianFndSpec, g.pole_buried_m, mats));
+      root.add(createPoleFoundation(rx, 0, gianFndSpec, g.pole_buried_m, mats));
     }
 
     // Tầng 1: Xà néo/đỡ đầu tuyến bắc ngang đỉnh 2 cột + 3 chuỗi sứ đứng/néo + vòng lèo sáng bóng

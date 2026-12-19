@@ -46,6 +46,19 @@ TD_STATION_CODE_MAP = {
     "TD-60": "TĐ-60",
 }
 
+FOUNDATION_DZTA_SAMPLE_MAP = {
+    "MTD-1": "DZTA-36",
+    "MTD-2": "DZTA-36A",
+    "MTDB-2A": "DZTA-46C",
+    "MTDB-3A": "DZTA-46D",
+}
+
+ALL_DZTA_SUPPLEMENT_IDS = [
+    "DZTA-36", "DZTA-36A", "DZTA-46C", "DZTA-46D",
+    "DZTA-275", "DZTA-183", "DZTA-276", "DZTA-277",
+    "DZTA-278", "DZTA-279", "DZTA-280",
+]
+
 
 @lru_cache(maxsize=1)
 def load_sample_catalog() -> Dict[str, Any]:
@@ -206,6 +219,9 @@ def select_sample_drawings(
     grounding_type: str,
     mba_kva: int,
     la_mount: str = "mba_lid",
+    foundation_type: str = "",
+    foundation_code: str = "",
+    include_dzta_supplements: bool = False,
 ) -> Dict[str, Any]:
     """
     Dynamically select the exact subset of the 51 sample sheets (TBA-101 .. TBA-139D)
@@ -340,6 +356,17 @@ def select_sample_drawings(
 
     sample_ids.extend(cabinet_sheet_ids)
 
+    # Tờ bản vẽ móng DZTA vector trích trực tiếp từ PDF bổ sung 9/2026 (DZTA-36/36A/46C/46D)
+    fnd_sample_sheet_id: Optional[str] = FOUNDATION_DZTA_SAMPLE_MAP.get(str(foundation_type or "").strip())
+    if fnd_sample_sheet_id and fnd_sample_sheet_id in sheets_map and fnd_sample_sheet_id not in sample_ids:
+        sample_ids.append(fnd_sample_sheet_id)
+
+    # Khi người dùng bật xem đủ 11 tờ ĐZTA bổ sung 9/2026 (móng + dây néo + xà + cùm)
+    if include_dzta_supplements:
+        for dz_id in ALL_DZTA_SUPPLEMENT_IDS:
+            if dz_id in sheets_map and dz_id not in sample_ids:
+                sample_ids.append(dz_id)
+
     # Build steel items directly from the selected sample fabrication sheets
     steel_sheet_ids = list(structural_arm_ids) + list(pole_gnd_sheet_ids)
     steel_items: List[Dict[str, Any]] = []
@@ -439,9 +466,13 @@ def select_sample_drawings(
             "title": (
                 "MÓNG CỘT SẮT BTCT BU LÔNG NEO M-CS (TỜ BỔ SUNG CHƯƠNG TRÌNH)"
                 if station_type == "treo_cot_sat"
-                else "MÓNG CỘT BTLT MT-5 / MTD-5 (TỜ BỔ SUNG CHƯƠNG TRÌNH)"
+                else f"MÓNG CỘT BTLT {foundation_code or foundation_type or 'MT-1'} (TỜ BỔ SUNG CHƯƠNG TRÌNH)"
             ),
-            "short_label": "PL-04: Móng cột sắt" if station_type == "treo_cot_sat" else "PL-04: Móng cột BTLT",
+            "short_label": (
+                "PL-04: Móng cột sắt"
+                if station_type == "treo_cot_sat"
+                else f"PL-04: Móng {foundation_code or foundation_type or 'BTLT'}"
+            ),
             "scale": "1:25",
             "group": "supplemental",
         },
@@ -493,9 +524,12 @@ def select_sample_drawings(
         "steel_items": steel_items,
         "steel_total_kg": round(steel_total_kg, 3),
         "grounding_sheet_id": grounding_sheet_id,
+        "foundation_sheet_id": fnd_sample_sheet_id,
         "sdnl_sheet_id": sdnl_id,
         "tc_foundation_sheet_id": tc_fnd_id,
         "cabinet_sheet_ids": cabinet_sheet_ids,
+        "dzta_supplement_ids": ALL_DZTA_SUPPLEMENT_IDS,
+        "include_dzta_supplements": bool(include_dzta_supplements),
         "sheets": ordered_sheets,
         "sheet_data": active_sheet_data,
         "warnings": warnings,

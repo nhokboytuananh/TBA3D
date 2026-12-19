@@ -388,36 +388,363 @@ CROSSARM_CATALOG: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# Quy cách móng cột (từ bản vẽ Mong-MT5.pdf, Mong-MTD5.pdf)
+# Quy cách móng cột chuẩn theo sheet ddat dự toán Kon Plong & Bản vẽ bổ sung 9/2026 (DZTA-36/36A/46C/46D)
+# Ghi chú chuẩn: BT móng M150 đá 20x40 (AF.11216), BT chèn M200 đá 10x20 (AF.11213), BT lót M100 đá 40x60 (AF.11111),
+# cốt thép φ<10 CB240-T & φ≥10 CB300-V (AF.61110), ván khuôn gỗ (AF.81122), đắp đất K=0,85 (AB.65110).
 FOUNDATION_CATALOG: Dict[str, Dict[str, Any]] = {
-    "MT-5": {
-        "code": "MT-5", "name": "Móng cột BTLT đơn MT-5",
-        "length_mm": 2200, "width_mm": 1600, "depth_mm": 2000,
-        "bt_lot_m3": 0.35, "bt_mong_m3": 1.75, "bt_chen_m3": 0.084, "rebar_kg": 28.2,
-        "excavation_m3": 9.8,
+    "MT-0": {
+        "code": "MT-0", "name": "Móng cột đơn BTLT MT-0 (hạ áp 8,5m / 10m)",
+        "is_double": False, "category": "single",
+        "length_mm": 1600, "width_mm": 1200, "depth_mm": 1600,
+        "h_by_pole": {8.5: 1600, 10.0: 1700},
+        "bt_lot_m3": 0.096, "bt_mong_m3": 0.332, "bt_chen_m3": 0.061,
+        "rebar_kg": 8.08, "formwork_m2": 4.28,
+        "excavation_m3": 3.072,
+        "supported_poles": [8.5, 10.0],
+        "source": "Sheet ddat Kon Plong (1,6×1,2×1,6m; cột 10m h=1,7m)",
     },
-    "MTD-5": {
-        "code": "MTD-5", "name": "Móng cột BTLT đôi MTD-5",
-        "length_mm": 3400, "width_mm": 2200, "depth_mm": 2100,
-        "bt_lot_m3": 0.65, "bt_mong_m3": 3.65, "bt_chen_m3": 0.168, "rebar_kg": 62.5,
-        "excavation_m3": 18.5,
+    "MT-1": {
+        "code": "MT-1", "name": "Móng cột đơn BTLT MT-1 (cột 8,5 / 10 / 12 / 14m)",
+        "is_double": False, "category": "single",
+        "length_mm": 1900, "width_mm": 1400, "depth_mm": 1600,
+        "h_by_pole": {8.5: 1600, 10.0: 1400, 12.0: 1600, 14.0: 1800},
+        "bt_lot_m3": 0.150, "bt_mong_m3": 0.706, "bt_chen_m3": 0.067,
+        "bt_chen_by_pole": {8.5: 0.080, 10.0: 0.080, 12.0: 0.067, 14.0: 0.067},
+        "bt_chen_range": "0,067–0,080",
+        "rebar_kg": 9.66, "formwork_m2": 5.48,
+        "excavation_m3": 4.256,
+        "supported_poles": [8.5, 10.0, 12.0, 14.0],
+        "source": "Sheet ddat Kon Plong (1,9×1,4m; h=1,4/1,6/1,8m)",
+    },
+    "MT-2": {
+        "code": "MT-2", "name": "Móng cột đơn BTLT MT-2 (cột 12 / 14 / 16m)",
+        "is_double": False, "category": "single",
+        "length_mm": 2200, "width_mm": 1600, "depth_mm": 1800,
+        "h_by_pole": {12.0: 1600, 14.0: 1800, 16.0: 2000},
+        "bt_lot_m3": 0.216, "bt_mong_m3": 1.098, "bt_chen_m3": 0.067,
+        "bt_chen_by_pole": {12.0: 0.067, 14.0: 0.067, 16.0: 0.055},
+        "bt_chen_range": "0,055–0,067",
+        "rebar_kg": 10.39, "formwork_m2": 6.34,
+        "excavation_m3": 6.336,
+        "supported_poles": [12.0, 14.0, 16.0],
+        "source": "Sheet ddat Kon Plong (2,2×1,6m; h=1,6/1,8/2,0m)",
+    },
+    "MT-3": {
+        "code": "MT-3", "name": "Móng cột đơn BTLT MT-3 (cột 14 / 16 / 18 / 20m)",
+        "is_double": False, "category": "single",
+        "length_mm": 2200, "width_mm": 1800, "depth_mm": 2000,
+        "h_by_pole": {14.0: 1800, 16.0: 2000, 18.0: 2200, 20.0: 2400},
+        "bt_lot_m3": 0.250, "bt_mong_m3": 1.346, "bt_chen_m3": 0.055,
+        "bt_chen_by_pole": {14.0: 0.055, 16.0: 0.055, 18.0: 0.014, 20.0: 0.014},
+        "bt_chen_range": "0,014–0,055",
+        "rebar_kg": 10.39, "formwork_m2": 6.78,
+        "excavation_m3": 7.920,
+        "supported_poles": [14.0, 16.0, 18.0, 20.0],
+        "source": "Sheet ddat Kon Plong (2,2×1,8m; h=1,8/2,0/2,2/2,4m)",
+    },
+    "MT-4": {
+        "code": "MT-4", "name": "Móng cột đơn BTLT MT-4 (tăng cường)",
+        "is_double": False, "category": "single",
+        "length_mm": 2400, "width_mm": 1800, "depth_mm": 2300,
+        "bt_lot_m3": 0.280, "bt_mong_m3": 1.586, "bt_chen_m3": 0.080,
+        "rebar_kg": 10.39, "formwork_m2": 7.22,
+        "excavation_m3": 9.936,
+        "supported_poles": [14.0, 16.0, 18.0, 20.0],
+        "source": "Sheet ddat Kon Plong (2,4×1,8×2,3m)",
+    },
+    "MT-5": {
+        "code": "MT-5", "name": "Móng cột đơn BTLT MT-5 (chịu tải lớn)",
+        "is_double": False, "category": "single",
+        "length_mm": 2600, "width_mm": 2000, "depth_mm": 2500,
+        "bt_lot_m3": 0.352, "bt_mong_m3": 2.077, "bt_chen_m3": 0.080,
+        "rebar_kg": 11.46, "formwork_m2": 8.40,
+        "excavation_m3": 13.000,
+        "supported_poles": [16.0, 18.0, 20.0],
+        "source": "Sheet ddat Kon Plong (2,6×2,0×2,5m)",
+    },
+    "MTD-1": {
+        "code": "MTĐ-1", "name": "Móng cột đôi BTLT MTĐ-1 / MTĐ-1a (DZTA-36: cột đôi 12 / 14m)",
+        "is_double": True, "category": "double",
+        "length_mm": 2100, "width_mm": 1800, "depth_mm": 1600,
+        "body_l_mm": 1700, "body_w_mm": 1400,
+        "h_by_pole": {12.0: 1600, 14.0: 1800},
+        "bt_lot_m3": 0.304, "bt_mong_m3": 1.436, "bt_chen_m3": 0.150,
+        "bt_chen_by_pole": {12.0: 0.150, 14.0: 0.130},
+        "bt_chen_range": "0,13–0,15",
+        "rebar_kg": 15.31, "formwork_m2": 8.08,
+        "excavation_m3": 6.048,
+        "supported_poles": [12.0, 14.0],
+        "sample_sheet_id": "DZTA-36",
+        "source": "Sheet ddat Kon Plong & Bản vẽ bổ sung 9/2026 DZTA-36 (MTĐ-1a)",
+    },
+    "MTD-2": {
+        "code": "MTĐ-2", "name": "Móng cột đôi BTLT MTĐ-2 / MTĐ-2a (DZTA-36A: cột đôi 12 / 14m)",
+        "is_double": True, "category": "double",
+        "length_mm": 2500, "width_mm": 2200, "depth_mm": 1800,
+        "body_l_mm": 1900, "body_w_mm": 1600,
+        "h_by_pole": {12.0: 1600, 14.0: 1800},
+        "bt_lot_m3": 0.378, "bt_mong_m3": 1.700, "bt_chen_m3": 0.120,
+        "bt_chen_by_pole": {12.0: 0.150, 14.0: 0.120},
+        "bt_chen_range": "0,12–0,15",
+        "rebar_kg": 15.31, "formwork_m2": 10.60,
+        "excavation_m3": 9.900,
+        "supported_poles": [12.0, 14.0],
+        "sample_sheet_id": "DZTA-36A",
+        "source": "Sheet ddat Kon Plong & Bản vẽ bổ sung 9/2026 DZTA-36A (MTĐ-2a)",
+    },
+    "MTD-3A": {
+        "code": "MTĐ-3A", "name": "Móng cột đôi BTLT MTĐ-3A (cột đôi chịu tải lớn)",
+        "is_double": True, "category": "double",
+        "length_mm": 2700, "width_mm": 2400, "depth_mm": 2300,
+        "bt_lot_m3": 0.418, "bt_mong_m3": 2.190, "bt_chen_m3": 0.350,
+        "rebar_kg": 58.38, "formwork_m2": 10.60,
+        "excavation_m3": 14.904,
+        "supported_poles": [14.0, 16.0, 18.0, 20.0],
+        "source": "Sheet ddat Kon Plong (2,7×2,4×2,3m)",
+    },
+    "MTDB-2A": {
+        "code": "MTĐB-2a", "name": "Móng cột BTLT ghép đôi MTĐB-2a (DZTA-46C: cột 16 / 18 / 20m)",
+        "is_double": True, "category": "double",
+        "length_mm": 2400, "width_mm": 2000, "depth_mm": 2000,
+        "body_l_mm": 2200, "body_w_mm": 1800,
+        "h_by_pole": {16.0: 2000, 18.0: 2200, 20.0: 2400},
+        "bt_lot_m3": 0.480, "bt_mong_m3": 2.360, "bt_chen_m3": 0.180,
+        "bt_chen_by_pole": {16.0: 0.180, 18.0: 0.150, 20.0: 0.120},
+        "rebar_kg": 16.625, "formwork_m2": 0.0,
+        "excavation_m3": 9.600,
+        "supported_poles": [16.0, 18.0, 20.0],
+        "sample_sheet_id": "DZTA-46C",
+        "missing_ddat_note": "BT móng/lót/chèn & cốt thép trích đúng bản vẽ DZTA-46C (9/2026); kích thước hố đào ddat & diện tích ván khuôn m² chưa có trong bản chắt lọc (tạm lấy theo đáy lót 2,4×2,0m và để ván khuôn = 0 m²).",
+        "source": "Bản vẽ bổ sung 9/2026 DZTA-46C (thân 2,2×1,8m, lót 2,4×2,0m)",
+    },
+    "MTDB-3A": {
+        "code": "MTĐB-3a", "name": "Móng cột BTLT ghép đôi/trạm MTĐB-3a (DZTA-46D: cột 16 / 18 / 20m)",
+        "is_double": True, "category": "double",
+        "length_mm": 2600, "width_mm": 2200, "depth_mm": 2000,
+        "body_l_mm": 2400, "body_w_mm": 2000,
+        "h_by_pole": {16.0: 2000, 18.0: 2200, 20.0: 2400},
+        "bt_lot_m3": 0.570, "bt_mong_m3": 2.690, "bt_chen_m3": 0.180,
+        "bt_chen_by_pole": {16.0: 0.180, 18.0: 0.150, 20.0: 0.120},
+        "rebar_kg": 16.625, "formwork_m2": 0.0,
+        "excavation_m3": 11.440,
+        "supported_poles": [16.0, 18.0, 20.0],
+        "sample_sheet_id": "DZTA-46D",
+        "missing_ddat_note": "BT móng/lót/chèn & cốt thép trích đúng bản vẽ DZTA-46D (9/2026); kích thước hố đào ddat & diện tích ván khuôn m² chưa có trong bản chắt lọc (tạm lấy theo đáy lót 2,6×2,2m và để ván khuôn = 0 m²).",
+        "source": "Bản vẽ bổ sung 9/2026 DZTA-46D (thân 2,4×2,0m, lót 2,6×2,2m)",
     },
     "MONG-COT-SAT": {
         "code": "M-CS", "name": "Móng cột sắt BTCT có bu lông neo 8×M24 (M-CS)",
+        "is_double": False, "category": "steel",
         "length_mm": 1800, "width_mm": 1800, "depth_mm": 1900,
         "bt_lot_m3": 0.40, "bt_mong_m3": 2.35, "bt_chen_m3": 0.0, "rebar_kg": 165.0,
+        "formwork_m2": 0.0,
         "excavation_m3": 9.6,
         "bolt_spec": "8×Bulông neo M24×900 cấp bền 5.6 + bản mã chân cột",
         "bolt_qty": 8,
+        "source": "Quy cách trạm treo trụ sắt TBA-127",
     },
     "MONG-TC": get_tc_foundation_spec(),
     "BE-TRAM-KIOSK": {
         "code": "BT-KIOSK", "name": "Bệ móng bê tông cốt thép trạm bệt / Kiosk + hố thu dầu",
+        "is_double": False, "category": "kiosk",
         "length_mm": 4200, "width_mm": 2800, "depth_mm": 1200,
         "bt_lot_m3": 1.18, "bt_mong_m3": 6.80, "bt_chen_m3": 0.0, "rebar_kg": 385.0,
+        "formwork_m2": 0.0,
         "excavation_m3": 16.5,
+        "source": "Quy cách trạm Kiosk hợp bộ",
     },
 }
+
+# Ánh xạ tương thích ngược mã móng cũ (lưu nháp từ phiên bản <= v2.8.2)
+FOUNDATION_LEGACY_ALIASES: Dict[str, str] = {
+    "MTD-5": "MTDB-3A",
+    "MTĐ-1": "MTD-1",
+    "MTĐ-1a": "MTD-1",
+    "MTĐ-2": "MTD-2",
+    "MTĐ-2a": "MTD-2",
+    "MTĐ-3A": "MTD-3A",
+    "MTĐB-2a": "MTDB-2A",
+    "MTĐB-3": "MTDB-3A",
+    "MTĐB-3a": "MTDB-3A",
+}
+
+
+def recommend_foundation_type(station_type: str, pole_length_m: float) -> str:
+    """
+    Đề xuất tự động chủng loại móng theo chiều cao và kiểu cột/trạm
+    căn cứ thực tế hồ sơ Kon Plong & Bản vẽ bổ sung 9/2026:
+      - Trạm bệt / Kiosk: BE-TRAM-KIOSK
+      - Trạm trụ sắt: MONG-COT-SAT
+      - Cột BTLT ghép đôi (treo_cot_doi_ngang_16m, treo_cot_doi_doc):
+          ≤12m -> MTD-1 (MTĐ-1a / DZTA-36), 14m -> MTD-2 (MTĐ-2a / DZTA-36A), ≥16m -> MTDB-3A (MTĐB-3a / DZTA-46D)
+      - Cột BTLT đơn hoặc 2 cột đứng rời (treo_1cot, treo_2cot_hinh2, gian_2cot):
+          ≤10,5m -> MT-0, 12m -> MT-1, 14m -> MT-2, ≥16m (16/18/20m) -> MT-3
+    """
+    h = float(pole_length_m or 12.0)
+    if station_type == "bet_kiosk":
+        return "BE-TRAM-KIOSK"
+    if station_type == "treo_cot_sat":
+        return "MONG-COT-SAT"
+    if station_type in ("treo_cot_doi_ngang_16m", "treo_cot_doi_doc"):
+        if h <= 12.5:
+            return "MTD-1"
+        if h <= 14.5:
+            return "MTD-2"
+        return "MTDB-3A"
+    # Cột đơn hoặc trạm 2 cột tách rời (hình II 2,6m / giàn 2,8m) -> mỗi cột 1 móng đơn chuẩn
+    if h <= 10.5:
+        return "MT-0"
+    if h <= 12.5:
+        return "MT-1"
+    if h <= 14.5:
+        return "MT-2"
+    return "MT-3"
+
+
+def resolve_foundation_spec(fnd_key: str, pole_length_m: float, fnd_method: str = "CG") -> Dict[str, Any]:
+    """
+    Trả về thông số đầy đủ của chủng loại móng theo chiều cao cột thực tế
+    (cập nhật chính xác chiều sâu h, thể tích đào a×b×h, BT chèn theo h cột và phương pháp CG/TC).
+    """
+    key = FOUNDATION_LEGACY_ALIASES.get(str(fnd_key or "").strip(), str(fnd_key or "MT-1").strip())
+    base = FOUNDATION_CATALOG.get(key) or FOUNDATION_CATALOG["MT-1"]
+    spec = dict(base)
+    spec["key"] = key
+    h_pole = float(pole_length_m or 12.0)
+
+    # Chọn chiều sâu h chính xác theo bảng ddat (nếu có h_by_pole)
+    h_map = spec.get("h_by_pole") or {}
+    if h_map:
+        nearest_p = min(h_map.keys(), key=lambda p: abs(float(p) - h_pole))
+        spec["depth_mm"] = int(h_map[nearest_p])
+        spec["depth_pole_matched_m"] = float(nearest_p)
+
+    # Chọn BT chèn M200 theo chiều cao cột (nếu có bt_chen_by_pole)
+    chen_map = spec.get("bt_chen_by_pole") or {}
+    if chen_map:
+        nearest_p = min(chen_map.keys(), key=lambda p: abs(float(p) - h_pole))
+        spec["bt_chen_m3"] = float(chen_map[nearest_p])
+
+    # Thể tích đào hố móng = a × b × h (chỉ tính lại cho các móng BTLT có a, b, h)
+    if spec.get("category") in ("single", "double"):
+        spec["excavation_m3"] = excel_round(
+            (spec["length_mm"] / 1000.0) * (spec["width_mm"] / 1000.0) * (spec["depth_mm"] / 1000.0),
+            3,
+        )
+
+    method_u = "TC" if str(fnd_method or "CG").upper() == "TC" else "CG"
+    spec["method"] = method_u
+    spec["method_label"] = "Thi công thủ công (TC — khác mã đào đất)" if method_u == "TC" else "Thi công cơ giới (CG — máy đào AB.25102)"
+    spec["display_code"] = f"{spec['code']}-TC" if (method_u == "TC" and spec.get("category") in ("single", "double")) else spec["code"]
+    return spec
+
+
+# ==============================================================================
+# THÔNG SỐ VẬN CHUYỂN MẶC ĐỊNH & HÀM TRA MÃ HIỆU THEO CỰ LY (Bản chắt lọc mục 1)
+# ==============================================================================
+TRANSPORT_DEFAULTS: Dict[str, Any] = {
+    "haul_distance_km": 60.0,           # Mặc định 60 km (sheet VC-BD Kon Plong)
+    "haul_distance_tb_km": 60.0,        # Mặc định 60 km phần thiết bị
+    "vc_origin": "Kho VTTB / Bãi cung ứng",
+    "vc_destination": "",               # Rỗng -> tự lấy theo địa điểm công trình
+    "vc_road_type": "3",                # Loại đường tham chiếu (1..6)
+    "vc_road_coeff": 1.0,               # Hệ số loại đường / cự ly (chỉnh được)
+    "vc_underload_coeff": 1.0,          # Hệ số non tải (chỉnh được)
+    # Đơn giá mặc định hiện hành của app (chỉnh được trực tiếp trên UI & ô vàng Excel)
+    "vc_pole_rate_km": 3_800,
+    "vc_pole_load_rate": 185_000,
+    "vc_wire_rate_km": 2_800,
+    "vc_wire_load_rate": 150_000,
+    "vc_conc_density": 2.35,            # Quy đổi tấn/m³ VL bê tông (hiện hành app)
+    "vc_conc_rate_km": 2_350,
+    "vc_conc_load_rate": 110_000,
+    "vc_mba_rate_km": 12_500,
+    "vc_mba_load_rate": 850_000,
+    "vc_tb_aux_rate_km": 8_500,
+    "vc_tb_aux_load_rate": 480_000,
+    # Sheet VCtmk — Giá cấu kiện thép mạ kẽm đến chân hiện trường:
+    # Giá đến HTXL = phí bốc dỡ + cự ly × đơn giá 4970 BCT × hệ số
+    "vctmk_distance_km": 60.0,
+    "vctmk_road_type": "3",
+    "vctmk_rate_4970": 2_650,
+    "vctmk_coeff": 1.0,
+    "vctmk_load_fee": 145_000,
+    # Sheet VCTC — Vận chuyển thủ công (mốc ≤100 / ≤300 / ≤500 / >500 m)
+    # Các đơn giá NC bốc dỡ, NC VCTC đ/km và % hao hụt chưa có số trong bản chắt lọc -> mặc định 0 (nhập tay)
+    "vctc_distance_m": 0.0,
+    "vctc_load_rate": 0,
+    "vctc_haul_rate_km": 0,
+    "vctc_loss_pct": 0.0,
+    # Vận chuyển đất đào thừa (AB.41433 ≤1000m + AB.42133 tiếp ≤5km, KL = đào − đắp)
+    "vc_soil_distance_km": 1.0,
+    "vc_soil_rate_1km": 0,
+    "vc_soil_rate_extra_km": 0,
+    # Di chuyển Hotline (sheet VC hotline — định mức diesel chính xác: xe gàu 0,22 / xe chở người 0,155)
+    "hotline_distance_km": 60.0,
+    "hotline_trips": 2,
+    "hotline_bucket_diesel_l_km": 0.22,
+    "hotline_crew_diesel_l_km": 0.155,
+    "hotline_diesel_price": 0,
+    "hotline_toll_fee": 0,
+}
+
+VCTC_ITEM_GROUPS: List[Dict[str, str]] = [
+    {"id": "vctc_cat_dat", "name": "Cát, đất, nước (VCTC)", "unit": "Tấn", "source": "Vật liệu bê tông (nếu tách riêng — chỉnh tay)"},
+    {"id": "vctc_da_soi", "name": "Đá, sỏi (VCTC)", "unit": "Tấn", "source": "Vật liệu bê tông (nếu tách riêng — chỉnh tay)"},
+    {"id": "vctc_xi_mang", "name": "Xi măng bao (VCTC)", "unit": "Tấn", "source": "Vật liệu bê tông (nếu tách riêng — chỉnh tay)"},
+    {"id": "vctc_cop_pha", "name": "Cốp pha / ván khuôn (VCTC)", "unit": "Tấn", "source": "Quy đổi theo diện tích ván khuôn móng (nhập tay nếu dùng)"},
+    {"id": "vctc_cot_thep", "name": "Cốt thép móng (VCTC)", "unit": "Tấn", "source": "Liên kết bảng kê cốt thép móng"},
+    {"id": "vctc_bulong_td", "name": "Bu lông, cọc & dây tiếp địa (VCTC)", "unit": "Tấn", "source": "Liên kết khối lượng thép hệ tiếp địa"},
+    {"id": "vctc_bt_duc_san", "name": "Cấu kiện bê tông đúc sẵn (VCTC)", "unit": "Tấn", "source": "Nhập tay nếu có cấu kiện BT đúc sẵn"},
+    {"id": "vctc_cot_bt", "name": "Cột bê tông ly tâm BTLT (VCTC)", "unit": "Tấn", "source": "Liên kết khối lượng cột dựng mới"},
+    {"id": "vctc_day_cap", "name": "Dây dẫn & cáp lực (VCTC)", "unit": "Tấn", "source": "Liên kết khối lượng dây/cáp bảng kê"},
+    {"id": "vctc_phu_kien", "name": "Phụ kiện đấu nối & đầu cốt (VCTC)", "unit": "Tấn", "source": "Liên kết phụ kiện điện"},
+    {"id": "vctc_cach_dien", "name": "Cách điện sứ đứng / chuỗi néo (VCTC)", "unit": "Tấn", "source": "Liên kết khối lượng cách điện"},
+    {"id": "vctc_sat_thep_go", "name": "Sắt thép kết cấu xà / gỗ ván — phương tiện thô sơ (VCTC)", "unit": "Tấn", "source": "Liên kết khối lượng xà thép mạ kẽm"},
+]
+
+
+def resolve_vc_bd_code(kind: str, km: float) -> Dict[str, str]:
+    """
+    Tra mã hiệu vận chuyển cơ giới & bốc dỡ theo mốc cự ly (sheet VC-BD Kon Plong):
+      - Cự ly: ≤1, ≤5, ≤10, ≤15, ≤20, >20 km
+      - Cột BTLT: AM.33011..16 + bốc dỡ D1.3031/32
+      - Phụ kiện / sắt thép: AM.23111..16 + bốc dỡ D1.3041/42
+      - Dây dẫn: AM.23211..16 + bốc dỡ D1.3051/52
+    """
+    d = max(0.0, float(km or 0.0))
+    if d <= 1.0:
+        idx, bracket = 1, "≤1 km"
+    elif d <= 5.0:
+        idx, bracket = 2, "≤5 km"
+    elif d <= 10.0:
+        idx, bracket = 3, "≤10 km"
+    elif d <= 15.0:
+        idx, bracket = 4, "≤15 km"
+    elif d <= 20.0:
+        idx, bracket = 5, "≤20 km"
+    else:
+        idx, bracket = 6, ">20 km"
+
+    if kind == "pole":
+        return {"haul_code": f"AM.3301{idx}", "load_code": "D1.3031/32", "bracket": bracket}
+    if kind == "wire":
+        return {"haul_code": f"AM.2321{idx}", "load_code": "D1.3051/52", "bracket": bracket}
+    return {"haul_code": f"AM.2311{idx}", "load_code": "D1.3041/42", "bracket": bracket}
+
+
+def resolve_vctc_bracket(dist_m: float) -> Dict[str, str]:
+    """Tra mốc cự ly vận chuyển thủ công (sheet VCTC): ≤100 / ≤300 / ≤500 / >500 m."""
+    m = max(0.0, float(dist_m or 0.0))
+    if m <= 0:
+        return {"code": "VCTC-0", "bracket": "0 m (không phát sinh)", "active": False}
+    if m <= 100:
+        return {"code": "VCTC-100", "bracket": "≤100 m", "active": True}
+    if m <= 300:
+        return {"code": "VCTC-300", "bracket": "≤300 m", "active": True}
+    if m <= 500:
+        return {"code": "VCTC-500", "bracket": "≤500 m", "active": True}
+    return {"code": "VCTC-500+", "bracket": ">500 m", "active": True}
 
 # Quy cách hệ tiếp địa: ưu tiên chuẩn bộ 51 bản vẽ mẫu 2026 (TBA-120..122A) + giữ tương thích mã cũ
 GROUNDING_CATALOG: Dict[str, Dict[str, Any]] = {
@@ -570,7 +897,11 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "use_existing_poles": False,
         "show_existing_tba": False,
         "top_crossarm": "DT-10T",
-        "foundation_type": "MT-5",
+        "foundation_auto": True,
+        "foundation_type": "MT-1",
+        "foundation_method": "CG",
+        "haul_distance_km": 60.0,
+        "haul_distance_tb_km": 60.0,
         "grounding_type": "TDG-3C",
         "soil_resistivity": 65.0,
         "elevation_mba_m": 4.0,
@@ -617,7 +948,11 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "use_existing_poles": False,
         "show_existing_tba": False,
         "top_crossarm": "DT-10T",
-        "foundation_type": "MT-5",
+        "foundation_auto": True,
+        "foundation_type": "MT-1",
+        "foundation_method": "CG",
+        "haul_distance_km": 60.0,
+        "haul_distance_tb_km": 60.0,
         "grounding_type": "TDG-3C",
         "soil_resistivity": 70.0,
         "elevation_mba_m": 4.0,
@@ -665,7 +1000,11 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "use_existing_poles": False,
         "show_existing_tba": False,
         "top_crossarm": "XTG-2LTN",
-        "foundation_type": "MTD-5",
+        "foundation_auto": True,
+        "foundation_type": "MT-2",
+        "foundation_method": "CG",
+        "haul_distance_km": 60.0,
+        "haul_distance_tb_km": 60.0,
         "grounding_type": "LR-8",
         "soil_resistivity": 75.0,
         "elevation_mba_m": 4.2,
@@ -713,7 +1052,11 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "use_existing_poles": False,
         "show_existing_tba": False,
         "top_crossarm": "NG",
+        "foundation_auto": True,
         "foundation_type": "BE-TRAM-KIOSK",
+        "foundation_method": "CG",
+        "haul_distance_km": 60.0,
+        "haul_distance_tb_km": 60.0,
         "grounding_type": "LR-10",
         "soil_resistivity": 85.0,
         "elevation_mba_m": 0.55,
@@ -763,7 +1106,11 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "show_existing_tba": False,
         "top_crossarm": "NG",
         "la_mount": "mba_lid",
-        "foundation_type": "MTD-5",
+        "foundation_auto": True,
+        "foundation_type": "MTDB-3A",
+        "foundation_method": "CG",
+        "haul_distance_km": 60.0,
+        "haul_distance_tb_km": 60.0,
         "grounding_type": "TD-38",
         "soil_resistivity": 280.0,
         "elevation_mba_m": 4.0,
@@ -818,7 +1165,11 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "approach_intermediate_poles": 0,
         "approach_tap_crossarm": True,
         "top_crossarm": "NG",
-        "foundation_type": "MT-5",
+        "foundation_auto": True,
+        "foundation_type": "MT-0",
+        "foundation_method": "CG",
+        "haul_distance_km": 60.0,
+        "haul_distance_tb_km": 60.0,
         "grounding_type": "TDG-3C",
         "soil_resistivity": 65.0,
         "elevation_mba_m": 4.2,
@@ -866,7 +1217,11 @@ PROJECT_PRESETS: Dict[str, Dict[str, Any]] = {
         "show_existing_tba": False,
         "top_crossarm": "DT-10T",
         "la_mount": "mba_lid",
+        "foundation_auto": True,
         "foundation_type": "MONG-COT-SAT",
+        "foundation_method": "CG",
+        "haul_distance_km": 60.0,
+        "haul_distance_tb_km": 60.0,
         "grounding_type": "TDG-3C",
         "soil_resistivity": 70.0,
         "elevation_mba_m": 4.0,

@@ -337,11 +337,11 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         val = (os.environ.get(env_key) or "").strip()
         if val:
             return {
-                "app_version": "2.8.2",
+                "app_version": "2.9.0",
                 "commit": val[:7],
                 "commit_full": val,
                 "platform": plat,
-                "drawings_standard": "EVNCPC/QNPC 2026 (TBA-101..TBA-139D)",
+                "drawings_standard": "EVNCPC/QNPC 2026 (TBA-101..TBA-139D + BS 9/2026 DZTA)",
             }
     commit_short, commit_full = "local", "local"
     try:
@@ -360,11 +360,11 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "app_version": "2.8.2",
+        "app_version": "2.9.0",
         "commit": commit_short,
         "commit_full": commit_full,
         "platform": "fastapi-local",
-        "drawings_standard": "EVNCPC/QNPC 2026 (TBA-101..TBA-139D)",
+        "drawings_standard": "EVNCPC/QNPC 2026 (TBA-101..TBA-139D + BS 9/2026 DZTA)",
     }
 
 

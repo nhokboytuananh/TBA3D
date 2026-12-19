@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261218_v282" />
+  <link rel="stylesheet" href="/styles.css?v=20261219_v290" />
   <script type="importmap">
   {
     "imports": {
@@ -109,7 +109,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">SubstationCAD <span class="brand-3d-tag">3D</span></span>
-        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.95;font-family:'JetBrains Mono',monospace;">v2.8.2</span></small>
+        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.95;font-family:'JetBrains Mono',monospace;">v2.9.0</span></small>
       </div>
     </div>
 
@@ -452,44 +452,92 @@
         </details>
 
         <details id="sec_4" class="section">
-          <summary><span class="sec-sum-title">4. Móng, Tiếp địa &amp; Dự toán</span><button type="button" class="sec-reset-btn" data-reset-sec="4" title="Khôi phục mặc định Mục 4"><span data-lucide="rotate-ccw" data-size="11"></span>Mặc định</button></summary>
+          <summary><span class="sec-sum-title">4. Móng, Tiếp địa &amp; Vận chuyển</span><button type="button" class="sec-reset-btn" data-reset-sec="4" title="Khôi phục mặc định Mục 4"><span data-lucide="rotate-ccw" data-size="11"></span>Mặc định</button></summary>
           <div class="section-body">
-            <div class="grid-2">
-              <div class="field">
-                <label>Loại móng cột</label>
-                <select id="inp_foundation_type">
-                  <option value="MT-5">Móng đơn MT-5 (BTLT)</option>
-                  <option value="MTD-5">Móng đôi MTD-5 (BTLT 2 cột)</option>
-                  <option value="MONG-COT-SAT">Móng cột sắt bu lông neo (M-CS)</option>
-                </select>
+            <div class="sub-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <label class="check-row" style="margin:0;"><input type="checkbox" id="inp_foundation_auto" checked /> Tự đề xuất móng theo cao &amp; kiểu cột</label>
+                <button type="button" id="btnUseRecFoundation" class="sec-reset-btn hidden" title="Đặt lại đúng chủng loại móng đề xuất mặc định">Theo đề xuất</button>
               </div>
-              <div class="field">
-                <label>Hệ thống tiếp địa</label>
-                <select id="inp_grounding_type">
-                  <option value="SHARED">Dùng chung (chỉ dây tiếp địa trên cột)</option>
-                  <optgroup label="Tiếp địa giếng mẫu 2026 (TBA-120..122)">
-                    <option value="TDG-1C">TĐG-1C — 1 giếng Ø42-6m sâu 10m (TBA-120A)</option>
-                    <option value="TDG-3C">TĐG-3C — 3 giếng + 4 cọc phụ (TBA-120)</option>
-                    <option value="TDG-6C">TĐG-6C — 6 giếng + 4 cọc phụ (TBA-121)</option>
-                    <option value="TDG-9C">TĐG-9C — 9 giếng + 4 cọc phụ (TBA-122)</option>
-                  </optgroup>
-                  <optgroup label="Tiếp địa trạm mẫu 2026 (TBA-122A)">
-                    <option value="TD-24">TĐ-24 — 24 cọc L63×6×2m (372,5 kg)</option>
-                    <option value="TD-32">TĐ-32 — 32 cọc L63×6×2m (498,79 kg)</option>
-                    <option value="TD-38">TĐ-38 — 38 cọc L63×6×2m (594,39 kg)</option>
-                    <option value="TD-48">TĐ-48 — 48 cọc L63×6×2m (753,75 kg)</option>
-                    <option value="TD-60">TĐ-60 — 60 cọc L63×6×2m (944,97 kg)</option>
-                  </optgroup>
-                  <optgroup label="Mã cũ (ngoài bộ mẫu 2026)">
-                    <option value="RL-4C">RL-4C (4 cọc L63x6×2m)</option>
-                    <option value="LR-6">LR-6 (6 cọc L63x6×2,5m)</option>
-                    <option value="LR-8">LR-8 (8 cọc L63x6×2,5m)</option>
-                    <option value="LR-10">LR-10 (10 cọc L63x6×2,5m)</option>
-                    <option value="LR-12">LR-12 (12 cọc L63x6×2,5m)</option>
-                    <option value="RL-40">RL-40 (40 cọc 2 hàng)</option>
-                  </optgroup>
-                </select>
+              <div class="grid-2">
+                <div class="field">
+                  <label>Chủng loại móng cột</label>
+                  <select id="inp_foundation_type">
+                    <optgroup label="Móng cột đơn BTLT (Kon Plong ddat)">
+                      <option value="MT-0">MT-0 — 1,6×1,2m (8,5/10m)</option>
+                      <option value="MT-1">MT-1 — 1,9×1,4m (8,5–14m)</option>
+                      <option value="MT-2">MT-2 — 2,2×1,6m (12–16m)</option>
+                      <option value="MT-3">MT-3 — 2,2×1,8m (14–20m)</option>
+                      <option value="MT-4">MT-4 — 2,4×1,8×2,3m</option>
+                      <option value="MT-5">MT-5 — 2,6×2,0×2,5m</option>
+                    </optgroup>
+                    <optgroup label="Móng cột đôi / ghép đôi (9/2026 DZTA)">
+                      <option value="MTD-1">MTĐ-1 / MTĐ-1a (DZTA-36 · 12/14m)</option>
+                      <option value="MTD-2">MTĐ-2 / MTĐ-2a (DZTA-36A · 12/14m)</option>
+                      <option value="MTD-3A">MTĐ-3A — 2,7×2,4×2,3m</option>
+                      <option value="MTDB-2A">MTĐB-2a (DZTA-46C · ghép đôi 16–20m)</option>
+                      <option value="MTDB-3A">MTĐB-3a (DZTA-46D · ghép đôi 16–20m)</option>
+                    </optgroup>
+                    <optgroup label="Móng chuyên dụng">
+                      <option value="MONG-COT-SAT">M-CS — Móng cột sắt bu lông neo</option>
+                      <option value="BE-TRAM-KIOSK">BT-KIOSK — Bệ trạm bệt / Kiosk</option>
+                    </optgroup>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Biện pháp đào móng</label>
+                  <select id="inp_foundation_method" title="Biến thể thi công thủ công (TC) cùng khối lượng, khác mã đào đất">
+                    <option value="CG">Cơ giới — Máy đào (AB.25102)</option>
+                    <option value="TC">Thủ công — Biến thể TC (đất II/III)</option>
+                  </select>
+                </div>
               </div>
+              <div id="fndSummaryBox" class="fnd-summary-box">Đang tính thông số móng...</div>
+              <label class="check-row" style="margin:0;"><input type="checkbox" id="inp_include_dzta_supplements" /> Hiển thị đủ 11 tờ ĐZTA bổ sung 9/2026 (2D CAD)</label>
+            </div>
+
+            <div class="sub-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span class="sub-head-label" style="margin:0;"><span data-lucide="truck" data-size="12"></span>Vận chuyển (VC-BD · VCTC · VCtmk)</span>
+                <button type="button" id="btnJumpTransport" class="sec-reset-btn" title="Mở bảng đầy đủ thông số Vận chuyển trong tab Dự toán">Chi tiết →</button>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label title="Cự ly vận chuyển đường dài phần XD (km) — mặc định 60 km theo sheet VC-BD; mã hiệu AM.33011-16/23111-16/23211-16 tự nhảy theo cự ly">Cự ly đường dài (km)</label><input type="text" inputmode="decimal" id="inp_haul_distance_km" data-label="Cự ly vận chuyển đường dài" /></div>
+                <div class="field"><label title="Cự ly vận chuyển thủ công (m) — sheet VCTC; mốc nhảy ≤100 / ≤300 / ≤500 / >500 m">Cự ly thủ công (m)</label><input type="text" inputmode="decimal" id="inp_vctc_distance_m" data-label="Cự ly vận chuyển thủ công" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label title="Hệ số loại đường vận chuyển (áp cho cước đường dài)">HS loại đường</label><input type="text" inputmode="decimal" id="inp_vc_road_coeff" data-label="Hệ số loại đường" /></div>
+                <div class="field"><label title="Hệ số non tải phương tiện vận chuyển">HS non tải</label><input type="text" inputmode="decimal" id="inp_vc_underload_coeff" data-label="Hệ số non tải" /></div>
+              </div>
+              <div id="vcMiniHint" class="fnd-summary-box">Mặc định 60 km (VC-BD) · Bấm “Chi tiết →” để chỉnh đơn giá, VCtmk, đất thừa, Hotline.</div>
+            </div>
+
+            <div class="field">
+              <label>Hệ thống tiếp địa</label>
+              <select id="inp_grounding_type">
+                <option value="SHARED">Dùng chung (chỉ dây tiếp địa trên cột)</option>
+                <optgroup label="Tiếp địa giếng mẫu 2026 (TBA-120..122)">
+                  <option value="TDG-1C">TĐG-1C — 1 giếng Ø42-6m sâu 10m (TBA-120A)</option>
+                  <option value="TDG-3C">TĐG-3C — 3 giếng + 4 cọc phụ (TBA-120)</option>
+                  <option value="TDG-6C">TĐG-6C — 6 giếng + 4 cọc phụ (TBA-121)</option>
+                  <option value="TDG-9C">TĐG-9C — 9 giếng + 4 cọc phụ (TBA-122)</option>
+                </optgroup>
+                <optgroup label="Tiếp địa trạm mẫu 2026 (TBA-122A)">
+                  <option value="TD-24">TĐ-24 — 24 cọc L63×6×2m (372,5 kg)</option>
+                  <option value="TD-32">TĐ-32 — 32 cọc L63×6×2m (498,79 kg)</option>
+                  <option value="TD-38">TĐ-38 — 38 cọc L63×6×2m (594,39 kg)</option>
+                  <option value="TD-48">TĐ-48 — 48 cọc L63×6×2m (753,75 kg)</option>
+                  <option value="TD-60">TĐ-60 — 60 cọc L63×6×2m (944,97 kg)</option>
+                </optgroup>
+                <optgroup label="Mã cũ (ngoài bộ mẫu 2026)">
+                  <option value="RL-4C">RL-4C (4 cọc L63x6×2m)</option>
+                  <option value="LR-6">LR-6 (6 cọc L63x6×2,5m)</option>
+                  <option value="LR-8">LR-8 (8 cọc L63x6×2,5m)</option>
+                  <option value="LR-10">LR-10 (10 cọc L63x6×2,5m)</option>
+                  <option value="LR-12">LR-12 (12 cọc L63x6×2,5m)</option>
+                  <option value="RL-40">RL-40 (40 cọc 2 hàng)</option>
+                </optgroup>
+              </select>
             </div>
             <div class="grid-2">
               <div class="field"><label>Điện trở suất ρ (Ω·m)</label><input type="text" inputmode="decimal" id="inp_soil_resistivity" data-label="Điện trở suất đất" /></div>
@@ -597,7 +645,7 @@
               <label class="cad-bw-chk" title="Xuất bộ PDF A3 dạng đen trắng chuẩn in ấn kỹ thuật (bỏ chọn để xuất có màu)"><input type="checkbox" id="chkPdfBw" checked /><span>In Đ&amp;T</span></label>
               <button id="btnDownloadSvg" type="button" class="btn btn-sm"><span data-lucide="download" data-size="13"></span>SVG</button>
               <button id="btnExportPdfDrawings2" type="button" class="btn btn-sm btn-success" title="Xuất trọn bộ bản vẽ A3 theo cấu hình ra file PDF vector"><span data-lucide="file-output" data-size="13"></span>PDF A3</button>
-              <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary" title="Xuất .DXF tỉ lệ 1:1 mm từ bộ sinh hình học tham số (khác PDF mẫu trích vector trực tiếp từ bộ 51 tờ)"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
+              <button id="btnDownloadDxf2" type="button" class="btn btn-sm btn-primary" title="Xuất .DXF tỉ lệ 1:1 mm từ bộ sinh hình học tham số (khác PDF mẫu trích vector trực tiếp từ bộ 50 tờ TBA + 11 tờ ĐZTA 9/2026)"><span data-lucide="ruler" data-size="13"></span>.DXF</button>
             </div>
           </div>
           <div id="cadSampleWarnBanner" class="cad-sample-warn-banner" hidden></div>
@@ -702,7 +750,7 @@
       <img src="/assets/brand/evncpc-star.png" alt="" class="evn-footer-star" width="14" height="14" />
       <strong>EVNCPC · PC Quảng Ngãi</strong>
       <span class="evn-footer-sep">|</span>
-      <span>SubstationCAD 3D — Chuẩn TBA 22/35kV (TT38/2026 &amp; Bộ mẫu 51 tờ 2026)</span>
+      <span>SubstationCAD 3D — Chuẩn TBA 22/35kV (TT38/2026 &amp; Bộ mẫu 50 tờ TBA + 11 tờ ĐZTA 9/2026)</span>
     </span>
     <span class="evn-footer-right" aria-hidden="true">
       <span class="evn-dot-blue"></span>
@@ -830,13 +878,13 @@
           </ul>
         </div>
         <div style="margin-top:8px;font-size:11.2px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:6px;">
-          <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D)</span>
-          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.8.2</strong></span>
+          <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D + BS 9/2026 DZTA)</span>
+          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.9.0</strong></span>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261218_v282"></script>
+  <script type="module" src="/js/main.js?v=20261219_v290"></script>
 </body>
 </html>

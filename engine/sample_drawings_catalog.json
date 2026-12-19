@@ -14,7 +14,11 @@
         "duplicate_of": "TBA-113",
         "note": "Trùng số TBA-113 trang 17, không có bảng kê."
       }
-    ]
+    ],
+    "supplement_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+    "supplement_date_label": "Tháng 9/2026",
+    "supplement_sheets": 11,
+    "total_unique_sheets": 61
   },
   "std_notes": {
     "steel_4": [
@@ -5642,6 +5646,280 @@
         ]
       },
       "notes": []
+    },
+    "DZTA-36": {
+      "id": "DZTA-36",
+      "pdf_page": 1,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-36",
+      "title": "MÓNG CỘT BÊ TÔNG LY TÂM ĐÔI MTĐ-1a",
+      "symbol": "MTĐ-1a",
+      "short_label": "DZTA-36: Móng MTĐ-1a",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "foundation_dzta",
+      "geom": {
+        "body_l_mm": 1700,
+        "body_w_mm": 1400,
+        "bt_mong_m3": 1.436,
+        "bt_chen_m3": 0.15,
+        "bt_lot_m3": 0.304,
+        "rebar_kg": 15.31,
+        "poles": "2×Cột BT-12m"
+      },
+      "bom": {
+        "title": "BẢNG THỐNG KÊ THÉP MÓNG",
+        "summary": {
+          "rebar_kg": 15.31
+        }
+      }
+    },
+    "DZTA-36A": {
+      "id": "DZTA-36A",
+      "pdf_page": 2,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-36A",
+      "title": "MÓNG CỘT BÊ TÔNG LY TÂM ĐÔI MTĐ-2a",
+      "symbol": "MTĐ-2a",
+      "short_label": "DZTA-36A: Móng MTĐ-2a",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "foundation_dzta",
+      "geom": {
+        "body_l_mm": 1900,
+        "body_w_mm": 1600,
+        "bt_mong_m3": 1.7,
+        "bt_chen_m3": 0.12,
+        "bt_lot_m3": 0.378,
+        "rebar_kg": 15.31,
+        "poles": "2×Cột BT-14m"
+      },
+      "bom": {
+        "title": "BẢNG THỐNG KÊ THÉP MÓNG",
+        "summary": {
+          "rebar_kg": 15.31
+        }
+      }
+    },
+    "DZTA-46C": {
+      "id": "DZTA-46C",
+      "pdf_page": 3,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-46C",
+      "title": "MÓNG CỘT BTLT ĐÔI MTĐB-2a (CỘT GHÉP ĐÔI)",
+      "symbol": "MTĐB-2a",
+      "short_label": "DZTA-46C: Móng MTĐB-2a",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "foundation_dzta",
+      "geom": {
+        "body_l_mm": 2200,
+        "body_w_mm": 1800,
+        "bt_mong_m3": 2.36,
+        "bt_chen_by_h": {
+          "16": 0.18,
+          "18": 0.15,
+          "20": 0.12
+        },
+        "bt_lot_m3": 0.48,
+        "rebar_kg": 16.625,
+        "poles": "2×Cột BT-16/18/20m"
+      },
+      "bom": {
+        "title": "BẢNG THỐNG KÊ THÉP MÓNG",
+        "summary": {
+          "rebar_kg": 16.625
+        }
+      }
+    },
+    "DZTA-46D": {
+      "id": "DZTA-46D",
+      "pdf_page": 4,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-46D",
+      "title": "MÓNG CỘT BTLT ĐÔI MTĐB-3a (CỘT GHÉP ĐÔI)",
+      "symbol": "MTĐB-3a",
+      "short_label": "DZTA-46D: Móng MTĐB-3a",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "foundation_dzta",
+      "geom": {
+        "body_l_mm": 2400,
+        "body_w_mm": 2000,
+        "bt_mong_m3": 2.69,
+        "bt_chen_by_h": {
+          "16": 0.18,
+          "18": 0.15,
+          "20": 0.12
+        },
+        "bt_lot_m3": 0.57,
+        "rebar_kg": 16.625,
+        "poles": "2×Cột BT-16/18/20m"
+      },
+      "bom": {
+        "title": "BẢNG THỐNG KÊ THÉP MÓNG",
+        "summary": {
+          "rebar_kg": 16.625
+        }
+      }
+    },
+    "DZTA-275": {
+      "id": "DZTA-275",
+      "pdf_page": 5,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-275",
+      "title": "DÂY NỐI TIẾP ĐỊA LBS/REC",
+      "symbol": "TĐ-LBS/REC",
+      "short_label": "DZTA-275: Tiếp địa LBS/REC",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "supplement_dzta",
+      "geom": {
+        "total_kg": 14.943
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "summary": {
+          "total_kg": 14.943
+        }
+      }
+    },
+    "DZTA-183": {
+      "id": "DZTA-183",
+      "pdf_page": 6,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-183",
+      "title": "DÂY NÉO TK CÁC LOẠI CÓ SỨ PHÂN CÁCH (LOẠI TĂNG ĐƠ)",
+      "symbol": "TK-50/70",
+      "short_label": "DZTA-183: Dây néo TK",
+      "title_block_style": "B",
+      "date_short": "1/2026",
+      "category": "supplement_dzta",
+      "geom": {
+        "variants": [
+          "TK-50",
+          "TK-70"
+        ]
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "summary": {}
+      }
+    },
+    "DZTA-276": {
+      "id": "DZTA-276",
+      "pdf_page": 7,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "ĐZTA-276",
+      "title": "XÀ ĐỠ GÓC XĐGLT-22-2LB",
+      "symbol": "XĐGLT-22-2LB",
+      "short_label": "ĐZTA-276: Xà XĐGLT-22-2LB",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "supplement_dzta",
+      "geom": {
+        "net_bare_kg": 61.01,
+        "net_galv_kg": 63.56
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "summary": {
+          "net_bare_kg": 61.01,
+          "net_galv_kg": 63.56
+        }
+      }
+    },
+    "DZTA-277": {
+      "id": "DZTA-277",
+      "pdf_page": 8,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "ĐZTA-277",
+      "title": "XÀ RẼ NHÁNH + FCO XRNLT-20-2L",
+      "symbol": "XRNLT-20-2L",
+      "short_label": "ĐZTA-277: Xà XRNLT-20-2L",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "supplement_dzta",
+      "geom": {
+        "net_bare_kg": 51.39,
+        "net_galv_kg": 53.53
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "summary": {
+          "net_bare_kg": 51.39,
+          "net_galv_kg": 53.53
+        }
+      }
+    },
+    "DZTA-278": {
+      "id": "DZTA-278",
+      "pdf_page": 9,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-278",
+      "title": "CÙM THANH XÀ R97 CX-R97",
+      "symbol": "CX-R97",
+      "short_label": "DZTA-278: Cùm CX-R97",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "supplement_dzta",
+      "geom": {
+        "net_bare_kg": 1.64,
+        "net_galv_kg": 1.68
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "summary": {
+          "net_bare_kg": 1.64,
+          "net_galv_kg": 1.68
+        }
+      }
+    },
+    "DZTA-279": {
+      "id": "DZTA-279",
+      "pdf_page": 10,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-279",
+      "title": "CÙM THANH XÀ R100 CX-R100",
+      "symbol": "CX-R100",
+      "short_label": "DZTA-279: Cùm CX-R100",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "supplement_dzta",
+      "geom": {
+        "net_bare_kg": 1.67,
+        "net_galv_kg": 1.71
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "summary": {
+          "net_bare_kg": 1.67,
+          "net_galv_kg": 1.71
+        }
+      }
+    },
+    "DZTA-280": {
+      "id": "DZTA-280",
+      "pdf_page": 11,
+      "source_pdf": "Ban_ve_dinh_huong_Bo_sung_9-2026.pdf",
+      "drawing_no": "DZTA-280",
+      "title": "CÙM THANH XÀ R115 CX-R115",
+      "symbol": "CX-R115",
+      "short_label": "DZTA-280: Cùm CX-R115",
+      "title_block_style": "B",
+      "date_short": "9/2026",
+      "category": "supplement_dzta",
+      "geom": {
+        "net_bare_kg": 1.8,
+        "net_galv_kg": 1.84
+      },
+      "bom": {
+        "title": "BẢNG KÊ NGUYÊN VẬT LIỆU",
+        "summary": {
+          "net_bare_kg": 1.8,
+          "net_galv_kg": 1.84
+        }
+      }
     }
   }
 }

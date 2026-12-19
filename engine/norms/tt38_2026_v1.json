@@ -741,6 +741,19 @@
       "mtc": "M101.0101",
       "mtc_q": 0.0071
     },
+    "XD_DAO_MONG_TC": {
+      "section": "TT38",
+      "code": "TC-DAO-II/III",
+      "name": "Đào hố móng thủ công đất cấp II/III (biến thể TC — chờ bổ sung mã AB & hao phí)",
+      "unit": "m³",
+      "vlp": 0,
+      "nc1": "NCXD-N01-TT37",
+      "nc1_q": 0.0,
+      "nc2": null,
+      "nc2_q": 0.0,
+      "mtc": null,
+      "mtc_q": 0.0
+    },
     "XD_BT_LOT": {
       "section": "TT38",
       "code": "AF.11111",
@@ -757,7 +770,7 @@
     "XD_BT_MONG": {
       "section": "TT38",
       "code": "AF.11216",
-      "name": "Đổ BT móng rộng ≤250cm, M150 đá 2×4 & chèn gốc M200 — TT38",
+      "name": "Đổ BT móng rộng ≤250cm, M150 đá 2×4 (máy trộn, đổ TC) — TT38",
       "unit": "m³",
       "vlp": 42000,
       "nc1": "NCXD-N03-TT37",
@@ -766,6 +779,19 @@
       "nc2_q": 0.0,
       "mtc": "M104.0102",
       "mtc_q": 0.172
+    },
+    "XD_BT_CHEN": {
+      "section": "TT38",
+      "code": "AF.11213",
+      "name": "Đổ BT chèn gốc cột M200 đá 1×2 — TT38 (chờ bổ sung hao phí NC/MTC)",
+      "unit": "m³",
+      "vlp": 0,
+      "nc1": "NCXD-N03-TT37",
+      "nc1_q": 0.0,
+      "nc2": null,
+      "nc2_q": 0.0,
+      "mtc": "M104.0102",
+      "mtc_q": 0.0
     },
     "XD_COT_THEP": {
       "section": "TT38",
@@ -779,6 +805,19 @@
       "nc2_q": 0.0,
       "mtc": "M112.2601",
       "mtc_q": 0.0004
+    },
+    "XD_VAN_KHUON": {
+      "section": "TT38",
+      "code": "AF.81122",
+      "name": "Lắp dựng & tháo dỡ ván khuôn gỗ móng cột — TT38 (chờ bổ sung hao phí NC/VLP)",
+      "unit": "m²",
+      "vlp": 0,
+      "nc1": "NCXD-N03-TT37",
+      "nc1_q": 0.0,
+      "nc2": null,
+      "nc2_q": 0.0,
+      "mtc": null,
+      "mtc_q": 0.0
     },
     "XD_DAP_DAT": {
       "section": "TT38",

@@ -145,8 +145,9 @@ export function renderCoverSheetSVG(result, paperTheme = 'paper') {
   const suppCount = sheets.filter((s) => s.kind !== 'sample').length;
 
   const tocRows = sheets.map((s, i) => {
+    const isDztaSupp = s.kind === 'sample' && String(s.sheet_id || '').startsWith('DZTA-') && ['DZTA-36', 'DZTA-36A', 'DZTA-46C', 'DZTA-46D', 'DZTA-275', 'DZTA-183', 'DZTA-276', 'DZTA-277', 'DZTA-278', 'DZTA-279', 'DZTA-280'].includes(s.sheet_id);
     const srcTag = s.kind === 'sample'
-      ? `Mẫu 2026 (tr. ${s.pdf_page})`
+      ? (isDztaSupp ? `Mẫu BS 9/2026 (tr. ${s.pdf_page})` : `Mẫu 2026 (tr. ${s.pdf_page})`)
       : (s.kind === 'warning' ? 'Cảnh báo thiếu mẫu' : 'Tờ bổ sung CT');
     const titleDisp = s.symbol ? `${s.title} (${s.symbol})` : s.title;
     return [String(i + 1).padStart(2, '0'), s.no, titleDisp, srcTag, s.scale || 'KTL'];
@@ -255,9 +256,9 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
   const fndSpec = st.foundation_spec || { length_mm: 2200, width_mm: 1600 };
   const poleTopR = Math.max(3.2, (g.pole_top_r_m || 0.095) * sc);
   const poleBotR = Math.max(5.5, (g.pole_bot_r_m || 0.175) * sc);
-  const poleFndW = isDual && st.foundation_spec?.code === 'MTD-5'
+  const poleFndW = isDual && Boolean(st.foundation_spec?.is_double)
     ? ((fndSpec.length_mm / 1000) * sc)
-    : ((fndSpec.width_mm || 1600) / 1000) * sc;
+    : ((fndSpec.width_mm || 1400) / 1000) * sc;
   const fndBlockH = Math.max(16, 0.45 * sc);
   const hvPhaseGapPx = Math.max(16, ((clr.hv_phase_spacing_mm || 500) / 1000) * sc);
 
@@ -514,7 +515,7 @@ export function renderElevationSVG(result, paperTheme = 'paper') {
     <line x1="65" y1="${gY}" x2="${W - 65}" y2="${gY}" stroke="${p.frame}" stroke-width="${LW.outline}"/>
 
     ${g.station_type !== 'bet_kiosk' ? (
-      isDual && st.foundation_spec?.code === 'MTD-5'
+      isDual && Boolean(st.foundation_spec?.is_double)
         ? `${drawPole(p1X, false)}${drawPole(p2X, false)}
            <rect x="${cxFront - poleFndW / 2}" y="${poleBotY - fndBlockH + 2}" width="${poleFndW}" height="${fndBlockH}" fill="${p.concFill}" stroke="${p.ink}" stroke-width="1.4" stroke-dasharray="6,3"/>
            <rect x="${cxFront - poleFndW / 2}" y="${poleBotY - fndBlockH + 2}" width="${poleFndW}" height="${fndBlockH}" fill="url(#concHatch)"/>
@@ -2023,14 +2024,16 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
   const inp = result.inputs;
   const g = result.geometry;
   const st = result.structural;
-  const fnd = st.foundation_spec || { code: 'MT-5', name: 'Móng đơn MT-5', length_mm: 2200, width_mm: 1600, depth_mm: 2000, bt_mong_m3: 1.75, bt_lot_m3: 0.35, bt_chen_m3: 0.084, rebar_kg: 28.2, excavation_m3: 9.8 };
+  const fnd = st.foundation_spec || { code: 'MT-1', display_code: 'MT-1', name: 'Móng đơn MT-1', length_mm: 1900, width_mm: 1400, depth_mm: 1600, bt_mong_m3: 0.706, bt_lot_m3: 0.150, bt_chen_m3: 0.067, rebar_kg: 9.66, formwork_m2: 5.48, excavation_m3: 4.256 };
+  const fndCodeDisp = fnd.display_code || fnd.code || 'MT-1';
   const W = 1320, H = 840;
-  const isDouble = fnd.code === 'MTD-5';
+  const isDouble = Boolean(fnd.is_double);
   const isKiosk = fnd.code === 'BT-KIOSK';
   const isSteelFnd = fnd.code === 'M-CS';
   const is16m = g.station_type === 'treo_cot_doi_ngang_16m';
   const hasTcFnd = (result.sample_drawings?.selected_sample_ids || []).includes('TBA-129');
-  const buriedMm = isSteelFnd ? (fnd.depth_mm || 1900) : Math.max(1200, Math.round((g.pole_buried_m || 2.0) * 1000));
+  const tcSpec = st.tc_foundation_spec || { length_mm: 600, width_mm: 600, depth_mm: 500, bt_mong_m3: 0.18, bolt_qty: 2, bolt_spec: 'Bulong, đai ốc M18x300' };
+  const buriedMm = fnd.depth_mm || Math.max(1200, Math.round((g.pole_buried_m || 1.6) * 1000));
 
   const rebarRows = isKiosk ? [
     ['1', 'Thép lưới đáy bệ móng (phương X)', 'Ø12 - CB300', '4100', '22', '3,64', '80,08'],
@@ -2052,11 +2055,11 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
     ['3', 'Thép đai gia cường cổ móng', 'Ø8 - CB240', '2420', '5', '0,90', '4,48'],
   ];
 
-  const tcConc = is16m ? '0,36' : '0,34';
-  const tcLenMm = is16m ? 600 : 1100;
-  const tcWidMm = is16m ? 600 : 500;
+  const tcConc = String(tcSpec.bt_mong_m3 ?? 0.18).replace('.', ',');
+  const tcLenMm = tcSpec.length_mm || 600;
+  const tcWidMm = tcSpec.width_mm || 600;
   const tcDim = `${tcLenMm}×${tcWidMm}`;
-  const tcBolt = is16m ? '02 bu lông neo M18×300' : '04 bu lông neo M18×300';
+  const tcBolt = `${tcSpec.bolt_qty || 2}× ${tcSpec.bolt_spec || 'Bulong M18×300'}`;
 
   // UNIFORM MILLIMETER SCALE FOR FOUNDATION SECTION 1 & PLAN VIEW 2 (aligned vertically at planCx!)
   const sFnd = Math.min(276 / fnd.length_mm, 150 / fnd.width_mm, 195 / (buriedMm + 500));
@@ -2362,9 +2365,9 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
           ['1', `Bê tông đúc móng ${fnd.code} mác M150 đá 2×4`, 'm³', String(fnd.bt_mong_m3)],
           ['2', `Bê tông lót đáy móng ${fnd.code} mác M100 đá 4×6`, 'm³', String(fnd.bt_lot_m3)],
           ['3', `Bê tông chèn gốc cột mác M200 đá 1×2`, 'm³', String(fnd.bt_chen_m3 || 0)],
-          ['4', `Bê tông móng thanh chống MBA (M150 đá 2×4)`, 'm³', hasTcFnd ? tcConc : '0'],
-          ['5', `Tổng bê tông móng toàn trạm (theo số lượng cột)`, 'm³', String(st.total_concrete_m3)],
-          ['6', `Đào đất hố móng (cấp đất II–III) & đắp đầm chặt`, 'm³', String(fnd.excavation_m3)],
+          ['4', `Ván khuôn gỗ móng (AF.81122) & Móng TC-MBA (TBA-129)`, 'm² / m³', `${fnd.formwork_m2 ?? 0} m²${hasTcFnd ? ` · TC ${tcConc} m³` : ''}`],
+          ['5', `Tổng bê tông móng toàn trạm (Lót + Móng + Chèn)`, 'm³', String(st.total_concrete_m3)],
+          ['6', `Đào đất hố móng (${fnd.method === 'TC' ? 'Thủ công TC' : 'Cơ giới CG'}) / Cốt thép`, 'm³ / kg', `${fnd.excavation_m3} m³ · ${fnd.rebar_kg} kg`],
         ].map((r, idx) => {
           const ry = 54 + idx * 30;
           const isTot = idx === 4;
@@ -2379,9 +2382,9 @@ export function renderFoundationPlanSVG(result, paperTheme = 'paper') {
       </g>
     </g>
 
-    ${svgNotesBox(42, 690, 686, 'GHI CHÚ THI CÔNG MÓNG & CỐT THÉP (B15/M150 · CB300 · TCVN 1651:2018):', STD_NOTES_FOUNDATION, p, 98, 8.1).svg}
+    ${svgNotesBox(42, 690, 686, 'GHI CHÚ THI CÔNG MÓNG & CỐT THÉP (M150 · M200 · M100 · CB240-T/CB300-V · K=0,85):', STD_NOTES_FOUNDATION, p, 98, 7.9).svg}
 
-    ${cadTitleBlock(inp, hasTcFnd ? `MÓNG CỘT ${fnd.code} & TC-MBA (BỔ SUNG CT)` : `MÓNG CỘT ${fnd.code} (BỔ SUNG CT)`, 'PL-04', '1:25', p, W, H)}
+    ${cadTitleBlock(inp, hasTcFnd ? `MÓNG CỘT ${fndCodeDisp} & TC-MBA (BỔ SUNG CT)` : `MÓNG CỘT ${fndCodeDisp} (BỔ SUNG CT)`, 'PL-04', '1:25', p, W, H)}
   </svg>`;
 }
 

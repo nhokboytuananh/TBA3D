@@ -80,7 +80,8 @@ export const LUCIDE_PATHS = {
   "evn-transformer": "<rect x=\"5\" y=\"8\" width=\"14\" height=\"12\" rx=\"1.5\"/><path d=\"M8 8V4\"/><path d=\"M12 8V3\"/><path d=\"M16 8V4\"/><path d=\"M2 11h3\"/><path d=\"M2 14h3\"/><path d=\"M2 17h3\"/><path d=\"M19 11h3\"/><path d=\"M19 14h3\"/><path d=\"M19 17h3\"/><path d=\"M12 11.5 10.5 14h3L12 16.5\"/>",
   "evn-cabinet": "<path d=\"M4 6l8-3 8 3\"/><rect x=\"5\" y=\"6\" width=\"14\" height=\"15\" rx=\"1\"/><path d=\"M10 6v15\"/><path d=\"M14.5 10.5 13 13.5h2.5L14 16.5\"/><path d=\"M7.5 11v2\"/>",
   "evn-insulator": "<path d=\"M12 2v3\"/><ellipse cx=\"12\" cy=\"7.5\" rx=\"5.5\" ry=\"2\"/><ellipse cx=\"12\" cy=\"12\" rx=\"6.5\" ry=\"2\"/><ellipse cx=\"12\" cy=\"16.5\" rx=\"5.5\" ry=\"2\"/><path d=\"M12 18.5V22\"/>",
-  "evn-blueprint": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"1.5\"/><path d=\"M7 8h10\"/><path d=\"M7 12h6\"/><path d=\"M7 16h4\"/><path d=\"M15 12h2v4h-2z\"/>"
+  "evn-blueprint": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"1.5\"/><path d=\"M7 8h10\"/><path d=\"M7 12h6\"/><path d=\"M7 16h4\"/><path d=\"M15 12h2v4h-2z\"/>",
+  "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>"
 };
 
 export function icon(name, size = 15, extraClass = '') {

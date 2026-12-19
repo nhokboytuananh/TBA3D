@@ -348,11 +348,11 @@ export const STD_NOTES_GROUND = [
 ];
 
 export const STD_NOTES_FOUNDATION = [
-  '1. Bê tông móng cột B15 (M150 đá 2×4), bê tông lót B7.5 (M100) dày 100 mm; mác thép cốt chịu lực CB300 / thép đai CB240 theo TCVN 1651:2018.',
-  '2. Bulông neo móng thanh chống MBA cấp bền ≥ 5.6 (TCVN 1916:1995), mạ kẽm nhúng nóng ≥ 80 µm (TCVN 5408:2007); thép bản SS400 JIS G3101.',
-  '3. Que hàn E42, h = 6 mm khi nối cốt/thanh thép liên kết. Sai số vị trí tim cột ≤ ±10 mm; tim bulông neo móng TC-MBA ≤ ±2 mm.',
-  '4. Đáy hố móng phải đặt trên nền đất nguyên thổ đầm chặt; lấp đất hoàn trả từng lớp dày 200 mm, tưới ẩm đầm đạt K ≥ 0,90.',
-  '5. Đảm bảo khoảng cách an toàn điện, lắp biển báo nguy hiểm & biển số cột ngay sau khi dựng cột và đổ bê tông chèn.',
+  '1. Móng được đúc tại chỗ bằng bê tông mác M150 đá (20×40). Chèn khe hở giữa cột và móng bê tông mác M200 đá (10×20). Lót móng bằng bê tông mác M100 đá (40×60) dày 100 mm.',
+  '2. Cốt thép có đường kính φ<10 dùng thép CB240-T (CB2) và cốt thép có đường kính φ≥10 dùng thép CB300-V (CB3) theo TCVN 1651:2018.',
+  '3. Đất lấp hố móng được đầm chặt đạt hệ số K = 0,85; chiều sâu chôn móng Hm xem bản vẽ sơ đồ cột trên tuyến, chỉ số D là đường kính chân cột.',
+  '4. Bulông neo móng thanh chống MBA (TBA-129) cấp bền ≥ 5.6 (TCVN 1916:1995), mạ kẽm nhúng nóng ≥ 80 µm (TCVN 5408:2007); thép bản SS400 JIS G3101.',
+  '5. Sai số vị trí tim cột ≤ ±10 mm; đảm bảo khoảng cách an toàn điện và lắp biển báo sau khi dựng cột & đổ bê tông chèn.',
 ];
 
 export const STD_NOTES_CABINET = [

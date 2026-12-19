@@ -639,7 +639,56 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     c_mr = ws_mong.cell(sr, 5, excel_round(struct.get("rebar_fnd_kg", 0.0), 2))
     c_mr.font = F_NOTE; c_mr.number_format = NUM_DEC; c_mr.alignment = AL_R
     ws_mong.cell(sr, 4, "Kg").alignment = AL_C
-    setup_sheet(ws_mong, {"A": 6, "B": 17, "C": 44, "D": 8, "E": 13, "F": 15, "G": 16, "H": 15, "I": 17, "J": 17, "K": 36})
+
+    # Bảng tổng hợp khối lượng móng cột (liên kết sống sang Van_Chuyen: BT lót/móng/chèn, đất đào thừa, ván khuôn)
+    fnd_sp = struct.get("foundation_spec") or {}
+    fnd_vols = struct.get("foundation_volumes") or {}
+    sr += 2
+    ws_mong.cell(sr, 2, f"BẢNG TỔNG HỢP KHỐI LƯỢNG MÓNG CỘT — {fnd_sp.get('display_code', 'MT-1')} ({fnd_sp.get('method_label', '')})").font = F_SEC
+    ws_mong.merge_cells(start_row=sr, start_column=2, end_row=sr, end_column=11)
+    for col in range(1, 12):
+        ws_mong.cell(sr, col).fill = FILL_SEC; ws_mong.cell(sr, col).border = B_ALL
+    sr += 1
+    style_header_row(ws_mong, sr, [
+        "STT", "Mã ĐM / Ký hiệu", "Thành phần khối lượng móng cột & tiếp địa", "ĐVT",
+        "Khối lượng", "Quy cách / Ghi chú", "", "", "", "", "Nguồn tham chiếu"
+    ])
+    sr += 1
+    fnd_vol_rows_spec = [
+        ("exc_fnd", "AB.25102 / TC", "Đào hố móng cột (a×b×h)", "m³", fnd_vols.get("exc_fnd_m3", 0.0), f"KT {fnd_sp.get('length_mm', 0)/1000:g}×{fnd_sp.get('width_mm', 0)/1000:g}×{fnd_sp.get('depth_mm', 0)/1000:g}m × {struct.get('foundation_qty', 0)} móng", fnd_sp.get("source", "")),
+        ("bt_lot", "AF.11111 / vcbtl-100-4x6", "Bê tông lót móng M100 đá 4×6", "m³", fnd_vols.get("bt_lot_m3", 0.0), "Đưa sang DT_LapDat & Van_Chuyen", "Sheet ddat / 9-2026"),
+        ("bt_mong", "AF.11216 / vcbtm-150-2x4", "Bê tông móng M150 đá 2×4", "m³", fnd_vols.get("bt_mong_m3", 0.0), "Đưa sang DT_LapDat & Van_Chuyen", "Sheet ddat / 9-2026"),
+        ("bt_chen", "AF.11213 / vcbtm-200-1x2", "Bê tông chèn gốc cột M200 đá 1×2", "m³", fnd_vols.get("bt_chen_m3", 0.0), "Đưa sang DT_LapDat & Van_Chuyen", "Sheet ddat / 9-2026"),
+        ("rebar_fnd", "AF.61110", "Cốt thép móng (φ<10 CB240-T, φ≥10 CB300-V)", "Kg", fnd_vols.get("rebar_fnd_kg", 0.0), "Đưa sang DT_LapDat & Van_Chuyen", "Sheet ddat / 9-2026"),
+        ("formwork_fnd", "AF.81122", "Ván khuôn gỗ móng cột", "m²", fnd_vols.get("formwork_fnd_m2", 0.0), "Đưa sang DT_LapDat (mã AF.81122)", fnd_sp.get("missing_ddat_note") or "Sheet ddat Kon Plong"),
+        ("dap_dat", "AB.65110", "Đắp đất hố móng & rãnh tiếp địa (K = 0,85)", "m³", fnd_vols.get("dap_dat_m3", 0.0), "Đầm chặt đạt hệ số K=0,85", "TT38/2026"),
+        ("excess_soil", "AB.41433 / AB.42133", "Đất đào thừa vận chuyển đổ đi (đào − đắp)", "m³", fnd_vols.get("excess_soil_m3", 0.0), "KL = Tổng đào − Đắp → Link Van_Chuyen", "Bản chắt lọc mục 1"),
+    ]
+    mong_vol_row_map: Dict[str, int] = {}
+    for idx_v, (vk, vcd, vnm, vun, vval, vnt, vsrc) in enumerate(fnd_vol_rows_spec, 1):
+        mong_vol_row_map[vk] = sr
+        ws_mong.cell(sr, 1, idx_v).alignment = AL_C
+        ws_mong.cell(sr, 2, vcd).alignment = AL_C
+        ws_mong.cell(sr, 3, vnm).alignment = AL_L
+        ws_mong.cell(sr, 4, vun).alignment = AL_C
+        if vk == "excess_soil":
+            # Live formula: đất đào thừa = đào móng - (đắp - rãnh TĐ) = tổng BT chiếm chỗ, hoặc MAX(0, BT lót + BT móng + BT chèn)
+            c_vv = ws_mong.cell(sr, 5, f"=ROUND(E{mong_vol_row_map['bt_lot']}+E{mong_vol_row_map['bt_mong']}+E{mong_vol_row_map['bt_chen']},3)")
+            c_vv.font = F_BOLD
+        else:
+            c_vv = ws_mong.cell(sr, 5, excel_round(float(vval), 3))
+            c_vv.font = F_INPUT_B
+            c_vv.fill = FILL_INPUT
+        c_vv.alignment = AL_R; c_vv.number_format = "0.000" if vun == "m³" else "0.00"
+        ws_mong.cell(sr, 6, vnt).alignment = AL_L
+        ws_mong.merge_cells(start_row=sr, start_column=6, end_row=sr, end_column=10)
+        ws_mong.cell(sr, 11, vsrc).alignment = AL_L
+        for col in range(1, 12):
+            ws_mong.cell(sr, col).border = B_ALL
+            if col in (1, 2, 3, 4, 6, 11):
+                ws_mong.cell(sr, col).font = F_NORM
+        sr += 1
+    setup_sheet(ws_mong, {"A": 6, "B": 22, "C": 44, "D": 8, "E": 13, "F": 15, "G": 16, "H": 15, "I": 17, "J": 17, "K": 36})
 
     # ==========================================================================
     # SHEET 7: Nhan_cong (Bảng Đơn giá Nhân công Xây dựng & Lắp đặt TT37/EVNCPC)
@@ -938,89 +987,335 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     }, fit_one_page=True)
 
     # ==========================================================================
-    # SHEET 9: Van_Chuyen (Bảng tính Cước Vận chuyển VTTB — TT38 / EVNCPC)
+    # SHEET 9: Van_Chuyen (Bảng tính Cước Vận chuyển VTTB: VC-BD · VCtmk · BT 3 mác · Đất thừa · VCTC · Hotline)
     # ==========================================================================
-    ws_vc["A1"] = "BẢNG TÍNH CƯỚC VẬN CHUYỂN VẬT TƯ - THIẾT BỊ ĐẾN CHÂN CÔNG TRÌNH (TT38)"
-    ws_vc["A1"].font = F_TITLE
-    ws_vc["A2"] = "=TDT!$A$4"
-    ws_vc["A2"].font = F_LINK_B
-    ws_vc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E cự ly km, F đơn giá cước, G bốc xếp) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H và chi phí vận chuyển trên XD & TB."
-    ws_vc["A3"].font = F_NOTE
-    style_header_row(ws_vc, 5, [
-        "STT", "Nội dung vận chuyển vật tư - thiết bị", "Phương tiện vận chuyển",
-        "Trọng lượng (Tấn)", "Cự ly (km)", "Đơn giá cước (đ/tấn·km)", "Bốc xếp & cẩu hạ (đ/tấn)", "Thành tiền (VNĐ)"
-    ])
+    tcfg = budget_meta.get("transport_cfg") or {}
+    vctc_rows_data = budget_meta.get("transport_vctc_items") or []
     transport_items = budget_meta.get("transport_items") or []
     pole_mass_t = struct["pole_spec"]["mass_kg"] / 1000.0
     g_steel_kg = struct["grounding"].get("steel_kg", 0.0)
 
+    ws_vc["A1"] = "BẢNG TÍNH CƯỚC VẬN CHUYỂN VTTB, THÉP MẠ KẼM (VCtmk), THỦ CÔNG (VCTC), ĐẤT THỪA & HOTLINE"
+    ws_vc["A1"].font = F_TITLE
+    ws_vc["A2"] = "=TDT!$A$4"
+    ws_vc["A2"].font = F_LINK_B
+    ws_vc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (chữ xanh, đã mở khóa) là ô nhập thông số — sửa cự ly, hệ số, đơn giá để mã hiệu (AM.33011-16/23111-16/23211-16, VCTC ≤100/300/500/>500m) & toàn bộ dự toán XD/TB/TDT tự động tính lại."
+    ws_vc["A3"].font = F_NOTE
+
+    # --- KHỐI A: BẢNG THÔNG SỐ ĐẦU VÀO VẬN CHUYỂN (Ô VÀNG NHẠT MỞ KHÓA) ---
+    ws_vc.cell(5, 1, "A. THÔNG SỐ ĐẦU VÀO VẬN CHUYỂN (CHỈNH TRỰC TIẾP TRÊN Ô VÀNG NHẠT)").font = F_SEC
+    ws_vc.merge_cells("A5:J5")
+    for col in range(1, 11):
+        ws_vc.cell(5, col).fill = FILL_SEC; ws_vc.cell(5, col).border = B_ALL
+
+    # Hàng 6..15: 2 cột thông số song song (A-E bên trái: VC-BD + VCtmk + Đất thừa; F-J bên phải: VCTC + Hotline)
+    def _set_vc_param(r: int, col_lbl: int, lbl: str, val: Any, unit: str, nfmt: str = "#,##0", is_formula: bool = False):
+        c_l = ws_vc.cell(r, col_lbl, lbl); c_l.font = F_NORM; c_l.alignment = AL_L; c_l.border = B_ALL
+        ws_vc.merge_cells(start_row=r, start_column=col_lbl, end_row=r, end_column=col_lbl + 1)
+        ws_vc.cell(r, col_lbl + 1).border = B_ALL
+        c_v = ws_vc.cell(r, col_lbl + 2, val)
+        c_v.alignment = AL_R if nfmt != "@" else AL_L
+        if nfmt != "@":
+            c_v.number_format = nfmt
+        if is_formula:
+            c_v.font = F_BOLD; c_v.fill = FILL_TOT
+        else:
+            c_v.font = F_INPUT_B; c_v.fill = FILL_INPUT
+        c_v.border = B_ALL
+        c_u = ws_vc.cell(r, col_lbl + 3, unit); c_u.font = F_NOTE; c_u.alignment = AL_C; c_u.border = B_ALL
+        return c_v
+
+    # Left block (Cols A-B label, C value, D unit, E note)
+    _set_vc_param(6,  1, "Nơi đi → Nơi đến", f"{tcfg.get('vc_origin', 'Kho VTTB')} → {tcfg.get('vc_destination', '')}", "Hành trình", "@")
+    _set_vc_param(7,  1, "Cự ly đường dài XD (VC-BD, mặc định 60km)", tcfg.get("haul_distance_km", 60.0), "km", "0.0")
+    _set_vc_param(8,  1, "Cự ly đường dài Thiết bị (TB)", tcfg.get("haul_distance_tb_km", 60.0), "km", "0.0")
+    _set_vc_param(9,  1, "Loại đường / Hệ số loại đường", tcfg.get("vc_road_coeff", 1.0), f"Đường loại {tcfg.get('vc_road_type', '3')}", "0.00")
+    _set_vc_param(10, 1, "Hệ số non tải (VC-BD)", tcfg.get("vc_underload_coeff", 1.0), "Hệ số", "0.00")
+    _set_vc_param(11, 1, "VCtmk: Cự ly thép mạ kẽm đến HTXL", tcfg.get("vctmk_distance_km", 60.0), "km", "0.0")
+    _set_vc_param(12, 1, "VCtmk: Đơn giá bậc hàng 4970 BCT", tcfg.get("vctmk_rate_4970", 2650), "đ/tấn·km", NUM_VND)
+    _set_vc_param(13, 1, "VCtmk: Hệ số đường × Phí bốc dỡ (E13)", tcfg.get("vctmk_coeff", 1.0), "Hệ số", "0.00")
+    c_tmk_bd = ws_vc.cell(13, 5, tcfg.get("vctmk_load_fee", 145000))
+    c_tmk_bd.font = F_INPUT_B; c_tmk_bd.fill = FILL_INPUT; c_tmk_bd.number_format = NUM_VND; c_tmk_bd.alignment = AL_R; c_tmk_bd.border = B_ALL
+    _set_vc_param(14, 1, "VCtmk: GIÁ ĐẾN HTXL = Bốc dỡ + Cự ly×ĐG×HS", "=ROUND(E13+C11*C12*C13,0)", "đ/tấn", NUM_VND, is_formula=True)
+    _set_vc_param(15, 1, "Đất đào thừa: Cự ly đổ (km) | Tỷ trọng BT (E15)", tcfg.get("vc_soil_distance_km", 1.0), "km", "0.0")
+    c_conc_d = ws_vc.cell(15, 5, tcfg.get("vc_conc_density", 2.35))
+    c_conc_d.font = F_INPUT_B; c_conc_d.fill = FILL_INPUT; c_conc_d.number_format = "0.00"; c_conc_d.alignment = AL_R; c_conc_d.border = B_ALL
+
+    ws_vc.cell(6,  5, "Điểm xuất phát & công trình").font = F_NOTE; ws_vc.cell(6, 5).border = B_ALL
+    ws_vc.cell(7,  5, '=IF(C7<=1,"AM.33011 / 23111 / 23211",IF(C7<=5,"AM.33012 / 23112 / 23212",IF(C7<=10,"AM.33013 / 23113 / 23213",IF(C7<=15,"AM.33014 / 23114 / 23214",IF(C7<=20,"AM.33015 / 23115 / 23215","AM.33016 / 23116 / 23216")))))').font = F_BOLD
+    ws_vc.cell(7,  5).alignment = AL_C; ws_vc.cell(7, 5).fill = FILL_TOT; ws_vc.cell(7, 5).border = B_ALL
+    ws_vc.cell(8,  5, '=IF(C8<=1,"AM.23111",IF(C8<=5,"AM.23112",IF(C8<=10,"AM.23113",IF(C8<=15,"AM.23114",IF(C8<=20,"AM.23115","AM.23116")))))').font = F_BOLD
+    ws_vc.cell(8,  5).alignment = AL_C; ws_vc.cell(8, 5).fill = FILL_TOT; ws_vc.cell(8, 5).border = B_ALL
+    ws_vc.cell(9,  5, "=ROUND(C9*C10,4)").font = F_BOLD; ws_vc.cell(9, 5).number_format = "0.0000"; ws_vc.cell(9, 5).alignment = AL_R; ws_vc.cell(9, 5).border = B_ALL
+    ws_vc.cell(10, 5, "Tích HS đường × non tải (E9)").font = F_NOTE; ws_vc.cell(10, 5).border = B_ALL
+    ws_vc.cell(11, 5, '=IF(C11<=1,"AM.23111",IF(C11<=5,"AM.23112",IF(C11<=10,"AM.23113",IF(C11<=15,"AM.23114",IF(C11<=20,"AM.23115","AM.23116")))))').font = F_BOLD
+    ws_vc.cell(11, 5).alignment = AL_C; ws_vc.cell(11, 5).border = B_ALL
+    ws_vc.cell(12, 5, "Phí bốc dỡ VCtmk ở ô E13 →").font = F_NOTE; ws_vc.cell(12, 5).border = B_ALL
+    ws_vc.cell(14, 5, "Công thức chuẩn sheet VCtmk").font = F_NOTE; ws_vc.cell(14, 5).border = B_ALL
+
+    # Right block (Cols F-G label, H value, I unit, J note/formula)
+    _set_vc_param(6,  6, "VCTC: Nhập cự ly vận chuyển thủ công", tcfg.get("vctc_distance_m", 0.0), "m", "0.0")
+    ws_vc.cell(6, 10, '=IF(H6<=0,"0 m (tắt)",IF(H6<=100,"≤100 m",IF(H6<=300,"≤300 m",IF(H6<=500,"≤500 m",">500 m"))))').font = F_BOLD
+    ws_vc.cell(6, 10).alignment = AL_C; ws_vc.cell(6, 10).fill = FILL_TOT; ws_vc.cell(6, 10).border = B_ALL
+    _set_vc_param(7,  6, "VCTC: Đơn giá NC bốc dỡ thủ công", tcfg.get("vctc_load_rate", 0), "đ/tấn", NUM_VND)
+    ws_vc.cell(7, 10, "Chờ nguồn — nhập tay theo địa phương").font = F_NOTE; ws_vc.cell(7, 10).border = B_ALL
+    _set_vc_param(8,  6, "VCTC: Đơn giá NC vận chuyển thủ công", tcfg.get("vctc_haul_rate_km", 0), "đ/tấn·km", NUM_VND)
+    ws_vc.cell(8, 10, "Chờ nguồn — nhập tay theo địa phương").font = F_NOTE; ws_vc.cell(8, 10).border = B_ALL
+    _set_vc_param(9,  6, "VCTC: Tỷ lệ hao hụt VL / bê tông", tcfg.get("vctc_loss_pct", 0.0), "%", "0.00")
+    ws_vc.cell(9, 10, "=ROUND(1+H9/100,4)").font = F_BOLD; ws_vc.cell(9, 10).number_format = "0.0000"; ws_vc.cell(9, 10).alignment = AL_R; ws_vc.cell(9, 10).border = B_ALL
+    _set_vc_param(10, 6, "Đất thừa: ĐG AB.41433 (≤1km) | AB.42133 (J10)", tcfg.get("vc_soil_rate_1km", 0), "đ/m³", NUM_VND)
+    c_soil_ex = ws_vc.cell(10, 10, tcfg.get("vc_soil_rate_extra_km", 0))
+    c_soil_ex.font = F_INPUT_B; c_soil_ex.fill = FILL_INPUT; c_soil_ex.number_format = NUM_VND; c_soil_ex.alignment = AL_R; c_soil_ex.border = B_ALL
+    _set_vc_param(11, 6, "Hotline: Cự ly di chuyển (1 chiều)", tcfg.get("hotline_distance_km", 60.0), "km", "0.0")
+    c_ht_trips = ws_vc.cell(11, 10, tcfg.get("hotline_trips", 2))
+    c_ht_trips.font = F_INPUT_B; c_ht_trips.fill = FILL_INPUT; c_ht_trips.number_format = "0"; c_ht_trips.alignment = AL_C; c_ht_trips.border = B_ALL
+    _set_vc_param(12, 6, "Hotline: ĐM diesel xe gàu / xe chở người (J12)", tcfg.get("hotline_bucket_diesel_l_km", 0.22), "lít/km", "0.000")
+    c_ht_crew = ws_vc.cell(12, 10, tcfg.get("hotline_crew_diesel_l_km", 0.155))
+    c_ht_crew.font = F_INPUT_B; c_ht_crew.fill = FILL_INPUT; c_ht_crew.number_format = "0.000"; c_ht_crew.alignment = AL_R; c_ht_crew.border = B_ALL
+    _set_vc_param(13, 6, "Hotline: Đơn giá dầu diesel", tcfg.get("hotline_diesel_price", 0), "đ/lít", NUM_VND)
+    ws_vc.cell(13, 10, "=ROUND(H11*J11*(H12+J12),2)").font = F_BOLD; ws_vc.cell(13, 10).number_format = "0.00"; ws_vc.cell(13, 10).alignment = AL_R; ws_vc.cell(13, 10).border = B_ALL
+    _set_vc_param(14, 6, "Hotline: Lệ phí cầu đường", tcfg.get("hotline_toll_fee", 0), "VNĐ", NUM_VND)
+    ws_vc.cell(14, 10, "Tổng lít dầu ở ô J13 (xe gàu + xe người)").font = F_NOTE; ws_vc.cell(14, 10).border = B_ALL
+    _set_vc_param(15, 6, "Hotline: Bật hạng mục đấu nối (1=Có, 0=Không)", 1 if tcfg.get("hotline_enabled") else 0, "Cờ", "0")
+    ws_vc.cell(15, 10, "=IF(H15=1,ROUND(J13*H13+H14,0),0)").font = F_BOLD; ws_vc.cell(15, 10).fill = FILL_TOT; ws_vc.cell(15, 10).number_format = NUM_VND; ws_vc.cell(15, 10).alignment = AL_R; ws_vc.cell(15, 10).border = B_ALL
+
+    # --- KHỐI B: BẢNG TÍNH CƯỚC VẬN CHUYỂN CHÍNH (10 CỘT: STT, Mã ĐM, Nội dung, ĐVT, KL/Tấn, Cự ly, HS, ĐG cước, Bốc dỡ, Thành tiền) ---
+    vc_tbl_hdr = 17
+    style_header_row(ws_vc, vc_tbl_hdr, [
+        "STT", "Mã ĐM / Bốc dỡ", "Nội dung vận chuyển vật tư - thiết bị", "ĐVT",
+        "Khối lượng", "Cự ly (km)", "Hệ số", "Đơn giá cước", "Bốc dỡ / Phí", "Thành tiền (VNĐ)"
+    ])
+
+    # Pre-reserve row indices for VCTC detail table below main table so VC_THU_CONG can link cleanly!
+    # We'll write Part I (XD), Part II (TB), Part III (Hotline), Grand Total, then Part C (VCTC 12 groups)
+    # and patch the VC_THU_CONG formula right after Part C is written.
+    r_vctc_summary_cell_row: Optional[int] = None
+
+    def _code_formula_for(vc_id: str, km_cell: str) -> Any:
+        if vc_id == "VC_COT":
+            return f'=IF({km_cell}<=1,"AM.33011",IF({km_cell}<=5,"AM.33012",IF({km_cell}<=10,"AM.33013",IF({km_cell}<=15,"AM.33014",IF({km_cell}<=20,"AM.33015","AM.33016")))))'
+        if vc_id in ("VC_XA_TD", "VC_THEP_MONG", "VC_MBA", "VC_TB_PHU"):
+            return f'=IF({km_cell}<=1,"AM.23111",IF({km_cell}<=5,"AM.23112",IF({km_cell}<=10,"AM.23113",IF({km_cell}<=15,"AM.23114",IF({km_cell}<=20,"AM.23115","AM.23116")))))'
+        if vc_id == "VC_VLD":
+            return f'=IF({km_cell}<=1,"AM.23211",IF({km_cell}<=5,"AM.23212",IF({km_cell}<=10,"AM.23213",IF({km_cell}<=15,"AM.23214",IF({km_cell}<=20,"AM.23215","AM.23216")))))'
+        if vc_id == "VC_THU_CONG":
+            return '=IF(H6<=0,"VCTC-0",IF(H6<=100,"VCTC-100",IF(H6<=300,"VCTC-300",IF(H6<=500,"VCTC-500","VCTC-500+"))))'
+        return None
+
     def write_vc_group(start_r: int, label: str, grp: str) -> Tuple[int, int]:
+        nonlocal r_vctc_summary_cell_row
         ws_vc.cell(start_r, 1, label).font = F_SEC
-        ws_vc.merge_cells(start_row=start_r, start_column=1, end_row=start_r, end_column=8)
-        for col in range(1, 9):
+        ws_vc.merge_cells(start_row=start_r, start_column=1, end_row=start_r, end_column=10)
+        for col in range(1, 11):
             ws_vc.cell(start_r, col).fill = FILL_SEC
             ws_vc.cell(start_r, col).border = B_ALL
         r = start_r + 1
         first_r = r
         items = [x for x in transport_items if x["group"] == grp]
+        # Always show VC_THU_CONG placeholder row in XD so user editing H6 (VCTC distance) in Excel recalculates live!
+        if grp == "XD" and not any(x["id"] == "VC_THU_CONG" for x in items):
+            items = list(items) + [{
+                "id": "VC_THU_CONG",
+                "group": "XD",
+                "sub_section": "VCTC",
+                "norm_code": "VCTC-0",
+                "load_code": "NC-VCTC",
+                "name": "Vận chuyển thủ công 12 nhóm VTTB (nhập ô H6 > 0m ở bảng A để kích hoạt)",
+                "vehicle": "Thủ công",
+                "unit": "Tấn",
+                "tons": excel_round(tcfg.get("vctc_total_tons", 0.0), 3),
+                "km": 0.0,
+                "coeff": 1.0,
+                "rate_km": tcfg.get("vctc_haul_rate_km", 0),
+                "load_unload": tcfg.get("vctc_load_rate", 0),
+                "total": 0,
+                "link_kind": "vctc_sum",
+            }]
         if not items:
-            ws_vc.cell(r, 2, "(Không phát sinh)").font = F_NOTE
-            ws_vc.cell(r, 8, 0).number_format = NUM_VND
-            for col in range(1, 9):
+            ws_vc.cell(r, 3, "(Không phát sinh)").font = F_NOTE
+            ws_vc.cell(r, 10, 0).number_format = NUM_VND
+            for col in range(1, 11):
                 ws_vc.cell(r, col).border = B_ALL
             r += 1
         else:
             for idx, vc in enumerate(items, 1):
+                vid = vc["id"]
                 ws_vc.cell(r, 1, idx).alignment = AL_C
-                ws_vc.cell(r, 2, vc["name"]).alignment = AL_L
-                ws_vc.cell(r, 3, vc["vehicle"]).alignment = AL_L
+                # Cự ly cell ref
+                if vid == "VC_XA_TD":
+                    km_formula = "=C11"
+                elif grp == "TB":
+                    km_formula = "=C8"
+                elif vid == "VC_DAT_THUA_1KM":
+                    km_formula = "=MIN(1,C15)"
+                elif vid == "VC_DAT_THUA_TIEP":
+                    km_formula = "=MAX(0,C15-1)"
+                elif vid == "VC_THU_CONG":
+                    km_formula = "=ROUND(H6/1000,3)"
+                elif vid == "VC_HOTLINE":
+                    km_formula = "=H11"
+                else:
+                    km_formula = "=C7"
+
+                c_km = ws_vc.cell(r, 6, km_formula)
+                c_km.font = F_LINK; c_km.alignment = AL_R; c_km.number_format = "0.000" if vid == "VC_THU_CONG" else "0.0"
+
+                cf_code = _code_formula_for(vid, f"F{r}")
+                c_cd = ws_vc.cell(r, 2, cf_code if cf_code else vc.get("norm_code", ""))
+                c_cd.alignment = AL_C; c_cd.font = F_BOLD
+
+                ws_vc.cell(r, 3, vc["name"]).alignment = AL_L
+                ws_vc.cell(r, 4, vc.get("unit", "Tấn")).alignment = AL_C
+
                 lk = vc.get("link_kind", "input")
                 if lk == "pole_tons":
                     pole_refs = [f"'ctiet mong-tdia'!E{mong_row_map[k]}" for k in ("civil_poles", "civil_approach_poles") if k in mong_row_map]
                     if pole_refs:
-                        sum_e = "+".join(pole_refs)
-                        c_t = ws_vc.cell(r, 4, f"=ROUND(({sum_e})*{pole_mass_t:.4f},3)")
+                        c_t = ws_vc.cell(r, 5, f"=ROUND(({'+'.join(pole_refs)})*{pole_mass_t:.4f},3)")
                         c_t.font = F_LINK
                     else:
-                        c_t = ws_vc.cell(r, 4, vc["tons"]); c_t.font = F_INPUT
+                        c_t = ws_vc.cell(r, 5, vc["tons"]); c_t.font = F_INPUT
                 elif lk == "steel_tons":
-                    c_t = ws_vc.cell(r, 4, f"=ROUND('ctiet mong-tdia'!E{r_mong_steel_tot}/1000,3)")
+                    c_t = ws_vc.cell(r, 5, f"=ROUND('ctiet mong-tdia'!E{r_mong_steel_tot}/1000,3)")
+                    c_t.font = F_LINK
+                elif lk == "bt_lot_tons":
+                    c_t = ws_vc.cell(r, 5, f"=ROUND('ctiet mong-tdia'!E{mong_vol_row_map['bt_lot']}*$E$15,3)")
+                    c_t.font = F_LINK
+                elif lk == "bt_mong_tons":
+                    c_t = ws_vc.cell(r, 5, f"=ROUND('ctiet mong-tdia'!E{mong_vol_row_map['bt_mong']}*$E$15,3)")
+                    c_t.font = F_LINK
+                elif lk == "bt_chen_tons":
+                    c_t = ws_vc.cell(r, 5, f"=ROUND('ctiet mong-tdia'!E{mong_vol_row_map['bt_chen']}*$E$15,3)")
+                    c_t.font = F_LINK
+                elif lk == "rebar_tons":
+                    c_t = ws_vc.cell(r, 5, f"=ROUND('ctiet mong-tdia'!E{mong_vol_row_map['rebar_fnd']}/1000,3)")
+                    c_t.font = F_LINK
+                elif lk == "excess_soil_m3":
+                    c_t = ws_vc.cell(r, 5, f"='ctiet mong-tdia'!E{mong_vol_row_map['excess_soil']}")
+                    c_t.font = F_LINK
+                elif lk == "hotline_vc":
+                    c_t = ws_vc.cell(r, 5, "=J13")
+                    c_t.font = F_LINK
+                elif lk == "vctc_sum":
+                    r_vctc_summary_cell_row = r
+                    c_t = ws_vc.cell(r, 5, vc["tons"])
                     c_t.font = F_LINK
                 else:
-                    c_t = ws_vc.cell(r, 4, vc["tons"]); c_t.font = F_INPUT
+                    c_t = ws_vc.cell(r, 5, vc["tons"]); c_t.font = F_INPUT
                 c_t.alignment = AL_R; c_t.number_format = "0.000"
-                c_km = ws_vc.cell(r, 5, vc["km"]); c_km.font = F_INPUT_B; c_km.fill = FILL_INPUT; c_km.alignment = AL_R; c_km.number_format = "0.0"
-                c_rk = ws_vc.cell(r, 6, vc["rate_km"]); c_rk.font = F_INPUT; c_rk.alignment = AL_R; c_rk.number_format = NUM_VND
-                c_lu = ws_vc.cell(r, 7, vc["load_unload"]); c_lu.font = F_INPUT; c_lu.alignment = AL_R; c_lu.number_format = NUM_VND
-                c_tt = ws_vc.cell(r, 8, f"=ROUND(D{r}*E{r}*F{r}+D{r}*G{r},0)")
+
+                # Hệ số, Đơn giá cước, Bốc dỡ, Thành tiền
+                if vid == "VC_XA_TD":
+                    c_hs = ws_vc.cell(r, 7, "=C13"); c_hs.font = F_LINK
+                    c_rk = ws_vc.cell(r, 8, "=C12"); c_rk.font = F_LINK
+                    c_lu = ws_vc.cell(r, 9, "=E13"); c_lu.font = F_LINK
+                    c_tt = ws_vc.cell(r, 10, f"=ROUND(E{r}*C14,0)")
+                elif vid == "VC_DAT_THUA_1KM":
+                    c_hs = ws_vc.cell(r, 7, 1.0); c_hs.font = F_NORM
+                    c_rk = ws_vc.cell(r, 8, 0); c_rk.font = F_NORM
+                    c_lu = ws_vc.cell(r, 9, "=H10"); c_lu.font = F_LINK
+                    c_tt = ws_vc.cell(r, 10, f"=IF(C15>0,ROUND(E{r}*I{r},0),0)")
+                elif vid == "VC_DAT_THUA_TIEP":
+                    c_hs = ws_vc.cell(r, 7, 1.0); c_hs.font = F_NORM
+                    c_rk = ws_vc.cell(r, 8, "=J10"); c_rk.font = F_LINK
+                    c_lu = ws_vc.cell(r, 9, 0); c_lu.font = F_NORM
+                    c_tt = ws_vc.cell(r, 10, f"=ROUND(E{r}*F{r}*H{r},0)")
+                elif vid == "VC_THU_CONG":
+                    c_hs = ws_vc.cell(r, 7, "=J9"); c_hs.font = F_LINK
+                    c_rk = ws_vc.cell(r, 8, "=H8"); c_rk.font = F_LINK
+                    c_lu = ws_vc.cell(r, 9, "=H7"); c_lu.font = F_LINK
+                    c_tt = ws_vc.cell(r, 10, 0)  # Patched below to link VCTC detail sum!
+                elif vid == "VC_HOTLINE":
+                    c_hs = ws_vc.cell(r, 7, "=J11"); c_hs.font = F_LINK
+                    c_rk = ws_vc.cell(r, 8, "=H13"); c_rk.font = F_LINK
+                    c_lu = ws_vc.cell(r, 9, "=H14"); c_lu.font = F_LINK
+                    c_tt = ws_vc.cell(r, 10, "=J15")
+                else:
+                    c_hs = ws_vc.cell(r, 7, "=$E$9"); c_hs.font = F_LINK
+                    c_rk = ws_vc.cell(r, 8, vc["rate_km"]); c_rk.font = F_INPUT; c_rk.fill = FILL_INPUT
+                    c_lu = ws_vc.cell(r, 9, vc["load_unload"]); c_lu.font = F_INPUT; c_lu.fill = FILL_INPUT
+                    c_tt = ws_vc.cell(r, 10, f"=ROUND(E{r}*F{r}*H{r}*G{r}+E{r}*I{r},0)")
+
+                c_hs.alignment = AL_R; c_hs.number_format = "0.00"
+                c_rk.alignment = AL_R; c_rk.number_format = NUM_VND
+                c_lu.alignment = AL_R; c_lu.number_format = NUM_VND
                 c_tt.font = F_BOLD; c_tt.alignment = AL_R; c_tt.number_format = NUM_VND
-                for col in range(1, 9):
+                for col in range(1, 11):
                     ws_vc.cell(r, col).border = B_ALL
-                    if col in (1, 2, 3):
+                    if col in (1, 3, 4):
                         ws_vc.cell(r, col).font = F_NORM
                 r += 1
         last_r = r - 1
-        ws_vc.cell(r, 2, f"Cộng {label}").font = F_BOLD
-        ws_vc.merge_cells(start_row=r, start_column=2, end_row=r, end_column=3)
-        c_sum = ws_vc.cell(r, 8, f"=SUM(H{first_r}:H{last_r})")
+        ws_vc.cell(r, 3, f"Cộng {label}").font = F_BOLD
+        c_sum = ws_vc.cell(r, 10, f"=SUM(J{first_r}:J{last_r})")
         c_sum.alignment = AL_R; c_sum.number_format = NUM_VND
-        for col in range(1, 9):
+        for col in range(1, 11):
             ws_vc.cell(r, col).fill = FILL_TOT
             ws_vc.cell(r, col).font = F_BOLD
             ws_vc.cell(r, col).border = B_TOT
         return r, r + 2
 
-    r_vc_xd, vc_next = write_vc_group(6, "I. VẬN CHUYỂN VẬT LIỆU PHẦN XÂY DỰNG (Đưa sang Sheet XD)", "XD")
-    r_vc_tb, vc_after = write_vc_group(vc_next, "II. VẬN CHUYỂN THIẾT BỊ CHÍNH PHẦN THIẾT BỊ (Đưa sang Sheet TB)", "TB")
-    ws_vc.cell(vc_after, 2, "TỔNG CỘNG CHI PHÍ VẬN CHUYỂN VTTB (I + II)").font = F_SEC
-    ws_vc.merge_cells(start_row=vc_after, start_column=2, end_row=vc_after, end_column=3)
-    c_vc_all = ws_vc.cell(vc_after, 8, f"=H{r_vc_xd}+H{r_vc_tb}")
+    r_vc_xd, vc_next = write_vc_group(vc_tbl_hdr + 1, "I. VẬN CHUYỂN VẬT LIỆU PHẦN XÂY DỰNG (Đưa sang Sheet XD!A.2)", "XD")
+    r_vc_tb, vc_next2 = write_vc_group(vc_next, "II. VẬN CHUYỂN THIẾT BỊ CHÍNH PHẦN THIẾT BỊ (Đưa sang Sheet TB!A.2)", "TB")
+    r_vc_hotline, vc_after = write_vc_group(vc_next2, "III. DI CHUYỂN ĐỘI THI CÔNG HOTLINE (Đưa sang Sheet XD!A.5)", "HOTLINE")
+
+    ws_vc.cell(vc_after, 3, "TỔNG CỘNG CHI PHÍ VẬN CHUYỂN TOÀN TRẠM (I + II + III)").font = F_SEC
+    c_vc_all = ws_vc.cell(vc_after, 10, f"=J{r_vc_xd}+J{r_vc_tb}+J{r_vc_hotline}")
     c_vc_all.alignment = AL_R; c_vc_all.number_format = NUM_VND
-    for col in range(1, 9):
+    for col in range(1, 11):
         ws_vc.cell(vc_after, col).fill = FILL_SEC
         ws_vc.cell(vc_after, col).font = F_SEC
         ws_vc.cell(vc_after, col).border = B_TOT
-    setup_sheet(ws_vc, {"A": 6, "B": 48, "C": 28, "D": 15, "E": 12, "F": 18, "G": 18, "H": 19})
+
+    # --- KHỐI C: CHI TIẾT 12 NHÓM VẬN CHUYỂN THỦ CÔNG (VCTC — liên kết sống lên dòng VC_THU_CONG) ---
+    vctc_hdr = vc_after + 2
+    ws_vc.cell(vctc_hdr, 1, "C. CHI TIẾT 12 NHÓM VẬN CHUYỂN THỦ CÔNG (SHEET VCTC — MỐC ≤100 / ≤300 / ≤500 / >500 m)").font = F_SEC
+    ws_vc.merge_cells(start_row=vctc_hdr, start_column=1, end_row=vctc_hdr, end_column=10)
+    for col in range(1, 11):
+        ws_vc.cell(vctc_hdr, col).fill = FILL_SEC; ws_vc.cell(vctc_hdr, col).border = B_ALL
+    style_header_row(ws_vc, vctc_hdr + 1, [
+        "STT", "Mốc cự ly", "Nhóm vật liệu / cấu kiện vận chuyển thủ công", "ĐVT",
+        "KL gốc (Tấn)", "KL có hao hụt", "Cự ly (m)", "ĐG bốc dỡ (đ/T)", "ĐG VCTC (đ/T·km)", "Thành tiền (VNĐ)"
+    ])
+    vctc_r0 = vctc_hdr + 2
+    vr = vctc_r0
+    for idx_v, vi in enumerate(vctc_rows_data, 1):
+        ws_vc.cell(vr, 1, idx_v).alignment = AL_C
+        c_vb = ws_vc.cell(vr, 2, "=$J$6"); c_vb.font = F_LINK; c_vb.alignment = AL_C
+        ws_vc.cell(vr, 3, vi["name"]).alignment = AL_L
+        ws_vc.cell(vr, 4, vi.get("unit", "Tấn")).alignment = AL_C
+        c_vt = ws_vc.cell(vr, 5, vi["tons"]); c_vt.font = F_INPUT; c_vt.fill = FILL_INPUT; c_vt.alignment = AL_R; c_vt.number_format = "0.000"
+        c_vtl = ws_vc.cell(vr, 6, f"=ROUND(E{vr}*$J$9,3)"); c_vtl.font = F_NORM; c_vtl.alignment = AL_R; c_vtl.number_format = "0.000"
+        c_vm = ws_vc.cell(vr, 7, "=$H$6"); c_vm.font = F_LINK; c_vm.alignment = AL_R; c_vm.number_format = "0.0"
+        c_vl = ws_vc.cell(vr, 8, "=$H$7"); c_vl.font = F_LINK; c_vl.alignment = AL_R; c_vl.number_format = NUM_VND
+        c_vh = ws_vc.cell(vr, 9, "=$H$8"); c_vh.font = F_LINK; c_vh.alignment = AL_R; c_vh.number_format = NUM_VND
+        c_vtot = ws_vc.cell(vr, 10, f"=IF($H$6<=0,0,ROUND(F{vr}*(H{vr}+(G{vr}/1000)*I{vr}),0))")
+        c_vtot.font = F_BOLD; c_vtot.alignment = AL_R; c_vtot.number_format = NUM_VND
+        for col in range(1, 11):
+            ws_vc.cell(vr, col).border = B_ALL
+            if col in (1, 3, 4):
+                ws_vc.cell(vr, col).font = F_NORM
+        vr += 1
+    vctc_last = vr - 1
+    r_vctc_tot = vr
+    ws_vc.cell(r_vctc_tot, 3, "CỘNG VẬN CHUYỂN THỦ CÔNG (12 NHÓM — Đưa lên Phần I)").font = F_BOLD
+    c_vt_sum = ws_vc.cell(r_vctc_tot, 5, f"=ROUND(SUM(E{vctc_r0}:E{vctc_last}),3)" if vctc_last >= vctc_r0 else 0)
+    c_vt_sum.alignment = AL_R; c_vt_sum.number_format = "0.000"
+    c_vtl_sum = ws_vc.cell(r_vctc_tot, 6, f"=ROUND(SUM(F{vctc_r0}:F{vctc_last}),3)" if vctc_last >= vctc_r0 else 0)
+    c_vtl_sum.alignment = AL_R; c_vtl_sum.number_format = "0.000"
+    c_vc_vctc_tot = ws_vc.cell(r_vctc_tot, 10, f"=SUM(J{vctc_r0}:J{vctc_last})" if vctc_last >= vctc_r0 else 0)
+    c_vc_vctc_tot.alignment = AL_R; c_vc_vctc_tot.number_format = NUM_VND
+    for col in range(1, 11):
+        ws_vc.cell(r_vctc_tot, col).fill = FILL_TOT
+        ws_vc.cell(r_vctc_tot, col).font = F_BOLD
+        ws_vc.cell(r_vctc_tot, col).border = B_TOT
+
+    # Link VC_THU_CONG row in Part I directly to Part C sum!
+    if r_vctc_summary_cell_row is not None:
+        ws_vc.cell(r_vctc_summary_cell_row, 5, f"=F{r_vctc_tot}").font = F_LINK
+        ws_vc.cell(r_vctc_summary_cell_row, 10, f"=J{r_vctc_tot}").font = F_BOLD
+
+    setup_sheet(ws_vc, {"A": 6, "B": 17, "C": 46, "D": 10, "E": 14, "F": 12, "G": 11, "H": 15, "I": 15, "J": 18})
 
     # ==========================================================================
     # HELPER FOR EVNCPC INSTALLATION COST BLOCK (Used on Sheets XD & TB)
@@ -1109,7 +1404,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     r_xd_tt36_bt = write_evn_cost_block(
         ws_xd, 8, "A.2", "Chi phí lắp đặt vật liệu theo ĐM36 (TT36/2022/TT-BCT)",
         f"=DT_LapDat!I{sec_tot_row['TT36']}", f"=DT_LapDat!J{sec_tot_row['TT36']}",
-        f"=DT_LapDat!K{sec_tot_row['TT36']}", f"=Van_Chuyen!H{r_vc_xd}"
+        f"=DT_LapDat!K{sec_tot_row['TT36']}", f"=Van_Chuyen!J{r_vc_xd}"
     )
     r_xd_tt38_bt = write_evn_cost_block(
         ws_xd, 23, "A.3", "Chi phí xây dựng móng, đất & rãnh tiếp địa theo định mức TT38/2026/TT-BXD",
@@ -1124,7 +1419,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     r_xd_hot_bt = write_evn_cost_block(
         ws_xd, 53, "A.5", "Chi phí thi công đấu nối Hotline (TT39/2020/TT-BCT)",
         f"=DT_LapDat!I{sec_tot_row['HOTLINE']}", f"=DT_LapDat!J{sec_tot_row['HOTLINE']}",
-        f"=DT_LapDat!K{sec_tot_row['HOTLINE']}", 0
+        f"=DT_LapDat!K{sec_tot_row['HOTLINE']}", f"=Van_Chuyen!J{r_vc_hotline}"
     )
     setup_sheet(ws_xd, {"A": 9, "B": 48, "C": 14, "D": 13, "E": 20, "F": 19, "G": 19, "H": 19})
 
@@ -1152,7 +1447,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     r_tb_inst_bt = write_evn_cost_block(
         ws_tb, 8, "A.2", "Chi phí lắp đặt thiết bị điện (TT36)",
         f"=DT_LapDat!I{sec_tot_row['TB_LD']}", f"=DT_LapDat!J{sec_tot_row['TB_LD']}",
-        f"=DT_LapDat!K{sec_tot_row['TB_LD']}", f"=Van_Chuyen!H{r_vc_tb}"
+        f"=DT_LapDat!K{sec_tot_row['TB_LD']}", f"=Van_Chuyen!J{r_vc_tb}"
     )
     r_tb_test_bt = write_evn_cost_block(
         ws_tb, 23, "B", "Chi phí thí nghiệm, hiệu chỉnh thiết bị điện (TT05)",

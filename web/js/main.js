@@ -160,13 +160,17 @@ const INPUT_CONSTRAINTS = {
   cabinet_depth_mm: { min: 0, max: 1000, label: 'Sâu tủ (mm)' },
   soil_resistivity: { min: 15, max: 800, label: 'Điện trở suất ρ' },
   wind_pressure_dan: { min: 65, max: 200, label: 'Áp lực gió W₀' },
+  haul_distance_km: { min: 0, max: 500, label: 'Cự ly đường dài (km)' },
+  vctc_distance_m: { min: 0, max: 5000, label: 'Cự ly VCTC (m)' },
+  vc_road_coeff: { min: 0.5, max: 5.0, label: 'Hệ số loại đường' },
+  vc_underload_coeff: { min: 0.5, max: 3.0, label: 'Hệ số non tải' },
 };
 
 const SECTION_FIELDS = {
   1: ['substation_name', 'project_name', 'feeder_name', 'pole_number', 'project_code', 'location', 'hotline_phone', 'investor', 'consultant', 'sign_director', 'sign_project_lead', 'sign_design_lead', 'sign_designer', 'design_year'],
   2: ['loads', 'ksd', 'kdt', 'cos_phi', 'auto_select_mba', 'voltage_hv_kv', 'mba_kva', 'dual_voltage', 'core_type', 'overload_factor'],
   3: ['station_type', 'la_mount', 'pole_type', 'pole_custom_length_m', 'top_crossarm', 'pole_cap_enabled', 'pole_cap_height_m', 'pole_cap_type', 'has_approach_span', 'approach_span_m', 'approach_intermediate_poles', 'approach_wire_type', 'approach_tap_crossarm', 'elevation_mba_m', 'elevation_fco_m', 'elevation_la_m', 'elevation_cabinet_m', 'outgoing_feeders', 'lv_cable_length_m', 'cabinet_width_mm', 'branch_mccb_w_mm', 'cabinet_height_mm', 'cabinet_depth_mm', 'use_existing_poles', 'show_existing_tba', 'include_fence'],
-  4: ['foundation_type', 'grounding_type', 'soil_resistivity', 'wind_pressure_dan', 'use_inventory_stock', 'hotline_construction'],
+  4: ['foundation_auto', 'foundation_type', 'foundation_method', 'include_dzta_supplements', 'haul_distance_km', 'haul_distance_tb_km', 'vctc_distance_m', 'vc_road_coeff', 'vc_underload_coeff', 'grounding_type', 'soil_resistivity', 'wind_pressure_dan', 'use_inventory_stock', 'hotline_construction'],
 };
 
 let catalogData = null;
@@ -419,16 +423,35 @@ const NUM_FIELDS = [
   'elevation_mba_m', 'elevation_fco_m', 'elevation_la_m', 'elevation_cabinet_m',
   'outgoing_feeders', 'lv_cable_length_m', 'soil_resistivity', 'wind_pressure_dan',
   'cabinet_width_mm', 'cabinet_height_mm', 'cabinet_depth_mm',
+  'haul_distance_km', 'vctc_distance_m', 'vc_road_coeff', 'vc_underload_coeff',
 ];
 const SELECT_FIELDS = [
   'voltage_hv_kv', 'mba_kva', 'core_type', 'station_type', 'la_mount',
-  'pole_type', 'pole_cap_type', 'approach_wire_type', 'top_crossarm', 'foundation_type', 'grounding_type', 'branch_mccb_w_mm',
+  'pole_type', 'pole_cap_type', 'approach_wire_type', 'top_crossarm',
+  'foundation_type', 'foundation_method', 'grounding_type', 'branch_mccb_w_mm',
 ];
 const CHECK_FIELDS = [
   'auto_select_mba', 'dual_voltage', 'use_existing_poles', 'pole_cap_enabled',
   'has_approach_span', 'approach_tap_crossarm',
+  'foundation_auto', 'include_dzta_supplements',
   'show_existing_tba', 'include_fence', 'use_inventory_stock', 'hotline_construction',
 ];
+
+function recommendFoundationClient(stationType, poleType, customLenM = 0) {
+  if (stationType === 'bet_kiosk') return 'BE-TRAM-KIOSK';
+  if (stationType === 'treo_cot_sat') return 'MONG-COT-SAT';
+  const m = String(poleType || 'BTLT-12').match(/([\d.]+)/);
+  const h = (customLenM >= 6 && customLenM <= 24) ? customLenM : (m ? parseFloat(m[1]) : 12);
+  if (stationType === 'treo_cot_doi_ngang_16m' || stationType === 'treo_cot_doi_doc') {
+    if (h <= 12.5) return 'MTD-1';
+    if (h <= 14.5) return 'MTD-2';
+    return 'MTDB-3A';
+  }
+  if (h <= 10.5) return 'MT-0';
+  if (h <= 12.5) return 'MT-1';
+  if (h <= 14.5) return 'MT-2';
+  return 'MT-3';
+}
 
 function syncConditionalSubBoxes() {
   const capChk = document.getElementById('inp_pole_cap_enabled');
@@ -474,10 +497,15 @@ function syncStationPoleControls(isUserSwitch = false) {
   if (fndSel) {
     const optMcs = fndSel.querySelector('option[value="MONG-COT-SAT"]');
     if (optMcs) optMcs.disabled = !isSteel;
-    if (isSteel) {
+    const fndAutoChk = document.getElementById('inp_foundation_auto');
+    const customLen = parseDec(document.getElementById('inp_pole_custom_length_m')?.value, 0);
+    const recKey = recommendFoundationClient(stSel.value, poleSel.value, customLen);
+    if (stSel.value === 'bet_kiosk') {
+      fndSel.value = 'BE-TRAM-KIOSK';
+    } else if (isSteel) {
       fndSel.value = 'MONG-COT-SAT';
-    } else if (fndSel.value === 'MONG-COT-SAT') {
-      fndSel.value = 'MT-5';
+    } else if ((fndAutoChk && fndAutoChk.checked) || fndSel.value === 'MONG-COT-SAT' || fndSel.value === 'BE-TRAM-KIOSK' || !fndSel.value) {
+      fndSel.value = recKey;
     }
   }
 
@@ -504,7 +532,10 @@ function populateForm(params) {
   });
   NUM_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
-    if (el) el.value = fmtDecClean(params[k] ?? 0, 3);
+    if (!el) return;
+    const numDefs = { haul_distance_km: 60, vctc_distance_m: 0, vc_road_coeff: 1, vc_underload_coeff: 1 };
+    const v = (params[k] !== undefined && params[k] !== null && params[k] !== '') ? params[k] : (numDefs[k] ?? 0);
+    el.value = fmtDecClean(v, 3);
   });
   SELECT_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
@@ -514,13 +545,16 @@ function populateForm(params) {
       pole_cap_type: 'pipe_d219',
       approach_wire_type: 'M-XLPE-50',
       la_mount: 'crossarm',
+      foundation_method: 'CG',
+      foundation_type: recommendFoundationClient(params.station_type, params.pole_type, Number(params.pole_custom_length_m || 0)),
     };
-    el.value = String(params[k] || defaults[k] || '');
+    const rawVal = params[k] === 'MTD-5' ? 'MTDB-3A' : params[k];
+    el.value = String(rawVal || defaults[k] || '');
   });
   CHECK_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
     if (el) {
-      const defChk = (k === 'approach_tap_crossarm' && params[k] === undefined) ? true : Boolean(params[k]);
+      const defChk = ((k === 'approach_tap_crossarm' || k === 'foundation_auto') && params[k] === undefined) ? true : Boolean(params[k]);
       el.checked = defChk;
     }
   });
@@ -767,12 +801,52 @@ function applyResult(result) {
   const kpiSteelEl = document.getElementById('kpiSteel');
   kpiSteelEl.textContent = `${fmtNum(st.total_steel_galv_kg, 1)} kg`;
   kpiSteelEl.title = `Thép xà/giá đỡ: ${fmtNum(st.crossarm_steel_kg ?? st.total_steel_galv_kg, 2)} kg + Tiếp địa mạ kẽm: ${fmtNum(st.grounding_steel_kg ?? 0, 2)} kg (chưa gồm ${fmtNum(st.rebar_fnd_kg ?? 0, 2)} kg cốt thép móng CB300)`;
-  document.getElementById('kpiConc').textContent = `${fmtNum(st.total_concrete_m3, 3)} m³`;
+  const fndSp = st.foundation_spec || {};
+  const fndRec = st.foundation_recommended || {};
+  document.getElementById('kpiConc').textContent = `${fmtNum(st.total_concrete_m3, 3)} m³ (${fndSp.display_code || fndSp.code || ''})`;
   const kpiWindEl = document.getElementById('kpiWind');
   kpiWindEl.textContent = `${fmtNum(st.f_wind_mba_dan, 1)}\u00A0daN (${fmtNum(st.moment_mba_danm, 1)}\u00A0daN·m)`;
   kpiWindEl.title = `F_gió = Cx(${st.wind_drag_coeff ?? 1.2}) × W₀(${st.wind_pressure_dan} daN/m²) × S_thùng(${st.mba_wind_area_m2 ?? '-'} m²)`;
   animateCounter(document.getElementById('kpiBudget'), bg.active.total_after_tax, ' đ');
   animateCounter(document.getElementById('kpiSave'), bg.stock_savings, ' đ');
+
+  // Sync Section 4 Foundation live summary & auto-selected dropdown
+  const fndSelSync = document.getElementById('inp_foundation_type');
+  if (fndSelSync && st.foundation_auto && fndSp.key && fndSelSync.value !== fndSp.key) {
+    fndSelSync.value = fndSp.key;
+  }
+  const btnRecFnd = document.getElementById('btnUseRecFoundation');
+  if (btnRecFnd) {
+    const isDiff = Boolean(fndRec.key && fndSp.key && fndRec.key !== fndSp.key && st.station_type !== 'bet_kiosk');
+    btnRecFnd.classList.toggle('hidden', !isDiff);
+    if (isDiff) btnRecFnd.textContent = `Theo đề xuất (${fndRec.code})`;
+  }
+  const fndBox = document.getElementById('fndSummaryBox');
+  if (fndBox && fndSp.code) {
+    const dztaId = fndSp.sample_sheet_id || result.sample_drawings?.foundation_sheet_id;
+    fndBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:3px;">
+        <span class="fnd-badge">${fndSp.display_code || fndSp.code} (${st.foundation_qty || 0} móng)</span>
+        <span style="font-size:10.3px;color:#475569;">Đề xuất: <strong>${fndRec.code || fndSp.code}</strong></span>
+        ${dztaId ? `<span class="fnd-badge" style="background:#dcfce7;color:#047857;">Mẫu ${dztaId}</span>` : ''}
+      </div>
+      <div>KT: <strong>${fmtNum((fndSp.length_mm || 0) / 1000, 2)}×${fmtNum((fndSp.width_mm || 0) / 1000, 2)}×${fmtNum((fndSp.depth_mm || 0) / 1000, 2)} m</strong> · Đào: <strong>${fmtNum(fndSp.excavation_m3 || 0, 3)} m³</strong></div>
+      <div>Lót M100: <strong>${fmtNum(fndSp.bt_lot_m3 || 0, 3)}</strong> · Móng M150: <strong>${fmtNum(fndSp.bt_mong_m3 || 0, 3)}</strong> · Chèn M200: <strong>${fmtNum(fndSp.bt_chen_m3 || 0, 3)} m³</strong></div>
+      <div>Cốt thép: <strong>${fmtNum(fndSp.rebar_kg || 0, 2)} kg</strong> · Ván khuôn: <strong>${fmtNum(fndSp.formwork_m2 || 0, 2)} m²</strong></div>
+      ${fndSp.missing_ddat_note ? `<div style="color:#b45309;margin-top:2px;">⚠ ${fndSp.missing_ddat_note}</div>` : ''}
+      <div style="color:#64748b;font-size:9.8px;margin-top:2px;">Lưu ý: MTĐH-1, TN-1,8-10, móng néo MN12-4/15-5/18-6 chưa có bảng KT/KL trong bản chắt lọc (không tự bịa số).</div>
+    `;
+  }
+  const vcMini = document.getElementById('vcMiniHint');
+  const tcfgMini = bg.transport_cfg || {};
+  if (vcMini && tcfgMini.codes_active) {
+    const pc = tcfgMini.codes_active.pole || {};
+    const vcb = tcfgMini.codes_active.vctc || {};
+    vcMini.innerHTML = `
+      <div>Cự ly <strong>${fmtNum(tcfgMini.haul_distance_km ?? 60, 1)} km</strong> → Mã: <strong>${pc.haul_code || 'AM.33016'}</strong> (${pc.load_code || 'D1.3031/32'}) · VCTC: <strong>${vcb.bracket || '0 m'}</strong></div>
+      <div>Tổng cước VC: <strong style="color:#7e22ce;">${fmtVnd(bg.install_summary?.total_vc || 0)}</strong> (XD ${fmtVnd(bg.install_summary?.total_vc_xd || 0)} · TB ${fmtVnd(bg.install_summary?.total_vc_tb || 0)}${(bg.install_summary?.total_vc_hotline || 0) > 0 ? ` · HL ${fmtVnd(bg.install_summary.total_vc_hotline)}` : ''})</div>
+    `;
+  }
 
   // DRC Alerts
   const drc = document.getElementById('drcContainer');
@@ -1759,43 +1833,278 @@ function renderBudgetView(result) {
       </div>
     ` : ''}
 
-    ${transportItems.length ? `
-      <h3 class="budget-sec-title" style="color:#7e22ce;">BẢNG TÍNH CƯỚC VẬN CHUYỂN VẬT TƯ - THIẾT BỊ ĐẾN CHÂN CÔNG TRÌNH (TT38)</h3>
-      <div class="table-scroll">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Nhóm</th>
-              <th>Nội dung vận chuyển</th>
-              <th>Phương tiện</th>
-              <th class="num">Trọng lượng (Tấn)</th>
-              <th class="num">Cự ly (km)</th>
-              <th class="num">Cước (đ/tấn·km)</th>
-              <th class="num">Bốc xếp (đ/tấn)</th>
-              <th class="num">Thành tiền (VNĐ)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${transportItems.map((vc) => `
-              <tr>
-                <td><span class="badge ${vc.group === 'TB' ? 'badge-new' : 'badge-stock'}">${vc.group}</span></td>
-                <td>${vc.name}</td>
-                <td style="color:#475569">${vc.vehicle}</td>
-                <td class="num">${fmtNum(vc.tons, 3)}</td>
-                <td class="num">${fmtNum(vc.km, 1)}</td>
-                <td class="num">${fmtVnd(vc.rate_km)}</td>
-                <td class="num">${fmtVnd(vc.load_unload)}</td>
-                <td class="num"><strong>${fmtVnd(vc.total)}</strong></td>
-              </tr>
-            `).join('')}
-            <tr style="background:#dbeafe;font-weight:800">
-              <td colspan="7">TỔNG CỘNG CƯỚC VẬN CHUYỂN VTTB (XD + TB)</td>
-              <td class="num" style="color:#7e22ce">${fmtVnd(instSum.total_vc || 0)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    ` : ''}
+    ${(() => {
+      const tcfg = result.budget.transport_cfg || {};
+      const vctcItems = result.budget.transport_vctc_items || [];
+      const ca = tcfg.codes_active || {};
+      const poleC = ca.pole || { haul_code: 'AM.33016', load_code: 'D1.3031/32', bracket: '>20 km' };
+      const steelC = ca.steel || { haul_code: 'AM.23116', load_code: 'D1.3041/42', bracket: '>20 km' };
+      const wireC = ca.wire || { haul_code: 'AM.23216', load_code: 'D1.3051/52', bracket: '>20 km' };
+      const vctcC = ca.vctc || { code: 'VCTC-0', bracket: '0 m (không phát sinh)', active: false };
+      return `
+        <h3 id="budgetTransportSec" class="budget-sec-title" style="color:#7e22ce;">VẬN CHUYỂN VTTB — THÔNG SỐ ĐIỀU CHỈNH &amp; BẢNG TÍNH CƯỚC (VC-BD · VCtmk · VCTC · ĐẤT THỪA · HOTLINE)</h3>
+        <div class="vc-cfg-card">
+          <div class="vc-cfg-head">
+            <strong style="color:#6d28d9;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">${icon('truck', 15)}Nhập thông số Vận chuyển (sửa là tính lại ngay Dự toán / TMĐT / lưu nháp / Excel ô vàng khớp 100%)</strong>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <span class="vc-code-pill">Cột: ${poleC.haul_code} (${poleC.load_code})</span>
+              <span class="vc-code-pill">Thép/PK: ${steelC.haul_code} (${steelC.load_code})</span>
+              <span class="vc-code-pill">Dây: ${wireC.haul_code} (${wireC.load_code})</span>
+              <span class="vc-code-pill" style="background:#fef3c7;color:#b45309;border-color:rgba(180,83,9,0.25);">VCTC: ${vctcC.bracket}</span>
+            </div>
+          </div>
+
+          <div class="vc-cfg-section">
+            <div class="vc-cfg-section-title">
+              <span>1. Vận chuyển đường dài cơ giới (sheet VC-BD — mặc định 60 km, mã tự nhảy mốc ≤1 / ≤5 / ≤10 / ≤15 / ≤20 / &gt;20 km)</span>
+              <span style="font-size:11px;color:#475569;">Mốc hiện tại: <strong>${poleC.bracket}</strong></span>
+            </div>
+            <div class="vc-cfg-grid">
+              <div class="field">
+                <label>Cự ly đường dài XD (km)</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="haul_distance_km" data-dec="1" value="${fmtDecClean(tcfg.haul_distance_km ?? 60, 1)}" />
+                <small>Ảnh hưởng mã AM.33011–16 / 23111–16 / 23211–16 &amp; cước XD, BT 3 mác.</small>
+              </div>
+              <div class="field">
+                <label>Cự ly đường dài Thiết bị TB (km)</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="haul_distance_tb_km" data-dec="1" value="${fmtDecClean(tcfg.haul_distance_tb_km ?? 60, 1)}" />
+                <small>Ảnh hưởng cước vận chuyển MBA, tủ hạ thế, FCO, CSV (sheet TB).</small>
+              </div>
+              <div class="field">
+                <label>Loại đường (1–6)</label>
+                <select class="vc-opt-sel" data-vckey="vc_road_type">
+                  ${['1', '2', '3', '4', '5', '6'].map((rt) => `<option value="${rt}" ${String(tcfg.vc_road_type || '3') === rt ? 'selected' : ''}>Đường loại ${rt}</option>`).join('')}
+                </select>
+                <small>Ghi nhãn loại đường tuyến VC; hệ số nhân chỉnh ở ô kế bên.</small>
+              </div>
+              <div class="field">
+                <label>Hệ số loại đường</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="vc_road_coeff" data-dec="2" value="${fmtDecClean(tcfg.vc_road_coeff ?? 1, 2)}" />
+                <small>Nhân trực tiếp cước vận chuyển cơ giới theo địa hình tuyến.</small>
+              </div>
+              <div class="field">
+                <label>Hệ số non tải</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="vc_underload_coeff" data-dec="2" value="${fmtDecClean(tcfg.vc_underload_coeff ?? 1, 2)}" />
+                <small>Điều chỉnh cước khi xe không chở đủ tải trọng định mức.</small>
+              </div>
+              <div class="field">
+                <label>Nơi đi (Kho / Bãi)</label>
+                <input type="text" class="vc-opt-txt" data-vckey="vc_origin" value="${String(tcfg.vc_origin || 'Kho VTTB / Bãi cung ứng').replace(/"/g, '&quot;')}" />
+                <small>Hiển thị trên bảng cước &amp; sheet Van_Chuyen Excel.</small>
+              </div>
+              <div class="field">
+                <label>Nơi đến (Hiện trường)</label>
+                <input type="text" class="vc-opt-txt" data-vckey="vc_destination" value="${String(tcfg.vc_destination || '').replace(/"/g, '&quot;')}" />
+                <small>Mặc định theo địa điểm công trình, có thể nhập tên tuyến/thôn.</small>
+              </div>
+              <div class="field">
+                <label>ĐG cước cột (đ/T·km) / Bốc dỡ</label>
+                <div style="display:flex;gap:4px;">
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_pole_rate_km" data-dec="0" value="${fmtDecClean(tcfg.vc_pole_rate_km ?? 3800, 0)}" title="Đơn giá cước cột (đ/tấn·km)" />
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_pole_load_rate" data-dec="0" value="${fmtDecClean(tcfg.vc_pole_load_rate ?? 185000, 0)}" title="Phí bốc dỡ cột D1.3031/32 (đ/tấn)" />
+                </div>
+                <small class="vc-warn-hint">Mặc định app (chưa có bảng giá AM.33011–16 trong bản chắt lọc).</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="vc-cfg-section">
+            <div class="vc-cfg-section-title">
+              <span>2. Giá cấu kiện thép mạ kẽm đến chân hiện trường (sheet VCtmk — bậc hàng 4970 BCT)</span>
+              <span style="font-size:11px;color:#047857;">Giá đến HTXL = <strong>${fmtVnd(tcfg.vctmk_unit_htxl || 0)}/tấn</strong> → Thành tiền: <strong>${fmtVnd(tcfg.vctmk_total || 0)}</strong></span>
+            </div>
+            <div class="vc-cfg-grid">
+              <div class="field">
+                <label>Cự ly VCtmk (km)</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="vctmk_distance_km" data-dec="1" value="${fmtDecClean(tcfg.vctmk_distance_km ?? 60, 1)}" />
+                <small>Cự ly vận chuyển xà thép mạ kẽm &amp; tiếp địa đến HTXL.</small>
+              </div>
+              <div class="field">
+                <label>Đơn giá bậc hàng 4970 BCT (đ/T·km)</label>
+                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vctmk_rate_4970" data-dec="0" value="${fmtDecClean(tcfg.vctmk_rate_4970 ?? 2650, 0)}" />
+                <small class="vc-warn-hint">Chỉnh theo bậc hàng 4970/QĐ-BCT địa phương (mặc định app 2.650).</small>
+              </div>
+              <div class="field">
+                <label>Hệ số loại đường VCtmk</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="vctmk_coeff" data-dec="2" value="${fmtDecClean(tcfg.vctmk_coeff ?? 1, 2)}" />
+                <small>Hệ số tuyến đường trong công thức: Bốc dỡ + Cự ly × ĐG × Hệ số.</small>
+              </div>
+              <div class="field">
+                <label>Phí bốc dỡ VCtmk (đ/tấn)</label>
+                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vctmk_load_fee" data-dec="0" value="${fmtDecClean(tcfg.vctmk_load_fee ?? 145000, 0)}" />
+                <small>Bốc dỡ D1.3041/42 cộng vào giá đến chân hiện trường.</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="vc-cfg-section">
+            <div class="vc-cfg-section-title">
+              <span>3. Vận chuyển thủ công (sheet VCTC — mốc ≤100 / ≤300 / ≤500 / &gt;500 m) &amp; Đất đào thừa (AB.41433 / AB.42133)</span>
+              <span style="font-size:11px;color:#475569;">Đất thừa = đào − đắp = <strong>${fmtNum(tcfg.excess_soil_m3 || 0, 3)} m³</strong></span>
+            </div>
+            <div class="vc-cfg-grid">
+              <div class="field">
+                <label>Nhập cự ly VCTC (m)</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="vctc_distance_m" data-dec="1" value="${fmtDecClean(tcfg.vctc_distance_m ?? 0, 1)}" />
+                <small>Nhập &gt;0m để tính VCTC 12 nhóm VTTB; tự nhảy mốc ≤100/≤300/≤500/&gt;500m.</small>
+              </div>
+              <div class="field">
+                <label>ĐG NC bốc dỡ VCTC (đ/tấn)</label>
+                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vctc_load_rate" data-dec="0" value="${fmtDecClean(tcfg.vctc_load_rate ?? 0, 0)}" />
+                <small class="vc-warn-hint">Chưa có trong bản chắt lọc (mặc định 0 — nhập theo ĐG địa phương).</small>
+              </div>
+              <div class="field">
+                <label>ĐG NC VCTC (đ/tấn·km)</label>
+                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vctc_haul_rate_km" data-dec="0" value="${fmtDecClean(tcfg.vctc_haul_rate_km ?? 0, 0)}" />
+                <small class="vc-warn-hint">Chưa có trong bản chắt lọc (mặc định 0 — nhập để tính thành tiền VCTC).</small>
+              </div>
+              <div class="field">
+                <label>Hao hụt VL / BT khi VCTC (%)</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="vctc_loss_pct" data-dec="2" value="${fmtDecClean(tcfg.vctc_loss_pct ?? 0, 2)}" />
+                <small class="vc-warn-hint">Nhân khối lượng VCTC × (1 + % hao hụt); chờ bổ sung tỷ lệ nguồn.</small>
+              </div>
+              <div class="field">
+                <label>Cự ly đổ đất đào thừa (km)</label>
+                <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="vc_soil_distance_km" data-dec="1" value="${fmtDecClean(tcfg.vc_soil_distance_km ?? 1, 1)}" />
+                <small>Tự tách ≤1km mã AB.41433 &amp; tiếp &gt;1km (≤5km) mã AB.42133.</small>
+              </div>
+              <div class="field">
+                <label>ĐG đất thừa AB.41433 (đ/m³)</label>
+                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_soil_rate_1km" data-dec="0" value="${fmtDecClean(tcfg.vc_soil_rate_1km ?? 0, 0)}" />
+                <small class="vc-warn-hint">Ô tô 10T phạm vi ≤1000m — chưa có ĐG trong bản chắt lọc (nhập tay).</small>
+              </div>
+              <div class="field">
+                <label>ĐG đất thừa AB.42133 (đ/m³·km)</label>
+                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_soil_rate_extra_km" data-dec="0" value="${fmtDecClean(tcfg.vc_soil_rate_extra_km ?? 0, 0)}" />
+                <small class="vc-warn-hint">Tiếp cự ly ≤5km — chưa có ĐG trong bản chắt lọc (nhập tay).</small>
+              </div>
+              <div class="field">
+                <label>ĐG VC VL bê tông (đ/T·km / Bốc dỡ)</label>
+                <div style="display:flex;gap:4px;">
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_conc_rate_km" data-dec="0" value="${fmtDecClean(tcfg.vc_conc_rate_km ?? 2350, 0)}" title="Đơn giá VC vật liệu bê tông (đ/tấn·km)" />
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_conc_load_rate" data-dec="0" value="${fmtDecClean(tcfg.vc_conc_load_rate ?? 110000, 0)}" title="Phí bốc dỡ vật liệu bê tông (đ/tấn)" />
+                </div>
+                <small>Áp cho vcbtl-100-4x6, vcbtm-150-2x4, vcbtm-200-1x2 theo KL móng.</small>
+              </div>
+            </div>
+          </div>
+
+          ${tcfg.hotline_enabled ? `
+            <div class="vc-cfg-section" style="margin-bottom:0;">
+              <div class="vc-cfg-section-title">
+                <span>4. Di chuyển đội thi công Hotline (sheet VC hotline — ĐM dầu xe gàu 0,22 / xe chở người 0,155 lít/km)</span>
+                <span style="font-size:11px;color:#047857;">Tổng dầu: <strong>${fmtNum(tcfg.hotline_diesel_liters || 0, 2)} lít</strong> · Thành tiền: <strong>${fmtVnd(tcfg.hotline_vc_total || 0)}</strong></span>
+              </div>
+              <div class="vc-cfg-grid">
+                <div class="field">
+                  <label>Cự ly di chuyển Hotline (km)</label>
+                  <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="hotline_distance_km" data-dec="1" value="${fmtDecClean(tcfg.hotline_distance_km ?? 60, 1)}" />
+                  <small>Quãng đường 1 chiều từ đội Hotline đến công trình.</small>
+                </div>
+                <div class="field">
+                  <label>Số chiều (1 hoặc 2)</label>
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="hotline_trips" data-dec="0" value="${fmtDecClean(tcfg.hotline_trips ?? 2, 0)}" />
+                  <small>Mặc định 2 chiều (đi &amp; về); tính vào khối A.5 Hotline.</small>
+                </div>
+                <div class="field">
+                  <label>ĐM diesel xe gàu / xe người (lít/km)</label>
+                  <div style="display:flex;gap:4px;">
+                    <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="hotline_bucket_diesel_l_km" data-dec="3" value="${fmtDecClean(tcfg.hotline_bucket_diesel_l_km ?? 0.22, 3)}" title="Định mức diesel xe gàu (lít/km)" />
+                    <input type="text" inputmode="decimal" class="vc-opt-inp" data-vckey="hotline_crew_diesel_l_km" data-dec="3" value="${fmtDecClean(tcfg.hotline_crew_diesel_l_km ?? 0.155, 3)}" title="Định mức diesel xe chở người (lít/km)" />
+                  </div>
+                  <small>Mặc định 0,22 &amp; 0,155 lít/km (chuẩn sheet VC hotline).</small>
+                </div>
+                <div class="field">
+                  <label>Giá dầu diesel (đ/lít)</label>
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="hotline_diesel_price" data-dec="0" value="${fmtDecClean(tcfg.hotline_diesel_price ?? 0, 0)}" />
+                  <small class="vc-warn-hint">Chưa có trong bản chắt lọc (mặc định 0 — nhập giá dầu hiện hành).</small>
+                </div>
+                <div class="field">
+                  <label>Lệ phí cầu đường (VNĐ)</label>
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="hotline_toll_fee" data-dec="0" value="${fmtDecClean(tcfg.hotline_toll_fee ?? 0, 0)}" />
+                  <small>Cộng trực tiếp vào chi phí di chuyển Hotline (XD!A.5).</small>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        ${transportItems.length ? `
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nhóm</th>
+                  <th>Mã ĐM / Bốc dỡ</th>
+                  <th>Nội dung vận chuyển</th>
+                  <th>ĐVT</th>
+                  <th class="num">Khối lượng</th>
+                  <th class="num">Cự ly (km)</th>
+                  <th class="num">Hệ số</th>
+                  <th class="num">ĐG cước</th>
+                  <th class="num">Bốc dỡ / Phí</th>
+                  <th class="num">Thành tiền (VNĐ)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${transportItems.map((vc) => `
+                  <tr>
+                    <td><span class="badge ${vc.group === 'TB' ? 'badge-new' : (vc.group === 'HOTLINE' ? 'badge-warn' : 'badge-stock')}">${vc.group}</span></td>
+                    <td style="font-family:var(--font-mono);font-size:11px;white-space:nowrap;"><strong>${vc.norm_code || '—'}</strong>${vc.load_code ? `<br/><small style="color:#64748b;">${vc.load_code}</small>` : ''}</td>
+                    <td>${vc.name}${vc.note ? `<br/><small style="color:#64748b;">${vc.note}</small>` : ''}</td>
+                    <td>${vc.unit || 'Tấn'}</td>
+                    <td class="num">${fmtNum(vc.tons, 3)}</td>
+                    <td class="num">${fmtNum(vc.km, vc.id === 'VC_THU_CONG' ? 3 : 1)}</td>
+                    <td class="num">${fmtNum(vc.coeff ?? 1, 2)}</td>
+                    <td class="num">${fmtVnd(vc.rate_km)}</td>
+                    <td class="num">${fmtVnd(vc.load_unload)}</td>
+                    <td class="num"><strong>${fmtVnd(vc.total)}</strong></td>
+                  </tr>
+                `).join('')}
+                <tr style="background:#dbeafe;font-weight:800">
+                  <td colspan="9">TỔNG CỘNG CƯỚC VẬN CHUYỂN TOÀN TRẠM (XD: ${fmtVnd(instSum.total_vc_xd || 0)} · TB: ${fmtVnd(instSum.total_vc_tb || 0)} · Hotline: ${fmtVnd(instSum.total_vc_hotline || 0)})</td>
+                  <td class="num" style="color:#7e22ce">${fmtVnd(instSum.total_vc || 0)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ` : ''}
+
+        ${vctcItems.length ? `
+          <details class="budget-collapsible" style="margin-top:8px;" ${vctcC.active ? 'open' : ''}>
+            <summary>
+              <div class="norm-bar-title">
+                <span>Chi tiết 12 nhóm Vận chuyển thủ công (VCTC) — Cự ly <strong>${fmtNum(tcfg.vctc_distance_m ?? 0, 1)} m</strong> (${vctcC.bracket})</span>
+                <span class="norm-pill ${vctcC.active ? 'norm-pill-ok' : 'norm-pill-arch'}">Tổng KL: ${fmtNum(tcfg.vctc_total_tons || 0, 3)} T · ${fmtVnd(tcfg.vctc_total_cost || 0)}</span>
+              </div>
+              <span class="collapsible-caret">${icon('chevron-down', 13)}Xem bảng 12 nhóm</span>
+            </summary>
+            <div class="budget-collapsible-body">
+              <div class="table-scroll table-auto-h">
+                <table class="data-table" style="font-size:11.6px;">
+                  <thead>
+                    <tr><th>STT</th><th>Mốc</th><th>Nhóm vật liệu / cấu kiện VCTC</th><th class="num">KL gốc (T)</th><th class="num">KL + hao hụt</th><th class="num">Thành tiền</th><th>Nguồn khối lượng</th></tr>
+                  </thead>
+                  <tbody>
+                    ${vctcItems.map((vi, idx) => `
+                      <tr>
+                        <td class="num">${idx + 1}</td>
+                        <td style="font-family:var(--font-mono);">${vi.bracket}</td>
+                        <td>${vi.name}</td>
+                        <td class="num">${fmtNum(vi.tons, 3)}</td>
+                        <td class="num">${fmtNum(vi.tons_with_loss, 3)}</td>
+                        <td class="num"><strong>${fmtVnd(vi.total)}</strong></td>
+                        <td style="color:#64748b;">${vi.source}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        ` : ''}
+      `;
+    })()}
 
     ${ptRows.length ? (() => {
       const ptBase = pt.base || {};
@@ -2002,6 +2311,42 @@ function renderBudgetView(result) {
       inp.value = fmtDecClean(val, dec);
       if (!currentParams) currentParams = {};
       currentParams[key] = val;
+      runCalculation();
+    });
+  });
+
+  // Wire editable Transport (Vận chuyển) inputs in Budget tab -> sync sidebar + live recalc + draft save
+  el.querySelectorAll('.vc-opt-inp').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const key = inp.dataset.vckey;
+      const dec = Number(inp.dataset.dec || 2);
+      let val = roundDec(Math.max(0, parseDec(inp.value, 0)), dec);
+      if (key === 'vc_road_coeff' || key === 'vc_underload_coeff' || key === 'vctmk_coeff') val = Math.max(0.1, val);
+      if (key === 'hotline_trips') val = Math.max(1, Math.min(10, Math.round(val)));
+      inp.value = fmtDecClean(val, dec);
+      if (!currentParams) currentParams = {};
+      currentParams[key] = val;
+      // Sync matching quick sidebar inputs when edited from Budget tab
+      const sideEl = document.getElementById(`inp_${key}`);
+      if (sideEl) sideEl.value = fmtDecClean(val, dec);
+      // If user edits main XD haul distance and VCtmk/TB distance previously matched, keep TB/VCtmk convenient? Only keep exact user edits; sync sidebar!
+      runCalculation();
+    });
+  });
+  el.querySelectorAll('.vc-opt-txt').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      const key = inp.dataset.vckey;
+      if (!currentParams) currentParams = {};
+      currentParams[key] = inp.value.trim();
+      runCalculation();
+    });
+  });
+  el.querySelectorAll('.vc-opt-sel').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const key = sel.dataset.vckey;
+      if (!currentParams) currentParams = {};
+      currentParams[key] = sel.value;
+      if (key === 'vc_road_type') currentParams.vctmk_road_type = sel.value;
       runCalculation();
     });
   });
@@ -2473,8 +2818,26 @@ async function initApp() {
           delete currentParams.item_overrides[id].is_stock;
         });
       }
-      if (k === 'station_type' || (k === 'pole_type' && document.getElementById('inp_station_type')?.value === 'treo_cot_sat')) {
-        syncStationPoleControls(true);
+      if (k === 'station_type' || k === 'pole_type' || k === 'pole_custom_length_m' || k === 'foundation_auto') {
+        syncStationPoleControls(k === 'station_type' || (k === 'pole_type' && document.getElementById('inp_station_type')?.value === 'treo_cot_sat'));
+      }
+      if (k === 'foundation_type') {
+        // Khi người dùng đổi chủng loại móng thủ công -> tắt tự động đề xuất để giữ lựa chọn tay
+        const autoChk = document.getElementById('inp_foundation_auto');
+        if (autoChk) autoChk.checked = false;
+      }
+      if (k === 'haul_distance_km') {
+        // Khi sửa nhanh cự ly đường dài ở sidebar, đồng bộ cả TB & VCtmk nếu chưa tách riêng
+        const newKm = roundDec(Math.max(0, parseDec(el.value, 60)), 1);
+        if (currentParams) {
+          const prevKm = Number(currentParams.haul_distance_km ?? 60);
+          if (currentParams.haul_distance_tb_km === undefined || Math.abs(Number(currentParams.haul_distance_tb_km) - prevKm) < 0.01) {
+            currentParams.haul_distance_tb_km = newKm;
+          }
+          if (currentParams.vctmk_distance_km === undefined || Math.abs(Number(currentParams.vctmk_distance_km) - prevKm) < 0.01) {
+            currentParams.vctmk_distance_km = newKm;
+          }
+        }
       }
       if (k === 'pole_cap_enabled' || k === 'has_approach_span' || k === 'pole_cap_height_m') {
         syncConditionalSubBoxes();
@@ -2505,6 +2868,22 @@ async function initApp() {
   document.getElementById('btnOpenLoadProfile')?.addEventListener('click', () => {
     const tabBtn = document.querySelector('.nav-tab[data-tab="viewLoadProfile"]');
     if (tabBtn) tabBtn.click();
+  });
+
+  document.getElementById('btnUseRecFoundation')?.addEventListener('click', () => {
+    const autoChk = document.getElementById('inp_foundation_auto');
+    if (autoChk) autoChk.checked = true;
+    syncStationPoleControls(false);
+    scheduleRecalc();
+    showToast('Đã đặt lại đúng chủng loại móng đề xuất theo chiều cao & kiểu cột');
+  });
+
+  document.getElementById('btnJumpTransport')?.addEventListener('click', () => {
+    const tabBtn = document.querySelector('.nav-tab[data-tab="viewBudget"]');
+    if (tabBtn) tabBtn.click();
+    setTimeout(() => {
+      document.getElementById('budgetTransportSec')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
   });
 
   // Navigation Tabs with Motion transitions (3D keeps canvas mounted, opacity only!)
@@ -3210,7 +3589,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.8.2'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.9.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

@@ -13,6 +13,7 @@ from .catalog import (
     APPROACH_WIRE_CATALOG,
     CROSSARM_CATALOG,
     FOUNDATION_CATALOG,
+    FOUNDATION_LEGACY_ALIASES,
     GROUNDING_CATALOG,
     UNIT_PRICES_VND,
     LABOR_RATES_TT37,
@@ -20,6 +21,12 @@ from .catalog import (
     INSTALL_NORMS_CATALOG,
     TT38_2026_TABLES,
     TT38_DEFAULTS,
+    TRANSPORT_DEFAULTS,
+    VCTC_ITEM_GROUPS,
+    recommend_foundation_type,
+    resolve_foundation_spec,
+    resolve_vc_bd_code,
+    resolve_vctc_bracket,
     interp_tt38,
     excel_round,
 )
@@ -954,19 +961,45 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         mba_kva, mba["mccb_a"], i2_dm, cab_w, cab_h, cab_d, outgoing_feeders, branch_w_ov
     )
 
-    # Chọn danh mục bản vẽ mẫu 2026 (nguồn dữ liệu duy nhất từ engine/sample_drawings_catalog.json)
+    # Giải quyết chủng loại móng (tự đề xuất theo chiều cao/kiểu cột, cho phép đổi thủ công + chọn CG/TC)
+    fnd_recommended_key = recommend_foundation_type(station_type, pole_spec["length_m"])
+    fnd_auto = bool(params.get("foundation_auto", False))
+    raw_fnd_type = str(params.get("foundation_type") or "").strip()
+    raw_fnd_norm = FOUNDATION_LEGACY_ALIASES.get(raw_fnd_type, raw_fnd_type)
+    if station_type == "bet_kiosk":
+        fnd_key_resolved = "BE-TRAM-KIOSK"
+    elif station_type == "treo_cot_sat":
+        fnd_key_resolved = raw_fnd_norm if (not fnd_auto and raw_fnd_norm in FOUNDATION_CATALOG) else "MONG-COT-SAT"
+    elif fnd_auto or not raw_fnd_norm or raw_fnd_norm not in FOUNDATION_CATALOG:
+        fnd_key_resolved = fnd_recommended_key
+    else:
+        fnd_key_resolved = raw_fnd_norm
+
+    fnd_method = "TC" if str(params.get("foundation_method", "CG")).upper() == "TC" else "CG"
+    fnd_spec_resolved = resolve_foundation_spec(fnd_key_resolved, pole_spec["length_m"], fnd_method)
+    fnd_recommended_spec = resolve_foundation_spec(fnd_recommended_key, pole_spec["length_m"], fnd_method)
+    include_dzta_supplements = bool(params.get("include_dzta_supplements", False))
+
+    # Chọn danh mục bản vẽ mẫu 2026 + tờ móng DZTA 9/2026 (nguồn dữ liệu duy nhất từ engine/sample_drawings_catalog.json)
     sample_drawings = select_sample_drawings(
         station_type=station_type,
         pole_length_m=pole_spec["length_m"],
         grounding_type=grounding_type,
         mba_kva=mba_kva,
         la_mount=la_mount,
+        foundation_type=fnd_key_resolved,
+        foundation_code=fnd_spec_resolved["display_code"],
+        include_dzta_supplements=include_dzta_supplements,
     )
 
     # Cao trình & khoảng cách an toàn 3D/2D thực tế (cộng thêm chiều cao chụp đầu cột nếu có)
     pole_above_base = pole_spec["above_m"]
     pole_above = round(pole_above_base + pole_cap_height_m, 2)
-    pole_buried = pole_spec["buried_m"]
+    pole_buried = (
+        round(fnd_spec_resolved["depth_mm"] / 1000.0, 2)
+        if (station_type not in ("bet_kiosk", "treo_cot_sat") and fnd_spec_resolved.get("depth_mm"))
+        else pole_spec["buried_m"]
+    )
     if station_type == "gian_2cot":
         elev_fco = min(float(params.get("elevation_fco_m", pole_above - 1.9)), pole_above - 1.55)
         elev_la = min(float(params.get("elevation_la_m", elev_fco - 1.5)), elev_fco - 1.20)
@@ -990,14 +1023,6 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         2.6 if station_type == "treo_2cot_hinh2" else
         (2.8 if station_type == "gian_2cot" else 0.0)
     )
-    fnd_key_resolved = (
-        "BE-TRAM-KIOSK" if station_type == "bet_kiosk" else (
-            "MONG-COT-SAT" if station_type == "treo_cot_sat" else (
-                "MTD-5" if (station_type in ("treo_2cot_hinh2", "gian_2cot", "treo_cot_doi_ngang_16m", "treo_cot_doi_doc") and params.get("foundation_type") == "MTD-5") else "MT-5"
-            )
-        )
-    )
-    fnd_spec_resolved = FOUNDATION_CATALOG.get(fnd_key_resolved, FOUNDATION_CATALOG["MT-5"])
 
     frac_pole = min(1.0, max(0.0, (pole_above - elev_mba_clamped) / max(0.1, pole_spec["length_m"])))
     pole_r_at_mba_mm = (pole_spec["top_dia_mm"] / 2.0) + frac_pole * ((pole_spec["bot_dia_mm"] - pole_spec["top_dia_mm"]) / 2.0)
@@ -1024,10 +1049,17 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     )
     if station_type == "bet_kiosk":
         pole_to_footing_edge_mm = None
-    elif fnd_key_resolved == "MTD-5":
+    elif fnd_spec_resolved.get("is_double"):
+        fnd_eff_l = fnd_spec_resolved.get("body_l_mm") or fnd_spec_resolved["length_mm"]
+        fnd_eff_w = fnd_spec_resolved.get("body_w_mm") or fnd_spec_resolved["width_mm"]
+        # Cột đôi ghép (DZTA-36/36A/46C/46D) khoảng cách tim 500-600mm; trạm 2 cột hình II dùng 2 móng đơn riêng
+        eff_sp_mm = (
+            600.0 if fnd_key_resolved in ("MTDB-2A", "MTDB-3A") else
+            (500.0 if fnd_key_resolved in ("MTD-1", "MTD-2") else pole_spacing_m * 1000.0)
+        ) if station_type in ("treo_cot_doi_ngang_16m", "treo_cot_doi_doc") else pole_spacing_m * 1000.0
         pole_to_footing_edge_mm = round(min(
-            (fnd_spec_resolved["length_mm"] - (pole_spacing_m * 1000.0 + pole_spec["bot_dia_mm"])) / 2.0,
-            (fnd_spec_resolved["width_mm"] - pole_spec["bot_dia_mm"]) / 2.0,
+            (fnd_eff_l - (eff_sp_mm + pole_spec["bot_dia_mm"])) / 2.0,
+            (fnd_eff_w - pole_spec["bot_dia_mm"]) / 2.0,
         ))
     else:
         pole_to_footing_edge_mm = round(min(
@@ -1151,6 +1183,18 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "level": "warn",
             "code": "LONG_APPROACH_SPAN",
             "msg": f"Khoảng vượt từ trụ gần nhất đến TBA là {approach_span_m:g}m (> 75m) chưa bố trí cột trung gian — nên thêm ≥ 1 cột BTLT trung gian để đảm bảo độ võng dây.",
+        })
+    if fnd_spec_resolved.get("missing_ddat_note"):
+        warnings.append({
+            "level": "warn",
+            "code": "FND_MISSING_DDAT",
+            "msg": f"Móng {fnd_spec_resolved['code']}: {fnd_spec_resolved['missing_ddat_note']}",
+        })
+    if fnd_key_resolved != fnd_recommended_key and station_type != "bet_kiosk":
+        warnings.append({
+            "level": "warn",
+            "code": "FND_MANUAL_OVERRIDE",
+            "msg": f"Đang chọn thủ công móng {fnd_spec_resolved['display_code']} (đề xuất mặc định theo cột {pole_spec['code']} là {fnd_recommended_spec['code']}).",
         })
     if not warnings:
         warnings.append({
@@ -1473,19 +1517,24 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     # Ghi nhận riêng trọng lượng thép xà & giá đỡ (trước khi cộng thép tiếp địa) để tính định mức lắp xà TT36
     crossarm_steel_only_kg = total_steel_kg
 
-    # Móng bê tông (theo dõi chi tiết đào đất, bê tông lót, bê tông móng, cốt thép cho định mức TT38/2026)
+    # Móng bê tông (theo dõi chi tiết đào đất, bê tông lót M100, bê tông móng M150, chèn M200, cốt thép, ván khuôn cho TT38/2026)
     exc_fnd_m3 = 0.0
     bt_lot_m3 = 0.0
-    bt_main_m3 = 0.0
+    bt_mong_m3 = 0.0
+    bt_chen_m3 = 0.0
     rebar_fnd_kg = 0.0
+    formwork_fnd_m2 = 0.0
+    fnd_qty_main = 0
     if station_type == "bet_kiosk":
-        fnd = FOUNDATION_CATALOG["BE-TRAM-KIOSK"]
+        fnd = fnd_spec_resolved
         vol = fnd["bt_mong_m3"] + fnd["bt_lot_m3"]
         total_concrete_m3 += vol
         exc_fnd_m3 += fnd["excavation_m3"]
         bt_lot_m3 += fnd["bt_lot_m3"]
-        bt_main_m3 += fnd["bt_mong_m3"]
+        bt_mong_m3 += fnd["bt_mong_m3"]
         rebar_fnd_kg += fnd["rebar_kg"]
+        formwork_fnd_m2 += float(fnd.get("formwork_m2", 0.0))
+        fnd_qty_main = 1
         add_civil("civil_fnd_kiosk", fnd["name"], fnd["code"], "m3", vol, UNIT_PRICES_VND["concrete_m150_m3"] * 1.45,
                   note=f"BT móng {fnd['bt_mong_m3']}m³, lót {fnd['bt_lot_m3']}m³, cốt thép {fnd['rebar_kg']}kg")
     else:
@@ -1495,37 +1544,65 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             total_concrete_m3 += vol_tc
             exc_fnd_m3 += fnd_tc["excavation_m3"]
             bt_lot_m3 += fnd_tc["bt_lot_m3"]
-            bt_main_m3 += fnd_tc["bt_mong_m3"]
+            bt_mong_m3 += fnd_tc["bt_mong_m3"]
             add_civil("civil_fnd_tc", fnd_tc["name"], fnd_tc["code"], "Móng", 1, excel_round(vol_tc * UNIT_PRICES_VND["concrete_m150_m3"] + 450_000),
                       note=f"Bản vẽ mẫu TBA-129: KT {fnd_tc['length_mm']}×{fnd_tc['width_mm']}×{fnd_tc['depth_mm']}mm, BT M150 đá 2x4 = {vol_tc:.2f}m³, {fnd_tc.get('bolt_qty', 2)}×{fnd_tc.get('bolt_spec', 'M18x300')}")
         extra_poles = approach_intermediate_poles if has_approach_span else 0
         if pole_count + extra_poles > 0:
-            fnd_key = fnd_key_resolved if pole_count > 0 else "MT-5"
-            fnd = FOUNDATION_CATALOG[fnd_key]
-            fnd_qty = (1 if (pole_count > 0 and fnd_key == "MTD-5") else pole_count)
-            vol = (fnd["bt_mong_m3"] + fnd["bt_lot_m3"] + fnd["bt_chen_m3"]) * fnd_qty
-            total_concrete_m3 += vol
-            exc_fnd_m3 += fnd["excavation_m3"] * fnd_qty
-            bt_lot_m3 += fnd["bt_lot_m3"] * fnd_qty
-            bt_main_m3 += (fnd["bt_mong_m3"] + fnd["bt_chen_m3"]) * fnd_qty
-            rebar_fnd_kg += fnd["rebar_kg"] * fnd_qty
+            fnd = fnd_spec_resolved
+            fnd_qty = (1 if (pole_count > 0 and fnd.get("is_double")) else pole_count)
+            fnd_qty_main = fnd_qty
             if fnd_qty > 0:
-                anchor_bolt_extra = 2_400_000 if fnd_key == "MONG-COT-SAT" else 0
-                fnd_unit_cost = fnd["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"] + fnd["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"] + fnd["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"] + anchor_bolt_extra
-                fnd_note = f"Tổng BT: {vol:.2f} m³" + (f" | {fnd['bolt_spec']}" if fnd.get("bolt_spec") else "")
-                add_civil("civil_fnd_pole", f"{fnd['name']} (BT M150 + lót M100 + thép {fnd['rebar_kg']}kg)", fnd["code"], "Móng", fnd_qty, fnd_unit_cost,
-                          note=fnd_note)
+                vol = (fnd["bt_mong_m3"] + fnd["bt_lot_m3"] + fnd["bt_chen_m3"]) * fnd_qty
+                total_concrete_m3 += vol
+                exc_fnd_m3 += fnd["excavation_m3"] * fnd_qty
+                bt_lot_m3 += fnd["bt_lot_m3"] * fnd_qty
+                bt_mong_m3 += fnd["bt_mong_m3"] * fnd_qty
+                bt_chen_m3 += fnd["bt_chen_m3"] * fnd_qty
+                rebar_fnd_kg += fnd["rebar_kg"] * fnd_qty
+                formwork_fnd_m2 += float(fnd.get("formwork_m2", 0.0)) * fnd_qty
+                anchor_bolt_extra = 2_400_000 if fnd_key_resolved == "MONG-COT-SAT" else 0
+                fnd_unit_cost = (
+                    fnd["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"]
+                    + fnd["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"]
+                    + fnd["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"]
+                    + anchor_bolt_extra
+                )
+                fnd_note = (
+                    f"KT {fnd['length_mm']/1000:g}×{fnd['width_mm']/1000:g}×{fnd['depth_mm']/1000:g}m | "
+                    f"Lót M100: {fnd['bt_lot_m3']:g}, Móng M150: {fnd['bt_mong_m3']:g}, Chèn M200: {fnd['bt_chen_m3']:g} m³ | "
+                    f"Thép: {fnd['rebar_kg']:g}kg, VK: {fnd.get('formwork_m2', 0):g}m²"
+                    + (f" | {fnd['bolt_spec']}" if fnd.get("bolt_spec") else "")
+                )
+                add_civil(
+                    "civil_fnd_pole",
+                    f"{fnd['name']} [{fnd['display_code']}] (Lót M100 + Móng M150 + Chèn M200 + Thép {fnd['rebar_kg']:g}kg)",
+                    fnd["display_code"], "Móng", fnd_qty, fnd_unit_cost,
+                    note=fnd_note,
+                )
             if extra_poles > 0:
-                fnd_i = FOUNDATION_CATALOG["MT-5"]
+                inter_fnd_key = recommend_foundation_type("treo_1cot", pole_spec["length_m"])
+                fnd_i = resolve_foundation_spec(inter_fnd_key, pole_spec["length_m"], fnd_method)
                 vol_i = (fnd_i["bt_mong_m3"] + fnd_i["bt_lot_m3"] + fnd_i["bt_chen_m3"]) * extra_poles
                 total_concrete_m3 += vol_i
                 exc_fnd_m3 += fnd_i["excavation_m3"] * extra_poles
                 bt_lot_m3 += fnd_i["bt_lot_m3"] * extra_poles
-                bt_main_m3 += (fnd_i["bt_mong_m3"] + fnd_i["bt_chen_m3"]) * extra_poles
+                bt_mong_m3 += fnd_i["bt_mong_m3"] * extra_poles
+                bt_chen_m3 += fnd_i["bt_chen_m3"] * extra_poles
                 rebar_fnd_kg += fnd_i["rebar_kg"] * extra_poles
-                fnd_i_cost = fnd_i["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"] + fnd_i["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"] + fnd_i["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"]
-                add_civil("civil_approach_fnd", f"Móng cột trung gian nhánh rẽ MT-5 ({extra_poles} móng)", "MT-5", "Móng", extra_poles, fnd_i_cost,
-                          note=f"Tổng BT: {vol_i:.2f} m³")
+                formwork_fnd_m2 += float(fnd_i.get("formwork_m2", 0.0)) * extra_poles
+                fnd_i_cost = (
+                    fnd_i["bt_mong_m3"] * UNIT_PRICES_VND["concrete_m150_m3"]
+                    + fnd_i["bt_lot_m3"] * UNIT_PRICES_VND["concrete_m100_m3"]
+                    + fnd_i["rebar_kg"] * UNIT_PRICES_VND["rebar_kg"]
+                )
+                add_civil(
+                    "civil_approach_fnd",
+                    f"Móng cột trung gian nhánh rẽ {fnd_i['display_code']} ({extra_poles} móng)",
+                    fnd_i["display_code"], "Móng", extra_poles, fnd_i_cost,
+                    note=f"Tổng BT: {vol_i:.3f} m³ | VK: {fnd_i.get('formwork_m2', 0) * extra_poles:g} m²",
+                )
+    bt_main_m3 = bt_mong_m3  # Alias tường minh (đã tách riêng bt_chen_m3 sang AF.11213)
 
     # Tiếp địa ngầm (đồng bộ trực tiếp khối lượng từ catalog mẫu TBA-120..122A hoặc công thức mã cũ)
     g_spec = GROUNDING_CATALOG.get(grounding_type, GROUNDING_CATALOG["SHARED"])
@@ -1565,9 +1642,72 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
 
     elec_by_id = {x["id"]: x for x in bom_electrical}
     civil_by_id = {x["id"]: x for x in bom_civil}
-    # Sử dụng outgoing_feeders đã chuẩn hóa ở bước 3 (dùng cho định mức thí nghiệm & nhân công)
-    haul_km_xd = float(params.get("haul_distance_km", 15.0))
-    haul_km_tb = float(params.get("haul_distance_tb_km", max(20.0, haul_km_xd)))
+    # Tham số vận chuyển chỉnh được (mặc định 60 km theo sheet VC-BD Kon Plong)
+    def _tfloat(k: str, min_v: float = 0.0) -> float:
+        raw = params.get(k)
+        if raw is None or str(raw).strip() == "":
+            return float(TRANSPORT_DEFAULTS[k])
+        try:
+            return max(min_v, float(raw))
+        except (TypeError, ValueError):
+            return float(TRANSPORT_DEFAULTS[k])
+
+    haul_km_xd = _tfloat("haul_distance_km", 0.0)
+    haul_km_tb = (
+        _tfloat("haul_distance_tb_km", 0.0)
+        if (params.get("haul_distance_tb_km") is not None and str(params.get("haul_distance_tb_km")).strip() != "")
+        else haul_km_xd
+    )
+    vc_origin = str(params.get("vc_origin") or TRANSPORT_DEFAULTS["vc_origin"]).strip()
+    vc_destination = str(params.get("vc_destination") or params.get("location") or "Hiện trường công trình").strip()
+    vc_road_type = str(params.get("vc_road_type") or TRANSPORT_DEFAULTS["vc_road_type"]).strip()
+    vc_road_coeff = _tfloat("vc_road_coeff", 0.1)
+    vc_underload_coeff = _tfloat("vc_underload_coeff", 0.1)
+    vc_pole_rate_km = _tfloat("vc_pole_rate_km", 0.0)
+    vc_pole_load_rate = _tfloat("vc_pole_load_rate", 0.0)
+    vc_wire_rate_km = _tfloat("vc_wire_rate_km", 0.0)
+    vc_wire_load_rate = _tfloat("vc_wire_load_rate", 0.0)
+    vc_conc_density = _tfloat("vc_conc_density", 0.1)
+    vc_conc_rate_km = _tfloat("vc_conc_rate_km", 0.0)
+    vc_conc_load_rate = _tfloat("vc_conc_load_rate", 0.0)
+    vc_mba_rate_km = _tfloat("vc_mba_rate_km", 0.0)
+    vc_mba_load_rate = _tfloat("vc_mba_load_rate", 0.0)
+    vc_tb_aux_rate_km = _tfloat("vc_tb_aux_rate_km", 0.0)
+    vc_tb_aux_load_rate = _tfloat("vc_tb_aux_load_rate", 0.0)
+
+    # Sheet VCtmk (thép mạ kẽm đến chân hiện trường)
+    vctmk_km = (
+        _tfloat("vctmk_distance_km", 0.0)
+        if (params.get("vctmk_distance_km") is not None and str(params.get("vctmk_distance_km")).strip() != "")
+        else haul_km_xd
+    )
+    vctmk_road_type = str(params.get("vctmk_road_type") or vc_road_type).strip()
+    vctmk_rate_4970 = _tfloat("vctmk_rate_4970", 0.0)
+    vctmk_coeff = _tfloat("vctmk_coeff", 0.1)
+    vctmk_load_fee = _tfloat("vctmk_load_fee", 0.0)
+
+    # Sheet VCTC (vận chuyển thủ công)
+    vctc_distance_m = _tfloat("vctc_distance_m", 0.0)
+    vctc_load_rate = _tfloat("vctc_load_rate", 0.0)
+    vctc_haul_rate_km = _tfloat("vctc_haul_rate_km", 0.0)
+    vctc_loss_pct = _tfloat("vctc_loss_pct", 0.0)
+
+    # Vận chuyển đất đào thừa (AB.41433 ≤1000m + AB.42133 tiếp ≤5km)
+    vc_soil_distance_km = _tfloat("vc_soil_distance_km", 0.0)
+    vc_soil_rate_1km = _tfloat("vc_soil_rate_1km", 0.0)
+    vc_soil_rate_extra_km = _tfloat("vc_soil_rate_extra_km", 0.0)
+
+    # Di chuyển Hotline (sheet VC hotline: xe gàu 0,22 / xe chở người 0,155 lít/km)
+    hotline_distance_km = (
+        _tfloat("hotline_distance_km", 0.0)
+        if (params.get("hotline_distance_km") is not None and str(params.get("hotline_distance_km")).strip() != "")
+        else haul_km_xd
+    )
+    hotline_trips = max(1, min(10, int(round(_tfloat("hotline_trips", 1.0)))))
+    hotline_bucket_diesel = _tfloat("hotline_bucket_diesel_l_km", 0.0)
+    hotline_crew_diesel = _tfloat("hotline_crew_diesel_l_km", 0.0)
+    hotline_diesel_price = _tfloat("hotline_diesel_price", 0.0)
+    hotline_toll_fee = _tfloat("hotline_toll_fee", 0.0)
 
     install_tasks: List[Dict[str, Any]] = []
 
@@ -1624,12 +1764,20 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "link_mult": link_mult,
         })
 
-    # --- PHẦN I: TT38/2026 (Xây dựng móng cột, móng TC, đào/đắp đất & rãnh tiếp địa) ---
-    add_install_task("XD_DAO_MONG", exc_fnd_m3)
+    # --- PHẦN I: TT38/2026 (Xây dựng móng cột, móng TC, đào/đắp đất, BT lót/móng/chèn, thép, ván khuôn & rãnh tiếp địa) ---
+    dao_norm_key = "XD_DAO_MONG_TC" if (fnd_method == "TC" and "XD_DAO_MONG_TC" in active_install) else "XD_DAO_MONG"
+    add_install_task(dao_norm_key, exc_fnd_m3)
     add_install_task("XD_BT_LOT", bt_lot_m3)
-    add_install_task("XD_BT_MONG", bt_main_m3)
+    add_install_task("XD_BT_MONG", bt_mong_m3)
+    if bt_chen_m3 > 0 and "XD_BT_CHEN" in active_install:
+        add_install_task("XD_BT_CHEN", bt_chen_m3)
     add_install_task("XD_COT_THEP", rebar_fnd_kg)
-    dap_dat_m3 = max(0.0, exc_fnd_m3 - (bt_lot_m3 + bt_main_m3)) + (g_spec["excavation_m3"] if grounding_type != "SHARED" else 0.0)
+    if formwork_fnd_m2 > 0 and "XD_VAN_KHUON" in active_install:
+        add_install_task("XD_VAN_KHUON", formwork_fnd_m2)
+    gnd_exc_m3 = g_spec["excavation_m3"] if grounding_type != "SHARED" else 0.0
+    total_conc_displaced_m3 = bt_lot_m3 + bt_mong_m3 + bt_chen_m3
+    dap_dat_m3 = excel_round(max(0.0, exc_fnd_m3 - total_conc_displaced_m3) + gnd_exc_m3, 3)
+    excess_soil_m3 = excel_round(max(0.0, (exc_fnd_m3 + gnd_exc_m3) - dap_dat_m3), 3)
     add_install_task("XD_DAP_DAT", dap_dat_m3)
     if grounding_type != "SHARED":
         add_install_task("XD_RANH_TD", g_spec["excavation_m3"])
@@ -1713,58 +1861,368 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     if "elec_fco" in elec_by_id:
         add_install_task("TB_TN_FCO", round(elec_by_id["elec_fco"]["qty"] / 3.0, 2), link_source="msld", link_ref="elec_fco", link_mult=1.0 / 3.0)
 
-    # --- BẢNG CƯỚC VẬN CHUYỂN VTTB (CHUẨN TT38 / EVNCPC) ---
+    # --- BẢNG CƯỚC VẬN CHUYỂN VTTB (VC-BD · VCtmk · BT 3 mác · Đất thừa · VCTC · Hotline) ---
     transport_items: List[Dict[str, Any]] = []
+    vc_mult_total = excel_round(vc_road_coeff * vc_underload_coeff, 4)
 
-    def add_vc(vc_id: str, group: str, name: str, vehicle: str, tons: float, km: float, rate_km: float, load_unload: float, link_kind: str = "input"):
+    def add_vc(
+        vc_id: str,
+        group: str,
+        name: str,
+        vehicle: str,
+        tons: float,
+        km: float,
+        rate_km: float,
+        load_unload: float,
+        link_kind: str = "input",
+        norm_code: str = "",
+        load_code: str = "",
+        coeff: float = 1.0,
+        unit: str = "Tấn",
+        sub_section: str = "VC-BD",
+        note: str = "",
+    ):
         if tons <= 0:
             return
         t_r = excel_round(float(tons), 3)
-        km_r = excel_round(float(km), 1)
+        km_r = excel_round(float(km), 2)
         rk = excel_round(rate_km)
         lu = excel_round(load_unload)
-        tot = excel_round(t_r * km_r * rk + t_r * lu)
+        cf = excel_round(float(coeff), 4)
+        tot = excel_round(t_r * km_r * rk * cf + t_r * lu)
         transport_items.append({
             "id": vc_id,
-            "group": group,  # XD | TB
+            "group": group,  # XD | TB | HOTLINE
+            "sub_section": sub_section,
+            "norm_code": norm_code,
+            "load_code": load_code,
             "name": name,
             "vehicle": vehicle,
+            "unit": unit,
             "tons": t_r,
             "km": km_r,
+            "coeff": cf,
             "rate_km": rk,
             "load_unload": lu,
             "total": tot,
             "link_kind": link_kind,
+            "note": note,
         })
 
+    # 1) VC-BD: Vận chuyển đường dài cơ giới (mã AM.33011-16, AM.23111-16, AM.23211-16 + bốc dỡ D1.3031/32..51/52)
+    vc_code_pole = resolve_vc_bd_code("pole", haul_km_xd)
+    vc_code_steel = resolve_vc_bd_code("steel", vctmk_km)
+    vc_code_wire = resolve_vc_bd_code("wire", haul_km_xd)
+    vc_code_tb = resolve_vc_bd_code("steel", haul_km_tb)
+
     total_pole_vc_cnt = pole_count + (approach_intermediate_poles if has_approach_span else 0)
-    if total_pole_vc_cnt > 0:
+    pole_vc_tons = excel_round(total_pole_vc_cnt * pole_spec["mass_kg"] / 1000.0, 3) if total_pole_vc_cnt > 0 else 0.0
+    if pole_vc_tons > 0:
         vc_pole_lbl = (
             f"Vận chuyển cột thép hình {pole_spec['code']} ({pole_count} cột, {pole_spec['mass_kg']:g} kg/cột)"
             if station_type == "treo_cot_sat"
-            else f"Vận chuyển cột {pole_spec['code']} ({total_pole_vc_cnt} cột)"
+            else f"Vận chuyển cột BTLT {pole_spec['code']} ({total_pole_vc_cnt} cột)"
         )
-        add_vc("VC_COT", "XD", vc_pole_lbl, "Xe rơ-moóc chuyên dùng + cẩu",
-               total_pole_vc_cnt * pole_spec["mass_kg"] / 1000.0, haul_km_xd, 3_800, 185_000, link_kind="pole_tons")
-    if total_steel_kg > 0:
-        add_vc("VC_XA_TD", "XD", "Vận chuyển kết cấu xà thép mạ kẽm & vật liệu tiếp địa", "Ô tô tải thùng 5–7 tấn",
-               total_steel_kg / 1000.0, haul_km_xd, 2_650, 145_000, link_kind="steel_tons")
-    if total_concrete_m3 > 0:
-        add_vc("VC_VL_MONG", "XD", "Vận chuyển vật liệu đúc móng (cát, đá, xi măng, thép móng)", "Ô tô tự đổ 7–10 tấn",
-               total_concrete_m3 * 2.35 + rebar_fnd_kg / 1000.0, haul_km_xd, 2_350, 110_000)
-    app_wire_tons = (approach_wire_total_m * approach_wire_spec["mass_kg_m"] / 1000.0) if has_approach_span else 0.0
-    add_vc("VC_VLD", "XD", "Vận chuyển cáp lực, dây bọc/trần trung áp, sứ, chuỗi néo & phụ kiện", "Ô tô tải 3,5–5 tấn",
-           max(0.25, hv_cable_len * 0.002 + lv_cable_len * lv_total_cores * 0.0024 + app_wire_tons + (0.04 if has_approach_span else 0.0) + 0.18), haul_km_xd, 2_800, 150_000)
+        add_vc(
+            "VC_COT", "XD", vc_pole_lbl, "Xe rơ-moóc chuyên dùng + cẩu",
+            pole_vc_tons, haul_km_xd, vc_pole_rate_km, vc_pole_load_rate,
+            link_kind="pole_tons",
+            norm_code=vc_code_pole["haul_code"],
+            load_code=vc_code_pole["load_code"],
+            coeff=vc_mult_total,
+            sub_section="VC-BD",
+            note=f"Mốc {vc_code_pole['bracket']} | Đường loại {vc_road_type} (HS {vc_road_coeff:g} × non tải {vc_underload_coeff:g})",
+        )
 
-    mba_vc_tons = (mba["mass_kg"] / 1000.0) + (1.20 if station_type == "bet_kiosk" else 0.0)
-    add_vc("VC_MBA", "TB", f"Vận chuyển Máy biến áp {mba_kva}kVA" + (" + vỏ trạm Kiosk" if station_type == "bet_kiosk" else ""),
-           "Xe tải gắn cẩu tự hành 5–10 tấn", mba_vc_tons, haul_km_tb, 12_500, 850_000)
-    tb_aux_tons = 0.35 + (0.45 if mba_kva >= 630 else 0.0) + (0.95 if station_type == "bet_kiosk" else 0.0)
-    add_vc("VC_TB_PHU", "TB", "Vận chuyển Tủ hạ thế, FCO, CSV, TI & công tơ đo đếm", "Ô tô tải 3,5 tấn",
-           tb_aux_tons, haul_km_tb, 8_500, 480_000)
+    # 2) VCtmk: Giá cấu kiện thép mạ kẽm đến chân hiện trường = phí bốc dỡ + cự ly × đơn giá 4970 BCT × hệ số
+    steel_vc_tons = excel_round(total_steel_kg / 1000.0, 3) if total_steel_kg > 0 else 0.0
+    vctmk_unit_htxl = excel_round(vctmk_load_fee + vctmk_km * vctmk_rate_4970 * vctmk_coeff)
+    vctmk_total = excel_round(steel_vc_tons * vctmk_unit_htxl) if steel_vc_tons > 0 else 0
+    if steel_vc_tons > 0:
+        transport_items.append({
+            "id": "VC_XA_TD",
+            "group": "XD",
+            "sub_section": "VCtmk",
+            "norm_code": vc_code_steel["haul_code"],
+            "load_code": vc_code_steel["load_code"],
+            "name": "Cấu kiện thép mạ kẽm & tiếp địa đến HTXL (sheet VCtmk — bậc hàng 4970 BCT)",
+            "vehicle": f"Ô tô tải thùng (Đường loại {vctmk_road_type})",
+            "unit": "Tấn",
+            "tons": steel_vc_tons,
+            "km": excel_round(vctmk_km, 2),
+            "coeff": excel_round(vctmk_coeff, 4),
+            "rate_km": excel_round(vctmk_rate_4970),
+            "load_unload": excel_round(vctmk_load_fee),
+            "unit_htxl": vctmk_unit_htxl,
+            "total": vctmk_total,
+            "link_kind": "steel_tons",
+            "note": f"Giá đến HTXL = {excel_round(vctmk_load_fee):,} + {vctmk_km:g} × {excel_round(vctmk_rate_4970):,} × {vctmk_coeff:g} = {vctmk_unit_htxl:,} đ/tấn",
+        })
+
+    # 3) Vận chuyển bê tông 3 loại mác theo khối lượng móng (vcbtl-100-4x6, vcbtm-150-2x4, vcbtm-200-1x2) + cốt thép móng
+    if bt_lot_m3 > 0:
+        add_vc(
+            "VC_BT_LOT", "XD",
+            f"Vận chuyển VL bê tông lót M100 đá 4×6 ({bt_lot_m3:.3f} m³ × {vc_conc_density:g} T/m³)",
+            "Ô tô tự đổ 7–10 tấn",
+            bt_lot_m3 * vc_conc_density, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
+            link_kind="bt_lot_tons", norm_code="vcbtl-100-4x6", load_code="D1.3041/42",
+            coeff=vc_mult_total, sub_section="VC-BT",
+            note=f"BT lót M100 = {bt_lot_m3:.3f} m³",
+        )
+    if bt_mong_m3 > 0:
+        add_vc(
+            "VC_BT_MONG", "XD",
+            f"Vận chuyển VL bê tông móng M150 đá 2×4 ({bt_mong_m3:.3f} m³ × {vc_conc_density:g} T/m³)",
+            "Ô tô tự đổ 7–10 tấn",
+            bt_mong_m3 * vc_conc_density, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
+            link_kind="bt_mong_tons", norm_code="vcbtm-150-2x4", load_code="D1.3041/42",
+            coeff=vc_mult_total, sub_section="VC-BT",
+            note=f"BT móng M150 = {bt_mong_m3:.3f} m³",
+        )
+    if bt_chen_m3 > 0:
+        add_vc(
+            "VC_BT_CHEN", "XD",
+            f"Vận chuyển VL bê tông chèn M200 đá 1×2 ({bt_chen_m3:.3f} m³ × {vc_conc_density:g} T/m³)",
+            "Ô tô tự đổ 7–10 tấn",
+            bt_chen_m3 * vc_conc_density, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
+            link_kind="bt_chen_tons", norm_code="vcbtm-200-1x2", load_code="D1.3041/42",
+            coeff=vc_mult_total, sub_section="VC-BT",
+            note=f"BT chèn M200 = {bt_chen_m3:.3f} m³",
+        )
+    if rebar_fnd_kg > 0:
+        add_vc(
+            "VC_THEP_MONG", "XD",
+            f"Vận chuyển cốt thép móng ({rebar_fnd_kg:g} kg)",
+            "Ô tô tải thùng 5–7 tấn",
+            rebar_fnd_kg / 1000.0, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
+            link_kind="rebar_tons", norm_code=vc_code_steel["haul_code"], load_code="D1.3041/42",
+            coeff=vc_mult_total, sub_section="VC-BT",
+        )
+
+    # Dây dẫn, cáp lực & phụ kiện điện
+    app_wire_tons = (approach_wire_total_m * approach_wire_spec["mass_kg_m"] / 1000.0) if has_approach_span else 0.0
+    wire_vc_tons = excel_round(max(0.25, hv_cable_len * 0.002 + lv_cable_len * lv_total_cores * 0.0024 + app_wire_tons + (0.04 if has_approach_span else 0.0) + 0.18), 3)
+    add_vc(
+        "VC_VLD", "XD", "Vận chuyển cáp lực, dây bọc/trần trung áp, sứ, chuỗi néo & phụ kiện", "Ô tô tải 3,5–5 tấn",
+        wire_vc_tons, haul_km_xd, vc_wire_rate_km, vc_wire_load_rate,
+        norm_code=vc_code_wire["haul_code"], load_code=vc_code_wire["load_code"],
+        coeff=vc_mult_total, sub_section="VC-BD",
+        note=f"Mốc {vc_code_wire['bracket']}",
+    )
+
+    # 4) Vận chuyển đất đào thừa (AB.41433 ≤1000m + AB.42133 tiếp ≤5km, KL = đào − đắp)
+    soil_1km_total = excel_round(excess_soil_m3 * vc_soil_rate_1km) if (excess_soil_m3 > 0 and vc_soil_distance_km > 0) else 0
+    soil_extra_km = excel_round(max(0.0, vc_soil_distance_km - 1.0), 2)
+    soil_extra_total = excel_round(excess_soil_m3 * soil_extra_km * vc_soil_rate_extra_km) if (excess_soil_m3 > 0 and soil_extra_km > 0) else 0
+    if excess_soil_m3 > 0 and vc_soil_distance_km > 0:
+        transport_items.append({
+            "id": "VC_DAT_THUA_1KM",
+            "group": "XD",
+            "sub_section": "VC-DAT",
+            "norm_code": "AB.41433",
+            "load_code": "",
+            "name": f"Vận chuyển đất đào thừa bằng ô tô 10T phạm vi ≤1000m (KL = đào − đắp = {excess_soil_m3:.3f} m³)",
+            "vehicle": "Ô tô tự đổ 10T",
+            "unit": "m³",
+            "tons": excess_soil_m3,
+            "km": min(1.0, excel_round(vc_soil_distance_km, 2)),
+            "coeff": 1.0,
+            "rate_km": 0,
+            "load_unload": excel_round(vc_soil_rate_1km),
+            "total": soil_1km_total,
+            "link_kind": "excess_soil_m3",
+            "note": "Đơn giá AB.41433 chưa có trong bản chắt lọc — nhập tay (đ/m³)" if vc_soil_rate_1km == 0 else "Đã áp đơn giá nhập tay",
+        })
+        if soil_extra_km > 0:
+            transport_items.append({
+                "id": "VC_DAT_THUA_TIEP",
+                "group": "XD",
+                "sub_section": "VC-DAT",
+                "norm_code": "AB.42133",
+                "load_code": "",
+                "name": f"Vận chuyển đất đào thừa tiếp cự ly ≤5km (+{soil_extra_km:g} km, ô tô 10T)",
+                "vehicle": "Ô tô tự đổ 10T",
+                "unit": "m³",
+                "tons": excess_soil_m3,
+                "km": soil_extra_km,
+                "coeff": 1.0,
+                "rate_km": excel_round(vc_soil_rate_extra_km),
+                "load_unload": 0,
+                "total": soil_extra_total,
+                "link_kind": "excess_soil_m3",
+                "note": ("Cự ly tiếp vượt 5km cần kiểm tra mã bổ sung | " if soil_extra_km > 5.0 else "") + ("Đơn giá AB.42133 chưa có trong bản chắt lọc — nhập tay (đ/m³·km)" if vc_soil_rate_extra_km == 0 else "Đã áp đơn giá nhập tay"),
+            })
+
+    # 5) VCTC: Vận chuyển thủ công (12 nhóm vật liệu, mốc ≤100/≤300/≤500/>500 m, hao hụt & NC bốc dỡ + NC VCTC đ/km)
+    vctc_meta = resolve_vctc_bracket(vctc_distance_m)
+    vctc_loss_factor = excel_round(1.0 + vctc_loss_pct / 100.0, 4)
+    vctc_tons_map = {
+        "vctc_cat_dat": 0.0,
+        "vctc_da_soi": 0.0,
+        "vctc_xi_mang": 0.0,
+        "vctc_cop_pha": 0.0,
+        "vctc_cot_thep": excel_round(rebar_fnd_kg / 1000.0, 3),
+        "vctc_bulong_td": excel_round(grounding_steel_kg / 1000.0, 3),
+        "vctc_bt_duc_san": 0.0,
+        "vctc_cot_bt": pole_vc_tons,
+        "vctc_day_cap": excel_round(max(0.0, hv_cable_len * 0.002 + lv_cable_len * lv_total_cores * 0.0024 + app_wire_tons), 3),
+        "vctc_phu_kien": 0.10,
+        "vctc_cach_dien": 0.08 + (0.04 if has_approach_span else 0.0),
+        "vctc_sat_thep_go": excel_round(crossarm_steel_only_kg / 1000.0, 3),
+    }
+    vctc_items: List[Dict[str, Any]] = []
+    vctc_total_tons = 0.0
+    for grp_def in VCTC_ITEM_GROUPS:
+        gid = grp_def["id"]
+        t_val = excel_round(float(vctc_tons_map.get(gid, 0.0)), 3)
+        vctc_total_tons += t_val
+        t_eff = excel_round(t_val * vctc_loss_factor, 3)
+        row_tot = (
+            excel_round(t_eff * (vctc_load_rate + (vctc_distance_m / 1000.0) * vctc_haul_rate_km))
+            if vctc_meta["active"] and t_eff > 0
+            else 0
+        )
+        vctc_items.append({
+            "id": gid,
+            "code": f"{vctc_meta['code']}",
+            "bracket": vctc_meta["bracket"],
+            "name": grp_def["name"],
+            "unit": grp_def["unit"],
+            "tons": t_val,
+            "tons_with_loss": t_eff,
+            "dist_m": excel_round(vctc_distance_m, 1),
+            "load_rate": excel_round(vctc_load_rate),
+            "haul_rate_km": excel_round(vctc_haul_rate_km),
+            "total": row_tot,
+            "source": grp_def["source"],
+        })
+    vctc_total_tons = excel_round(vctc_total_tons, 3)
+    vctc_total_cost = sum(x["total"] for x in vctc_items) if vctc_meta["active"] else 0
+    if vctc_meta["active"]:
+        transport_items.append({
+            "id": "VC_THU_CONG",
+            "group": "XD",
+            "sub_section": "VCTC",
+            "norm_code": vctc_meta["code"],
+            "load_code": "NC-VCTC",
+            "name": f"Vận chuyển thủ công 12 nhóm VTTB — mốc {vctc_meta['bracket']} ({vctc_distance_m:g} m, hao hụt {vctc_loss_pct:g}%)",
+            "vehicle": "Thủ công / phương tiện thô sơ",
+            "unit": "Tấn",
+            "tons": excel_round(vctc_total_tons * vctc_loss_factor, 3),
+            "km": excel_round(vctc_distance_m / 1000.0, 3),
+            "coeff": 1.0,
+            "rate_km": excel_round(vctc_haul_rate_km),
+            "load_unload": excel_round(vctc_load_rate),
+            "total": vctc_total_cost,
+            "link_kind": "vctc_sum",
+            "note": "Đơn giá NC bốc dỡ / NC VCTC chưa có trong bản chắt lọc — nhập tay" if (vctc_load_rate == 0 and vctc_haul_rate_km == 0) else f"Đã tính theo mốc {vctc_meta['bracket']}",
+        })
+
+    # 6) Phần Thiết bị (TB): MBA + Tủ hạ thế/FCO/CSV/TI
+    mba_vc_tons = excel_round((mba["mass_kg"] / 1000.0) + (1.20 if station_type == "bet_kiosk" else 0.0), 3)
+    add_vc(
+        "VC_MBA", "TB", f"Vận chuyển Máy biến áp {mba_kva}kVA" + (" + vỏ trạm Kiosk" if station_type == "bet_kiosk" else ""),
+        "Xe tải gắn cẩu tự hành 5–10 tấn", mba_vc_tons, haul_km_tb, vc_mba_rate_km, vc_mba_load_rate,
+        norm_code=vc_code_tb["haul_code"], load_code=vc_code_tb["load_code"],
+        coeff=vc_mult_total, sub_section="VC-BD",
+        note=f"Mốc {vc_code_tb['bracket']}",
+    )
+    tb_aux_tons = excel_round(0.35 + (0.45 if mba_kva >= 630 else 0.0) + (0.95 if station_type == "bet_kiosk" else 0.0), 3)
+    add_vc(
+        "VC_TB_PHU", "TB", "Vận chuyển Tủ hạ thế, FCO, CSV, TI & công tơ đo đếm", "Ô tô tải 3,5 tấn",
+        tb_aux_tons, haul_km_tb, vc_tb_aux_rate_km, vc_tb_aux_load_rate,
+        norm_code=vc_code_tb["haul_code"], load_code=vc_code_tb["load_code"],
+        coeff=vc_mult_total, sub_section="VC-BD",
+        note=f"Mốc {vc_code_tb['bracket']}",
+    )
+
+    # 7) Di chuyển Hotline (sheet VC hotline — xe gàu 0,22 lít/km + xe chở người 0,155 lít/km)
+    hotline_diesel_liters = excel_round(
+        hotline_distance_km * hotline_trips * (hotline_bucket_diesel + hotline_crew_diesel), 2
+    ) if hotline else 0.0
+    hotline_fuel_cost = excel_round(hotline_diesel_liters * hotline_diesel_price) if hotline else 0
+    hotline_vc_total = excel_round(hotline_fuel_cost + (hotline_toll_fee if hotline else 0.0)) if hotline else 0
+    if hotline:
+        transport_items.append({
+            "id": "VC_HOTLINE",
+            "group": "HOTLINE",
+            "sub_section": "VC-HOTLINE",
+            "norm_code": "VC-HOTLINE",
+            "load_code": "0,22+0,155",
+            "name": f"Di chuyển đội thi công Hotline ({hotline_distance_km:g} km × {hotline_trips} chiều: xe gàu {hotline_bucket_diesel:g} + xe chở người {hotline_crew_diesel:g} lít/km = {hotline_diesel_liters:g} lít)",
+            "vehicle": "Xe gàu cách điện + Xe chở người",
+            "unit": "Lít dầu",
+            "tons": hotline_diesel_liters,
+            "km": excel_round(hotline_distance_km, 2),
+            "coeff": float(hotline_trips),
+            "rate_km": excel_round(hotline_diesel_price),
+            "load_unload": excel_round(hotline_toll_fee),
+            "total": hotline_vc_total,
+            "link_kind": "hotline_vc",
+            "note": "Giá dầu diesel & lệ phí cầu đường chưa có trong bản chắt lọc — nhập tay" if (hotline_diesel_price == 0 and hotline_toll_fee == 0) else f"Dầu: {hotline_fuel_cost:,} đ + Cầu đường: {excel_round(hotline_toll_fee):,} đ",
+        })
 
     vc_xd_total = sum(x["total"] for x in transport_items if x["group"] == "XD")
     vc_tb_total = sum(x["total"] for x in transport_items if x["group"] == "TB")
+    vc_hotline_total = sum(x["total"] for x in transport_items if x["group"] == "HOTLINE")
+
+    transport_cfg = {
+        "haul_distance_km": excel_round(haul_km_xd, 2),
+        "haul_distance_tb_km": excel_round(haul_km_tb, 2),
+        "vc_origin": vc_origin,
+        "vc_destination": vc_destination,
+        "vc_road_type": vc_road_type,
+        "vc_road_coeff": excel_round(vc_road_coeff, 4),
+        "vc_underload_coeff": excel_round(vc_underload_coeff, 4),
+        "vc_pole_rate_km": excel_round(vc_pole_rate_km),
+        "vc_pole_load_rate": excel_round(vc_pole_load_rate),
+        "vc_wire_rate_km": excel_round(vc_wire_rate_km),
+        "vc_wire_load_rate": excel_round(vc_wire_load_rate),
+        "vc_conc_density": excel_round(vc_conc_density, 3),
+        "vc_conc_rate_km": excel_round(vc_conc_rate_km),
+        "vc_conc_load_rate": excel_round(vc_conc_load_rate),
+        "vc_mba_rate_km": excel_round(vc_mba_rate_km),
+        "vc_mba_load_rate": excel_round(vc_mba_load_rate),
+        "vc_tb_aux_rate_km": excel_round(vc_tb_aux_rate_km),
+        "vc_tb_aux_load_rate": excel_round(vc_tb_aux_load_rate),
+        "vctmk_distance_km": excel_round(vctmk_km, 2),
+        "vctmk_road_type": vctmk_road_type,
+        "vctmk_rate_4970": excel_round(vctmk_rate_4970),
+        "vctmk_coeff": excel_round(vctmk_coeff, 4),
+        "vctmk_load_fee": excel_round(vctmk_load_fee),
+        "vctmk_unit_htxl": vctmk_unit_htxl,
+        "vctmk_total": vctmk_total,
+        "vctc_distance_m": excel_round(vctc_distance_m, 1),
+        "vctc_bracket": vctc_meta["bracket"],
+        "vctc_code": vctc_meta["code"],
+        "vctc_load_rate": excel_round(vctc_load_rate),
+        "vctc_haul_rate_km": excel_round(vctc_haul_rate_km),
+        "vctc_loss_pct": excel_round(vctc_loss_pct, 2),
+        "vctc_total_tons": vctc_total_tons,
+        "vctc_total_cost": vctc_total_cost,
+        "vc_soil_distance_km": excel_round(vc_soil_distance_km, 2),
+        "vc_soil_rate_1km": excel_round(vc_soil_rate_1km),
+        "vc_soil_rate_extra_km": excel_round(vc_soil_rate_extra_km),
+        "excess_soil_m3": excess_soil_m3,
+        "soil_total_cost": soil_1km_total + soil_extra_total,
+        "hotline_enabled": hotline,
+        "hotline_distance_km": excel_round(hotline_distance_km, 2),
+        "hotline_trips": hotline_trips,
+        "hotline_bucket_diesel_l_km": excel_round(hotline_bucket_diesel, 4),
+        "hotline_crew_diesel_l_km": excel_round(hotline_crew_diesel, 4),
+        "hotline_diesel_liters": hotline_diesel_liters,
+        "hotline_diesel_price": excel_round(hotline_diesel_price),
+        "hotline_toll_fee": excel_round(hotline_toll_fee),
+        "hotline_vc_total": hotline_vc_total,
+        "codes_active": {
+            "pole": vc_code_pole,
+            "steel": vc_code_steel,
+            "wire": vc_code_wire,
+            "tb": vc_code_tb,
+            "vctc": vctc_meta,
+        },
+    }
 
     def sum_sec(sec: str) -> Tuple[float, float, float]:
         s_vlp = sum(t["total_vlp"] for t in install_tasks if t["section"] == sec)
@@ -1795,7 +2253,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     xd_tt36 = calc_install_block(*sum_sec("TT36"), vc=vc_xd_total)
     xd_tt38 = calc_install_block(*sum_sec("TT38"), vc=0.0)
     xd_tt05 = calc_install_block(*sum_sec("TT05"), vc=0.0)
-    xd_hotline = calc_install_block(*sum_sec("HOTLINE"), vc=0.0)
+    xd_hotline = calc_install_block(*sum_sec("HOTLINE"), vc=vc_hotline_total)
 
     tb_install = calc_install_block(*sum_sec("TB_LD"), vc=vc_tb_total)
     tb_test = calc_install_block(*sum_sec("TB_TN"), vc=0.0)
@@ -1810,7 +2268,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "total_direct": sum(t["total_direct"] for t in install_tasks),
         "total_vc_xd": vc_xd_total,
         "total_vc_tb": vc_tb_total,
-        "total_vc": vc_xd_total + vc_tb_total,
+        "total_vc_hotline": vc_hotline_total,
+        "total_vc": vc_xd_total + vc_tb_total + vc_hotline_total,
     }
 
     nt_xd_total = xd_tt36["nt"] + xd_tt38["nt"] + xd_tt05["nt"] + xd_hotline["nt"]
@@ -2016,6 +2475,15 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         },
         "top_crossarm": top_crossarm,
         "foundation_type": fnd_key_resolved,
+        "foundation_code": fnd_spec_resolved["display_code"],
+        "foundation_is_double": bool(fnd_spec_resolved.get("is_double", False)),
+        "foundation_dims_m": {
+            "l": round((fnd_spec_resolved.get("body_l_mm") or fnd_spec_resolved["length_mm"]) / 1000.0, 3),
+            "w": round((fnd_spec_resolved.get("body_w_mm") or fnd_spec_resolved["width_mm"]) / 1000.0, 3),
+            "h": round(fnd_spec_resolved["depth_mm"] / 1000.0, 3),
+            "pit_l": round(fnd_spec_resolved["length_mm"] / 1000.0, 3),
+            "pit_w": round(fnd_spec_resolved["width_mm"] / 1000.0, 3),
+        },
         "grounding_type": grounding_type,
         "grounding_rods": g_spec["rod_count"],
         "show_existing_tba": bool(params.get("show_existing_tba", False)),
@@ -2133,6 +2601,24 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "moment_mba_danm": round(moment_mba_danm, 1),
             "grounding": grounding_res,
             "foundation_spec": fnd_spec_resolved,
+            "foundation_recommended": {
+                "key": fnd_recommended_key,
+                "code": fnd_recommended_spec["code"],
+                "name": fnd_recommended_spec["name"],
+            },
+            "foundation_auto": fnd_auto,
+            "foundation_method": fnd_method,
+            "foundation_qty": fnd_qty_main,
+            "foundation_volumes": {
+                "exc_fnd_m3": excel_round(exc_fnd_m3, 3),
+                "bt_lot_m3": excel_round(bt_lot_m3, 3),
+                "bt_mong_m3": excel_round(bt_mong_m3, 3),
+                "bt_chen_m3": excel_round(bt_chen_m3, 3),
+                "rebar_fnd_kg": excel_round(rebar_fnd_kg, 2),
+                "formwork_fnd_m2": excel_round(formwork_fnd_m2, 2),
+                "dap_dat_m3": dap_dat_m3,
+                "excess_soil_m3": excess_soil_m3,
+            },
             "clearances": clearances,
             "tc_foundation_spec": FOUNDATION_CATALOG["MONG-TC"],
             "crossarm_items": [
@@ -2188,6 +2674,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "install_tasks": install_tasks,
             "install_summary": install_summary,
             "transport_items": transport_items,
+            "transport_cfg": transport_cfg,
+            "transport_vctc_items": vctc_items,
             "labor_rates": list(active_labor.values()),
             "machine_rates": list(active_machines.values()),
             "norm_meta": norm_meta,
