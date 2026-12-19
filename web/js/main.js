@@ -1678,16 +1678,18 @@ function renderBudgetView(result) {
       const wcat = catalogData?.wage_catalog || {};
       const provs = Array.isArray(wcat.provinces) && wcat.provinces.length
         ? wcat.provinces
-        : [{ id: 'quang_ngai', name: 'Quảng Ngãi', has_published_table: true, default_region: 'III', default_ward: 'Phường Cẩm Thành' }];
+        : [{ id: 'quang_ngai', name: 'Quảng Ngãi', has_published_table: true, default_region: 'III', default_ward: 'Nghĩa Lộ' }];
       const qnWards = wcat.quang_ngai_wards || {};
-      const r3East = qnWards.r3_east || [];
-      const r3West = qnWards.r3_west || [];
-      const r4East = qnWards.r4_east_samples || [];
-      const r4West = qnWards.r4_west_samples || [];
-      const allKnownQnWards = new Set([...r3East, ...r3West, ...r4East, ...r4West]);
+      const col7Wards = qnWards.col7 || [];
+      const col8Wards = qnWards.col8 || [];
+      const col9Wards = qnWards.col9 || [];
+      const col10Wards = qnWards.col10 || [];
+      const allKnownQnWards = new Set([...col7Wards, ...col8Wards, ...col9Wards, ...col10Wards]);
       const curProvId = wc.province_id || 'quang_ngai';
       const curWard = wc.ward || '';
       const curRegion = wc.region || 'III';
+      const curCol = wc.col_number || '';
+      const curCoeff = Number(wc.special_coeff || 1);
       const curYear = wc.year || 2026;
       const isQn = curProvId === 'quang_ngai';
       const isCustomQnWard = isQn && curWard && !allKnownQnWards.has(curWard);
@@ -1696,21 +1698,27 @@ function renderBudgetView(result) {
       const laborRows = Array.isArray(wc.labor_rows) ? wc.labor_rows : [];
       const auditRows = Array.isArray(wc.price_sources_audit) ? wc.price_sources_audit : [];
       const escAttr = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const coeffTxt = curCoeff !== 1 ? ` ×${String(curCoeff).replace('.', ',')}` : '';
       const statusPill = isPublished
-        ? `<span class="wage-pill wage-pill-ok">Đã công bố · CV 4895/SXD-KTVL (01/07/2026)</span>`
+        ? `<span class="wage-pill wage-pill-ok">QĐ 797/QĐ-SXD (31/12/2025) PL II${curCol ? ` · Cột ${escAttr(curCol)}` : ''}${coeffTxt}</span>`
         : (pubSt === 'pending_2027'
-          ? `<span class="wage-pill wage-pill-warn">Chưa có bảng giá công bố 2027 — nhập tay</span>`
+          ? `<span class="wage-pill wage-pill-warn">Năm ${curYear} vượt bảng QĐ 797 — chờ SXD công bố</span>`
           : `<span class="wage-pill wage-pill-warn">Chưa có bảng giá công bố — nhập tay</span>`);
       const overridePill = wc.has_user_overrides
         ? `<span class="wage-pill wage-pill-override">Đã sửa tay ${wc.user_override_count || 1} nhóm NC</span>`
         : '';
+      const coeffPill = curCoeff !== 1
+        ? `<span class="wage-pill wage-pill-override" id="wageCoeffPill">Hệ số mục I: ×${String(curCoeff).replace('.', ',')}</span>`
+        : '';
+      const pubUrls = wc.published_urls || wcat.published_urls || {};
       return `
-        <section id="budgetLocationWageSec" class="wage-cfg-card" aria-label="Địa điểm xây dựng và bảng lương nhân công">
+        <section id="budgetLocationWageSec" class="wage-cfg-card" aria-label="Địa điểm xây dựng và bảng đơn giá nhân công">
           <div class="wage-cfg-head">
-            <div class="wage-cfg-title">${icon('map-pin', 15)}ĐỊA ĐIỂM XÂY DỰNG &amp; BẢNG LƯƠNG / ĐƠN GIÁ NHÂN CÔNG</div>
+            <div class="wage-cfg-title">${icon('map-pin', 15)}ĐỊA ĐIỂM XÂY DỰNG &amp; ĐƠN GIÁ NHÂN CÔNG (QĐ 797/QĐ-SXD · 4 CỘT)</div>
             <div class="wage-head-pills">
-              <span class="wage-pill wage-pill-loc" id="wageActiveLocPill">${escAttr(wc.province_name || 'Quảng Ngãi')}${curWard ? ` · ${escAttr(curWard)}` : ''} · Vùng ${escAttr(curRegion)} · Năm ${curYear}</span>
+              <span class="wage-pill wage-pill-loc" id="wageActiveLocPill">${escAttr(wc.province_name || 'Quảng Ngãi')}${curWard ? ` · ${escAttr(curWard)}` : ''} · Vùng ${escAttr(curRegion)}${curCol ? ` · Cột ${escAttr(curCol)}` : ''} · Năm ${curYear}</span>
               ${statusPill}
+              ${coeffPill}
               ${overridePill}
             </div>
           </div>
@@ -1719,26 +1727,29 @@ function renderBudgetView(result) {
             <div class="field">
               <label for="selWageProvince">Tỉnh / Thành phố xây dựng</label>
               <select id="selWageProvince">
-                ${provs.map((p) => `<option value="${escAttr(p.id)}" ${p.id === curProvId ? 'selected' : ''}>${escAttr(p.name)}${p.has_published_table ? ' (đã có CV 4895)' : ' (chưa có bảng giá)'}</option>`).join('')}
+                ${provs.map((p) => `<option value="${escAttr(p.id)}" ${p.id === curProvId ? 'selected' : ''}>${escAttr(p.name)}${p.has_published_table ? ' (QĐ 797 · 4 cột)' : ' (chưa có bảng giá)'}</option>`).join('')}
               </select>
-              <div class="wage-field-sub">Mặc định: Quảng Ngãi. Đổi tỉnh → dự toán &amp; Excel cập nhật ngay.</div>
+              <div class="wage-field-sub">Mặc định: Quảng Ngãi (96 địa bàn). Đổi tỉnh → dự toán &amp; Excel cập nhật ngay.</div>
             </div>
 
             <div class="field">
-              <label for="${isQn ? 'selWageWard' : 'inpWageWardCustom'}">Xã / Phường / Địa bàn</label>
+              <label for="${isQn ? 'selWageWard' : 'inpWageWardCustom'}">Xã / Phường / Đặc khu</label>
               ${isQn ? `
                 <select id="selWageWard">
-                  <optgroup label="Vùng III — Đông Quảng Ngãi (14 xã/phường · Cột [4] CV 4895)">
-                    ${r3East.map((w) => `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)}</option>`).join('')}
+                  <optgroup label="Cột [7] — Vùng III Quảng Ngãi cũ (${col7Wards.length} địa bàn)">
+                    ${col7Wards.map((w) => `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)} [7]</option>`).join('')}
                   </optgroup>
-                  <optgroup label="Vùng III — Tây Quảng Ngãi / Kon Tum cũ (11 xã/phường · Cột [5] CV 4895)">
-                    ${r3West.map((w) => `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)}</option>`).join('')}
+                  <optgroup label="Cột [8] — Vùng III Kon Tum cũ (${col8Wards.length} địa bàn)">
+                    ${col8Wards.map((w) => `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)} [8]</option>`).join('')}
                   </optgroup>
-                  <optgroup label="Vùng IV — Đông Quảng Ngãi (địa bàn còn lại · Cột [6] CV 4895)">
-                    ${r4East.map((w) => `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)}</option>`).join('')}
+                  <optgroup label="Cột [9] — Vùng IV Quảng Ngãi cũ (${col9Wards.length} địa bàn)">
+                    ${col9Wards.map((w) => {
+                      const sp = (w === 'Tây Trà' || w === 'Tây Trà Bồng' || w === 'Thanh Bồng') ? ' ×1,1' : (w === 'Đặc khu Lý Sơn' ? ' ×1,17' : '');
+                      return `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)} [9]${sp}</option>`;
+                    }).join('')}
                   </optgroup>
-                  <optgroup label="Vùng IV — Tây Quảng Ngãi / Kon Tum cũ (Cột [7] CV 4895)">
-                    ${r4West.map((w) => `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)}</option>`).join('')}
+                  <optgroup label="Cột [10] — Vùng IV Kon Tum cũ (${col10Wards.length} địa bàn)">
+                    ${col10Wards.map((w) => `<option value="${escAttr(w)}" ${w === curWard ? 'selected' : ''}>${escAttr(w)} [10]</option>`).join('')}
                   </optgroup>
                   <option value="__custom__" ${isCustomQnWard ? 'selected' : ''}>✎ Nhập tên xã/phường khác (tự suy Vùng III / IV)...</option>
                 </select>
@@ -1759,8 +1770,8 @@ function renderBudgetView(result) {
               </select>
               <div class="wage-field-sub">
                 ${wc.region_manual
-                  ? `Đang chọn trực tiếp Vùng ${escAttr(curRegion)}.${isQn ? '<button type="button" id="btnAutoWageRegion" class="wage-inline-link-btn">Tự suy từ xã/phường</button>' : ''}`
-                  : (isQn ? 'Tự suy từ danh sách 25 xã/phường Vùng III của Quảng Ngãi (có thể chọn tay vùng I–IV).' : 'Chọn vùng I–IV theo địa bàn áp dụng.')}
+                  ? `Đang chọn trực tiếp Vùng ${escAttr(curRegion)}${curCol ? ` (Cột ${escAttr(curCol)})` : ''}.${isQn ? '<button type="button" id="btnAutoWageRegion" class="wage-inline-link-btn">Tự suy từ xã/phường</button>' : ''}`
+                  : (isQn ? `Tự nhận Vùng ${escAttr(curRegion)}${curCol ? ` · Cột ${escAttr(curCol)}` : ''} từ 96 địa bàn QĐ 797 (có thể đổi tay).` : 'Chọn vùng I–IV theo địa bàn áp dụng.')}
               </div>
             </div>
 
@@ -1770,17 +1781,17 @@ function renderBudgetView(result) {
                 <option value="2026" ${curYear === 2026 ? 'selected' : ''}>Năm 2026 (NĐ 293/2025/NĐ-CP · từ 01/01/2026)</option>
                 <option value="2027" ${curYear === 2027 ? 'selected' : ''}>Năm 2027 (NĐ 399/2026/NĐ-CP · từ 01/01/2027)</option>
               </select>
-              <div class="wage-field-sub">Đổi năm cập nhật ngay mức lương tối thiểu vùng &amp; kiểm tra tình trạng công bố ĐG nhân công.</div>
+              <div class="wage-field-sub">Năm vượt bảng QĐ 797 sẽ cảnh báo chờ SXD công bố (không tự nhân tỷ lệ LTT).</div>
             </div>
           </div>
 
           <div class="wage-distinction-grid">
             <div class="wage-info-box wage-info-minwage" id="wageMinWageBox">
-              <div class="wage-info-box-title">(a) Lương tối thiểu vùng ${escAttr(curRegion)} — Căn cứ tham chiếu</div>
+              <div class="wage-info-box-title">(a) Lương tối thiểu vùng ${escAttr(curRegion)} — Chỉ tham chiếu</div>
               <div class="wage-info-big" id="wageMinWageVal">${fmtVnd(wc.min_wage_monthly || 4140000)}/tháng <span style="font-size:11.5px;font-weight:600;color:#475569;">(${fmtVnd(wc.min_wage_hourly || 20000)}/giờ)</span></div>
               <div style="margin-top:3px;color:#334155;">
                 Căn cứ: <strong>${escAttr(wc.min_wage_doc || 'Nghị định 293/2025/NĐ-CP')}</strong> (hiệu lực ${escAttr(wc.min_wage_effective || '01/01/2026')}).<br/>
-                <em>Lưu ý: Lương tối thiểu vùng chỉ là căn cứ tham chiếu pháp lý, KHÔNG tự nhân tỷ lệ để bịa đơn giá nhân công dự toán.</em>
+                <em>Lưu ý: KHÔNG dùng thay đơn giá nhân công dự toán và KHÔNG tự tăng giá 2027 theo tỷ lệ lương tối thiểu.</em>
               </div>
             </div>
 
@@ -1788,7 +1799,8 @@ function renderBudgetView(result) {
               <div class="wage-info-box-title">(b) Đơn giá nhân công dự toán đang áp dụng</div>
               <div style="font-weight:700;color:#0f172a;">${escAttr(wc.published_source || '')}</div>
               <div style="margin-top:3px;color:#334155;">
-                Địa bàn áp dụng: <strong>${escAttr(wc.published_zone_label || `${wc.province_name || 'Quảng Ngãi'} — Vùng ${curRegion}`)}</strong> · Thời điểm công bố: <strong>${escAttr(wc.published_date || '')}</strong>.<br/>
+                Cột/Địa bàn: <strong>${escAttr(wc.published_zone_label || `${wc.province_name || 'Quảng Ngãi'} — Vùng ${curRegion}`)}</strong> · Công bố: <strong>${escAttr(wc.published_date || '')}</strong>
+                ${pubUrls.appendix_2 ? ` · <a href="${escAttr(pubUrls.appendix_2)}" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:600;">PDF PL II</a>` : ''}<br/>
                 <span style="color:#475569;">${escAttr(wc.tt37_transition_note || '')}</span>
               </div>
             </div>
@@ -1802,7 +1814,7 @@ function renderBudgetView(result) {
           ` : ''}
 
           <div class="wage-table-headbar">
-            <strong style="font-size:12px;color:#1e3a8a;">Bảng đơn giá nhân công theo nhóm (TT37/2026/TT-BXD — ô vàng sửa tay, tự tính lại dự toán, ca máy &amp; Excel)</strong>
+            <strong style="font-size:12px;color:#1e3a8a;">Bảng đơn giá nhân công theo nhóm &amp; bậc thợ (QĐ 797/QĐ-SXD 31/12/2025 PL II — ô vàng sửa tay, tính lại ngay)</strong>
             <button type="button" id="btnResetLocalWages" class="btn btn-sm" ${wc.has_user_overrides ? '' : 'disabled'} title="Đưa toàn bộ đơn giá nhân công về mặc định địa phương (không ghi đè dữ liệu gốc)">
               ${icon('rotate-ccw', 13)}Khôi phục mặc định địa phương
             </button>
@@ -1813,9 +1825,9 @@ function renderBudgetView(result) {
               <thead>
                 <tr>
                   <th>Mã nhóm NC</th>
-                  <th>Nhóm nhân công xây dựng &amp; lắp đặt điện</th>
+                  <th>Nhóm &amp; cấp bậc nhân công (QĐ 797 PL II)</th>
                   <th style="text-align:center;">ĐVT</th>
-                  <th class="num">Mặc định địa phương</th>
+                  <th class="num">Mặc định ${curCol ? `cột ${escAttr(curCol)}` : 'ĐP'}</th>
                   <th class="num">Đơn giá áp dụng (ô vàng)</th>
                   <th>Nguồn / Trạng thái</th>
                 </tr>
@@ -1824,7 +1836,7 @@ function renderBudgetView(result) {
                 ${laborRows.map((r) => `
                   <tr data-nccode="${escAttr(r.code)}">
                     <td><code>${escAttr(r.code)}</code></td>
-                    <td>${escAttr(r.name)}</td>
+                    <td>${escAttr(r.name)}${r.coeff_applied && r.coeff_applied !== 1 ? ` <small style="color:#b45309;font-weight:700;">(${fmtVnd(r.raw_col_rate)} × ${String(r.coeff_applied).replace('.', ',')})</small>` : ''}</td>
                     <td style="text-align:center;">${escAttr(r.unit)}</td>
                     <td class="num" style="color:#475569;">${fmtVnd(r.local_default_rate)}</td>
                     <td class="num">
@@ -3927,7 +3939,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.13.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.14.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;
@@ -4042,6 +4054,8 @@ async function initApp() {
         wageProvince: wageCtx.province_name || 'Quảng Ngãi',
         wageWard: wageCtx.ward || '',
         wageRegion: wageCtx.region || 'III',
+        wageCol: wageCtx.col_number || '',
+        wageCoeff: wageCtx.special_coeff || 1,
         wageYear: wageCtx.year || 2026,
         wageMinMonthly: wageCtx.min_wage_monthly ? fmtVnd(wageCtx.min_wage_monthly) : '',
         wageStatus: wageCtx.published_status || 'published',

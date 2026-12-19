@@ -60,10 +60,10 @@
         "effective_date": "2005-03-02"
       },
       {
-        "group": "Đơn giá nhân công theo địa phương & ca máy (bỏ bậc thợ từ 01/07/2026)",
-        "doc_no": "TT36 & TT37/2026/TT-BXD · CV 4895/SXD-KTVL (Quảng Ngãi)",
-        "issued_date": "2026-07-01",
-        "effective_date": "2026-07-01"
+        "group": "Đơn giá nhân công theo địa phương (bảng 4 cột Quảng Ngãi)",
+        "doc_no": "QĐ 797/QĐ-SXD ngày 31/12/2025 (Phụ lục II — SXD Quảng Ngãi)",
+        "issued_date": "2025-12-31",
+        "effective_date": "2026-01-01"
       }
     ],
     "changelog": [

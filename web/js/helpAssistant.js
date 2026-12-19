@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.13.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.14.0';
 }
 
 export function getMascotUrl(mood) {
@@ -339,30 +339,33 @@ export const HELP_KB = [
   {
     id: 'location_wage_labor',
     group: 'h',
-    title: 'Chọn địa điểm xây dựng & Bảng lương / Đơn giá nhân công',
+    title: 'Chọn địa điểm xây dựng & Bảng đơn giá nhân công Quảng Ngãi 4 cột (QĐ 797)',
     phrases: [
       'bang luong', 'dia diem xay dung', 'chon dia diem', 'chon tinh', 'chon xa phuong',
       'vung luong', 'vung 3', 'vung 4', 'vung iii', 'vung iv', 'luong toi thieu',
       'don gia nhan cong', 'gia nhan cong', 'nhan cong tu thay doi', 'bang luong co tu thay doi',
-      '4895', '4895 sxd', 'tt37 2026', 'tt36 2026', 'nhom nhan cong', 'quang ngai 2026', 'quang ngai 2027',
-      'luong 2027', 'nd 399', 'nd 293', 'khoi phuc mac dinh dia phuong',
+      '797', 'qd 797', 'quyet dinh 797', 'cot 7', 'cot 8', 'cot 9', 'cot 10', '4 cot',
+      'tay tra', 'tay tra bong', 'thanh bong', 'ly son', 'nghia lo', 'kon plong',
+      'quang ngai 2026', 'quang ngai 2027', 'luong 2027', 'nd 399', 'nd 293', 'khoi phuc mac dinh dia phuong',
     ],
-    keywords: ['bang luong', 'dia diem', 'vung luong', 'luong toi thieu', 'nhan cong', 'quang ngai', '4895', 'tt37', '399', '293'],
+    keywords: ['bang luong', 'dia diem', 'vung luong', 'luong toi thieu', 'nhan cong', 'quang ngai', '797', 'tay tra', 'ly son', '399', '293'],
     buildReply(ctx) {
       const locStr = [ctx.wageProvince || 'Quảng Ngãi', ctx.wageWard].filter(Boolean).join(' · ');
-      const ctxLine = `Hiện tại: ${locStr} · Vùng ${ctx.wageRegion || 'III'} · Năm ${ctx.wageYear || 2026}${ctx.wageMinMonthly ? ` (LTT vùng tham chiếu: ${ctx.wageMinMonthly}/tháng)` : ''}.`;
+      const colStr = ctx.wageCol ? ` · Cột ${ctx.wageCol}` : '';
+      const coeffStr = ctx.wageCoeff && Number(ctx.wageCoeff) !== 1 ? ` (hệ số ×${String(ctx.wageCoeff).replace('.', ',')})` : '';
+      const ctxLine = `Hiện tại: ${locStr} · Vùng ${ctx.wageRegion || 'III'}${colStr}${coeffStr} · Năm ${ctx.wageYear || 2026}${ctx.wageMinMonthly ? ` (LTT vùng tham chiếu: ${ctx.wageMinMonthly}/tháng)` : ''}.`;
       return {
         contextLine: ctxLine,
         steps: [
-          'Thông tư 36/2022/TT-BCT chỉ ban hành định mức hao phí (không ấn định đơn giá tiền). Đơn giá nhân công do Sở Xây dựng địa phương công bố theo địa bàn. Từ 01/07/2026, Thông tư 36/2026/TT-BXD & Thông tư 37/2026/TT-BXD chuyển sang phân nhóm nhân công (Nhóm 1–4, Vận hành máy, Lái xe, Kỹ sư — bỏ bậc thợ), đã gồm lương, phụ cấp và BHXH/BHYT/BHTN/KPCĐ.',
-          'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & BẢNG LƯƠNG / ĐƠN GIÁ NHÂN CÔNG” để chọn Tỉnh/TP, Xã/Phường (hoặc chọn trực tiếp Vùng I–IV) và Năm áp dụng (2026 / 2027).',
-          'Với Quảng Ngãi: 25 xã/phường Vùng III tự động nhận Vùng III (LTT 2026: 4.140.000 đ/tháng theo NĐ 293/2025/NĐ-CP; từ 01/01/2027: 4.450.000 đ/tháng theo NĐ 399/2026/NĐ-CP), các địa bàn còn lại tự suy Vùng IV (2026: 3.700.000 đ; 2027: 4.040.000 đ). Bảng đơn giá nhân công 2026 nạp đúng Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở XD Quảng Ngãi).',
-          'Bạn có thể sửa tay trực tiếp từng ô vàng trong bảng đơn giá nhân công (dự toán, ca máy & Excel tính lại ngay) hoặc bấm “Khôi phục mặc định địa phương” để về số gốc.',
+          'Thông tư 36/2022/TT-BCT chỉ ban hành định mức hao phí (không tự cho đơn giá tiền). Đơn giá nhân công xây dựng do Sở Xây dựng công bố theo địa bàn.',
+          'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & ĐƠN GIÁ NHÂN CÔNG (QĐ 797/QĐ-SXD · 4 CỘT)” để chọn Tỉnh/TP, Xã/Phường/Đặc khu (tự nhận Vùng + Cột) và Năm áp dụng (2026 / 2027).',
+          'Quảng Ngãi đã nạp đủ 96 địa bàn theo QĐ 797/QĐ-SXD ngày 31/12/2025 Phụ lục II (4 cột): [7] Vùng III Quảng Ngãi cũ (14 xã/phường), [8] Vùng III Kon Tum cũ (11), [9] Vùng IV Quảng Ngãi cũ (42), [10] Vùng IV Kon Tum cũ (29).',
+          'Hệ số tự động: Tây Trà, Tây Trà Bồng, Thanh Bồng = mục I cột [9] × 1,10; Đặc khu Lý Sơn = mục I cột [9] × 1,17 (ghi rõ trên giao diện và Excel). Có thể sửa tay từng ô vàng và khôi phục mặc định địa phương.',
         ],
-        note: 'Phân biệt rõ: Lương tối thiểu vùng I–IV chỉ là căn cứ tham chiếu, app KHÔNG tự bịa/nhân tỷ lệ để ra đơn giá nhân công. Với Quảng Ngãi năm 2027 (chưa có quyết định ĐG NC mới) hoặc tỉnh/TP khác chưa có bảng công bố, app cảnh báo rõ và giữ ô vàng để nhập tay.',
+        note: 'Phân biệt rõ: Lương tối thiểu vùng (2026: Vùng III 4.140.000 / Vùng IV 3.700.000; từ 01/01/2027: 4.450.000 / 4.040.000) CHỈ là tham chiếu, không tự tăng giá nhân công năm 2027. Năm vượt bảng QĐ 797 hoặc tỉnh khác chưa có bảng sẽ cảnh báo rõ và cho nhập tay.',
         actions: [
           { label: 'Mở mục Địa điểm & Bảng lương', tab: 'viewBudget', selector: '#budgetLocationWageSec' },
-          { label: 'Chọn Tỉnh / Xã-phường / Vùng', tab: 'viewBudget', selector: '#selWageProvince', focus: true },
+          { label: 'Chọn Xã / Phường / Đặc khu', tab: 'viewBudget', selector: '#selWageWard', focus: true },
           { label: 'Sửa ô vàng đơn giá NC', tab: 'viewBudget', selector: '#wageLaborTable .wage-rate-inp', focus: true },
         ],
         followUps: [
@@ -872,8 +875,14 @@ export function matchHelpIntent(rawQuery) {
     q.includes('luong toi thieu') ||
     q.includes('don gia nhan cong') ||
     q.includes('gia nhan cong') ||
-    q.includes('4895') ||
-    (q.includes('nhan cong') && (q.includes('vung') || q.includes('tinh') || q.includes('quang ngai') || q.includes('2027') || q.includes('thay doi') || q.includes('tt37')))
+    q.includes('797') ||
+    q.includes('cot 7') ||
+    q.includes('cot 8') ||
+    q.includes('cot 9') ||
+    q.includes('cot 10') ||
+    q.includes('tay tra') ||
+    q.includes('ly son') ||
+    (q.includes('nhan cong') && (q.includes('vung') || q.includes('tinh') || q.includes('quang ngai') || q.includes('2027') || q.includes('thay doi') || q.includes('797')))
   ) {
     byId.location_wage_labor.score += 22;
   }

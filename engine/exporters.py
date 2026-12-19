@@ -714,25 +714,30 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     loc_prov = wage_ctx.get("province_name") or "Quảng Ngãi"
     loc_ward = wage_ctx.get("ward") or ""
     loc_reg = wage_ctx.get("region") or "III"
+    loc_col = wage_ctx.get("col_number") or ""
+    loc_coeff = float(wage_ctx.get("special_coeff") or 1.0)
     loc_yr = wage_ctx.get("year") or 2026
     loc_ltt = int(wage_ctx.get("min_wage_monthly") or 4_140_000)
     loc_ltt_doc = wage_ctx.get("min_wage_doc") or "Nghị định 293/2025/NĐ-CP"
-    loc_src = wage_ctx.get("published_source") or "Công văn 4895/SXD-KTVL (Sở XD Quảng Ngãi, 01/07/2026)"
+    loc_src = wage_ctx.get("published_source") or "QĐ 797/QĐ-SXD ngày 31/12/2025 (Phụ lục II — SXD Quảng Ngãi)"
     loc_warn = wage_ctx.get("warning_message") or ""
     loc_disp = f"{loc_prov}" + (f" · {loc_ward}" if loc_ward else "")
+    loc_col_txt = f" · Cột {loc_col}" if loc_col else ""
+    loc_coeff_txt = f" · Hệ số mục I: ×{str(loc_coeff).replace('.', ',')}" if loc_coeff != 1.0 else ""
 
-    ws_nc["A1"] = f"BẢNG ĐƠN GIÁ NHÂN CÔNG XÂY DỰNG & LẮP ĐẶT ĐIỆN — {loc_prov.upper()} (VÙNG {loc_reg}, NĂM {loc_yr})"
+    ws_nc["A1"] = f"BẢNG ĐƠN GIÁ NHÂN CÔNG XÂY DỰNG & LẮP ĐẶT ĐIỆN — {loc_prov.upper()} (VÙNG {loc_reg}{loc_col_txt}, NĂM {loc_yr})"
     ws_nc["A1"].font = F_TITLE
     ws_nc["A2"] = "=TDT!$A$4"
     ws_nc["A2"].font = F_LINK_B
+    loc_ltt_str = f"{loc_ltt:,}".replace(",", ".")
     ws_nc["A3"] = (
-        f"Địa điểm: {loc_disp} | Vùng {loc_reg} · Năm {loc_yr} | "
-        f"LTT vùng (tham chiếu): {loc_ltt:,} đ/tháng ({loc_ltt_doc}) | Nguồn ĐG NC: {loc_src}"
-    ).replace(",", ".")
+        f"Địa điểm: {loc_disp} | Vùng {loc_reg}{loc_col_txt}{loc_coeff_txt} · Năm {loc_yr} | "
+        f"LTT vùng (chỉ tham chiếu): {loc_ltt_str} đ/tháng ({loc_ltt_doc}) | Nguồn ĐG NC: {loc_src}"
+    )
     ws_nc["A3"].font = F_NOTE
     ws_nc["A4"] = (
         f"LƯU Ý: {loc_warn} — " if loc_warn else ""
-    ) + "Ô NỀN VÀNG NHẠT (cột F Đơn giá NC) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT. TT36/2022/TT-BCT chỉ quy định định mức hao phí; đơn giá NC áp dụng theo công bố Sở XD địa phương (TT36 & TT37/2026/TT-BXD từ 01/07/2026)."
+    ) + "Ô NỀN VÀNG NHẠT (cột F Đơn giá NC) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT. TT36/2022/TT-BCT chỉ quy định định mức hao phí; đơn giá NC theo QĐ 797/QĐ-SXD (31/12/2025) Phụ lục II."
     ws_nc["A4"].font = F_NOTE
     style_header_row(ws_nc, 5, [
         "STT", "Mã nhân công", "Nhóm nhân công xây dựng & lắp đặt điện", "ĐVT",
@@ -1905,7 +1910,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_tdt["A5"] = f"Trạm: {inp.get('substation_name', '')} | Công suất: {elec['mba_kva']}kVA - {elec['voltage_label']} | Số hiệu: {inp.get('project_code', '')} | Ngày lập: {datetime.now().strftime('%d/%m/%Y')}"
     ws_tdt["A5"].font = F_NOTE
     ws_tdt["A6"] = (
-        f"Địa điểm: {loc_disp} (Vùng {loc_reg}, năm {loc_yr}) | "
+        f"Địa điểm: {loc_disp} (Vùng {loc_reg}{loc_col_txt}{loc_coeff_txt}, năm {loc_yr}) | "
         f"ĐG NC: {loc_src} | Định mức: {norm_meta['short_doc']} (v{norm_meta['app_version']})"
     )
     ws_tdt["A6"].font = F_NOTE
