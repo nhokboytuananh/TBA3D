@@ -2751,7 +2751,7 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
   }
 }
 
-/* === v2.10.0: Offline EVNCPC Help Assistant (Floating FAB + Slide-in Panel) === */
+/* === v2.11.0: Offline EVNCPC Help Assistant with Animated 6-Mood Mascot === */
 .scad-help-root {
   position: fixed;
   z-index: 9500;
@@ -2761,27 +2761,33 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 .scad-help-fab {
   position: fixed;
   right: 18px;
-  bottom: 34px;
-  width: 52px;
-  height: 52px;
+  bottom: 32px;
+  width: 64px;
+  height: 64px;
   border-radius: 999px;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 58%, #0284c7 100%);
+  border: 2.5px solid rgba(255, 255, 255, 0.96);
+  background: radial-gradient(circle at 50% 28%, #e0f2fe 0%, #38bdf8 46%, #1d4ed8 84%, #1e3a8a 100%);
   color: #ffffff;
-  box-shadow: 0 10px 26px rgba(29, 78, 216, 0.36), 0 2px 6px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 10px 26px rgba(29, 78, 216, 0.36), 0 0 0 2px rgba(250, 204, 21, 0.45), 0 2px 6px rgba(15, 23, 42, 0.18);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  overflow: visible;
   pointer-events: auto;
   z-index: 9502;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
 }
 
 .scad-help-fab:hover {
-  transform: translateY(-2px) scale(1.04);
-  box-shadow: 0 14px 30px rgba(29, 78, 216, 0.44), 0 0 0 3px rgba(250, 204, 21, 0.36);
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 14px 32px rgba(29, 78, 216, 0.48), 0 0 0 3.5px rgba(250, 204, 21, 0.72), 0 0 20px rgba(56, 189, 248, 0.55);
+  filter: brightness(1.05);
+}
+
+.scad-help-fab:active {
+  transform: translateY(0) scale(0.95);
 }
 
 .scad-help-fab:focus-visible,
@@ -2795,31 +2801,79 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 }
 
 .scad-help-fab.is-open {
-  transform: scale(0.94);
-  background: linear-gradient(135deg, #1e40af 0%, #0369a1 100%);
+  transform: scale(0.95);
+  background: radial-gradient(circle at 50% 30%, #dbeafe 0%, #2563eb 62%, #1e3a8a 100%);
+  box-shadow: 0 8px 22px rgba(29, 78, 216, 0.34), 0 0 0 2.5px rgba(250, 204, 21, 0.58);
 }
 
 .scad-help-fab-ring {
   position: absolute;
-  inset: -4px;
+  inset: -5px;
   border-radius: 999px;
-  border: 2px solid rgba(56, 189, 248, 0.65);
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.42);
+  border: 2px solid rgba(56, 189, 248, 0.72);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.52);
   pointer-events: none;
-  animation: scadHelpPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: scadHelpPulse 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.scad-help-fab.is-open .scad-help-fab-ring {
+.scad-help-fab-glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.28) 0%, rgba(56, 189, 248, 0.16) 55%, rgba(29, 78, 216, 0) 76%);
+  pointer-events: none;
+  animation: scadHelpGlow 3.2s ease-in-out infinite;
+}
+
+.scad-help-fab.is-open .scad-help-fab-ring,
+.scad-help-fab.is-open .scad-help-fab-glow {
   animation: none;
   opacity: 0;
 }
 
-.scad-help-fab-icon {
+.scad-help-fab-media {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  position: relative;
   z-index: 1;
+}
+
+.scad-help-fab-img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.26));
+  transform-origin: 50% 82%;
+  animation: scadMascotBob 3.2s ease-in-out infinite;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.scad-help-fab-img.is-swapping,
+.scad-help-avatar-img.is-swapping {
+  opacity: 0.18;
+  transform: scale(0.88);
+}
+
+.scad-help-fallback-svg {
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.is-img-fallback > img {
+  display: none !important;
+}
+
+.is-img-fallback > .scad-help-fallback-svg {
+  display: inline-flex !important;
 }
 
 .scad-help-fab-tip {
@@ -2851,19 +2905,30 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 }
 
 @keyframes scadHelpPulse {
-  0%   { transform: scale(0.96); opacity: 0.72; }
-  70%  { transform: scale(1.24); opacity: 0; }
+  0%   { transform: scale(0.96); opacity: 0.78; }
+  68%  { transform: scale(1.24); opacity: 0; }
   100% { transform: scale(1.24); opacity: 0; }
+}
+
+@keyframes scadHelpGlow {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50%      { opacity: 0.92; transform: scale(1.08); }
+}
+
+@keyframes scadMascotBob {
+  0%, 100% { transform: translateY(1px) rotate(0deg); }
+  35%      { transform: translateY(-3px) rotate(-2deg); }
+  70%      { transform: translateY(-1px) rotate(1.6deg); }
 }
 
 /* Slide-in Assistant Panel */
 .scad-help-panel {
   position: fixed;
-  top: 60px;
+  top: 58px;
   right: 16px;
-  bottom: 94px;
-  width: min(400px, calc(100vw - 24px));
-  max-height: calc(100vh - 154px);
+  bottom: 104px;
+  width: min(404px, calc(100vw - 24px));
+  max-height: calc(100vh - 162px);
   background: #ffffff;
   color: #0f172a;
   border: 1px solid rgba(29, 78, 216, 0.22);
@@ -2893,7 +2958,7 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 11px 12px;
+  padding: 9px 11px;
   background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 58%, #0284c7 100%);
   color: #ffffff;
   border-bottom: 2px solid #facc15;
@@ -2907,15 +2972,27 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 }
 
 .scad-help-avatar {
-  width: 34px;
-  height: 34px;
+  width: 46px;
+  height: 46px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
+  background: radial-gradient(circle at 50% 28%, #ffffff 0%, #e0f2fe 78%, #bfdbfe 100%);
+  border: 2px solid rgba(250, 204, 21, 0.85);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+  overflow: hidden;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
+}
+
+.scad-help-avatar-img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .scad-help-head-text {
@@ -2935,9 +3012,9 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 
 .scad-help-sub {
   margin: 2px 0 0;
-  font-size: 10.4px;
+  font-size: 10.3px;
   color: rgba(224, 242, 254, 0.96);
-  line-height: 1.26;
+  line-height: 1.25;
   white-space: normal;
 }
 
@@ -2973,7 +3050,7 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 12px 14px;
+  padding: 12px 11px 14px;
   background: #f8fafc;
   display: flex;
   flex-direction: column;
@@ -2992,6 +3069,55 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 
 .scad-help-msg-bot {
   justify-content: flex-start;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.scad-help-mini-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 30%, #ffffff 0%, #dbeafe 100%);
+  border: 1.5px solid rgba(29, 78, 216, 0.24);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  margin-top: 2px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.scad-help-mini-avatar img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  display: block;
+}
+
+.scad-help-welcome-hero {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 7px;
+}
+
+.scad-help-welcome-mascot {
+  width: 58px;
+  height: 58px;
+  border-width: 2px;
+  border-color: rgba(29, 78, 216, 0.28);
+  margin-top: 0;
+}
+
+.scad-help-welcome-mascot img {
+  width: 54px;
+  height: 54px;
+}
+
+.scad-help-welcome-text {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .scad-help-bubble {
@@ -3013,13 +3139,59 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 }
 
 .scad-help-bubble-bot {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
   background: #ffffff;
   color: #0f172a;
   border: 1px solid rgba(29, 78, 216, 0.15);
   padding: 10px 11px;
   border-bottom-left-radius: 4px;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-  width: 100%;
+}
+
+.scad-help-bubble-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid rgba(29, 78, 216, 0.2);
+  border-bottom-left-radius: 4px;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.scad-help-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+}
+
+.scad-help-typing-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  display: inline-block;
+  animation: scadTypingDot 1s ease-in-out infinite;
+}
+
+.scad-help-typing-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+  background: #0284c7;
+}
+
+.scad-help-typing-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+  background: #f59e0b;
+}
+
+@keyframes scadTypingDot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+  40%           { transform: translateY(-4px); opacity: 1; }
 }
 
 .scad-help-card-title {
@@ -3202,8 +3374,13 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
   .scad-help-fab {
     right: 12px;
     bottom: 32px;
-    width: 48px;
-    height: 48px;
+    width: 56px;
+    height: 56px;
+  }
+  .scad-help-fab-media,
+  .scad-help-fab-img {
+    width: 50px;
+    height: 50px;
   }
   .scad-help-fab-tip {
     display: none;
@@ -3221,6 +3398,30 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
     border-radius: 0;
     border: none;
   }
+  .scad-help-avatar {
+    width: 42px;
+    height: 42px;
+  }
+  .scad-help-avatar-img {
+    width: 38px;
+    height: 38px;
+  }
+  .scad-help-mini-avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .scad-help-mini-avatar img {
+    width: 26px;
+    height: 26px;
+  }
+  .scad-help-welcome-mascot {
+    width: 50px;
+    height: 50px;
+  }
+  .scad-help-welcome-mascot img {
+    width: 46px;
+    height: 46px;
+  }
   .scad-help-fab.is-open {
     opacity: 0;
     pointer-events: none;
@@ -3230,12 +3431,17 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
 /* Accessibility: Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .scad-help-fab-ring,
+  .scad-help-fab-glow,
+  .scad-help-fab-img,
+  .scad-help-typing-dots span,
   .scad-help-highlight {
     animation: none !important;
   }
   .scad-help-panel,
   .scad-help-fab,
-  .scad-help-fab-tip {
+  .scad-help-fab-tip,
+  .scad-help-fab-img,
+  .scad-help-avatar-img {
     transition: none !important;
   }
 }

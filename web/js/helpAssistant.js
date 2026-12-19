@@ -53,6 +53,41 @@ export function normalizeVi(raw) {
   return s;
 }
 
+const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'point'];
+const THINKING_DELAY_MS = 650;
+
+function getMascotVersionStamp() {
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.11.0';
+}
+
+export function getMascotUrl(mood) {
+  const safeMood = MASCOT_MOODS.includes(mood) ? mood : 'wave';
+  return `/assets/mascot/evn-bot-${safeMood}.webp?v=${encodeURIComponent(getMascotVersionStamp())}`;
+}
+
+let _mascotPreloaded = false;
+function preloadMascotAssets() {
+  if (_mascotPreloaded || typeof Image === 'undefined') return;
+  _mascotPreloaded = true;
+  MASCOT_MOODS.forEach((m) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = getMascotUrl(m);
+  });
+}
+
+/**
+ * Deterministic mood classifier based on real reply outcome (never random):
+ * - Out-of-scope fallback -> 'surprised'
+ * - Warning / limit topics (tủ >400 kVA, thiếu đơn giá/nguồn, trạm chưa có mẫu) -> 'surprised'
+ * - Normal answers (with or without quick-action buttons) -> 'thumbs_up'
+ */
+export function classifyReplyMood(entry) {
+  if (!entry) return 'surprised';
+  if (entry.replyMood === 'warning' || entry.replyMood === 'surprised') return 'surprised';
+  return 'thumbs_up';
+}
+
 const TAB_LABELS = {
   view3d: 'Mô hình 3D',
   view2d: 'Bản vẽ 2D CAD',
@@ -603,6 +638,7 @@ export const HELP_KB = [
   {
     id: 'warnings_limits_cabinet400',
     group: 'l',
+    replyMood: 'warning',
     title: 'Cảnh báo Tủ >400 kVA & Kiểu trạm chưa có tờ mẫu 2026',
     phrases: [
       'tren 400 kva', 'tu tren 400', 'tu 400kva', '400kva', 'canh bao 400', 'vuot 400',
@@ -640,6 +676,7 @@ export const HELP_KB = [
   {
     id: 'missing_prices_yellow_cells',
     group: 'l',
+    replyMood: 'warning',
     title: 'Đơn giá / dữ kiện chưa có nguồn — Nhập ở ô nào & Ô vàng Excel',
     phrases: [
       'don gia con thieu', 'thieu don gia', 'chua co nguon', 'cho bo sung',
@@ -897,22 +934,28 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
   const root = document.createElement('div');
   root.id = 'helpBotRoot';
   root.className = 'scad-help-root';
+  const waveUrl = escHtml(getMascotUrl('wave'));
   root.innerHTML = `
     <button
       type="button"
       id="helpBotFab"
       class="scad-help-fab"
+      data-mascot-mood="wave"
       aria-label="Mở trợ lý hướng dẫn SubstationCAD 3D"
       title="Mở trợ lý hướng dẫn SubstationCAD 3D"
       aria-expanded="false"
       aria-controls="helpBotPanel"
     >
       <span class="scad-help-fab-ring" aria-hidden="true"></span>
-      <span class="scad-help-fab-icon" aria-hidden="true">
-        <svg viewBox="0 0 28 28" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M5 6.8C5 5.25 6.25 4 7.8 4H20.2C21.75 4 23 5.25 23 6.8V16.6C23 18.15 21.75 19.4 20.2 19.4H12.4L7.4 23.6C6.9 24.02 6.14 23.66 6.14 23V19.4H7.8C6.25 19.4 5 18.15 5 16.6V6.8Z" fill="rgba(255,255,255,0.16)" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M15.1 6.7L10.3 12.8H13.9L12.7 17.2L17.7 11.1H14.1L15.1 6.7Z" fill="#facc15" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round"/>
-        </svg>
+      <span class="scad-help-fab-glow" aria-hidden="true"></span>
+      <span class="scad-help-fab-media" aria-hidden="true">
+        <img id="helpBotFabImg" class="scad-help-fab-img" src="${waveUrl}" alt="" aria-hidden="true" width="60" height="60" decoding="async" />
+        <span class="scad-help-fallback-svg" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 6.8C5 5.25 6.25 4 7.8 4H20.2C21.75 4 23 5.25 23 6.8V16.6C23 18.15 21.75 19.4 20.2 19.4H12.4L7.4 23.6C6.9 24.02 6.14 23.66 6.14 23V19.4H7.8C6.25 19.4 5 18.15 5 16.6V6.8Z" fill="rgba(255,255,255,0.16)" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M15.1 6.7L10.3 12.8H13.9L12.7 17.2L17.7 11.1H14.1L15.1 6.7Z" fill="#facc15" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round"/>
+          </svg>
+        </span>
       </span>
       <span class="scad-help-fab-tip" aria-hidden="true">Trợ lý hướng dẫn</span>
     </button>
@@ -920,14 +963,20 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
     <section
       id="helpBotPanel"
       class="scad-help-panel"
+      data-mascot-mood="wave"
       role="dialog"
       aria-label="Trợ lý hướng dẫn sử dụng SubstationCAD 3D"
       aria-hidden="true"
     >
       <header class="scad-help-head">
         <div class="scad-help-head-left">
-          <span class="scad-help-avatar" aria-hidden="true">
-            <img src="/assets/brand/evncpc-star.png" alt="" width="22" height="22" />
+          <span id="helpBotHeaderAvatar" class="scad-help-avatar" data-mascot-mood="wave" aria-hidden="true">
+            <img id="helpBotHeaderImg" class="scad-help-avatar-img" src="${waveUrl}" alt="" aria-hidden="true" width="44" height="44" decoding="async" />
+            <span class="scad-help-fallback-svg" aria-hidden="true">
+              <svg viewBox="0 0 28 28" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M15.1 4.5L9.2 13.8H13.8L12.2 22.8L19.1 12.4H14.5L15.1 4.5Z" fill="#facc15" stroke="#1e3a8a" stroke-width="1.2" stroke-linejoin="round"/>
+              </svg>
+            </span>
           </span>
           <div class="scad-help-head-text">
             <h2 class="scad-help-title">Trợ lý SubstationCAD 3D</h2>
@@ -958,7 +1007,7 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
           id="helpBotInput"
           class="scad-help-textarea"
           rows="1"
-          placeholder="Hỏi cách dùng (VD: nhập cự ly vận chuyển, đổi móng, xuất Excel...)"
+          placeholder="Hỏi cách dùng (vận chuyển, móng, xuất Excel...)"
           aria-label="Nhập câu hỏi hướng dẫn sử dụng"
         ></textarea>
         <button type="submit" id="helpBotSend" class="scad-help-send" disabled aria-label="Gửi câu hỏi" title="Gửi (Enter)">
@@ -973,7 +1022,10 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
   document.body.appendChild(root);
 
   const fab = document.getElementById('helpBotFab');
+  const fabImg = document.getElementById('helpBotFabImg');
   const panel = document.getElementById('helpBotPanel');
+  const headerAvatar = document.getElementById('helpBotHeaderAvatar');
+  const headerImg = document.getElementById('helpBotHeaderImg');
   const msgList = document.getElementById('helpBotMessages');
   const form = document.getElementById('helpBotForm');
   const input = document.getElementById('helpBotInput');
@@ -981,9 +1033,61 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
   const closeBtn = document.getElementById('helpBotClose');
   const clearBtn = document.getElementById('helpBotClear');
 
+  // Graceful fallback if mascot asset ever fails to load (zero broken icon, zero console errors)
+  function wireImageFallback(imgEl, wrapEl) {
+    if (!imgEl || !wrapEl) return;
+    imgEl.addEventListener('error', () => {
+      wrapEl.classList.add('is-img-fallback');
+    });
+    imgEl.addEventListener('load', () => {
+      wrapEl.classList.remove('is-img-fallback');
+    });
+  }
+  wireImageFallback(fabImg, fab.querySelector('.scad-help-fab-media'));
+  wireImageFallback(headerImg, headerAvatar);
+
   let isOpen = false;
   let activeHighlightEl = null;
   let highlightTimer = null;
+  let pendingReplyTimer = null;
+  let currentPanelMood = 'wave';
+
+  function swapMascotImg(imgEl, containerEl, mood) {
+    const safeMood = MASCOT_MOODS.includes(mood) ? mood : 'wave';
+    if (containerEl) containerEl.dataset.mascotMood = safeMood;
+    if (!imgEl) return;
+    const nextSrc = getMascotUrl(safeMood);
+    if (imgEl.getAttribute('src') === nextSrc) return;
+    if (isReducedMotion()) {
+      imgEl.setAttribute('src', nextSrc);
+      return;
+    }
+    imgEl.classList.add('is-swapping');
+    setTimeout(() => {
+      imgEl.setAttribute('src', nextSrc);
+      requestAnimationFrame(() => imgEl.classList.remove('is-swapping'));
+    }, 90);
+  }
+
+  function setPanelMood(mood) {
+    const safeMood = MASCOT_MOODS.includes(mood) ? mood : 'wave';
+    currentPanelMood = safeMood;
+    panel.dataset.mascotMood = safeMood;
+    swapMascotImg(headerImg, headerAvatar, safeMood);
+  }
+
+  function setFabMood(mood) {
+    swapMascotImg(fabImg, fab, mood);
+  }
+
+  function cancelPendingReply() {
+    if (pendingReplyTimer) {
+      clearTimeout(pendingReplyTimer);
+      pendingReplyTimer = null;
+    }
+    const typingRow = document.getElementById('helpBotTypingRow');
+    if (typingRow) typingRow.remove();
+  }
 
   function clearHighlight() {
     if (highlightTimer) {
@@ -1031,6 +1135,9 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
   function runQuickAction(action) {
     if (!action) return;
     let targetAct = action;
+
+    // Mascot points to guide user toward the highlighted control
+    setPanelMood('point');
 
     // On mobile narrow screens, close the assistant first so user sees the target cleanly
     if (window.innerWidth <= 640 && isOpen) {
@@ -1136,26 +1243,91 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
     scrollToMessage();
   }
 
-  function appendAssistantCard({ title, contextLine, intro, steps, note, actions, followUps, intentId }) {
+  function createInlineAvatar(mood, sizeClass = '') {
+    const wrap = document.createElement('span');
+    wrap.className = `scad-help-mini-avatar ${sizeClass}`.trim();
+    wrap.setAttribute('aria-hidden', 'true');
+    const img = document.createElement('img');
+    img.src = getMascotUrl(mood);
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    img.decoding = 'async';
+    img.addEventListener('error', () => wrap.classList.add('is-img-fallback'));
+    const fb = document.createElement('span');
+    fb.className = 'scad-help-fallback-svg';
+    fb.setAttribute('aria-hidden', 'true');
+    fb.innerHTML = '<svg viewBox="0 0 28 28" width="16" height="16" fill="none"><path d="M15.1 4.5L9.2 13.8H13.8L12.2 22.8L19.1 12.4H14.5L15.1 4.5Z" fill="#facc15" stroke="#1e3a8a" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+    wrap.appendChild(img);
+    wrap.appendChild(fb);
+    return wrap;
+  }
+
+  function appendTypingIndicator() {
+    const existing = document.getElementById('helpBotTypingRow');
+    if (existing) existing.remove();
+    const row = document.createElement('div');
+    row.id = 'helpBotTypingRow';
+    row.className = 'scad-help-msg scad-help-msg-bot scad-help-msg-typing';
+    row.appendChild(createInlineAvatar('thinking'));
+
+    const bubble = document.createElement('div');
+    bubble.className = 'scad-help-bubble scad-help-bubble-typing';
+    bubble.innerHTML = `
+      <span class="scad-help-typing-label">Đang tìm hướng dẫn</span>
+      <span class="scad-help-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+    `;
+    row.appendChild(bubble);
+    msgList.appendChild(row);
+    scrollToMessage();
+  }
+
+  function appendAssistantCard({ title, contextLine, intro, steps, note, actions, followUps, intentId, mood = 'thumbs_up', isWelcome = false }) {
     const row = document.createElement('div');
     row.className = 'scad-help-msg scad-help-msg-bot';
     if (intentId) row.dataset.intent = intentId;
+    row.dataset.mascotMood = mood;
+
+    if (!isWelcome) {
+      row.appendChild(createInlineAvatar(mood));
+    }
 
     const bubble = document.createElement('div');
     bubble.className = 'scad-help-bubble scad-help-bubble-bot';
 
-    if (title) {
-      const h = document.createElement('div');
-      h.className = 'scad-help-card-title';
-      h.textContent = title;
-      bubble.appendChild(h);
-    }
+    if (isWelcome) {
+      const hero = document.createElement('div');
+      hero.className = 'scad-help-welcome-hero';
+      hero.appendChild(createInlineAvatar('wave', 'scad-help-welcome-mascot'));
+      const heroText = document.createElement('div');
+      heroText.className = 'scad-help-welcome-text';
+      if (title) {
+        const h = document.createElement('div');
+        h.className = 'scad-help-card-title';
+        h.textContent = title;
+        heroText.appendChild(h);
+      }
+      if (contextLine) {
+        const ctxEl = document.createElement('div');
+        ctxEl.className = 'scad-help-ctx-pill';
+        ctxEl.textContent = contextLine;
+        heroText.appendChild(ctxEl);
+      }
+      hero.appendChild(heroText);
+      bubble.appendChild(hero);
+    } else {
+      if (title) {
+        const h = document.createElement('div');
+        h.className = 'scad-help-card-title';
+        h.textContent = title;
+        bubble.appendChild(h);
+      }
 
-    if (contextLine) {
-      const ctxEl = document.createElement('div');
-      ctxEl.className = 'scad-help-ctx-pill';
-      ctxEl.textContent = contextLine;
-      bubble.appendChild(ctxEl);
+      if (contextLine) {
+        const ctxEl = document.createElement('div');
+        ctxEl.className = 'scad-help-ctx-pill';
+        ctxEl.textContent = contextLine;
+        bubble.appendChild(ctxEl);
+      }
     }
 
     if (intro) {
@@ -1220,7 +1392,9 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
   }
 
   function renderWelcome() {
+    cancelPendingReply();
     msgList.innerHTML = '';
+    setPanelMood('wave');
     const ctx = readLiveContext();
     const ctxParts = [];
     if (ctx.activeTabLabel) ctxParts.push(`Tab: ${ctx.activeTabLabel}`);
@@ -1231,6 +1405,8 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
 
     appendAssistantCard({
       intentId: 'welcome',
+      mood: 'wave',
+      isWelcome: true,
       title: 'Xin chào! Tôi là Trợ lý hướng dẫn SubstationCAD 3D',
       contextLine: ctxParts.length ? `Trạng thái hiện tại: ${ctxParts.join(' · ')}` : '',
       intro: 'Tôi chạy hoàn toàn offline ngay trên trình duyệt để hướng dẫn thao tác phần mềm (nhập thông số, chọn cột/móng, vận chuyển, bản vẽ 61 tờ, khung tên, xuất Excel/PDF/DXF/Word). Chọn gợi ý bên dưới hoặc gõ câu hỏi (có dấu hay không dấu đều hiểu):',
@@ -1238,18 +1414,17 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
     });
   }
 
-  function handleUserQuery(rawText) {
-    const clean = String(rawText || '').trim();
-    if (!clean) return;
-    appendUserMessage(clean);
-
+  function deliverAssistantReply(clean) {
     const ctx = readLiveContext();
     const { entry, suggestions } = matchHelpIntent(clean);
+    const replyMood = classifyReplyMood(entry);
+    setPanelMood(replyMood);
 
     if (entry) {
       const built = entry.buildReply(ctx);
       appendAssistantCard({
         intentId: entry.id,
+        mood: replyMood,
         title: entry.title,
         contextLine: built.contextLine,
         intro: built.intro,
@@ -1264,11 +1439,35 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
         : getStarterChipsForContext(ctx).slice(0, 3);
       appendAssistantCard({
         intentId: 'fallback',
+        mood: 'surprised',
         title: 'Chưa nhận diện rõ thao tác trong phần mềm',
         intro: 'Trợ lý này chỉ hướng dẫn thao tác sử dụng phần mềm SubstationCAD 3D (chạy offline), không tư vấn thiết kế tự do hay suy đoán tính năng ngoài phần mềm. Bạn thử chọn một câu hỏi gần nhất dưới đây:',
         followUps: chipQuestions,
       });
     }
+  }
+
+  function handleUserQuery(rawText) {
+    const clean = String(rawText || '').trim();
+    if (!clean) return;
+    preloadMascotAssets();
+    cancelPendingReply();
+    appendUserMessage(clean);
+
+    // Respect prefers-reduced-motion: skip artificial thinking wait & bouncing dots
+    if (isReducedMotion()) {
+      deliverAssistantReply(clean);
+      return;
+    }
+
+    setPanelMood('thinking');
+    appendTypingIndicator();
+    pendingReplyTimer = setTimeout(() => {
+      pendingReplyTimer = null;
+      const typingRow = document.getElementById('helpBotTypingRow');
+      if (typingRow) typingRow.remove();
+      deliverAssistantReply(clean);
+    }, THINKING_DELAY_MS);
   }
 
   function syncInputUi() {
@@ -1286,17 +1485,38 @@ export function initHelpAssistant({ getContext, showToast } = {}) {
     fab.setAttribute('aria-expanded', String(isOpen));
     fab.setAttribute('aria-label', isOpen ? 'Đóng trợ lý hướng dẫn' : 'Mở trợ lý hướng dẫn SubstationCAD 3D');
 
+    // Update FAB pose: pointing left toward workspace/panel when open, waving hello when closed
+    setFabMood(isOpen ? 'point' : 'wave');
+
     if (isOpen) {
+      preloadMascotAssets();
       if (!msgList.children.length) {
         renderWelcome();
+      } else if (currentPanelMood === 'thinking' || pendingReplyTimer) {
+        // Never reopen stuck in thinking state
+        cancelPendingReply();
+        setPanelMood('wink');
+      } else if (msgList.children.length > 1) {
+        // Reopening existing conversation: friendly wink ready state
+        setPanelMood('wink');
       }
       setTimeout(() => {
         try { input.focus(); } catch { /* ignore */ }
       }, isReducedMotion() ? 20 : 210);
-    } else if (restoreFocus) {
-      try { fab.focus(); } catch { /* ignore */ }
+    } else {
+      cancelPendingReply();
+      if (currentPanelMood === 'thinking') {
+        setPanelMood('wave');
+      }
+      if (restoreFocus) {
+        try { fab.focus(); } catch { /* ignore */ }
+      }
     }
   }
+
+  // Preload all 6 same-origin mascot expressions lazily on first hover/focus of FAB
+  fab.addEventListener('pointerenter', preloadMascotAssets, { once: true });
+  fab.addEventListener('focus', preloadMascotAssets, { once: true });
 
   // Events
   fab.addEventListener('click', (e) => {
