@@ -6,8 +6,9 @@ Grounded directly in real design documents from:
 - Hồ sơ BCKTKT: Cấp điện cho dây chuyền mở rộng Công ty TNHH Nhựa Nguyên Đại Tân - KCN Quảng Phú 2024
 """
 
+import math
 from decimal import Decimal, ROUND_HALF_UP
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from .norms_loader import load_norm_pack, interp_norm_rate
 from .sample_drawings import (
     get_tc_foundation_spec,
@@ -704,6 +705,42 @@ VCTC_ITEM_GROUPS: List[Dict[str, str]] = [
     {"id": "vctc_cach_dien", "name": "Cách điện sứ đứng / chuỗi néo (VCTC)", "unit": "Tấn", "source": "Liên kết khối lượng cách điện"},
     {"id": "vctc_sat_thep_go", "name": "Sắt thép kết cấu xà / gỗ ván — phương tiện thô sơ (VCTC)", "unit": "Tấn", "source": "Liên kết khối lượng xà thép mạ kẽm"},
 ]
+
+
+def _parse_nonneg_number(raw: Any) -> Optional[float]:
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+        return val if (math.isfinite(val) and val >= 0.0) else None
+    s = str(raw).strip().replace(" ", "")
+    if not s:
+        return None
+    if "," in s and "." not in s:
+        s = s.replace(",", ".")
+    elif "," in s and "." in s:
+        s = s.replace(".", "").replace(",", ".") if s.rfind(",") > s.rfind(".") else s.replace(",", "")
+    try:
+        val = float(s)
+        return val if (math.isfinite(val) and val >= 0.0) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def migrate_legacy_transport_params(params: Dict[str, Any]) -> Dict[str, Any]:
+    """Tương thích ngược file nháp/payload cũ: ánh xạ vctmk_rate_4970 -> vctmk_rate_km (ưu tiên khóa mới; luôn xóa khóa cũ)."""
+    out = dict(params or {})
+    legacy_raw = out.pop("vctmk_rate_4970", None)
+    cur_val = _parse_nonneg_number(out.get("vctmk_rate_km"))
+    if cur_val is not None:
+        out["vctmk_rate_km"] = cur_val
+    else:
+        leg_val = _parse_nonneg_number(legacy_raw)
+        if leg_val is not None:
+            out["vctmk_rate_km"] = leg_val
+        else:
+            out.pop("vctmk_rate_km", None)
+    return out
 
 
 def resolve_vc_bd_code(kind: str, km: float) -> Dict[str, str]:

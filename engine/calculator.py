@@ -27,6 +27,7 @@ from .catalog import (
     resolve_foundation_spec,
     resolve_vc_bd_code,
     resolve_vctc_bracket,
+    migrate_legacy_transport_params,
     interp_tt38,
     excel_round,
 )
@@ -687,7 +688,7 @@ def _compute_cabinet_layout(
 
 def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     """Chạy toàn bộ bài toán thiết kế trạm biến áp từ thông số đầu vào."""
-    params = dict(params)
+    params = migrate_legacy_transport_params(params)
     for _fk in (
         "ksd", "kdt", "cos_phi", "overload_factor", "elevation_mba_m", "elevation_fco_m",
         "elevation_la_m", "elevation_cabinet_m", "lv_cable_length_m", "hv_cable_length_m",

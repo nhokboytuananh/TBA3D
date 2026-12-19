@@ -525,8 +525,38 @@ function syncStationPoleControls(isUserSwitch = false) {
   }
 }
 
+function parseNonNegNumberOrNull(raw) {
+  if (raw === undefined || raw === null || typeof raw === 'boolean') return null;
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw >= 0 ? raw : null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  const n = parseDec(s, NaN);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// Tương thích ngược file nháp / localStorage cũ: ánh xạ vctmk_rate_4970 -> vctmk_rate_km (ưu tiên khóa mới; luôn xóa khóa cũ khi lưu/xuất)
+function migrateLegacyParams(raw) {
+  const out = structuredClone(raw || {});
+  const legacyRaw = out.vctmk_rate_4970;
+  delete out.vctmk_rate_4970;
+  const curVal = parseNonNegNumberOrNull(out.vctmk_rate_km);
+  if (curVal !== null) {
+    out.vctmk_rate_km = curVal;
+  } else {
+    const legVal = parseNonNegNumberOrNull(legacyRaw);
+    if (legVal !== null) {
+      out.vctmk_rate_km = legVal;
+    } else {
+      delete out.vctmk_rate_km;
+    }
+  }
+  return out;
+}
+
 function populateForm(params) {
-  currentParams = structuredClone(params);
+  const clean = migrateLegacyParams(params);
+  currentParams = clean;
+  params = clean;
   TEXT_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
     if (el) el.value = params[k] ?? '';
@@ -569,7 +599,7 @@ function populateForm(params) {
 }
 
 function readFormToParams() {
-  const p = structuredClone(currentParams || {});
+  const p = migrateLegacyParams(currentParams || {});
   TEXT_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
     if (el) p[k] = el.value;
@@ -3590,7 +3620,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.12.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.12.1'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;
@@ -3619,8 +3649,12 @@ async function initApp() {
     presetSel.title = catalogData.presets[key].preset_label;
     updatePresetHint(key);
     populateForm(restoredDraft.params);
-    savedCheckpointSnap = restoredDraft.explicitSaved ? JSON.stringify(readFormToParams()) : JSON.stringify(catalogData.presets[key]);
+    const migratedNow = readFormToParams();
+    savedCheckpointSnap = restoredDraft.explicitSaved ? JSON.stringify(migratedNow) : JSON.stringify(catalogData.presets[key]);
     await runCalculation();
+    if ('vctmk_rate_4970' in (restoredDraft.params || {})) {
+      saveDraftToLocal(migratedNow, Boolean(restoredDraft.explicitSaved));
+    }
     const stPill = document.getElementById('saveStatus');
     if (stPill && restoredDraft.savedAt) {
       stPill.textContent = restoredDraft.explicitSaved ? `Đã lưu lúc ${restoredDraft.savedAt}` : `Tự lưu nháp ${restoredDraft.savedAt}`;

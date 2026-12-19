@@ -28,7 +28,7 @@ try:
 except Exception:
     openpyxl = None
 
-from .catalog import PROJECT_PRESETS, MBA_CATALOG
+from .catalog import PROJECT_PRESETS, MBA_CATALOG, migrate_legacy_transport_params
 
 try:
     import xlrd  # Installed on Drive D (.pylibs)
@@ -319,7 +319,10 @@ def parse_json_bytes(data: bytes) -> Dict[str, Any]:
     params = _base_template()
     if isinstance(raw, dict):
         if "inputs" in raw and isinstance(raw["inputs"], dict):
-            params.update(raw["inputs"])
+            payload = raw["inputs"]
+        elif "params" in raw and isinstance(raw["params"], dict):
+            payload = raw["params"]
         else:
-            params.update(raw)
-    return params
+            payload = raw
+        params.update(migrate_legacy_transport_params(payload))
+    return migrate_legacy_transport_params(params)

@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.12.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.12.1';
 }
 
 export function getMascotUrl(mood) {
