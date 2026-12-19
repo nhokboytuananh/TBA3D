@@ -844,7 +844,7 @@ function applyResult(result) {
     const pc = tcfgMini.codes_active.pole || {};
     const vcb = tcfgMini.codes_active.vctc || {};
     vcMini.innerHTML = `
-      <div>Cự ly <strong>${fmtNum(tcfgMini.haul_distance_km ?? 60, 1)} km</strong> → Mã: <strong>${pc.haul_code || 'AM.33016'}</strong> (${pc.load_code || 'D1.3031/32'}) · VCTC: <strong>${vcb.bracket || '0 m'}</strong></div>
+      <div>Cự ly <strong>${fmtNum(tcfgMini.haul_distance_km ?? 60, 1)} km</strong> → Mã: <strong>${pc.haul_code || 'AM.33016'}</strong> (${pc.load_code || 'D1.3061/62'}) · VCTC: <strong>${vcb.bracket || '0 m'}</strong></div>
       <div>Tổng cước VC: <strong style="color:#7e22ce;">${fmtVnd(bg.install_summary?.total_vc || 0)}</strong> (XD ${fmtVnd(bg.install_summary?.total_vc_xd || 0)} · TB ${fmtVnd(bg.install_summary?.total_vc_tb || 0)}${(bg.install_summary?.total_vc_hotline || 0) > 0 ? ` · HL ${fmtVnd(bg.install_summary.total_vc_hotline)}` : ''})</div>
     `;
   }
@@ -1838,9 +1838,9 @@ function renderBudgetView(result) {
       const tcfg = result.budget.transport_cfg || {};
       const vctcItems = result.budget.transport_vctc_items || [];
       const ca = tcfg.codes_active || {};
-      const poleC = ca.pole || { haul_code: 'AM.33016', load_code: 'D1.3031/32', bracket: '>20 km' };
-      const steelC = ca.steel || { haul_code: 'AM.23116', load_code: 'D1.3041/42', bracket: '>20 km' };
-      const wireC = ca.wire || { haul_code: 'AM.23216', load_code: 'D1.3051/52', bracket: '>20 km' };
+      const poleC = ca.pole || { haul_code: 'AM.33016', load_code: 'D1.3061/62', bracket: '>20 km' };
+      const steelC = ca.steel || { haul_code: 'AM.23116', load_code: 'D1.3021/22', bracket: '>20 km' };
+      const wireC = ca.wire || { haul_code: 'AM.23216', load_code: 'D1.3041/42', bracket: '>20 km' };
       const vctcC = ca.vctc || { code: 'VCTC-0', bracket: '0 m (không phát sinh)', active: false };
       return `
         <h3 id="budgetTransportSec" class="budget-sec-title" style="color:#7e22ce;">VẬN CHUYỂN VTTB — THÔNG SỐ ĐIỀU CHỈNH &amp; BẢNG TÍNH CƯỚC (VC-BD · VCtmk · VCTC · ĐẤT THỪA · HOTLINE)</h3>
@@ -1848,16 +1848,16 @@ function renderBudgetView(result) {
           <div class="vc-cfg-head">
             <strong style="color:#6d28d9;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">${icon('truck', 15)}Nhập thông số Vận chuyển (sửa là tính lại ngay Dự toán / TMĐT / lưu nháp / Excel ô vàng khớp 100%)</strong>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
-              <span class="vc-code-pill">Cột: ${poleC.haul_code} (${poleC.load_code})</span>
-              <span class="vc-code-pill">Thép/PK: ${steelC.haul_code} (${steelC.load_code})</span>
-              <span class="vc-code-pill">Dây: ${wireC.haul_code} (${wireC.load_code})</span>
-              <span class="vc-code-pill" style="background:#fef3c7;color:#b45309;border-color:rgba(180,83,9,0.25);">VCTC: ${vctcC.bracket}</span>
+              <span class="vc-code-pill" title="Mã cước ô tô Chương AM (TT12/2021/TT-BXD &amp; ĐG ĐP); bốc dỡ cấu kiện BT D1.3061/62 (TT36/2022/TT-BCT)">Cột: ${poleC.haul_code} (${poleC.load_code})</span>
+              <span class="vc-code-pill" title="Mã cước ô tô Chương AM (TT12/2021/TT-BXD &amp; ĐG ĐP); bốc dỡ cấu kiện thép D1.3021/22 (TT36/2022/TT-BCT)">Thép/VCtmk: ${steelC.haul_code} (${steelC.load_code})</span>
+              <span class="vc-code-pill" title="Mã cước ô tô Chương AM (TT12/2021/TT-BXD &amp; ĐG ĐP); bốc dỡ dây dẫn D1.3041/42 (TT36/2022/TT-BCT)">Dây: ${wireC.haul_code} (${wireC.load_code})</span>
+              <span class="vc-code-pill" style="background:#fef3c7;color:#b45309;border-color:rgba(180,83,9,0.25);" title="Vận chuyển thủ công nhóm D1.1000 — Thông tư 36/2022/TT-BCT">VCTC: ${vctcC.bracket}</span>
             </div>
           </div>
 
           <div class="vc-cfg-section">
             <div class="vc-cfg-section-title">
-              <span>1. Vận chuyển đường dài cơ giới (sheet VC-BD — mặc định 60 km, mã tự nhảy mốc ≤1 / ≤5 / ≤10 / ≤15 / ≤20 / &gt;20 km)</span>
+              <span>1. Vận chuyển đường dài cơ giới (sheet VC-BD — mặc định 60 km; mã AM.* theo TT12/2021/TT-BXD &amp; bảng cước ĐP, bốc dỡ D1.30xx theo Thông tư 36/2022/TT-BCT)</span>
               <span style="font-size:11px;color:#475569;">Mốc hiện tại: <strong>${poleC.bracket}</strong></span>
             </div>
             <div class="vc-cfg-grid">
@@ -1902,16 +1902,16 @@ function renderBudgetView(result) {
                 <label>ĐG cước cột (đ/T·km) / Bốc dỡ</label>
                 <div style="display:flex;gap:4px;">
                   <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_pole_rate_km" data-dec="0" value="${fmtDecClean(tcfg.vc_pole_rate_km ?? 3800, 0)}" title="Đơn giá cước cột (đ/tấn·km)" />
-                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_pole_load_rate" data-dec="0" value="${fmtDecClean(tcfg.vc_pole_load_rate ?? 185000, 0)}" title="Phí bốc dỡ cột D1.3031/32 (đ/tấn)" />
+                  <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vc_pole_load_rate" data-dec="0" value="${fmtDecClean(tcfg.vc_pole_load_rate ?? 185000, 0)}" title="Phí bốc dỡ cột / cấu kiện BT D1.3061/62 (TT36/2022/TT-BCT) hoặc cẩu địa phương (đ/tấn)" />
                 </div>
-                <small class="vc-warn-hint">Mặc định app (chưa có bảng giá AM.33011–16 trong bản chắt lọc).</small>
+                <small class="vc-warn-hint">Mặc định app (chỉnh theo bảng cước địa phương / Chương AM TT12/2021/TT-BXD).</small>
               </div>
             </div>
           </div>
 
-          <div class="vc-cfg-section">
+          <div id="vcSecVctmk" class="vc-cfg-section">
             <div class="vc-cfg-section-title">
-              <span>2. Giá cấu kiện thép mạ kẽm đến chân hiện trường (sheet VCtmk — bậc hàng 4970 BCT)</span>
+              <span>2. Giá cấu kiện thép mạ kẽm đến chân hiện trường (sheet VCtmk — định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT)</span>
               <span style="font-size:11px;color:#047857;">Giá đến HTXL = <strong>${fmtVnd(tcfg.vctmk_unit_htxl || 0)}/tấn</strong> → Thành tiền: <strong>${fmtVnd(tcfg.vctmk_total || 0)}</strong></span>
             </div>
             <div class="vc-cfg-grid">
@@ -1921,9 +1921,9 @@ function renderBudgetView(result) {
                 <small>Cự ly vận chuyển xà thép mạ kẽm &amp; tiếp địa đến HTXL.</small>
               </div>
               <div class="field">
-                <label>Đơn giá bậc hàng 4970 BCT (đ/T·km)</label>
-                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vctmk_rate_4970" data-dec="0" value="${fmtDecClean(tcfg.vctmk_rate_4970 ?? 2650, 0)}" />
-                <small class="vc-warn-hint">Chỉnh theo bậc hàng 4970/QĐ-BCT địa phương (mặc định app 2.650).</small>
+                <label>Đơn giá vận chuyển (đ/T·km)</label>
+                <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vctmk_rate_km" data-dec="0" value="${fmtDecClean(tcfg.vctmk_rate_km ?? 2650, 0)}" />
+                <small class="vc-warn-hint">Định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT (định mức dự toán chuyên ngành lắp đặt đường dây tải điện và lắp đặt trạm biến áp); đơn giá tiền nhập/chỉnh theo địa phương/thực tế (mặc định 2.650).</small>
               </div>
               <div class="field">
                 <label>Hệ số loại đường VCtmk</label>
@@ -1933,14 +1933,14 @@ function renderBudgetView(result) {
               <div class="field">
                 <label>Phí bốc dỡ VCtmk (đ/tấn)</label>
                 <input type="text" inputmode="numeric" class="vc-opt-inp" data-vckey="vctmk_load_fee" data-dec="0" value="${fmtDecClean(tcfg.vctmk_load_fee ?? 145000, 0)}" />
-                <small>Bốc dỡ D1.3041/42 cộng vào giá đến chân hiện trường.</small>
+                <small>Bốc dỡ cấu kiện thép D1.3021/22 (Thông tư 36/2022/TT-BCT), đơn giá tiền chỉnh theo địa phương (mặc định 145.000).</small>
               </div>
             </div>
           </div>
 
           <div class="vc-cfg-section">
             <div class="vc-cfg-section-title">
-              <span>3. Vận chuyển thủ công (sheet VCTC — mốc ≤100 / ≤300 / ≤500 / &gt;500 m) &amp; Đất đào thừa (AB.41433 / AB.42133)</span>
+              <span>3. Vận chuyển thủ công (sheet VCTC — nhóm D1.1000 Thông tư 36/2022/TT-BCT, mốc ≤100 / ≤300 / ≤500 / &gt;500 m) &amp; Đất đào thừa (AB.41433 / AB.42133 — TT12/2021/TT-BXD)</span>
               <span style="font-size:11px;color:#475569;">Đất thừa = đào − đắp = <strong>${fmtNum(tcfg.excess_soil_m3 || 0, 3)} m³</strong></span>
             </div>
             <div class="vc-cfg-grid">
@@ -3590,7 +3590,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.11.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.12.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

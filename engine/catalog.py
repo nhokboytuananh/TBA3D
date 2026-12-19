@@ -663,10 +663,12 @@ TRANSPORT_DEFAULTS: Dict[str, Any] = {
     "vc_tb_aux_rate_km": 8_500,
     "vc_tb_aux_load_rate": 480_000,
     # Sheet VCtmk — Giá cấu kiện thép mạ kẽm đến chân hiện trường:
-    # Giá đến HTXL = phí bốc dỡ + cự ly × đơn giá 4970 BCT × hệ số
+    # Định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT (ngày 22/12/2022, hiệu lực 10/02/2023);
+    # Đơn giá tiền (đ/T·km & bốc dỡ đ/tấn) nhập/chỉnh theo địa phương/thực tế.
+    # Giá đến HTXL = phí bốc dỡ + cự ly × đơn giá vận chuyển × hệ số
     "vctmk_distance_km": 60.0,
     "vctmk_road_type": "3",
-    "vctmk_rate_4970": 2_650,
+    "vctmk_rate_km": 2_650,
     "vctmk_coeff": 1.0,
     "vctmk_load_fee": 145_000,
     # Sheet VCTC — Vận chuyển thủ công (mốc ≤100 / ≤300 / ≤500 / >500 m)
@@ -706,11 +708,16 @@ VCTC_ITEM_GROUPS: List[Dict[str, str]] = [
 
 def resolve_vc_bd_code(kind: str, km: float) -> Dict[str, str]:
     """
-    Tra mã hiệu vận chuyển cơ giới & bốc dỡ theo mốc cự ly (sheet VC-BD Kon Plong):
+    Tra mã hiệu vận chuyển cơ giới & bốc dỡ theo mốc cự ly:
       - Cự ly: ≤1, ≤5, ≤10, ≤15, ≤20, >20 km
-      - Cột BTLT: AM.33011..16 + bốc dỡ D1.3031/32
-      - Phụ kiện / sắt thép: AM.23111..16 + bốc dỡ D1.3041/42
-      - Dây dẫn: AM.23211..16 + bốc dỡ D1.3051/52
+      - Mã cước ô tô đường dài AM.33011..16, AM.23111..16, AM.23211..16: thuộc Chương AM
+        (TT12/2021/TT-BXD của Bộ Xây dựng & bảng cước vận tải địa phương / sheet VC-BD), KHÔNG thuộc TT36/2022/TT-BCT.
+      - Mã bốc dỡ thủ công nhóm D1.3000 (Phần I, Chương I — Thông tư 36/2022/TT-BCT, hiệu lực 10/02/2023):
+          * Cấu kiện thép các loại (VCtmk / xà / cốt thép): D1.3021 (bốc lên) / D1.3022 (xếp xuống)
+          * Phụ kiện các loại: D1.3031 (bốc lên) / D1.3032 (xếp xuống)
+          * Dây dẫn điện các loại: D1.3041 (bốc lên) / D1.3042 (xếp xuống)
+          * Cách điện (sứ) các loại: D1.3051 (bốc lên) / D1.3052 (xếp xuống)
+          * Cấu kiện bê tông đúc sẵn (cột BTLT): D1.3061 (bốc lên) / D1.3062 (xếp xuống)
     """
     d = max(0.0, float(km or 0.0))
     if d <= 1.0:
@@ -727,10 +734,14 @@ def resolve_vc_bd_code(kind: str, km: float) -> Dict[str, str]:
         idx, bracket = 6, ">20 km"
 
     if kind == "pole":
-        return {"haul_code": f"AM.3301{idx}", "load_code": "D1.3031/32", "bracket": bracket}
+        return {"haul_code": f"AM.3301{idx}", "load_code": "D1.3061/62", "bracket": bracket}
     if kind == "wire":
+        return {"haul_code": f"AM.2321{idx}", "load_code": "D1.3041/42", "bracket": bracket}
+    if kind == "insulator":
         return {"haul_code": f"AM.2321{idx}", "load_code": "D1.3051/52", "bracket": bracket}
-    return {"haul_code": f"AM.2311{idx}", "load_code": "D1.3041/42", "bracket": bracket}
+    if kind == "accessory":
+        return {"haul_code": f"AM.2311{idx}", "load_code": "D1.3031/32", "bracket": bracket}
+    return {"haul_code": f"AM.2311{idx}", "load_code": "D1.3021/22", "bracket": bracket}
 
 
 def resolve_vctc_bracket(dist_m: float) -> Dict[str, str]:

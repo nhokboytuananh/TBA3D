@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.11.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.12.0';
 }
 
 export function getMascotUrl(mood) {
@@ -337,6 +337,41 @@ export const HELP_KB = [
   },
 
   {
+    id: 'legacy_4970_to_tt36',
+    group: 'e',
+    title: 'Thay thế Quyết định 4970/QĐ-BCT bằng Thông tư 36/2022/TT-BCT',
+    phrases: [
+      '4970', '4970 bct', '4970 qd bct', 'quyet dinh 4970', 'bac hang',
+      'bac hang 4970', 'bac hang van chuyen', 'don gia bac hang', 'thay the 4970',
+      'thong tu 36 2022', 'tt36 2022', 'tt 36 2022', '36 2022 tt bct',
+    ],
+    keywords: ['4970', 'bac hang', 'tt36', '36 2022'],
+    buildReply(ctx) {
+      const ctxLine = ctx.haulKm !== undefined
+        ? `Hiện tại mục Vận chuyển đang đặt cự ly đường dài ${ctx.haulKm} km${ctx.vcCode ? ` (mã ${ctx.vcCode})` : ''}.`
+        : '';
+      return {
+        contextLine: ctxLine,
+        steps: [
+          'Quyết định 4970/QĐ-BCT đã hết hiệu lực; nay áp dụng Thông tư 36/2022/TT-BCT ngày 22/12/2022 của Bộ Công Thương (ban hành bộ định mức dự toán chuyên ngành lắp đặt đường dây tải điện và lắp đặt trạm biến áp, có hiệu lực từ 10/02/2023).',
+          'Trong app, mục “2. Giá cấu kiện thép mạ kẽm đến chân hiện trường (sheet VCtmk — định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT)” nằm tại tab Dự toán & Kinh tế → VẬN CHUYỂN VTTB.',
+          'Ô “Đơn giá vận chuyển (đ/T·km)” (mặc định 2.650) và “Phí bốc dỡ VCtmk (đ/tấn)” (mặc định 145.000, định mức bốc dỡ cấu kiện thép D1.3021/22 theo TT36/2022/TT-BCT) cho phép nhập/chỉnh trực tiếp theo đơn giá địa phương và thực tế.',
+        ],
+        note: 'Lưu ý: Thông tư 36/2022/TT-BCT ban hành định mức hao phí (không ấn định mức giá tiền); đơn giá tiền (đ/T·km, đ/tấn) do người lập dự toán chỉnh theo bảng giá địa phương/thực tế trên app hoặc trên ô vàng sheet Van_Chuyen của Excel.',
+        actions: [
+          { label: 'Mở ô Đơn giá vận chuyển VCtmk', tab: 'viewBudget', selector: '.vc-cfg-card input[data-vckey="vctmk_rate_km"]', focus: true },
+          { label: 'Xem Mục 2 Giá thép mạ kẽm (VCtmk)', tab: 'viewBudget', selector: '#vcSecVctmk' },
+        ],
+        followUps: [
+          'Nhập cự ly vận chuyển ở đâu?',
+          'Các đơn giá vận chuyển còn thiếu nhập ở đâu?',
+          'Xuất Excel sửa được thế nào?',
+        ],
+      };
+    },
+  },
+
+  {
     id: 'transport_config',
     group: 'e',
     title: 'Nhập thông số Vận chuyển (VC-BD · VCtmk · VCTC · Đất thừa · Hotline)',
@@ -344,8 +379,8 @@ export const HELP_KB = [
       'nhap cu ly van chuyen', 'cu ly van chuyen', 'van chuyen o dau', 'cach tinh van chuyen',
       'van chuyen thu cong', 'he so loai duong', 'he so non tai', 'non tai', 'loai duong',
       'ma hieu van chuyen', 'moc cu ly', 'vc bd', 'vctmk', 'vctc', 'dat thua', 'vc hotline',
-      'van chuyen be tong', 'boc do', '4970', 'hien truong xay lap', 'am 33016', 'am 33013',
-      'ab 41433', 'ab 42133', 'van chuyen vat tu',
+      'van chuyen be tong', 'boc do', 'don gia van chuyen', 'hien truong xay lap', 'am 33016', 'am 33013',
+      'ab 41433', 'ab 42133', 'van chuyen vat tu', 'd1 3021', 'd1 3031', 'd1 3041', 'd1 3051', 'd1 3061',
     ],
     keywords: ['van chuyen', 'cu ly', 'vctc', 'vctmk', 'vcbd', 'non tai', 'loai duong', 'boc do', 'dat thua', 'hotline', 'cuoc vc'],
     buildReply(ctx) {
@@ -357,10 +392,10 @@ export const HELP_KB = [
         steps: [
           'Chỉnh nhanh ở Mục 4 (khối Vận chuyển): nhập Cự ly đường dài (km, mặc định 60 km), Cự ly thủ công VCTC (m), HS loại đường và HS non tải.',
           'Để chỉnh đầy đủ mọi thông số, bấm nút “Chi tiết →” ở Mục 4 hoặc mở tab Dự toán & Kinh tế rồi cuộn tới mục VẬN CHUYỂN VTTB.',
-          'Tại đây chỉnh được đầy đủ 6 nhóm thật đang có: (1) Đường dài cơ giới VC-BD (tự nhảy mã 6 mốc ≤1/≤5/≤10/≤15/≤20/>20 km: AM.33011–16, AM.23111–16, AM.23211–16 kèm bốc dỡ D1.3031–52, nơi đi–đến, đơn giá); (2) Thép mạ kẽm đến HTXL (VCtmk — bậc hàng 4970/QĐ-BCT); (3) Bê tông 3 mác (M100/M150/M200); (4) Đất thừa = đào − đắp (AB.41433 ≤1000m & AB.42133 tiếp ≤5km); (5) Vận chuyển thủ công VCTC (4 mốc ≤100/≤300/≤500/>500 m, bảng 12 nhóm vật tư, % hao hụt); (6) VC Hotline (ĐM dầu 0,22 & 0,155 l/km).',
+          'Tại đây chỉnh được đầy đủ 6 nhóm thật đang có: (1) Đường dài cơ giới VC-BD (mã ô tô AM.33011–16, AM.23111–16, AM.23211–16 theo Chương AM TT12/2021/TT-BXD & bảng cước địa phương; bốc dỡ chuyên ngành D1.3021–D1.3062 theo Thông tư 36/2022/TT-BCT); (2) Thép mạ kẽm đến HTXL (sheet VCtmk — định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT; đơn giá vận chuyển mặc định 2.650 đ/T·km và bốc dỡ 145.000 đ/tấn chỉnh theo địa phương); (3) Bê tông 3 mác (M100/M150/M200); (4) Đất thừa = đào − đắp (AB.41433 ≤1000m & AB.42133 tiếp ≤5km theo TT12/2021/TT-BXD); (5) Vận chuyển thủ công VCTC (nhóm D1.1000 TT36/2022/TT-BCT, 4 mốc ≤100/≤300/≤500/>500 m, 12 nhóm vật tư); (6) VC Hotline (ĐM dầu 0,22 & 0,155 l/km).',
           'Mọi chỉnh sửa tự tính lại ngay cước vận chuyển, Tổng mức đầu tư, tự lưu nháp và xuất sang ô vàng nhạt có công thức sống trên sheet Van_Chuyen của file Excel.',
         ],
-        note: 'Các đơn giá chưa có trong hồ sơ nguồn (VCTC, đất thừa AB.41433/42133, giá dầu Hotline) đang để 0 kèm ghi chú màu cam để bạn nhập đúng đơn giá thực tế.',
+        note: 'Định mức vận chuyển, bốc dỡ chuyên ngành điện áp dụng theo Thông tư 36/2022/TT-BCT (hiệu lực 10/02/2023), còn các đơn giá tiền nhập/chỉnh theo địa phương/thực tế.',
         actions: [
           {
             label: 'Mở ô Cự ly (Mục 4)',
@@ -689,7 +724,7 @@ export const HELP_KB = [
         contextLine: '',
         steps: [
           'Nguyên tắc của SubstationCAD 3D là KHÔNG tự bịa đơn giá, hao phí hay kích thước ngoài hồ sơ nguồn — chỗ nào thiếu dữ kiện gốc, app để 0 (hoặc giữ mức nền app) kèm cảnh báo màu cam để bạn tự nhập.',
-          'Đơn giá Vận chuyển (cước cột/thép/dây, VCtmk 4970/QĐ-BCT, VCTC thủ công, đất thừa AB.41433/42133, giá dầu & phí cầu đường Hotline): nhập trực tiếp ở tab Dự toán & Kinh tế → mục VẬN CHUYỂN VTTB.',
+          'Đơn giá Vận chuyển (cước cột/thép/dây, VCtmk theo định mức Thông tư 36/2022/TT-BCT chỉnh giá địa phương, VCTC thủ công, đất thừa AB.41433/42133, giá dầu & phí cầu đường Hotline): nhập trực tiếp ở tab Dự toán & Kinh tế → mục VẬN CHUYỂN VTTB.',
           'Đơn giá vật tư, thiết bị: sửa trực tiếp ở cột Đơn giá mua mới trên tab Bảng kê VTTB.',
           'Hao phí NC/MTC còn chờ bổ sung (BT chèn M200 AF.11213, ván khuôn AF.81122, đào thủ công TC-DAO-II/III) và các ô thông số vận chuyển: mở file Excel 17 sheet xuất ra → sửa trực tiếp các ô nền vàng nhạt trên sheet Van_Chuyen và Don_gia_LD (tất cả sheet đã mở khóa).',
         ],
@@ -787,8 +822,12 @@ export function matchHelpIntent(rawQuery) {
   if (q.includes('mong') && (q.includes('de xuat') || q.includes('doi') || q.includes('chieu cao') || q.includes('chung loai'))) {
     byId.foundation_auto_manual.score += 12;
   }
+  // "4970" / "bậc hàng" vận chuyển -> legacy_4970_to_tt36 (explains replacement by TT36/2022/TT-BCT)
+  if (q.includes('4970') || q.includes('bac hang')) {
+    byId.legacy_4970_to_tt36.score += 24;
+  }
   // "vận chuyển" + "thủ công" / "cự ly" / "mốc" -> transport_config
-  if ((q.includes('van chuyen') || q.includes('cu ly') || q.includes('vctc') || q.includes('vctmk')) && !q.includes('dao mong')) {
+  if ((q.includes('van chuyen') || q.includes('cu ly') || q.includes('vctc') || q.includes('vctmk')) && !q.includes('dao mong') && !q.includes('4970') && !q.includes('bac hang')) {
     byId.transport_config.score += 10;
   }
   // ">400 kVA" / "400kva" + "tủ" / "cảnh báo" -> warnings_limits_cabinet400
@@ -875,6 +914,7 @@ const TOPIC_SAMPLE_QUESTION = {
   station_double_pole: 'Chọn cấu hình cột đôi / hình II ở đâu?',
   foundation_auto_manual: 'Móng tự đề xuất theo chiều cao cột thế nào?',
   foundation_method_tc: 'Đào móng thủ công khác cơ giới chỗ nào?',
+  legacy_4970_to_tt36: 'Quyết định 4970/QĐ-BCT đã được thay bằng Thông tư 36/2022/TT-BCT thế nào?',
   transport_config: 'Nhập cự ly vận chuyển ở đâu?',
   grounding_setup: 'Chọn hệ thống tiếp địa ở đâu?',
   bom_vttb: 'Sửa Bảng kê VTTB và tận dụng tồn kho ở đâu?',

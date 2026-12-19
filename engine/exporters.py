@@ -999,7 +999,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_vc["A1"].font = F_TITLE
     ws_vc["A2"] = "=TDT!$A$4"
     ws_vc["A2"].font = F_LINK_B
-    ws_vc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (chữ xanh, đã mở khóa) là ô nhập thông số — sửa cự ly, hệ số, đơn giá để mã hiệu (AM.33011-16/23111-16/23211-16, VCTC ≤100/300/500/>500m) & toàn bộ dự toán XD/TB/TDT tự động tính lại."
+    ws_vc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (chữ xanh, đã mở khóa) là ô nhập thông số — định mức vận chuyển, bốc dỡ chuyên ngành điện (D1.3021–62, VCTC nhóm D1.1000) áp dụng Thông tư 36/2022/TT-BCT; mã ô tô AM.33011-16/23111-16/23211-16 & đất thừa AB.41433/42133 theo TT12/2021/TT-BXD & bảng cước địa phương; đơn giá tiền chỉnh theo địa phương/thực tế."
     ws_vc["A3"].font = F_NOTE
 
     # --- KHỐI A: BẢNG THÔNG SỐ ĐẦU VÀO VẬN CHUYỂN (Ô VÀNG NHẠT MỞ KHÓA) ---
@@ -1032,8 +1032,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     _set_vc_param(9,  1, "Loại đường / Hệ số loại đường", tcfg.get("vc_road_coeff", 1.0), f"Đường loại {tcfg.get('vc_road_type', '3')}", "0.00")
     _set_vc_param(10, 1, "Hệ số non tải (VC-BD)", tcfg.get("vc_underload_coeff", 1.0), "Hệ số", "0.00")
     _set_vc_param(11, 1, "VCtmk: Cự ly thép mạ kẽm đến HTXL", tcfg.get("vctmk_distance_km", 60.0), "km", "0.0")
-    _set_vc_param(12, 1, "VCtmk: Đơn giá bậc hàng 4970 BCT", tcfg.get("vctmk_rate_4970", 2650), "đ/tấn·km", NUM_VND)
-    _set_vc_param(13, 1, "VCtmk: Hệ số đường × Phí bốc dỡ (E13)", tcfg.get("vctmk_coeff", 1.0), "Hệ số", "0.00")
+    _set_vc_param(12, 1, "VCtmk: Đơn giá vận chuyển (ĐM TT36/2022/TT-BCT)", tcfg.get("vctmk_rate_km", 2650), "đ/tấn·km", NUM_VND)
+    _set_vc_param(13, 1, "VCtmk: Hệ số đường × Phí bốc dỡ D1.3021/22 (E13)", tcfg.get("vctmk_coeff", 1.0), "Hệ số", "0.00")
     c_tmk_bd = ws_vc.cell(13, 5, tcfg.get("vctmk_load_fee", 145000))
     c_tmk_bd.font = F_INPUT_B; c_tmk_bd.fill = FILL_INPUT; c_tmk_bd.number_format = NUM_VND; c_tmk_bd.alignment = AL_R; c_tmk_bd.border = B_ALL
     _set_vc_param(14, 1, "VCtmk: GIÁ ĐẾN HTXL = Bốc dỡ + Cự ly×ĐG×HS", "=ROUND(E13+C11*C12*C13,0)", "đ/tấn", NUM_VND, is_formula=True)
@@ -1050,8 +1050,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_vc.cell(10, 5, "Tích HS đường × non tải (E9)").font = F_NOTE; ws_vc.cell(10, 5).border = B_ALL
     ws_vc.cell(11, 5, '=IF(C11<=1,"AM.23111",IF(C11<=5,"AM.23112",IF(C11<=10,"AM.23113",IF(C11<=15,"AM.23114",IF(C11<=20,"AM.23115","AM.23116")))))').font = F_BOLD
     ws_vc.cell(11, 5).alignment = AL_C; ws_vc.cell(11, 5).border = B_ALL
-    ws_vc.cell(12, 5, "Phí bốc dỡ VCtmk ở ô E13 →").font = F_NOTE; ws_vc.cell(12, 5).border = B_ALL
-    ws_vc.cell(14, 5, "Công thức chuẩn sheet VCtmk").font = F_NOTE; ws_vc.cell(14, 5).border = B_ALL
+    ws_vc.cell(12, 5, "ĐG tiền chỉnh theo địa phương; bốc dỡ D1.3021/22 ở E13 →").font = F_NOTE; ws_vc.cell(12, 5).border = B_ALL
+    ws_vc.cell(14, 5, "ĐM TT36/2022/TT-BCT; công thức chuẩn VCtmk").font = F_NOTE; ws_vc.cell(14, 5).border = B_ALL
 
     # Right block (Cols F-G label, H value, I unit, J note/formula)
     _set_vc_param(6,  6, "VCTC: Nhập cự ly vận chuyển thủ công", tcfg.get("vctc_distance_m", 0.0), "m", "0.0")
@@ -1269,7 +1269,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
 
     # --- KHỐI C: CHI TIẾT 12 NHÓM VẬN CHUYỂN THỦ CÔNG (VCTC — liên kết sống lên dòng VC_THU_CONG) ---
     vctc_hdr = vc_after + 2
-    ws_vc.cell(vctc_hdr, 1, "C. CHI TIẾT 12 NHÓM VẬN CHUYỂN THỦ CÔNG (SHEET VCTC — MỐC ≤100 / ≤300 / ≤500 / >500 m)").font = F_SEC
+    ws_vc.cell(vctc_hdr, 1, "C. CHI TIẾT 12 NHÓM VẬN CHUYỂN THỦ CÔNG (SHEET VCTC — NHÓM D1.1000 THÔNG TƯ 36/2022/TT-BCT, MỐC ≤100 / ≤300 / ≤500 / >500 m)").font = F_SEC
     ws_vc.merge_cells(start_row=vctc_hdr, start_column=1, end_row=vctc_hdr, end_column=10)
     for col in range(1, 11):
         ws_vc.cell(vctc_hdr, col).fill = FILL_SEC; ws_vc.cell(vctc_hdr, col).border = B_ALL

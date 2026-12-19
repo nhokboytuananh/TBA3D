@@ -1675,14 +1675,14 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     vc_tb_aux_rate_km = _tfloat("vc_tb_aux_rate_km", 0.0)
     vc_tb_aux_load_rate = _tfloat("vc_tb_aux_load_rate", 0.0)
 
-    # Sheet VCtmk (thép mạ kẽm đến chân hiện trường)
+    # Sheet VCtmk (thép mạ kẽm đến chân hiện trường — ĐM vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT)
     vctmk_km = (
         _tfloat("vctmk_distance_km", 0.0)
         if (params.get("vctmk_distance_km") is not None and str(params.get("vctmk_distance_km")).strip() != "")
         else haul_km_xd
     )
     vctmk_road_type = str(params.get("vctmk_road_type") or vc_road_type).strip()
-    vctmk_rate_4970 = _tfloat("vctmk_rate_4970", 0.0)
+    vctmk_rate_km = _tfloat("vctmk_rate_km", 0.0)
     vctmk_coeff = _tfloat("vctmk_coeff", 0.1)
     vctmk_load_fee = _tfloat("vctmk_load_fee", 0.0)
 
@@ -1909,11 +1909,11 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "note": note,
         })
 
-    # 1) VC-BD: Vận chuyển đường dài cơ giới (mã AM.33011-16, AM.23111-16, AM.23211-16 + bốc dỡ D1.3031/32..51/52)
+    # 1) VC-BD: Vận chuyển đường dài cơ giới (AM.33011-16/23111-16/23211-16 theo Chương AM TT12/2021/TT-BXD & ĐG ĐP; bốc dỡ D1.3021-62 theo Thông tư 36/2022/TT-BCT)
     vc_code_pole = resolve_vc_bd_code("pole", haul_km_xd)
     vc_code_steel = resolve_vc_bd_code("steel", vctmk_km)
     vc_code_wire = resolve_vc_bd_code("wire", haul_km_xd)
-    vc_code_tb = resolve_vc_bd_code("steel", haul_km_tb)
+    vc_code_tb = resolve_vc_bd_code("accessory", haul_km_tb)
 
     total_pole_vc_cnt = pole_count + (approach_intermediate_poles if has_approach_span else 0)
     pole_vc_tons = excel_round(total_pole_vc_cnt * pole_spec["mass_kg"] / 1000.0, 3) if total_pole_vc_cnt > 0 else 0.0
@@ -1934,9 +1934,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             note=f"Mốc {vc_code_pole['bracket']} | Đường loại {vc_road_type} (HS {vc_road_coeff:g} × non tải {vc_underload_coeff:g})",
         )
 
-    # 2) VCtmk: Giá cấu kiện thép mạ kẽm đến chân hiện trường = phí bốc dỡ + cự ly × đơn giá 4970 BCT × hệ số
+    # 2) VCtmk: Giá cấu kiện thép mạ kẽm đến chân hiện trường (ĐM vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT; ĐG tiền theo địa phương/thực tế)
     steel_vc_tons = excel_round(total_steel_kg / 1000.0, 3) if total_steel_kg > 0 else 0.0
-    vctmk_unit_htxl = excel_round(vctmk_load_fee + vctmk_km * vctmk_rate_4970 * vctmk_coeff)
+    vctmk_unit_htxl = excel_round(vctmk_load_fee + vctmk_km * vctmk_rate_km * vctmk_coeff)
     vctmk_total = excel_round(steel_vc_tons * vctmk_unit_htxl) if steel_vc_tons > 0 else 0
     if steel_vc_tons > 0:
         transport_items.append({
@@ -1945,30 +1945,30 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "sub_section": "VCtmk",
             "norm_code": vc_code_steel["haul_code"],
             "load_code": vc_code_steel["load_code"],
-            "name": "Cấu kiện thép mạ kẽm & tiếp địa đến HTXL (sheet VCtmk — bậc hàng 4970 BCT)",
+            "name": "Cấu kiện thép mạ kẽm & tiếp địa đến HTXL (sheet VCtmk — định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT)",
             "vehicle": f"Ô tô tải thùng (Đường loại {vctmk_road_type})",
             "unit": "Tấn",
             "tons": steel_vc_tons,
             "km": excel_round(vctmk_km, 2),
             "coeff": excel_round(vctmk_coeff, 4),
-            "rate_km": excel_round(vctmk_rate_4970),
+            "rate_km": excel_round(vctmk_rate_km),
             "load_unload": excel_round(vctmk_load_fee),
             "unit_htxl": vctmk_unit_htxl,
             "total": vctmk_total,
             "link_kind": "steel_tons",
-            "note": f"Giá đến HTXL = {excel_round(vctmk_load_fee):,} + {vctmk_km:g} × {excel_round(vctmk_rate_4970):,} × {vctmk_coeff:g} = {vctmk_unit_htxl:,} đ/tấn",
+            "note": f"Giá đến HTXL = {excel_round(vctmk_load_fee):,} + {vctmk_km:g} × {excel_round(vctmk_rate_km):,} × {vctmk_coeff:g} = {vctmk_unit_htxl:,} đ/tấn (bốc dỡ D1.3021/22 TT36/2022/TT-BCT; ĐG tiền theo địa phương)",
         })
 
-    # 3) Vận chuyển bê tông 3 loại mác theo khối lượng móng (vcbtl-100-4x6, vcbtm-150-2x4, vcbtm-200-1x2) + cốt thép móng
+    # 3) Vận chuyển bê tông 3 loại mác theo khối lượng móng (mã quy ước bảng tính gốc: vcbtl-100-4x6, vcbtm-150-2x4, vcbtm-200-1x2 — không thuộc TT36) + cốt thép móng
     if bt_lot_m3 > 0:
         add_vc(
             "VC_BT_LOT", "XD",
             f"Vận chuyển VL bê tông lót M100 đá 4×6 ({bt_lot_m3:.3f} m³ × {vc_conc_density:g} T/m³)",
             "Ô tô tự đổ 7–10 tấn",
             bt_lot_m3 * vc_conc_density, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
-            link_kind="bt_lot_tons", norm_code="vcbtl-100-4x6", load_code="D1.3041/42",
+            link_kind="bt_lot_tons", norm_code="vcbtl-100-4x6", load_code="Theo ĐG ĐP",
             coeff=vc_mult_total, sub_section="VC-BT",
-            note=f"BT lót M100 = {bt_lot_m3:.3f} m³",
+            note=f"BT lót M100 = {bt_lot_m3:.3f} m³ (mã quy ước theo ĐG địa phương)",
         )
     if bt_mong_m3 > 0:
         add_vc(
@@ -1976,9 +1976,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             f"Vận chuyển VL bê tông móng M150 đá 2×4 ({bt_mong_m3:.3f} m³ × {vc_conc_density:g} T/m³)",
             "Ô tô tự đổ 7–10 tấn",
             bt_mong_m3 * vc_conc_density, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
-            link_kind="bt_mong_tons", norm_code="vcbtm-150-2x4", load_code="D1.3041/42",
+            link_kind="bt_mong_tons", norm_code="vcbtm-150-2x4", load_code="Theo ĐG ĐP",
             coeff=vc_mult_total, sub_section="VC-BT",
-            note=f"BT móng M150 = {bt_mong_m3:.3f} m³",
+            note=f"BT móng M150 = {bt_mong_m3:.3f} m³ (mã quy ước theo ĐG địa phương)",
         )
     if bt_chen_m3 > 0:
         add_vc(
@@ -1986,9 +1986,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             f"Vận chuyển VL bê tông chèn M200 đá 1×2 ({bt_chen_m3:.3f} m³ × {vc_conc_density:g} T/m³)",
             "Ô tô tự đổ 7–10 tấn",
             bt_chen_m3 * vc_conc_density, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
-            link_kind="bt_chen_tons", norm_code="vcbtm-200-1x2", load_code="D1.3041/42",
+            link_kind="bt_chen_tons", norm_code="vcbtm-200-1x2", load_code="Theo ĐG ĐP",
             coeff=vc_mult_total, sub_section="VC-BT",
-            note=f"BT chèn M200 = {bt_chen_m3:.3f} m³",
+            note=f"BT chèn M200 = {bt_chen_m3:.3f} m³ (mã quy ước theo ĐG địa phương)",
         )
     if rebar_fnd_kg > 0:
         add_vc(
@@ -1996,7 +1996,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             f"Vận chuyển cốt thép móng ({rebar_fnd_kg:g} kg)",
             "Ô tô tải thùng 5–7 tấn",
             rebar_fnd_kg / 1000.0, haul_km_xd, vc_conc_rate_km, vc_conc_load_rate,
-            link_kind="rebar_tons", norm_code=vc_code_steel["haul_code"], load_code="D1.3041/42",
+            link_kind="rebar_tons", norm_code=vc_code_steel["haul_code"], load_code="D1.3021/22",
             coeff=vc_mult_total, sub_section="VC-BT",
         )
 
@@ -2188,7 +2188,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "vc_tb_aux_load_rate": excel_round(vc_tb_aux_load_rate),
         "vctmk_distance_km": excel_round(vctmk_km, 2),
         "vctmk_road_type": vctmk_road_type,
-        "vctmk_rate_4970": excel_round(vctmk_rate_4970),
+        "vctmk_rate_km": excel_round(vctmk_rate_km),
         "vctmk_coeff": excel_round(vctmk_coeff, 4),
         "vctmk_load_fee": excel_round(vctmk_load_fee),
         "vctmk_unit_htxl": vctmk_unit_htxl,
