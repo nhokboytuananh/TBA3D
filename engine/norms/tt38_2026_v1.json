@@ -965,15 +965,15 @@
     "LD_CAP_HA_THE": {
       "section": "TT36",
       "code": "T4.4103",
-      "name": "Rải, luồn ống bảo vệ Φ105 & đấu nối cáp đồng đơn lõi CXV 0,6kV lộ tổng",
+      "name": "Lắp dây đồng xuống thiết bị tiết diện ≤240mm² (DMTBA36)",
       "unit": "m",
       "vlp": 495,
       "nc1": "NCXD-N04-TT37",
-      "nc1_q": 0.11,
+      "nc1_q": 0.12,
       "nc2": null,
       "nc2_q": 0.0,
-      "mtc": "M112.1705",
-      "mtc_q": 0.015
+      "mtc": null,
+      "mtc_q": 0.0
     },
     "LD_DAU_COT": {
       "section": "TT36",

@@ -867,34 +867,104 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             continue
         seen_norms.add(nk)
         unique_norm_items.append((nk, active_install[nk]))
-    # Ensure T4.4102–T4.4106 are ALL represented honestly (T4.4103 already in active_install; others 0 pending DMTBA36!)
+    # Ensure T4.4102–T4.4106 are ALL represented (T4.4102–T4.4105 have REAL DMTBA36 detail from user image 21/12/2026!)
+    _DMTBA36_T4_SPECS = {
+        "T4.4102": {
+            "name": "Lắp dây đồng xuống thiết bị tiết diện ≤150mm² (DMTBA36)",
+            "gie_lau_kg": 0.05, "giay_rap_to": 0.05, "vl_khac_pct": 0.10,
+            "nc_q": 0.10, "img_vl": 330, "img_nc": 28788, "img_tot": 29118,
+        },
+        "T4.4103": {
+            "name": "Lắp dây đồng xuống thiết bị tiết diện ≤240mm² (DMTBA36)",
+            "gie_lau_kg": 0.08, "giay_rap_to": 0.05, "vl_khac_pct": 0.10,
+            "nc_q": 0.12, "img_vl": 495, "img_nc": 34546, "img_tot": 35041,
+        },
+        "T4.4104": {
+            "name": "Lắp dây đồng xuống thiết bị tiết diện ≤400mm² (DMTBA36)",
+            "gie_lau_kg": 0.10, "giay_rap_to": 0.05, "vl_khac_pct": 0.10,
+            "nc_q": 0.18, "img_vl": 605, "img_nc": 51819, "img_tot": 52424,
+        },
+        "T4.4105": {
+            "name": "Lắp dây đồng xuống thiết bị tiết diện ≤800mm² (DMTBA36)",
+            "gie_lau_kg": 0.15, "giay_rap_to": 0.05, "vl_khac_pct": 0.10,
+            "nc_q": 0.31, "img_vl": 880, "img_nc": 89243, "img_tot": 90123,
+        },
+    }
     existing_codes = {n["code"] for _, n in unique_norm_items}
-    for _t4_code, _t4_name in [
-        ("T4.4102", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4102 — chờ bổ sung hao phí DMTBA36)"),
-        ("T4.4104", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4104 — chờ bổ sung hao phí DMTBA36)"),
-        ("T4.4105", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4105 — chờ bổ sung hao phí DMTBA36)"),
-        ("T4.4106", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4106 — chờ bổ sung hao phí DMTBA36)"),
-    ]:
+    for _t4_code in ("T4.4102", "T4.4104", "T4.4105"):
         if _t4_code not in existing_codes:
-            unique_norm_items.append((f"PENDING_{_t4_code}", {
-                "section": "DMTBA36_PENDING",
+            _sp = _DMTBA36_T4_SPECS[_t4_code]
+            unique_norm_items.append((f"DMTBA36_{_t4_code}", {
+                "section": "DMTBA36",
                 "code": _t4_code,
-                "name": _t4_name,
+                "name": _sp["name"],
                 "unit": "m",
-                "vlp": 0,
-                "nc1": None,
-                "nc1_q": 0.0,
+                "vlp": _sp["img_vl"],
+                "nc1": "NCXD-N04-TT37",
+                "nc1_q": _sp["nc_q"],
                 "nc2": None,
                 "nc2_q": 0.0,
                 "mtc": None,
                 "mtc_q": 0.0,
-                "pending_dmtba36": True,
+                "dmtba36_detail": _sp,
             }))
+    # Tag existing T4.4103 item with real DMTBA36 breakdown
+    for _idx_u, (_nk_u, _n_u) in enumerate(unique_norm_items):
+        if _n_u["code"] == "T4.4103":
+            _n_u = dict(_n_u)
+            _n_u["name"] = _DMTBA36_T4_SPECS["T4.4103"]["name"]
+            _n_u["dmtba36_detail"] = _DMTBA36_T4_SPECS["T4.4103"]
+            _n_u["nc1"] = "NCXD-N04-TT37"
+            _n_u["nc1_q"] = 0.12
+            _n_u["mtc"] = None
+            _n_u["mtc_q"] = 0.0
+            unique_norm_items[_idx_u] = (_nk_u, _n_u)
+    if "T4.4106" not in existing_codes:
+        unique_norm_items.append(("PENDING_T4.4106", {
+            "section": "DMTBA36_PENDING",
+            "code": "T4.4106",
+            "name": "Lắp dây đồng xuống thiết bị tiết diện >800mm² (DMTBA36 — chờ bổ sung chi tiết)",
+            "unit": "m",
+            "vlp": 0,
+            "nc1": None,
+            "nc1_q": 0.0,
+            "nc2": None,
+            "nc2_q": 0.0,
+            "mtc": None,
+            "mtc_q": 0.0,
+            "pending_dmtba36": True,
+            "pending_note": "VL tổng tham chiếu 1.155 đ/m theo ảnh DMTBA36, chi tiết chưa thấy — chờ bổ sung",
+        }))
     ddm_last_r = 5 + len(unique_norm_items)
 
-    # Append VLP-TH-<CODE> rows to Gia_VTTB (strictly below BOM rows so price_row_map is untouched!)
+    # Append GIE-LAU & GIAY-RAP-MIN (real DMTBA36 VL prices!) + VLP-TH-* (ONLY for codes NOT broken down yet; NO VLP-TH-T4.4103 orphan!)
     _gia_stt_base = len(all_bom)
+    for _mat_code, _mat_name, _mat_unit, _mat_price, _mat_note in [
+        ("GIE-LAU", "Giẻ lau (dùng lắp dây đồng xuống TB — T4.4102..T4.4105)", "kg", 5000, "Sửa cột E → giẻ lau → VL khác 10% → T4.4102–T4.4105 → TDT"),
+        ("GIAY-RAP-MIN", "Giấy ráp mịn (dùng lắp dây đồng xuống TB — T4.4102..T4.4105)", "tờ", 1000, "Sửa cột E → giấy ráp → VL khác 10% → T4.4102–T4.4105 → TDT"),
+    ]:
+        _gia_stt_base += 1
+        gia_vlp_row_map[_mat_code] = gia_vlp_next_r
+        ws_gia.cell(gia_vlp_next_r, 1, _gia_stt_base).alignment = AL_C
+        ws_gia.cell(gia_vlp_next_r, 2, _mat_code).alignment = AL_C
+        ws_gia.cell(gia_vlp_next_r, 3, _mat_name).alignment = AL_L
+        ws_gia.cell(gia_vlp_next_r, 4, _mat_unit).alignment = AL_C
+        c_vp = ws_gia.cell(gia_vlp_next_r, 5, _mat_price)
+        c_vp.font = F_INPUT_B; c_vp.fill = FILL_INPUT; c_vp.number_format = NUM_VND; c_vp.alignment = AL_R
+        ws_gia.cell(gia_vlp_next_r, 6, "VL phụ (DMTBA36)").alignment = AL_C
+        ws_gia.cell(gia_vlp_next_r, 7, "Ảnh sheet DMTBA36 người dùng gửi 21/12/2026").alignment = AL_L
+        ws_gia.cell(gia_vlp_next_r, 8, "21/12/2026").alignment = AL_C
+        ws_gia.cell(gia_vlp_next_r, 9, _mat_note).alignment = AL_L
+        for col in range(1, 10):
+            cell = ws_gia.cell(gia_vlp_next_r, col)
+            if col != 5:
+                cell.font = F_NOTE if col in (7, 8, 9) else F_NORM
+            cell.border = B_ALL
+        gia_vlp_next_r += 1
+
     for _nk_v, _n_v in unique_norm_items:
+        if _n_v.get("dmtba36_detail"):
+            continue  # Skip VLP-TH-* for T4.4102–T4.4105 (uses real GIE-LAU / GIAY-RAP-MIN / VL khác 10%!)
         _vlp_val = float(_n_v.get("vlp") or 0)
         if _vlp_val > 0:
             _vcode = f"VLP-TH-{_n_v['code']}"
@@ -902,12 +972,12 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             _gia_stt_base += 1
             ws_gia.cell(gia_vlp_next_r, 1, _gia_stt_base).alignment = AL_C
             ws_gia.cell(gia_vlp_next_r, 2, _vcode).alignment = AL_C
-            ws_gia.cell(gia_vlp_next_r, 3, f"Vật liệu phụ tổng hợp — {_n_v['code']} (chờ tách giẻ lau/giấy ráp/% VL khác từ DM38)").alignment = AL_L
+            ws_gia.cell(gia_vlp_next_r, 3, f"VLP tổng hợp — {_n_v['code']} (chờ file DMTBA36/DMDZ36 gốc để tách chi tiết)").alignment = AL_L
             ws_gia.cell(gia_vlp_next_r, 4, f"gói/{_n_v['unit']}").alignment = AL_C
             c_vp = ws_gia.cell(gia_vlp_next_r, 5, _vlp_val)
             c_vp.font = F_INPUT_B; c_vp.fill = FILL_INPUT; c_vp.number_format = NUM_VND; c_vp.alignment = AL_R
             ws_gia.cell(gia_vlp_next_r, 6, "VLP (ĐM)").alignment = AL_C
-            ws_gia.cell(gia_vlp_next_r, 7, f"tt38_2026_v1.json · key={_nk_v} (tổng hợp — chờ tách chi tiết DM38)").alignment = AL_L
+            ws_gia.cell(gia_vlp_next_r, 7, f"tt38_2026_v1.json · key={_nk_v} (chờ file DMTBA36/DMDZ36 gốc để tách chi tiết)").alignment = AL_L
             ws_gia.cell(gia_vlp_next_r, 8, gia_date_tag).alignment = AL_C
             ws_gia.cell(gia_vlp_next_r, 9, "Sửa cột E → DM_HaoPhi_ChiTiet → Don_gia_LD → TDT").alignment = AL_L
             for col in range(1, 10):
@@ -2704,10 +2774,11 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         _is_pending = bool(_n.get("pending_dmtba36"))
         _sec_label = (
             "DMTBA36 (chờ file gốc)" if _is_pending else
-            ("DMDZ36 / TT36" if _sec == "TT36" else
-             ("DMTBA36 / TT36" if _sec == "TB_LD" else
-              ("DM TN05-2023 / TT05" if _sec in ("TT05", "TB_TN") else
-               ("TT38/2026 (dg XDCB)" if _sec == "TT38" else "203/QĐ-EVN"))))
+            ("Ảnh DMTBA36 (21/12/2026)" if _n.get("dmtba36_detail") else
+             ("DMDZ36 / TT36" if _sec == "TT36" else
+              ("DMTBA36 / TT36" if _sec == "TB_LD" else
+               ("DM TN05-2023 / TT05" if _sec in ("TT05", "TB_TN") else
+                ("TT38/2026 (dg XDCB)" if _sec == "TT38" else "203/QĐ-EVN")))))
         )
         # Block header row
         ws_ct.cell(ct_r, 1, _idx_b).alignment = AL_C
@@ -2716,7 +2787,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         ws_ct.cell(ct_r, 4, _unit).alignment = AL_C
         ws_ct.cell(ct_r, 5, "MÃ").alignment = AL_C
         ws_ct.cell(ct_r, 12, f"{_sec_label} · key={_nk}").alignment = AL_L
-        ws_ct.cell(ct_r, 13, "Chờ bổ sung hao phí chi tiết DMTBA36" if _is_pending else "").alignment = AL_L
+        ws_ct.cell(ct_r, 13, _n.get("pending_note") or ("Chờ bổ sung hao phí chi tiết DMTBA36" if _is_pending else "")).alignment = AL_L
         for col in range(1, 14):
             c = ws_ct.cell(ct_r, col)
             c.fill = FILL_SEC; c.font = F_SEC; c.border = B_ALL
@@ -2724,75 +2795,112 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         _blk_first = ct_r
 
         _det_rows: List[Tuple[str, str, str, str, float, str, str, str]] = []
-        # VL line(s)
-        _vlp = float(_n.get("vlp") or 0)
-        if _vlp > 0 and _code in gia_vlp_row_map:
+        _dm_det = _n.get("dmtba36_detail")
+        if _dm_det:
+            # EXACT real DMTBA36 breakdown (3 VL + 1 NC bậc 4,0/7 + 1 MTC=0!)
+            _r_gie = ct_r
+            _r_rap = ct_r + 1
             _det_rows.append((
-                "VL", f"VLP-TH-{_code}",
-                f"Vật liệu phụ tổng hợp — {_code} (chờ tách giẻ lau/giấy ráp/% VL khác)",
-                f"gói/{_unit}", 1.0,
+                "VL", "GIE-LAU", "Giẻ lau", "kg", float(_dm_det["gie_lau_kg"]),
                 f"=IFERROR(INDEX(Gia_VTTB!$E$6:$E${gia_last_r},MATCH(F{{r}},Gia_VTTB!$B$6:$B${gia_last_r},0)),0)",
-                f"tt38_2026_v1.json · key={_nk}",
-                "Link Gia_VTTB!E (tổng hợp; thay bằng dòng tuyệt đối/% khi có DMTBA36)"
+                "Ảnh sheet DMTBA36 người dùng gửi 21/12/2026",
+                "Link Gia_VTTB!E (GIE-LAU = 5.000 đ/kg)"
+            ))
+            _det_rows.append((
+                "VL", "GIAY-RAP-MIN", "Giấy ráp mịn", "tờ", float(_dm_det["giay_rap_to"]),
+                f"=IFERROR(INDEX(Gia_VTTB!$E$6:$E${gia_last_r},MATCH(F{{r}},Gia_VTTB!$B$6:$B${gia_last_r},0)),0)",
+                "Ảnh sheet DMTBA36 người dùng gửi 21/12/2026",
+                "Link Gia_VTTB!E (GIAY-RAP-MIN = 1.000 đ/tờ)"
+            ))
+            _det_rows.append((
+                "VL", "VL-KHAC-PCT", "Vật liệu khác (10% × VL chính: giẻ lau + giấy ráp)", "%", float(_dm_det["vl_khac_pct"]),
+                f"=K{_r_gie}+K{_r_rap}",
+                "Ảnh sheet DMTBA36 người dùng gửi 21/12/2026",
+                "Cột J = cơ sở VL chính (giẻ lau + giấy ráp); TT = % × J (không circular)"
+            ))
+            _det_rows.append((
+                "NC", "NCXD-N04-TT37", "Nhân công bậc 4,0/7 (DMTBA36) → Nhóm 4 (CV 4895/SXD-KTVL)", "công", float(_dm_det["nc_q"]),
+                f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
+                "Ảnh DMTBA36 21/12/2026 (giá ảnh tham chiếu: 287.882 đ/công)",
+                "Map bậc 4,0/7 → NCXD-N04-TT37 (CV 4895); không ghi chết 287.882"
+            ))
+            _det_rows.append((
+                "MTC", "", "Không hao phí MTC theo DMTBA36", "ca", 0.0, "=0",
+                "Ảnh sheet DMTBA36 người dùng gửi 21/12/2026",
+                "Trống trên ảnh DMTBA36 (bỏ máy khoan cũ của T4.4103)"
             ))
         else:
-            _det_rows.append((
-                "VL", "",
-                "Chờ bổ sung hao phí VL (giẻ lau/giấy ráp/% VL khác từ DMTBA36)" if (_is_pending or (_n.get("nc1_q", 0) == 0 and _n.get("mtc_q", 0) == 0)) else "Không hao phí VL theo nguồn hiện có",
-                "-", 0.0, "=0",
-                f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
-                "0 có kiểm soát — không tự suy diễn giẻ lau/giấy ráp"
-            ))
+            # VL line(s) for non-DMTBA36-detailed codes
+            _vlp = float(_n.get("vlp") or 0)
+            if _vlp > 0 and _code in gia_vlp_row_map:
+                _det_rows.append((
+                    "VL", f"VLP-TH-{_code}",
+                    f"VLP tổng hợp — {_code} (chờ file DMTBA36/DMDZ36 gốc để tách chi tiết)",
+                    f"gói/{_unit}", 1.0,
+                    f"=IFERROR(INDEX(Gia_VTTB!$E$6:$E${gia_last_r},MATCH(F{{r}},Gia_VTTB!$B$6:$B${gia_last_r},0)),0)",
+                    f"tt38_2026_v1.json · key={_nk}",
+                    "Chờ file DMTBA36/DMDZ36 gốc để tách chi tiết"
+                ))
+            else:
+                _vl_note = _n.get("pending_note") or "0 có kiểm soát — không tự suy diễn giẻ lau/giấy ráp"
+                _det_rows.append((
+                    "VL", "",
+                    "Chờ bổ sung hao phí VL (VL tổng tham chiếu 1.155 đ/m theo ảnh DMTBA36, chi tiết chưa thấy)" if _code == "T4.4106"
+                    else ("Chờ bổ sung hao phí VL (chưa có file DMTBA36/DMDZ36 gốc)" if (_is_pending or (_n.get("nc1_q", 0) == 0 and _n.get("mtc_q", 0) == 0)) else "Không hao phí VL theo nguồn hiện có"),
+                    "-", 0.0, "=0",
+                    f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
+                    _vl_note
+                ))
 
-        # NC line(s)
-        _has_nc = False
-        if _n.get("nc1"):
-            _nc1_c = _n["nc1"]
-            _nc1_nm = (active_labor.get(_nc1_c) or {}).get("name") or _nc1_c
-            _det_rows.append((
-                "NC", _nc1_c, _nc1_nm, "công", float(_n.get("nc1_q") or 0.0),
-                f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
-                f"CV 4895/SXD-KTVL · tt38_2026_v1.json",
-                "Link Nhan_cong!H → Data_BangLuong!G (nhóm TT37, không bịa bậc 4,0/7)"
-            ))
-            _has_nc = True
-        if _n.get("nc2"):
-            _nc2_c = _n["nc2"]
-            _nc2_nm = (active_labor.get(_nc2_c) or {}).get("name") or _nc2_c
-            _det_rows.append((
-                "NC", _nc2_c, _nc2_nm, "công", float(_n.get("nc2_q") or 0.0),
-                f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
-                f"CV 4895/SXD-KTVL · tt38_2026_v1.json",
-                "Link Nhan_cong!H → Data_BangLuong!G (nhóm thứ 2 cho TN)"
-            ))
-            _has_nc = True
-        if not _has_nc:
-            _det_rows.append((
-                "NC", "",
-                "Chờ bổ sung hao phí NC (chưa có bậc/nhóm từ DMTBA36)" if _is_pending else "Không hao phí NC theo nguồn hiện có",
-                "công", 0.0, "=0",
-                f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
-                "0 có kiểm soát — không tự bịa hệ số bậc 4,0/7"
-            ))
+            # NC line(s)
+            _has_nc = False
+            if _n.get("nc1"):
+                _nc1_c = _n["nc1"]
+                _nc1_nm = (active_labor.get(_nc1_c) or {}).get("name") or _nc1_c
+                _det_rows.append((
+                    "NC", _nc1_c, _nc1_nm, "công", float(_n.get("nc1_q") or 0.0),
+                    f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
+                    f"CV 4895/SXD-KTVL · tt38_2026_v1.json",
+                    "Link Nhan_cong!H → Data_BangLuong!G (nhóm TT37)"
+                ))
+                _has_nc = True
+            if _n.get("nc2"):
+                _nc2_c = _n["nc2"]
+                _nc2_nm = (active_labor.get(_nc2_c) or {}).get("name") or _nc2_c
+                _det_rows.append((
+                    "NC", _nc2_c, _nc2_nm, "công", float(_n.get("nc2_q") or 0.0),
+                    f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
+                    f"CV 4895/SXD-KTVL · tt38_2026_v1.json",
+                    "Link Nhan_cong!H → Data_BangLuong!G (nhóm thứ 2 cho TN)"
+                ))
+                _has_nc = True
+            if not _has_nc:
+                _det_rows.append((
+                    "NC", "",
+                    "Chờ bổ sung hao phí NC (chưa thấy chi tiết trên ảnh DMTBA36)" if _is_pending else "Không hao phí NC theo nguồn hiện có",
+                    "công", 0.0, "=0",
+                    f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
+                    "0 có kiểm soát — không tự bịa hệ số bậc 4,0/7"
+                ))
 
-        # MTC line(s)
-        if _n.get("mtc"):
-            _mc_c = _n["mtc"]
-            _mc_nm = (active_machines.get(_mc_c) or {}).get("name") or _mc_c
-            _det_rows.append((
-                "MTC", _mc_c, _mc_nm, "ca", float(_n.get("mtc_q") or 0.0),
-                f"=IFERROR(INDEX(May_TC!$J$6:$J${mtc_last_r},MATCH(F{{r}},May_TC!$B$6:$B${mtc_last_r},0)),0)",
-                f"PL IV TT37/2026 · tt38_2026_v1.json",
-                "Link May_TC!J (đã gồm khấu hao+NL+NC lái, không cộng trùng NC)"
-            ))
-        else:
-            _det_rows.append((
-                "MTC", "",
-                "Chờ bổ sung hao phí MTC từ DMTBA36" if _is_pending else "Không hao phí MTC theo nguồn hiện có",
-                "ca", 0.0, "=0",
-                f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
-                "0 có kiểm soát"
-            ))
+            # MTC line(s)
+            if _n.get("mtc"):
+                _mc_c = _n["mtc"]
+                _mc_nm = (active_machines.get(_mc_c) or {}).get("name") or _mc_c
+                _det_rows.append((
+                    "MTC", _mc_c, _mc_nm, "ca", float(_n.get("mtc_q") or 0.0),
+                    f"=IFERROR(INDEX(May_TC!$J$6:$J${mtc_last_r},MATCH(F{{r}},May_TC!$B$6:$B${mtc_last_r},0)),0)",
+                    f"PL IV TT37/2026 · tt38_2026_v1.json",
+                    "Link May_TC!J (đã gồm khấu hao+NL+NC lái, không cộng trùng NC)"
+                ))
+            else:
+                _det_rows.append((
+                    "MTC", "",
+                    "Chờ bổ sung hao phí MTC từ DMTBA36" if _is_pending else "Không hao phí MTC theo nguồn hiện có",
+                    "ca", 0.0, "=0",
+                    f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
+                    "0 có kiểm soát"
+                ))
 
         _sub_stt = 1
         for _grp, _hcode, _hname, _hunit, _hq, _hpf, _hsrc, _hnote in _det_rows:
@@ -2807,7 +2915,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             ws_ct.cell(ct_r, 8, _hunit).alignment = AL_C
             _ci = ws_ct.cell(ct_r, 9, _hq)
             _ci.font = F_INPUT; _ci.fill = FILL_INPUT; _ci.alignment = AL_R
-            _ci.number_format = "0.00000" if (0 < abs(_hq) < 0.01) else "0.000"
+            _ci.number_format = "0.0%" if _hunit == "%" else ("0.00000" if (0 < abs(_hq) < 0.01) else "0.000")
             _pf_eval = _hpf.format(r=ct_r)
             _cj = ws_ct.cell(ct_r, 10, _pf_eval)
             _cj.font = F_LINK if "!" in _pf_eval else F_NORM
