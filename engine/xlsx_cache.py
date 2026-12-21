@@ -453,6 +453,115 @@ class _WorkbookEvaluator:
                 nums = [_to_num(a) for a in args if isinstance(a, (int, float, bool))]
                 return _excel_irr(nums)
 
+            def consume_range_ref() -> Tuple[str, str, bool]:
+                t_rng = peek()
+                if t_rng and t_rng[0] in ("QREF", "SREF", "RANGE", "CELL"):
+                    nxt = tokens[idx + 1] if idx + 1 < len(tokens) else None
+                    if nxt and nxt[0] == "OP" and nxt[1] in (",", ")"):
+                        k_r, txt_r = consume()
+                        return resolve_ref_token(k_r, txt_r)
+                raise ValueError(f"Expected range reference in {fn}: {expr}")
+
+            def _match_equal(a: Any, b: Any) -> bool:
+                if a is None or a == "":
+                    return False
+                if b is None:
+                    return False
+                if isinstance(a, str) or isinstance(b, str):
+                    return str(a).strip().lower() == str(b).strip().lower()
+                try:
+                    return abs(_to_num(a) - _to_num(b)) < 1e-12
+                except Exception:
+                    return False
+
+            if fn == "MATCH":
+                lookup_val = parse_cmp()
+                if peek() == ("OP", ","):
+                    consume()
+                sh_arr, ref_arr, is_rng_arr = consume_range_ref()
+                match_type = 1
+                if peek() == ("OP", ","):
+                    consume()
+                    match_type = int(round(_to_num(parse_cmp())))
+                if peek() == ("OP", ")"):
+                    consume()
+                if is_rng_arr:
+                    coords_arr = _expand_range(ref_arr)
+                else:
+                    coords_arr = [ref_arr]
+                if lookup_val is None or (isinstance(lookup_val, str) and lookup_val == ""):
+                    raise ValueError("#N/A")
+                if match_type == 0:
+                    for pos_i, c_arr in enumerate(coords_arr, 1):
+                        cand = self.get_cell(sh_arr, c_arr)
+                        if _match_equal(lookup_val, cand):
+                            return pos_i
+                    raise ValueError("#N/A")
+                if match_type == 1:
+                    best_i = None
+                    for pos_i, c_arr in enumerate(coords_arr, 1):
+                        cand = self.get_cell(sh_arr, c_arr)
+                        if cand is None:
+                            continue
+                        if isinstance(lookup_val, str) or isinstance(cand, str):
+                            if str(cand).lower() <= str(lookup_val).lower():
+                                best_i = pos_i
+                        else:
+                            if _to_num(cand) <= _to_num(lookup_val) + 1e-12:
+                                best_i = pos_i
+                    if best_i is None:
+                        raise ValueError("#N/A")
+                    return best_i
+                # match_type == -1
+                best_i = None
+                for pos_i, c_arr in enumerate(coords_arr, 1):
+                    cand = self.get_cell(sh_arr, c_arr)
+                    if cand is None:
+                        continue
+                    if isinstance(lookup_val, str) or isinstance(cand, str):
+                        if str(cand).lower() >= str(lookup_val).lower():
+                            best_i = pos_i
+                    else:
+                        if _to_num(cand) >= _to_num(lookup_val) - 1e-12:
+                            best_i = pos_i
+                if best_i is None:
+                    raise ValueError("#N/A")
+                return best_i
+
+            if fn == "INDEX":
+                sh_idx, ref_idx, is_rng_idx = consume_range_ref()
+                row_num = 1
+                col_num = 1
+                if peek() == ("OP", ","):
+                    consume()
+                    row_num = int(round(_to_num(parse_cmp())))
+                if peek() == ("OP", ","):
+                    consume()
+                    col_num = int(round(_to_num(parse_cmp())))
+                if peek() == ("OP", ")"):
+                    consume()
+                if is_rng_idx:
+                    a_ref, b_ref = ref_idx.split(":")
+                    r1, c1 = _parse_coord(a_ref)
+                    r2, c2 = _parse_coord(b_ref)
+                    if r1 > r2:
+                        r1, r2 = r2, r1
+                    if c1 > c2:
+                        c1, c2 = c2, c1
+                else:
+                    r1, c1 = _parse_coord(ref_idx)
+                    r2, c2 = r1, c1
+                n_rows = r2 - r1 + 1
+                n_cols = c2 - c1 + 1
+                # If 1-row horizontal range called with only (arr, col_pos), treat row_num as col offset
+                if n_rows == 1 and n_cols > 1 and col_num == 1:
+                    if row_num < 1 or row_num > n_cols:
+                        raise ValueError("#REF!")
+                    return self.get_cell(sh_idx, f"{get_column_letter(c1 + row_num - 1)}{r1}")
+                if row_num < 1 or row_num > n_rows or col_num < 1 or col_num > n_cols:
+                    raise ValueError("#REF!")
+                return self.get_cell(sh_idx, f"{get_column_letter(c1 + col_num - 1)}{r1 + row_num - 1}")
+
             raise ValueError(f"Unsupported Excel function: {fn}")
 
         def parse_primary() -> Any:

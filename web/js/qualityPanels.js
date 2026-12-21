@@ -378,7 +378,7 @@ export function showLegalModal(legalStatus, allDocs, { onJump, dm38 } = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// MỤC 5 — Modal Xem trước Excel (17 sheet) & Word (TM1/TM2) trước khi tải
+// MỤC 5 — Modal Xem trước Excel (20 sheet) & Word (TM1/TM2) trước khi tải
 // ---------------------------------------------------------------------------
 export function showPreviewModal(previewData, { onDownload } = {}) {
   openBackdrop('previewModal');
@@ -395,7 +395,7 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
 
   if (titleEl) {
     titleEl.textContent = isExcel
-      ? `Xem trước Excel (${previewData.sheet_count || 17} sheet) — ${previewData.filename || ''}`
+      ? `Xem trước Excel (${previewData.sheet_count || 20} sheet) — ${previewData.filename || ''}`
       : `Xem trước Word — ${previewData.title || previewData.filename || ''}`;
   }
   if (footNoteEl) {
@@ -404,6 +404,7 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
   }
 
   let activeTab = isExcel ? (previewData.sheets?.[0]?.name || '') : 'content';
+  let showFormulas = false;
   const metaHtml = `
     <div class="qf-meta-strip">
       <div><span>Công trình</span><strong>${esc(sm.project_name || sm.substation_name || '—')}</strong></div>
@@ -422,28 +423,60 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
       const curSheet = sheets.find((s) => s.name === activeTab) || sheets[0];
       bodyEl.innerHTML = `
         ${metaHtml}
-        <div class="qf-sheet-tabs" role="tablist" aria-label="Danh sách 17 sheet Excel">
+        <div class="qf-sheet-tabs" role="tablist" aria-label="Danh sách ${sheets.length || 20} sheet Excel">
           ${sheets.map((s) => `<button type="button" class="qf-sheet-tab ${curSheet && s.name === curSheet.name ? 'active' : ''}" data-pvsheet="${esc(s.name)}">${esc(s.name)}${s.truncated ? '*' : ''}</button>`).join('')}
         </div>
         ${curSheet ? `
-          <div class="qf-pv-info">
-            Sheet <strong>${esc(curSheet.name)}</strong>: hiển thị <strong>${curSheet.shown_rows}/${curSheet.total_rows}</strong> dòng, <strong>${curSheet.shown_cols}/${curSheet.total_cols}</strong> cột.
-            ${curSheet.truncated ? `<span style="color:#b45309;"> (Rút gọn hiển thị để đảm bảo tốc độ — tải file .xlsx để xem đầy đủ 100%)</span>` : ''}
+          <div class="qf-pv-info" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+            <span>
+              Sheet <strong>${esc(curSheet.name)}</strong>: hiển thị <strong>${curSheet.shown_rows}/${curSheet.total_rows}</strong> dòng, <strong>${curSheet.shown_cols}/${curSheet.total_cols}</strong> cột.
+              ${curSheet.truncated ? `<span style="color:#b45309;"> (Rút gọn hiển thị — tải file .xlsx để xem đầy đủ 100%)</span>` : ''}
+            </span>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:11.4px;color:#0f172a;">
+              <input type="checkbox" id="chkPvShowFormulas" ${showFormulas ? 'checked' : ''} />
+              Hiện công thức gốc (<code>fx</code>)
+            </label>
+          </div>
+          <div style="font-size:10.9px;color:#475569;margin:2px 0 6px;display:flex;gap:12px;flex-wrap:wrap;">
+            <span><span style="display:inline-block;width:10px;height:10px;background:#FFF9C4;border:1px solid #d4a017;margin-right:4px;vertical-align:middle;"></span>Ô nhập gốc (#FFF9C4, mở khóa)</span>
+            <span><span style="color:#006400;font-weight:700;margin-right:3px;">fx</span>Công thức liên kết chéo</span>
+            <span><span style="color:#334155;font-weight:700;margin-right:3px;">=</span>Công thức cùng sheet</span>
           </div>
           <div class="table-scroll table-auto-h" style="max-height:50vh;">
             <table class="data-table qf-pv-table">
               <tbody>
-                ${(curSheet.rows || []).map((row, ri) => `
-                  <tr class="${ri === 0 ? 'qf-pv-head' : ''}">
-                    <td class="qf-pv-rnum">${ri + 1}</td>
-                    ${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}
-                  </tr>
-                `).join('')}
+                ${(curSheet.rows || []).map((row, ri) => {
+                  const fRow = (curSheet.formulas && curSheet.formulas[ri]) || [];
+                  const kRow = (curSheet.kinds && curSheet.kinds[ri]) || [];
+                  return `
+                    <tr class="${ri === 0 ? 'qf-pv-head' : ''}">
+                      <td class="qf-pv-rnum">${ri + 1}</td>
+                      ${row.map((cell, ci) => {
+                        const fTxt = fRow[ci] || '';
+                        const k = kRow[ci] || '';
+                        const style = k === 'input'
+                          ? 'background:#FFF9C4;color:#0000FF;font-weight:600;'
+                          : (k === 'link' ? 'color:#006400;' : '');
+                        const titleAttr = fTxt ? ` title="${esc(fTxt)}"` : '';
+                        const disp = (showFormulas && fTxt) ? fTxt : cell;
+                        const badge = (!showFormulas && fTxt && k === 'link') ? ' <sup style="color:#006400;font-size:8.5px;">fx</sup>' : '';
+                        return `<td${style ? ` style="${style}"` : ''}${titleAttr}>${esc(disp)}${badge}</td>`;
+                      }).join('')}
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
         ` : '<div class="qf-empty">Không có dữ liệu sheet.</div>'}
       `;
+      const chkF = bodyEl.querySelector('#chkPvShowFormulas');
+      if (chkF) {
+        chkF.addEventListener('change', () => {
+          showFormulas = !!chkF.checked;
+          renderPreview();
+        });
+      }
       bodyEl.querySelectorAll('.qf-sheet-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTab = btn.dataset.pvsheet || '';

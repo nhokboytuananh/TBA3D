@@ -68,19 +68,23 @@ def build_excel_preview(
     result: Dict[str, Any],
     xlsx_bytes: bytes,
     max_rows_per_sheet: int = 65,
-    max_cols: int = 12,
+    max_cols: int = 14,
 ) -> Dict[str, Any]:
-    """Đọc workbook đã sinh (data_only=True để thấy giá trị tính sẵn) làm dữ liệu xem trước."""
+    """Đọc workbook đã sinh (song song data_only=True & data_only=False) để hiển thị giá trị + công thức gốc + phân loại ô."""
     import openpyxl
 
     wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True, read_only=True)
+    wb_f = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=False, read_only=False)
     sheets_out: List[Dict[str, Any]] = []
     truncated_sheets: List[str] = []
 
     try:
         for sname in wb.sheetnames:
             ws = wb[sname]
+            ws_f = wb_f[sname]
             all_rows: List[List[str]] = []
+            all_formulas: List[List[str]] = []
+            all_kinds: List[List[str]] = []
             total_nonempty = 0
             max_seen_cols = 0
             for r_idx, row in enumerate(ws.iter_rows(values_only=True), 1):
@@ -95,10 +99,29 @@ def build_excel_preview(
                         trimmed.pop()
                     if trimmed:
                         max_seen_cols = max(max_seen_cols, len(trimmed))
-                        all_rows.append([_fmt_cell_value(v) for v in trimmed])
+                        vals_row: List[str] = []
+                        frms_row: List[str] = []
+                        knd_row: List[str] = []
+                        for c_idx, v in enumerate(trimmed, 1):
+                            vals_row.append(_fmt_cell_value(v))
+                            cf = ws_f.cell(r_idx, c_idx)
+                            fv = cf.value
+                            if isinstance(fv, str) and fv.startswith("="):
+                                frms_row.append(fv)
+                                knd_row.append("link" if "!" in fv else "formula")
+                            else:
+                                frms_row.append("")
+                                fg = cf.fill.fgColor if (cf.fill and cf.fill.fill_type == "solid") else None
+                                hx = (fg.rgb[-6:].upper() if (fg and fg.type == "rgb" and fg.rgb) else "")
+                                knd_row.append("input" if hx == "FFF9C4" else "")
+                        all_rows.append(vals_row)
+                        all_formulas.append(frms_row)
+                        all_kinds.append(knd_row)
             # Pad rows to same col width for crisp table rendering
             cols_w = max(1, min(max_cols, max_seen_cols))
             rows_padded = [r + [""] * max(0, cols_w - len(r)) for r in all_rows]
+            frms_padded = [r + [""] * max(0, cols_w - len(r)) for r in all_formulas]
+            knds_padded = [r + [""] * max(0, cols_w - len(r)) for r in all_kinds]
             is_truncated = total_nonempty > len(rows_padded) or (ws.max_column or 0) > max_cols
             if is_truncated:
                 truncated_sheets.append(sname)
@@ -110,9 +133,12 @@ def build_excel_preview(
                 "shown_cols": cols_w,
                 "truncated": is_truncated,
                 "rows": rows_padded,
+                "formulas": frms_padded,
+                "kinds": knds_padded,
             })
     finally:
         wb.close()
+        wb_f.close()
 
     return {
         "ok": True,

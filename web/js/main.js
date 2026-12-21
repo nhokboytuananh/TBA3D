@@ -1791,7 +1791,7 @@ function renderBudgetView(result) {
       <div>
         <h2 class="view-page-title">${icon('bar-chart-3', 16)}BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (${nmShort})</h2>
         <p class="view-page-sub">
-          Nhấn <strong style="color:#047857">Xuất hồ sơ → Xem trước / Tải Excel (17 sheet)</strong> để xem trước hoặc tải bộ dự toán công thức sống đầy đủ <strong>15 bảng nội suy ${nmShort}</strong>.
+          Nhấn <strong style="color:#047857">Xuất hồ sơ → Xem trước / Tải Excel (20 sheet)</strong> để xem trước hoặc tải bộ dự toán công thức sống (3 sheet Data gốc + INDEX/MATCH) đầy đủ <strong>15 bảng nội suy ${nmShort}</strong>.
         </p>
       </div>
       <div class="qf-quick-bar">
@@ -3243,7 +3243,7 @@ function renderSpecView(result) {
       <ul>
         <li><strong>TẬP I: THUYẾT MINH – TỔ CHỨC XÂY DỰNG</strong> (Quyển I.1: Thuyết minh các giải pháp kỹ thuật [11 Chương] &amp; Quyển I.2: Tổ chức xây dựng [7 Chương]).</li>
         <li><strong>TẬP II: CÁC BẢN VẼ</strong> (Bộ ${getActiveSheetList().length} tờ bản vẽ khổ A3 theo bộ 51 bản vẽ mẫu EVNCPC / PC Quảng Ngãi 1/2026: TBA-101..TBA-139D &amp; tờ bổ sung PL-xx).</li>
-        <li><strong>TẬP III: DỰ TOÁN &amp; PHÂN TÍCH KINH TẾ – TÀI CHÍNH</strong> (Bộ dự toán Excel 17 sheet liên kết công thức sống + PTKTTC).</li>
+        <li><strong>TẬP III: DỰ TOÁN &amp; PHÂN TÍCH KINH TẾ – TÀI CHÍNH</strong> (Bộ dự toán Excel 20 sheet liên kết công thức sống + 3 sheet Data gốc + PTKTTC).</li>
       </ul>
 
       <h3>QUYỂN I.1 — CHƯƠNG 1 &amp; 2: CƠ SỞ PHÁP LÝ 2025–2026, QUY MÔ &amp; DỰ BÁO PHỤ TẢI</h3>
@@ -3333,7 +3333,7 @@ async function downloadBackendFile(endpoint, fallbackName, exportKind = 'excel')
 async function openExcelPreview() {
   const chk = await ensurePreflightOk('excel');
   if (!chk.ok) return;
-  EvnLoader.show('Đang tạo xem trước Excel (17 sheet)', 'Đọc dữ liệu thực từ workbook chuẩn...', 45);
+  EvnLoader.show('Đang tạo xem trước Excel (20 sheet)', 'Đọc dữ liệu thực &amp; công thức từ workbook chuẩn...', 45);
   try {
     const pv = await apiPreviewExcel(chk.params, showToast);
     showPreviewModal(pv, {
@@ -4517,7 +4517,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.21.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.22.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

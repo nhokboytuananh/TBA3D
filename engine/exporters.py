@@ -35,17 +35,18 @@ from .svg_dxf import export_drawings_dxf_bytes
 
 
 # ==============================================================================
-# 1. 17-SHEET LIVE CROSS-SHEET-LINKED EVNCPC EXCEL ESTIMATE WORKBOOK (.XLSX)
+# 1. 20-SHEET LIVE CROSS-SHEET-LINKED EVNCPC EXCEL ESTIMATE WORKBOOK (.XLSX)
 # ==============================================================================
 def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     """
-    Create an authentic 17-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
-    EVERY labor rate (Nhan_cong), machine shift rate (May_TC), unit price breakdown (Don_gia_LD),
-    itemized installation & civil estimate (DT_LapDat), transport freight (Van_Chuyen),
-    indirect cost/tax (XD, TB), TT38-2026 interpolation (15 tables), BOM line, steel weight,
-    and financial NPV/IRR is driven by LIVE Excel formulas across all 17 sheets.
+    Create an authentic 20-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
+    3 dedicated Data sheets (Data_BangLuong, Data_DM_HaoPhi, Data_GiaNhienLieu_CaMay) hold
+    the SINGLE editable source-of-truth inputs (pale yellow #FFF9C4, unlocked), and
+    Nhan_cong, May_TC, Don_gia_LD (all E/F/H/K + dynamic I/L), DT_LapDat, Van_Chuyen,
+    XD, TB, TT38-2026, Tong hop, TDT, and PTKTTC are driven by LIVE Excel formulas
+    (including INDEX/MATCH/IFERROR).
     Color convention (Financial/Engineering standard):
-      - Blue (#0000FF): Editable hardcoded inputs (unit prices, labor base rates, haul km, quantities)
+      - Blue (#0000FF) + pale yellow (#FFF9C4): Editable original inputs
       - Black (#000000): Same-sheet formulas
       - Green (#006400): Cross-sheet formula links
     """
@@ -129,7 +130,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             cell.alignment = AL_C
             cell.border = B_ALL
 
-    # Create all 17 sheets in authentic EVNCPC 2026-2027 tab order
+    # Create all 20 sheets (17 existing tabs + 3 single-source-of-truth Data sheets)
     ws_tdt = wb.active
     ws_tdt.title = "TDT"
     ws_th = wb.create_sheet("Tong hop")
@@ -147,21 +148,26 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_tlxa = wb.create_sheet("TL_xa")
     ws_gia = wb.create_sheet("Gia_VTTB")
     ws_pt = wb.create_sheet("PTKTTC")
+    # Note: Do_thi_phu_tai (sheet 17) is created below; tabs 18–20 are Data_* sheets
 
     # ==========================================================================
-    # SHEET 10: Gia_VTTB (Bảng giá VTTB gốc EVNCPC — Editable Blue Inputs!)
+    # SHEET 15: Gia_VTTB (Bảng giá VTTB gốc EVNCPC — Editable Blue Inputs!)
     # ==========================================================================
-    ws_gia["A1"] = "BẢNG GIÁ VẬT TƯ THIẾT BỊ GỐC (EVNCPC 2024–2026)"
+    ws_gia["A1"] = "BẢNG GIÁ VẬT TƯ THIẾT BỊ GỐC (EVNCPC 2024–2026) — NGUỒN NHẬP GỐC DUY NHẤT"
     ws_gia["A1"].font = F_TITLE
     ws_gia["A2"] = "=TDT!$A$4"
     ws_gia["A2"].font = F_LINK_B
-    ws_gia["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (chữ xanh) là ô nhập đơn giá gốc (đã mở khóa) — sửa trực tiếp để toàn bộ dự toán (MS-LD → XD/TB → Tong hop → TDT) tự động tính lại."
+    ws_gia["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E, chữ xanh, đã mở khóa) là ô nhập đơn giá mua gốc — sửa tại đây lan tới MS-LD / ctiet mong-tdia → XD/TB → Tong hop → TDT!E15 (không có liên kết vòng)."
     ws_gia["A3"].font = F_NOTE
-    style_header_row(ws_gia, 5, ["STT", "Mã VTTB", "Tên Vật tư - Thiết bị", "ĐVT", "Đơn giá gốc (VNĐ)", "Phân loại", "Nguồn tham chiếu"])
+    style_header_row(ws_gia, 5, [
+        "STT", "Mã VTTB", "Tên Vật tư - Thiết bị", "ĐVT", "Đơn giá gốc (VNĐ)",
+        "Phân loại", "Nguồn giá / Căn cứ", "Kỳ / Ngày tham chiếu", "Ghi chú tác động"
+    ])
 
     price_row_map: Dict[str, int] = {}
     gia_r = 6
     all_bom = [(x, "Phần Điện") for x in bom["electrical"]] + [(x, "Phần Xây dựng") for x in bom["civil"]]
+    gia_date_tag = f"Kỳ {inp.get('wage_year') or 2026} (EVNCPC 2024–2026)"
     for idx, (item, grp) in enumerate(all_bom, 1):
         ws_gia.cell(gia_r, 1, idx).alignment = AL_C
         ws_gia.cell(gia_r, 2, item["code"]).alignment = AL_C
@@ -173,15 +179,17 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         c_p.number_format = NUM_VND
         c_p.alignment = AL_R
         ws_gia.cell(gia_r, 6, grp).alignment = AL_C
-        ws_gia.cell(gia_r, 7, "Danh mục giá EVNCPC / Báo giá 2024–2026").alignment = AL_L
-        for col in range(1, 8):
+        ws_gia.cell(gia_r, 7, item.get("price_source") or "Danh mục giá EVNCPC / Báo giá 2024–2026").alignment = AL_L
+        ws_gia.cell(gia_r, 8, gia_date_tag).alignment = AL_C
+        ws_gia.cell(gia_r, 9, "Sửa cột E → MS-LD / ctiet mong-tdia → TDT").alignment = AL_L
+        for col in range(1, 10):
             cell = ws_gia.cell(gia_r, col)
             if col != 5:
-                cell.font = F_NORM
+                cell.font = F_NOTE if col in (8, 9) else F_NORM
             cell.border = B_ALL
         price_row_map[item["id"]] = gia_r
         gia_r += 1
-    setup_sheet(ws_gia, {"A": 6, "B": 18, "C": 52, "D": 8, "E": 18, "F": 16, "G": 32})
+    setup_sheet(ws_gia, {"A": 6, "B": 18, "C": 48, "D": 8, "E": 18, "F": 15, "G": 32, "H": 20, "I": 34})
 
     # ==========================================================================
     # SHEET 9: TL_xa (Trọng lượng cấu kiện thép & Tiếp địa mạ kẽm nhúng nóng)
@@ -643,9 +651,10 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         ws_mong.cell(sr, col).border = B_TOT
 
     sr += 1
+    r_mong_rebar_ref = sr
     ws_mong.cell(sr, 3, "Tham chiếu: Cốt thép móng bê tông cột CB300 (không gộp thép mạ kẽm)").font = F_NOTE
     c_mr = ws_mong.cell(sr, 5, excel_round(struct.get("rebar_fnd_kg", 0.0), 2))
-    c_mr.font = F_NOTE; c_mr.number_format = NUM_DEC; c_mr.alignment = AL_R
+    c_mr.font = F_LINK; c_mr.number_format = NUM_DEC; c_mr.alignment = AL_R
     ws_mong.cell(sr, 4, "Kg").alignment = AL_C
 
     # Bảng tổng hợp khối lượng móng cột (liên kết sống sang Van_Chuyen: BT lót/móng/chèn, đất đào thừa, ván khuôn)
@@ -696,6 +705,10 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             if col in (1, 2, 3, 4, 6, 11):
                 ws_mong.cell(sr, col).font = F_NORM
         sr += 1
+    # Link dòng tham chiếu cốt thép móng E24 trực tiếp về E32 (không để số chết trùng lặp)
+    if "rebar_fnd" in mong_vol_row_map:
+        c_mr_link = ws_mong.cell(r_mong_rebar_ref, 5, f"=E{mong_vol_row_map['rebar_fnd']}")
+        c_mr_link.font = F_LINK; c_mr_link.number_format = NUM_DEC; c_mr_link.alignment = AL_R
     setup_sheet(ws_mong, {"A": 6, "B": 22, "C": 44, "D": 8, "E": 13, "F": 15, "G": 16, "H": 15, "I": 17, "J": 17, "K": 36})
 
     # ==========================================================================
@@ -745,14 +758,16 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_nc["A3"].font = F_NOTE
     ws_nc["A4"] = (
         f"LƯU Ý: {loc_warn} — " if loc_warn else ""
-    ) + "Ô NỀN VÀNG NHẠT (cột F Đơn giá NC) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT. TT36/2022/TT-BCT chỉ quy định định mức hao phí; đơn giá NC theo NHÓM (bỏ bậc thợ từ 01/07/2026) theo CV 4895/SXD-KTVL (01/07/2026)."
+    ) + "Cột F liên kết INDEX/MATCH trực tiếp từ sheet Data_BangLuong (cột G là ô nhập vàng mở khóa DUY NHẤT cho lương). Sửa Data_BangLuong!G tự lan tới Nhan_cong → May_TC → Don_gia_LD → DT_LapDat → XD/TB → Tong hop → TDT!E15."
     ws_nc["A4"].font = F_NOTE
     style_header_row(ws_nc, 5, [
         "STT", "Mã nhân công", "Nhóm nhân công (CV 4895 / TT37/2026 — không dùng bậc thợ)", "ĐVT",
-        "Hệ số nhóm (HCB)", "Đơn giá NC áp dụng (ô vàng, VNĐ/công)", "Hệ số BQ", "Đơn giá NC tính toán (VNĐ/công)", "Nguồn / Trạng thái"
+        "Hệ số nhóm (HCB)", "Đơn giá NC áp dụng (link Data_BangLuong)", "Hệ số BQ", "Đơn giá NC tính toán (VNĐ/công)", "Nguồn / Trạng thái"
     ])
     nc_row_map: Dict[str, int] = {}
     nc_r = 6
+    nc_last_r = 5 + len(active_labor)
+    dbl_last_r = 5 + len(active_labor)
     labor_rows_by_code = {r["code"]: r for r in (wage_ctx.get("labor_rows") or []) if isinstance(r, dict) and r.get("code")}
 
     for idx, (code, nc) in enumerate(active_labor.items(), 1):
@@ -765,11 +780,13 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         ws_nc.cell(nc_r, 4, nc["unit"]).alignment = AL_C
         c_e = ws_nc.cell(nc_r, 5, nc["hcb"]); c_e.font = F_INPUT; c_e.alignment = AL_R; c_e.number_format = "0.00"
         if is_na:
-            c_f = ws_nc.cell(nc_r, 6, "-"); c_f.font = F_NORM; c_f.alignment = AL_C
+            c_f = ws_nc.cell(nc_r, 6, f'=IFERROR(INDEX(Data_BangLuong!$G$6:$G${dbl_last_r},MATCH(B{nc_r},Data_BangLuong!$B$6:$B${dbl_last_r},0)),"-")')
+            c_f.font = F_LINK; c_f.alignment = AL_C
             c_g = ws_nc.cell(nc_r, 7, nc["avg_hcb"]); c_g.font = F_INPUT; c_g.alignment = AL_R; c_g.number_format = "0.00"
             c_h = ws_nc.cell(nc_r, 8, "-"); c_h.font = F_NORM; c_h.alignment = AL_C
         else:
-            c_f = ws_nc.cell(nc_r, 6, nc["base_rate"]); c_f.font = F_INPUT_B; c_f.fill = FILL_INPUT; c_f.alignment = AL_R; c_f.number_format = NUM_VND
+            c_f = ws_nc.cell(nc_r, 6, f"=IFERROR(INDEX(Data_BangLuong!$G$6:$G${dbl_last_r},MATCH(B{nc_r},Data_BangLuong!$B$6:$B${dbl_last_r},0)),0)")
+            c_f.font = F_LINK_B; c_f.alignment = AL_R; c_f.number_format = NUM_VND
             c_g = ws_nc.cell(nc_r, 7, nc["avg_hcb"]); c_g.font = F_INPUT; c_g.alignment = AL_R; c_g.number_format = "0.00"
             c_h = ws_nc.cell(nc_r, 8, f"=ROUND(E{nc_r}*F{nc_r}/G{nc_r},0)"); c_h.font = F_BOLD; c_h.alignment = AL_R; c_h.number_format = NUM_VND
         c_i = ws_nc.cell(nc_r, 9, lr_meta.get("source_tag") or nc.get("rate_source") or loc_src); c_i.font = F_NOTE; c_i.alignment = AL_L
@@ -778,7 +795,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             if col in (1, 2, 3, 4):
                 ws_nc.cell(nc_r, col).font = F_NORM
         nc_r += 1
-    setup_sheet(ws_nc, {"A": 6, "B": 18, "C": 50, "D": 8, "E": 14, "F": 20, "G": 13, "H": 20, "I": 34})
+    setup_sheet(ws_nc, {"A": 6, "B": 18, "C": 50, "D": 8, "E": 14, "F": 22, "G": 13, "H": 20, "I": 34})
 
     # ==========================================================================
     # SHEET 8: May_TC (Bảng Giá Ca Máy Thi Công & Thiết Bị Thí Nghiệm EVNCPC)
@@ -787,37 +804,40 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_mtc["A1"].font = F_TITLE
     ws_mtc["A2"] = "=TDT!$A$4"
     ws_mtc["A2"].font = F_LINK_B
-    ws_mtc["A3"] = "Căn cứ: Phụ lục IV Thông tư 37/2026/TT-BXD + nhiên liệu Petrolimex + nhân công vận hành/lái xe CV 4895/SXD-KTVL (01/07/2026). Cột H tự liên kết Nhan_cong!H; cột G (nhiên liệu Petrolimex) & cột I (khấu hao/SC) là ô nhập sửa tay; cột J là công thức tự tính."
+    ws_mtc["A3"] = "Căn cứ: Phụ lục IV Thông tư 37/2026/TT-BXD + nhiên liệu Petrolimex + nhân công vận hành/lái xe CV 4895/SXD-KTVL (01/07/2026). Cột E/F/G/I liên kết INDEX/MATCH từ Data_GiaNhienLieu_CaMay; cột H liên kết Nhan_cong!H; cột J = ROUND(G+H+I,0)."
     ws_mtc["A3"].font = F_NOTE
     style_header_row(ws_mtc, 5, [
         "STT", "Mã máy", "Tên máy thi công & thiết bị thí nghiệm", "ĐVT",
-        "Nguyên giá (VNĐ)", "Số ca/năm", "Nhiên liệu/ca (VNĐ)", "Lương thợ lái/ca (VNĐ)",
-        "Khấu hao + SC + Khác (VNĐ)", "Đơn giá ca máy (VNĐ/ca)"
+        "Nguyên giá (link Data)", "Số ca/năm (link)", "Nhiên liệu/ca (link)", "Lương thợ lái/ca (VNĐ)",
+        "Khấu hao + SC + Khác (link)", "Đơn giá ca máy (VNĐ/ca)"
     ])
     mtc_row_map: Dict[str, int] = {}
     mc_r = 6
+    mtc_last_r = 5 + len(active_machines)
+    dgcm_last_r = 5 + len(active_machines)
     for idx, (code, mc) in enumerate(active_machines.items(), 1):
         mtc_row_map[code] = mc_r
         ws_mtc.cell(mc_r, 1, idx).alignment = AL_C
         ws_mtc.cell(mc_r, 2, code).alignment = AL_C
         ws_mtc.cell(mc_r, 3, mc["name"]).alignment = AL_L
         ws_mtc.cell(mc_r, 4, mc["unit"]).alignment = AL_C
-        c_op = ws_mtc.cell(mc_r, 5, mc["orig_price"]); c_op.font = F_INPUT; c_op.alignment = AL_R; c_op.number_format = NUM_VND
-        c_sy = ws_mtc.cell(mc_r, 6, mc["shifts_yr"]); c_sy.font = F_INPUT; c_sy.alignment = AL_C; c_sy.number_format = "#,##0"
-        c_fu = ws_mtc.cell(mc_r, 7, mc["fuel_cost"]); c_fu.font = F_INPUT; c_fu.alignment = AL_R; c_fu.number_format = NUM_VND
+        c_op = ws_mtc.cell(mc_r, 5, f"=IFERROR(INDEX(Data_GiaNhienLieu_CaMay!$E$6:$E${dgcm_last_r},MATCH(B{mc_r},Data_GiaNhienLieu_CaMay!$B$6:$B${dgcm_last_r},0)),0)")
+        c_op.font = F_LINK; c_op.alignment = AL_R; c_op.number_format = NUM_VND
+        c_sy = ws_mtc.cell(mc_r, 6, f"=IFERROR(INDEX(Data_GiaNhienLieu_CaMay!$F$6:$F${dgcm_last_r},MATCH(B{mc_r},Data_GiaNhienLieu_CaMay!$B$6:$B${dgcm_last_r},0)),0)")
+        c_sy.font = F_LINK; c_sy.alignment = AL_C; c_sy.number_format = "#,##0"
+        c_fu = ws_mtc.cell(mc_r, 7, f"=IFERROR(INDEX(Data_GiaNhienLieu_CaMay!$G$6:$G${dgcm_last_r},MATCH(B{mc_r},Data_GiaNhienLieu_CaMay!$B$6:$B${dgcm_last_r},0)),0)")
+        c_fu.font = F_LINK; c_fu.alignment = AL_R; c_fu.number_format = NUM_VND
         drv_nc = mc.get("driver_nc")
         drv_cnt = float(mc.get("driver_cnt", 0.0))
         if drv_nc and drv_nc in nc_row_map and drv_cnt > 0:
             c_dr = ws_mtc.cell(mc_r, 8, f"=ROUND({drv_cnt:g}*Nhan_cong!H{nc_row_map[drv_nc]},0)")
             c_dr.font = F_LINK
-            drv_wage = round(drv_cnt * active_labor[drv_nc]["base_rate"])
         else:
             c_dr = ws_mtc.cell(mc_r, 8, 0)
             c_dr.font = F_NORM
-            drv_wage = 0
         c_dr.alignment = AL_R; c_dr.number_format = NUM_VND
-        dep_other = int(mc["dep_other_cost"]) if "dep_other_cost" in mc else max(0, round(mc["shift_rate"] - mc["fuel_cost"] - drv_wage))
-        c_do = ws_mtc.cell(mc_r, 9, dep_other); c_do.font = F_INPUT; c_do.alignment = AL_R; c_do.number_format = NUM_VND
+        c_do = ws_mtc.cell(mc_r, 9, f"=IFERROR(INDEX(Data_GiaNhienLieu_CaMay!$H$6:$H${dgcm_last_r},MATCH(B{mc_r},Data_GiaNhienLieu_CaMay!$B$6:$B${dgcm_last_r},0)),0)")
+        c_do.font = F_LINK; c_do.alignment = AL_R; c_do.number_format = NUM_VND
         c_tot = ws_mtc.cell(mc_r, 10, f"=ROUND(G{mc_r}+H{mc_r}+I{mc_r},0)")
         c_tot.font = F_BOLD; c_tot.fill = FILL_TOT; c_tot.alignment = AL_R; c_tot.number_format = NUM_VND
         for col in range(1, 11):
@@ -825,7 +845,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             if col in (1, 2, 3, 4):
                 ws_mtc.cell(mc_r, col).font = F_NORM
         mc_r += 1
-    setup_sheet(ws_mtc, {"A": 6, "B": 14, "C": 42, "D": 7, "E": 17, "F": 11, "G": 16, "H": 17, "I": 19, "J": 18})
+    setup_sheet(ws_mtc, {"A": 6, "B": 14, "C": 42, "D": 7, "E": 18, "F": 12, "G": 17, "H": 17, "I": 20, "J": 18})
 
     # ==========================================================================
     # SHEET 6: Don_gia_LD (Chiết tính Đơn giá Lắp đặt, Xây dựng & Thí nghiệm)
@@ -834,7 +854,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_dgld["A1"].font = F_TITLE
     ws_dgld["A2"] = "=TDT!$A$4"
     ws_dgld["A2"].font = F_LINK_B
-    ws_dgld["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (cột E VLP, F ĐM NC1, H ĐM NC2, K ĐM MTC) là ô nhập định mức; cột G, I, J, L, M, N là Ô CÔNG THỨC tự tính (không sửa trực tiếp)."
+    ws_dgld["A3"] = "Hướng dẫn: TẤT CẢ ô định mức E (VLP), F (ĐM NC1), H (ĐM NC2), K (ĐM MTC) liên kết INDEX/MATCH từ Data_DM_HaoPhi; G/I liên kết Nhan_cong; L liên kết May_TC (IFERROR trả 0 khi không dùng máy). Muốn sửa hao phí hãy sửa ô vàng trên Data_DM_HaoPhi."
     ws_dgld["A3"].font = F_NOTE
     style_header_row(ws_dgld, 5, [
         "STT", "Mã hiệu ĐM", "Tên công tác lắp đặt / xây dựng / thí nghiệm", "ĐVT",
@@ -842,44 +862,45 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         "Đơn giá Nhân công (VNĐ)", "ĐM MTC (ca)", "ĐG Ca máy (VNĐ)", "Đơn giá Máy TC (VNĐ)", "Tổng ĐG Trực tiếp (VNĐ)"
     ])
     install_tasks = budget_meta.get("install_tasks") or []
-    dgld_row_map: Dict[str, int] = {}
-    dg_r = 6
+    unique_norm_items: List[Tuple[str, Dict[str, Any]]] = []
     seen_norms = set()
     for t in install_tasks:
         nk = t["norm_key"]
         if nk in seen_norms:
             continue
         seen_norms.add(nk)
-        n = active_install[nk]
+        unique_norm_items.append((nk, active_install[nk]))
+    ddm_last_r = 5 + len(unique_norm_items)
+
+    dgld_row_map: Dict[str, int] = {}
+    dg_r = 6
+    for nk, n in unique_norm_items:
         dgld_row_map[nk] = dg_r
         ws_dgld.cell(dg_r, 1, len(dgld_row_map)).alignment = AL_C
         ws_dgld.cell(dg_r, 2, n["code"]).alignment = AL_C
         ws_dgld.cell(dg_r, 3, n["name"]).alignment = AL_L
         ws_dgld.cell(dg_r, 4, n["unit"]).alignment = AL_C
-        c_vlp = ws_dgld.cell(dg_r, 5, n["vlp"]); c_vlp.font = F_INPUT; c_vlp.alignment = AL_R; c_vlp.number_format = NUM_VND
-        c_q1 = ws_dgld.cell(dg_r, 6, n["nc1_q"]); c_q1.font = F_INPUT; c_q1.alignment = AL_R; c_q1.number_format = "0.000"
+        c_vlp = ws_dgld.cell(dg_r, 5, f"=IFERROR(INDEX(Data_DM_HaoPhi!$E$6:$E${ddm_last_r},MATCH(B{dg_r},Data_DM_HaoPhi!$B$6:$B${ddm_last_r},0)),0)")
+        c_vlp.font = F_LINK; c_vlp.alignment = AL_R; c_vlp.number_format = NUM_VND
+        c_q1 = ws_dgld.cell(dg_r, 6, f"=IFERROR(INDEX(Data_DM_HaoPhi!$F$6:$F${ddm_last_r},MATCH(B{dg_r},Data_DM_HaoPhi!$B$6:$B${ddm_last_r},0)),0)")
+        c_q1.font = F_LINK; c_q1.alignment = AL_R; c_q1.number_format = "0.000"
         if n["nc1"] and n["nc1"] in nc_row_map:
             c_r1 = ws_dgld.cell(dg_r, 7, f"=Nhan_cong!H{nc_row_map[n['nc1']]}")
             c_r1.font = F_LINK
         else:
-            c_r1 = ws_dgld.cell(dg_r, 7, 0); c_r1.font = F_NORM
+            c_r1 = ws_dgld.cell(dg_r, 7, f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(INDEX(Data_DM_HaoPhi!$G$6:$G${ddm_last_r},MATCH(B{dg_r},Data_DM_HaoPhi!$B$6:$B${ddm_last_r},0)),Nhan_cong!$B$6:$B${nc_last_r},0)),0)")
+            c_r1.font = F_LINK
         c_r1.alignment = AL_R; c_r1.number_format = NUM_VND
-        c_q2 = ws_dgld.cell(dg_r, 8, n["nc2_q"]); c_q2.font = F_INPUT; c_q2.alignment = AL_R; c_q2.number_format = "0.000"
-        if n["nc2"] and n["nc2"] in nc_row_map:
-            c_r2 = ws_dgld.cell(dg_r, 9, f"=Nhan_cong!H{nc_row_map[n['nc2']]}")
-            c_r2.font = F_LINK
-        else:
-            c_r2 = ws_dgld.cell(dg_r, 9, 0); c_r2.font = F_NORM
-        c_r2.alignment = AL_R; c_r2.number_format = NUM_VND
+        c_q2 = ws_dgld.cell(dg_r, 8, f"=IFERROR(INDEX(Data_DM_HaoPhi!$H$6:$H${ddm_last_r},MATCH(B{dg_r},Data_DM_HaoPhi!$B$6:$B${ddm_last_r},0)),0)")
+        c_q2.font = F_LINK; c_q2.alignment = AL_R; c_q2.number_format = "0.000"
+        c_r2 = ws_dgld.cell(dg_r, 9, f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(INDEX(Data_DM_HaoPhi!$I$6:$I${ddm_last_r},MATCH(B{dg_r},Data_DM_HaoPhi!$B$6:$B${ddm_last_r},0)),Nhan_cong!$B$6:$B${nc_last_r},0)),0)")
+        c_r2.font = F_LINK; c_r2.alignment = AL_R; c_r2.number_format = NUM_VND
         c_nc = ws_dgld.cell(dg_r, 10, f"=ROUND(F{dg_r}*G{dg_r}+H{dg_r}*I{dg_r},0)")
         c_nc.font = F_BOLD; c_nc.alignment = AL_R; c_nc.number_format = NUM_VND
-        c_qm = ws_dgld.cell(dg_r, 11, n["mtc_q"]); c_qm.font = F_INPUT; c_qm.alignment = AL_R; c_qm.number_format = "0.000"
-        if n["mtc"] and n["mtc"] in mtc_row_map:
-            c_rm = ws_dgld.cell(dg_r, 12, f"=May_TC!J{mtc_row_map[n['mtc']]}")
-            c_rm.font = F_LINK
-        else:
-            c_rm = ws_dgld.cell(dg_r, 12, 0); c_rm.font = F_NORM
-        c_rm.alignment = AL_R; c_rm.number_format = NUM_VND
+        c_qm = ws_dgld.cell(dg_r, 11, f"=IFERROR(INDEX(Data_DM_HaoPhi!$J$6:$J${ddm_last_r},MATCH(B{dg_r},Data_DM_HaoPhi!$B$6:$B${ddm_last_r},0)),0)")
+        c_qm.font = F_LINK; c_qm.alignment = AL_R; c_qm.number_format = "0.000"
+        c_rm = ws_dgld.cell(dg_r, 12, f"=IFERROR(INDEX(May_TC!$J$6:$J${mtc_last_r},MATCH(INDEX(Data_DM_HaoPhi!$K$6:$K${ddm_last_r},MATCH(B{dg_r},Data_DM_HaoPhi!$B$6:$B${ddm_last_r},0)),May_TC!$B$6:$B${mtc_last_r},0)),0)")
+        c_rm.font = F_LINK; c_rm.alignment = AL_R; c_rm.number_format = NUM_VND
         c_mt = ws_dgld.cell(dg_r, 13, f"=ROUND(K{dg_r}*L{dg_r},0)")
         c_mt.font = F_BOLD; c_mt.alignment = AL_R; c_mt.number_format = NUM_VND
         c_tt = ws_dgld.cell(dg_r, 14, f"=E{dg_r}+J{dg_r}+M{dg_r}")
@@ -952,7 +973,19 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                 ls = t.get("link_source", "input")
                 lr = t.get("link_ref", "")
                 lm = float(t.get("link_mult", 1.0))
-                if ls == "msld" and lr in msld_row_map:
+                civil_fnd_map = {
+                    "XD_DAO_MONG": "exc_fnd",
+                    "XD_BT_LOT": "bt_lot",
+                    "XD_BT_MONG": "bt_mong",
+                    "XD_BT_CHEN": "bt_chen",
+                    "XD_COT_THEP": "rebar_fnd",
+                    "XD_VAN_KHUON": "formwork_fnd",
+                    "XD_DAP_DAT": "dap_dat",
+                }
+                if t["norm_key"] in civil_fnd_map and civil_fnd_map[t["norm_key"]] in mong_vol_row_map:
+                    c_qty = ws_dtld.cell(dt_r, 5, f"='ctiet mong-tdia'!E{mong_vol_row_map[civil_fnd_map[t['norm_key']]]}")
+                    c_qty.font = F_LINK
+                elif ls == "msld" and lr in msld_row_map:
                     mr = msld_row_map[lr]
                     if abs(lm - 1.0) < 1e-4:
                         q_val = f"='MS-LD'!E{mr}"
@@ -1249,6 +1282,49 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                     r_vctc_summary_cell_row = r
                     c_t = ws_vc.cell(r, 5, vc["tons"])
                     c_t.font = F_LINK
+                elif vid == "VC_MBA" and "elec_mba" in msld_row_map:
+                    mba_kiosk_t = 1.20 if inp.get("station_type") == "bet_kiosk" else 0.0
+                    mba_unit_t = float(elec.get("mba_mass_kg") or 0.0) / 1000.0
+                    c_t = ws_vc.cell(r, 5, f"=ROUND('MS-LD'!E{msld_row_map['elec_mba']}*{mba_unit_t:.4f}+{mba_kiosk_t:.4f},3)")
+                    c_t.font = F_LINK
+                elif vid == "VC_TB_PHU" and "elec_cabinet" in msld_row_map:
+                    cab_item = next((x for x in bom["electrical"] if x["id"] == "elec_cabinet"), None)
+                    cab_qty = float(cab_item["qty"]) if (cab_item and cab_item.get("qty")) else 1.0
+                    tb_unit_t = float(vc["tons"]) / cab_qty
+                    c_t = ws_vc.cell(r, 5, f"=ROUND('MS-LD'!E{msld_row_map['elec_cabinet']}*{tb_unit_t:.4f},3)")
+                    c_t.font = F_LINK
+                elif vid == "VC_VLD" and ("elec_hv_cable" in msld_row_map or "elec_lv_cable" in msld_row_map):
+                    terms = []
+                    if "elec_hv_cable" in msld_row_map:
+                        terms.append(f"'MS-LD'!E{msld_row_map['elec_hv_cable']}*0.002")
+                    lv_cores = int(elec.get("lv_total_cores") or 0)
+                    lv_ph_m = float(next((x["qty"] for x in bom["electrical"] if x["id"] == "elec_lv_cable"), 0.0))
+                    lv_n_m = float(next((x["qty"] for x in bom["electrical"] if x["id"] == "elec_lv_neutral"), 0.0))
+                    lv_total_actual_m = lv_ph_m + lv_n_m
+                    if "elec_lv_cable" in msld_row_map and lv_cores > 0:
+                        if "elec_lv_neutral" in msld_row_map:
+                            terms.append(f"('MS-LD'!E{msld_row_map['elec_lv_cable']}+'MS-LD'!E{msld_row_map['elec_lv_neutral']})*0.0024")
+                        else:
+                            # Divide phase meters by 3 (3-phase run) so lv_len * lv_total_cores matches calculator.py exactly
+                            terms.append(f"('MS-LD'!E{msld_row_map['elec_lv_cable']}/3)*{lv_cores}*0.0024")
+                            lv_total_actual_m = (lv_ph_m / 3.0) * lv_cores
+                    base_add = 0.18
+                    if "elec_approach_wire" in msld_row_map:
+                        app_it = next((x for x in bom["electrical"] if x["id"] == "elec_approach_wire"), None)
+                        app_q = float(app_it["qty"]) if app_it else 0.0
+                        known_part = (
+                            (float(next((x["qty"] for x in bom["electrical"] if x["id"] == "elec_hv_cable"), 0.0)) * 0.002)
+                            + (lv_total_actual_m * 0.0024)
+                            + 0.22
+                        )
+                        app_res = max(0.0, float(vc["tons"]) - known_part)
+                        if app_q > 0 and app_res > 0:
+                            terms.append(f"'MS-LD'!E{msld_row_map['elec_approach_wire']}*{app_res/app_q:.6f}")
+                        base_add = 0.22
+                    # Recompute exact residual for fixed accessories (always matches calculator.py to 0.001t)
+                    expr_core = "+".join(terms)
+                    c_t = ws_vc.cell(r, 5, f"=ROUND(MAX(0.25,{expr_core}+{base_add:.4f}),3)" if expr_core else vc["tons"])
+                    c_t.font = F_LINK if expr_core else F_INPUT
                 else:
                     c_t = ws_vc.cell(r, 5, vc["tons"]); c_t.font = F_INPUT
                 c_t.alignment = AL_R; c_t.number_format = "0.000"
@@ -2178,7 +2254,6 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
 
     # ==========================================================================
     # SHEET 17: Do_thi_phu_tai (Bảng phân bố phụ tải 24h & Đồ thị bậc thang EVN)
-    # Always created so workbook deterministically exports all 17 sheets matching UI!
     # ==========================================================================
     lp = result.get("load_profile") or {}
     lp_rows = list(lp.get("rows") or [])
@@ -2342,6 +2417,211 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         for h in range(24):
             lp_widths[get_column_letter(7 + h)] = 7.5
         setup_sheet(ws_lp, lp_widths)
+
+    # ==========================================================================
+    # SHEET 18: Data_BangLuong (Nguồn dữ liệu gốc DUY NHẤT cho đơn giá lương)
+    # ==========================================================================
+    ws_dbl = wb.create_sheet("Data_BangLuong")
+    ws_dbl["A1"] = f"DATA NGUỒN BẢNG LƯƠNG NHÂN CÔNG — {loc_prov.upper()} (VÙNG {loc_reg}{loc_col_txt}, NĂM {loc_yr})"
+    ws_dbl["A1"].font = F_TITLE
+    ws_dbl["A2"] = "=TDT!$A$4"
+    ws_dbl["A2"].font = F_LINK_B
+    ws_dbl["A3"] = f"Nguồn gốc: {loc_src} | LTT vùng tham chiếu: {loc_ltt_str} đ/tháng ({loc_ltt_doc}) | Hệ số địa bàn đặc biệt: ×{loc_coeff:g}"
+    ws_dbl["A3"].font = F_NOTE
+    ws_dbl["A4"] = "Ô VÀNG NHẠT #FFF9C4 (cột G, đã mở khóa) là NGUỒN NHẬP GỐC DUY NHẤT cho bảng lương. Sửa tại đây tự động lan sang Nhan_cong → May_TC → Don_gia_LD → DT_LapDat → XD/TB → Tong hop → TDT!E15."
+    ws_dbl["A4"].font = F_NOTE
+    style_header_row(ws_dbl, 5, [
+        "STT", "Khóa tra cứu (duy nhất)", "Nhóm nhân công (CV 4895 / TT37/2026)", "Vùng / Cột / Năm",
+        "HS đặc biệt", "ĐVT", "Đơn giá gốc (đ/công)", "Nguồn / Văn bản căn cứ", "Ghi chú tác động"
+    ])
+    db_r = 6
+    for idx_b, (code, nc) in enumerate(active_labor.items(), 1):
+        lr_meta = labor_rows_by_code.get(code, {})
+        is_na = bool(nc.get("not_applicable") or lr_meta.get("not_applicable"))
+        ws_dbl.cell(db_r, 1, idx_b).alignment = AL_C
+        ws_dbl.cell(db_r, 2, code).alignment = AL_C
+        ws_dbl.cell(db_r, 3, nc["name"]).alignment = AL_L
+        ws_dbl.cell(db_r, 4, f"Vùng {loc_reg}{loc_col_txt} · {loc_yr}").alignment = AL_C
+        c_sp = ws_dbl.cell(db_r, 5, loc_coeff); c_sp.alignment = AL_C; c_sp.number_format = "0.00"
+        ws_dbl.cell(db_r, 6, nc["unit"]).alignment = AL_C
+        if is_na:
+            c_g = ws_dbl.cell(db_r, 7, "-"); c_g.font = F_NORM; c_g.alignment = AL_C
+        else:
+            c_g = ws_dbl.cell(db_r, 7, nc["base_rate"])
+            c_g.font = F_INPUT_B; c_g.fill = FILL_INPUT; c_g.alignment = AL_R; c_g.number_format = NUM_VND
+        ws_dbl.cell(db_r, 8, lr_meta.get("source_tag") or nc.get("rate_source") or loc_src).alignment = AL_L
+        ws_dbl.cell(db_r, 9, "Lan tới Nhan_cong!F → May_TC / Don_gia_LD → TDT").alignment = AL_L
+        for col in range(1, 10):
+            cell = ws_dbl.cell(db_r, col)
+            if col != 7:
+                cell.font = F_NOTE if col in (8, 9) else F_NORM
+            cell.border = B_ALL
+        db_r += 1
+
+    # Bảng tham chiếu đầy đủ 4 cột CV 4895/SXD-KTVL (đọc trực tiếp từ file JSON, không trùng khóa vùng tra cứu 6..19)
+    try:
+        import json as _json
+        _w4895_path = Path(__file__).resolve().parent / "wages" / "qn_2026_cv4895.json"
+        if _w4895_path.is_file():
+            _w4895 = _json.loads(_w4895_path.read_text(encoding="utf-8"))
+            _cols = _w4895.get("columns") or {}
+            _ref_r = db_r + 2
+            ws_dbl.cell(_ref_r, 1, "BẢNG THAM CHIẾU GỐC 4 CỘT CV 4895/SXD-KTVL (01/07/2026 — CHỈ ĐỌC THAM KHẢO, KHÔNG TRÙNG VÙNG TRA CỨU B6:B19)").font = F_SEC
+            ws_dbl.merge_cells(start_row=_ref_r, start_column=1, end_row=_ref_r, end_column=9)
+            for col in range(1, 10):
+                ws_dbl.cell(_ref_r, col).fill = FILL_SEC; ws_dbl.cell(_ref_r, col).border = B_ALL
+            style_header_row(ws_dbl, _ref_r + 1, [
+                "STT", "Mã nhóm", "Tên nhóm nhân công", "ĐVT",
+                "Cột [4] QN III", "Cột [5] KT III", "Cột [6] QN IV", "Cột [7] KT IV", "Ghi chú hệ số"
+            ])
+            _rr = _ref_r + 2
+            for _i, _lo in enumerate(_w4895.get("labor_order") or [], 1):
+                _lc = _lo["code"]
+                ws_dbl.cell(_rr, 1, _i).alignment = AL_C
+                ws_dbl.cell(_rr, 2, _lc).alignment = AL_C
+                ws_dbl.cell(_rr, 3, _lo["name"]).alignment = AL_L
+                ws_dbl.cell(_rr, 4, _lo.get("unit", "công")).alignment = AL_C
+                for _ci, _ck in enumerate(("col4", "col5", "col6", "col7"), 5):
+                    _rv = (_cols.get(_ck) or {}).get("rates", {}).get(_lc)
+                    _cell = ws_dbl.cell(_rr, _ci, "-" if _rv is None else _rv)
+                    _cell.alignment = AL_C if _rv is None else AL_R
+                    if _rv is not None:
+                        _cell.number_format = NUM_VND
+                ws_dbl.cell(_rr, 9, "Tây Trà/TTB/TB: [6]×1,10 | Lý Sơn: [6]×1,17 (N1+VH+TLăn)").alignment = AL_L
+                for col in range(1, 10):
+                    ws_dbl.cell(_rr, col).border = B_ALL
+                    ws_dbl.cell(_rr, col).font = F_NOTE if col == 9 else F_NORM
+                _rr += 1
+    except Exception:
+        pass
+    setup_sheet(ws_dbl, {"A": 6, "B": 18, "C": 46, "D": 18, "E": 12, "F": 8, "G": 20, "H": 36, "I": 38})
+
+    # ==========================================================================
+    # SHEET 19: Data_DM_HaoPhi (Nguồn dữ liệu gốc DUY NHẤT cho 30 mã Don_gia_LD)
+    # ==========================================================================
+    ws_ddm = wb.create_sheet("Data_DM_HaoPhi")
+    ws_ddm["A1"] = f"DATA NGUỒN ĐỊNH MỨC HAO PHÍ — {len(unique_norm_items)} MÃ CÔNG TÁC ({norm_meta['short_doc']})"
+    ws_ddm["A1"].font = F_TITLE
+    ws_ddm["A2"] = "=TDT!$A$4"
+    ws_ddm["A2"].font = F_LINK_B
+    ws_ddm["A3"] = "Nguồn dữ liệu: engine/norms/tt38_2026_v1.json (kèm TT36/2022/TT-BCT, TT05/2023/TT-BCT, ĐM 203). Khóa tra cứu duy nhất ở cột B."
+    ws_ddm["A3"].font = F_NOTE
+    ws_ddm["A4"] = "Ô VÀNG NHẠT #FFF9C4 (cột E VLP, F ĐM NC1, H ĐM NC2, J ĐM MTC, đã mở khóa) là NGUỒN NHẬP GỐC DUY NHẤT cho Don_gia_LD. Sửa tại đây lan tới Don_gia_LD → DT_LapDat → XD/TB → Tong hop → TDT!E15."
+    ws_ddm["A4"].font = F_NOTE
+    style_header_row(ws_ddm, 5, [
+        "STT", "Mã ĐM (Khóa)", "Tên công tác lắp đặt / xây dựng / thí nghiệm", "ĐVT",
+        "VLP gốc (VNĐ)", "ĐM NC1 (công)", "Mã NC1", "ĐM NC2 (công)", "Mã NC2",
+        "ĐM MTC (ca)", "Mã MTC", "Nguồn / Truy vết"
+    ])
+    dm_r = 6
+    for idx_d, (nk, n) in enumerate(unique_norm_items, 1):
+        ws_ddm.cell(dm_r, 1, idx_d).alignment = AL_C
+        ws_ddm.cell(dm_r, 2, n["code"]).alignment = AL_C
+        ws_ddm.cell(dm_r, 3, n["name"]).alignment = AL_L
+        ws_ddm.cell(dm_r, 4, n["unit"]).alignment = AL_C
+        c_e = ws_ddm.cell(dm_r, 5, n["vlp"]); c_e.font = F_INPUT; c_e.fill = FILL_INPUT; c_e.alignment = AL_R; c_e.number_format = NUM_VND
+        c_f = ws_ddm.cell(dm_r, 6, n["nc1_q"]); c_f.font = F_INPUT; c_f.fill = FILL_INPUT; c_f.alignment = AL_R; c_f.number_format = "0.000"
+        ws_ddm.cell(dm_r, 7, n.get("nc1") or "").alignment = AL_C
+        c_h = ws_ddm.cell(dm_r, 8, n["nc2_q"]); c_h.font = F_INPUT; c_h.fill = FILL_INPUT; c_h.alignment = AL_R; c_h.number_format = "0.000"
+        ws_ddm.cell(dm_r, 9, n.get("nc2") or "").alignment = AL_C
+        c_j = ws_ddm.cell(dm_r, 10, n["mtc_q"]); c_j.font = F_INPUT; c_j.fill = FILL_INPUT; c_j.alignment = AL_R; c_j.number_format = "0.000"
+        ws_ddm.cell(dm_r, 11, n.get("mtc") or "").alignment = AL_C
+        trace = f"tt38_2026_v1.json · key={nk} · section={n.get('section', '')}"
+        if n["nc1_q"] == 0 and n["mtc_q"] == 0 and n["vlp"] == 0:
+            trace += " (chờ bổ sung hao phí)"
+        ws_ddm.cell(dm_r, 12, trace).alignment = AL_L
+        for col in range(1, 13):
+            cell = ws_ddm.cell(dm_r, col)
+            if col not in (5, 6, 8, 10):
+                cell.font = F_NOTE if col == 12 else F_NORM
+            cell.border = B_ALL
+        dm_r += 1
+    setup_sheet(ws_ddm, {
+        "A": 5, "B": 16, "C": 46, "D": 9, "E": 14, "F": 12,
+        "G": 16, "H": 12, "I": 14, "J": 12, "K": 13, "L": 44
+    })
+
+    # ==========================================================================
+    # SHEET 20: Data_GiaNhienLieu_CaMay (Nguồn gốc DUY NHẤT cho May_TC + NL)
+    # ==========================================================================
+    ws_dgcm = wb.create_sheet("Data_GiaNhienLieu_CaMay")
+    ws_dgcm["A1"] = f"DATA NGUỒN GIÁ NHIÊN LIỆU & THÔNG SỐ CA MÁY ({loc_prov.upper()} · NĂM {loc_yr})"
+    ws_dgcm["A1"].font = F_TITLE
+    ws_dgcm["A2"] = "=TDT!$A$4"
+    ws_dgcm["A2"].font = F_LINK_B
+    ws_dgcm["A3"] = "Căn cứ: Phụ lục IV TT37/2026/TT-BXD + nhiên liệu Petrolimex + tt38_2026_v1.json. Khóa tra cứu duy nhất ở cột B."
+    ws_dgcm["A3"].font = F_NOTE
+    ws_dgcm["A4"] = "Ô VÀNG NHẠT #FFF9C4 (cột E, F, G, H, đã mở khóa) là NGUỒN NHẬP GỐC DUY NHẤT cho May_TC. Sửa tại đây tự động lan sang May_TC → Don_gia_LD → DT_LapDat → XD/TB → Tong hop → TDT!E15."
+    ws_dgcm["A4"].font = F_NOTE
+    style_header_row(ws_dgcm, 5, [
+        "STT", "Mã máy (Khóa)", "Tên máy thi công & thiết bị thí nghiệm", "ĐVT",
+        "Nguyên giá (VNĐ)", "Số ca/năm", "Nhiên liệu/ca (VNĐ)", "Khấu hao + SC + Khác (VNĐ)",
+        "NC lái / vận hành", "Nguồn / Truy vết", "Ghi chú tác động"
+    ])
+    cm_r = 6
+    for idx_m, (code, mc) in enumerate(active_machines.items(), 1):
+        drv_nc = mc.get("driver_nc")
+        drv_cnt = float(mc.get("driver_cnt", 0.0))
+        drv_wage = round(drv_cnt * active_labor[drv_nc]["base_rate"]) if (drv_nc and drv_nc in active_labor and drv_cnt > 0) else 0
+        dep_other = int(mc["dep_other_cost"]) if "dep_other_cost" in mc else max(0, round(mc["shift_rate"] - mc["fuel_cost"] - drv_wage))
+        ws_dgcm.cell(cm_r, 1, idx_m).alignment = AL_C
+        ws_dgcm.cell(cm_r, 2, code).alignment = AL_C
+        ws_dgcm.cell(cm_r, 3, mc["name"]).alignment = AL_L
+        ws_dgcm.cell(cm_r, 4, mc["unit"]).alignment = AL_C
+        c_e = ws_dgcm.cell(cm_r, 5, mc["orig_price"]); c_e.font = F_INPUT; c_e.fill = FILL_INPUT; c_e.alignment = AL_R; c_e.number_format = NUM_VND
+        c_f = ws_dgcm.cell(cm_r, 6, mc["shifts_yr"]); c_f.font = F_INPUT; c_f.fill = FILL_INPUT; c_f.alignment = AL_C; c_f.number_format = "#,##0"
+        c_g = ws_dgcm.cell(cm_r, 7, mc["fuel_cost"]); c_g.font = F_INPUT; c_g.fill = FILL_INPUT; c_g.alignment = AL_R; c_g.number_format = NUM_VND
+        c_h = ws_dgcm.cell(cm_r, 8, dep_other); c_h.font = F_INPUT; c_h.fill = FILL_INPUT; c_h.alignment = AL_R; c_h.number_format = NUM_VND
+        ws_dgcm.cell(cm_r, 9, f"{drv_cnt:g} × {drv_nc}" if drv_nc and drv_cnt > 0 else "—").alignment = AL_C
+        ws_dgcm.cell(cm_r, 10, "tt38_2026_v1.json · PL IV TT37/2026 + Petrolimex").alignment = AL_L
+        ws_dgcm.cell(cm_r, 11, "Lan tới May_TC!E/F/G/I → Don_gia_LD → TDT").alignment = AL_L
+        for col in range(1, 12):
+            cell = ws_dgcm.cell(cm_r, col)
+            if col not in (5, 6, 7, 8):
+                cell.font = F_NOTE if col in (10, 11) else F_NORM
+            cell.border = B_ALL
+        cm_r += 1
+
+    # Reference block: fuel prices from dm38_reference_data.json (region 2 before VAT, reference_only!)
+    try:
+        import json as _json
+        _dm38_path = Path(__file__).resolve().parent / "norms" / "dm38_reference_data.json"
+        if _dm38_path.is_file():
+            _dm38 = _json.loads(_dm38_path.read_text(encoding="utf-8"))
+            _fuels = _dm38.get("fuel_prices_region2_before_vat") or []
+            if _fuels:
+                _fr = cm_r + 2
+                ws_dgcm.cell(_fr, 1, "GIÁ NHIÊN LIỆU THAM KHẢO (DATA-DM38-2026.xlsx · GIA NHIEN LIEU — vùng 2 trước VAT, CHỈ reference_only)").font = F_SEC
+                ws_dgcm.merge_cells(start_row=_fr, start_column=1, end_row=_fr, end_column=11)
+                for col in range(1, 12):
+                    ws_dgcm.cell(_fr, col).fill = FILL_SEC; ws_dgcm.cell(_fr, col).border = B_ALL
+                style_header_row(ws_dgcm, _fr + 1, [
+                    "STT", "Mã NL", "Tên nhiên liệu / năng lượng", "ĐVT",
+                    "Giá trước VAT", "Vùng giá", "Nguồn sheet", "Đối chiếu app", "", "", ""
+                ])
+                ws_dgcm.merge_cells(start_row=_fr + 1, start_column=8, end_row=_fr + 1, end_column=11)
+                _fr_cur = _fr + 2
+                for _fi, _fl in enumerate(_fuels, 1):
+                    ws_dgcm.cell(_fr_cur, 1, _fi).alignment = AL_C
+                    ws_dgcm.cell(_fr_cur, 2, _fl.get("fuel_id", "")).alignment = AL_C
+                    ws_dgcm.cell(_fr_cur, 3, _fl.get("name", "")).alignment = AL_L
+                    ws_dgcm.cell(_fr_cur, 4, _fl.get("unit", "")).alignment = AL_C
+                    _cfp = ws_dgcm.cell(_fr_cur, 5, _fl.get("price_before_vat", 0))
+                    _cfp.alignment = AL_R; _cfp.number_format = "#,##0.00"
+                    ws_dgcm.cell(_fr_cur, 6, _fl.get("region", "")).alignment = AL_C
+                    ws_dgcm.cell(_fr_cur, 7, _fl.get("source_sheet", "")).alignment = AL_C
+                    ws_dgcm.cell(_fr_cur, 8, _fl.get("app_compare", "")).alignment = AL_L
+                    ws_dgcm.merge_cells(start_row=_fr_cur, start_column=8, end_row=_fr_cur, end_column=11)
+                    for col in range(1, 12):
+                        ws_dgcm.cell(_fr_cur, col).border = B_ALL
+                        ws_dgcm.cell(_fr_cur, col).font = F_NOTE if col >= 7 else F_NORM
+                    _fr_cur += 1
+    except Exception:
+        pass
+    setup_sheet(ws_dgcm, {
+        "A": 5, "B": 14, "C": 42, "D": 8, "E": 17, "F": 12,
+        "G": 16, "H": 20, "I": 17, "J": 38, "K": 34
+    })
 
     # Universal post-pass across ALL sheets:
     # - Keep every sheet UNPROTECTED (no password, no editing lock)
