@@ -213,40 +213,56 @@ export function showLegalModal(legalStatus, allDocs, { onJump, dm38 } = {}) {
   const dm38Html = () => {
     if (!dm38) return '';
     const sheets = dmMeta.sheets_inventory_30 || [];
-    const tierLbl = { uu_tien: 'Ưu tiên', chua_dung: 'Chưa dùng' };
+    const tierLbl = {
+      uu_tien: 'Ưu tiên',
+      uu_tien_trich_tiep: 'Ưu tiên trích tiếp',
+      reference: 'Reference',
+      chua_dung: 'Chưa dùng',
+      legacy: 'Legacy (cũ)',
+      draft_not_used: 'Dự thảo (loại trừ)',
+    };
+    const dgdz = dmRef.dgdz36_audit || {};
+    const xdcb17 = dmRef.xdcb_17_rows_audit || {};
+    const machMap = dmRef.machine_mapping_audit || [];
+    const tbaMap = dmRef.tba_dz_mapping_audit || [];
+    const steelRef = dmRef.steel_makem_reference || [];
     return `
       <details class="norm-details" style="margin-top:10px;">
-        <summary><strong>Đối chiếu DATA-DM38-2026.xlsx / TT38-2026 (30 sheet · nguồn &amp; số hàng gốc)</strong></summary>
+        <summary><strong>Đối chiếu DATA-DM38-2026.xlsx / TT38-2026 (30 sheet · kiểm toán nguồn &amp; awaiting_extraction)</strong></summary>
         <div class="norm-details-body">
           ${dmWarns.map((w) => `<div class="qf-summary-note is-warn" style="margin:6px 0;"><strong>${esc(w.title)}</strong> — ${esc(w.message)} <em>(${esc(w.source_sheet)}${w.source_row ? ', hàng ' + esc(w.source_row) : ''})</em></div>`).join('')}
-          <div class="qf-sec-title">Trọng lượng cột BTLT (sheet chi phi vc VL) — đã đồng bộ POLE_SPECS</div>
+          <div class="qf-sec-title">1. Vận chuyển AM.* (chi phi vc VL · hàng 11–41) &amp; 5 hệ số cấp đường</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nhóm</th><th>Mốc ≤1/≤10/≤60/&gt;60 km</th><th>Trạng thái</th><th>Nguồn</th></tr></thead><tbody>
+            ${(dmRef.transport_am_groups || []).map((r) => `<tr><td><code>${esc(r.code_range)}</code></td><td>${esc(r.material_group)}</td><td>chờ trích số gốc</td><td>${esc(r.status)}</td><td>${esc(r.source_sheet)} (${esc(r.source_row)})</td></tr>`).join('')}
+          </tbody></table></div>
+          <div style="font-size:11.2px;color:#475569;margin:4px 0 8px;">Hệ số cấp đường (chi phi vc VL hàng 11–41 — <em>reference_only, chưa gán cấp đường mặc định</em>): ${(dmRef.road_class_coeffs || []).map((c) => esc(c.coeff)).join(' / ')}</div>
+          <div class="qf-sec-title">Trọng lượng cột BTLT (chi phi vc VL) — đã đồng bộ POLE_SPECS</div>
           <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Cột</th><th class="num">DM38 (kg)</th><th class="num">App cũ (kg)</th><th class="num">Chênh</th><th>Nguồn</th></tr></thead><tbody>
             ${(dmRef.btlt_pole_weights || []).map((r) => `<tr><td>${esc(r.code)}</td><td class="num">${fmtN(r.dm38_kg)}</td><td class="num">${fmtN(r.prev_app_kg)}</td><td class="num">${fmtN(r.diff_kg)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">Giá nhiên liệu trước VAT vùng 2 (GIA NHIEN LIEU) — tham chiếu, chưa ghi đè giá đang dùng</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Nhiên liệu</th><th class="num">Giá</th><th>Đơn vị</th><th>So với app</th><th>Nguồn</th></tr></thead><tbody>
-            ${(dmRef.fuel_prices_region2_before_vat || []).map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${fmtN(r.price_before_vat)}</td><td>${esc(r.unit)}</td><td>${esc(r.app_compare)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
-          </tbody></table></div>
-          <div class="qf-sec-title">Đơn giá đào (dg XDCB · TT38/2026) — chờ xác nhận đơn vị/cấp đất</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nội dung</th><th class="num">Đơn giá (đ)</th><th>Nguồn</th></tr></thead><tbody>
-            ${(dmRef.xdcb_tt38_norms || []).map((r) => `<tr><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
-          </tbody></table></div>
-          <div class="qf-sec-title">Bốc dỡ (DMDZ36/DGDZ36 · TT36/2022/TT-BCT)</div>
+          <div class="qf-sec-title">2. VCTC / Bốc dỡ D1 (DGDZ36 · hàng 3–77: ${esc(dgdz.extracted_rows ?? 4)}/${esc(dgdz.expected_total_rows ?? 75)} dòng đã có, ${esc(dgdz.awaiting_rows ?? 71)} awaiting_extraction)</div>
           <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nội dung</th><th class="num">Đơn giá (đ)</th><th>Ghi chú</th></tr></thead><tbody>
             ${(dmRef.dmdz36_load_unload || []).map((r) => `<tr><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.note)}</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">Vật liệu đến HTXL (gia VL den HTXL) &amp; đối chiếu nhân công (giá NCBQ)</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Vật liệu</th><th class="num">Giá</th><th>Đơn vị</th><th>So với app</th><th>Nguồn</th></tr></thead><tbody>
-            ${(dmRef.materials_htxl || []).map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.unit)}</td><td>${esc(r.app_compare)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
-            ${(dmRef.labor_ncbq_crosscheck || []).map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.dm38_value)}</td><td>đ/công</td><td>${esc(r.note)} (CV 4895 Nghĩa Lộ: ${fmtN(r.cv4895_nghia_lo)})</td><td>${rowTrace(r)}</td></tr>`).join('')}
+          <div class="qf-sec-title">3. AB/AF (dg XDCB · ${esc(xdcb17.expected_count ?? 17)} hàng: 54–60, 111, 173, 245, 273, 405, 585, 590, 593, 683, 740)</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nội dung</th><th class="num">Đơn giá (đ)</th><th>Nguồn / Ghi chú</th></tr></thead><tbody>
+            ${(dmRef.xdcb_tt38_norms || []).map((r) => `<tr><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.compare_note || rowTrace(r))}</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">Vận chuyển AM.* (chi phi vc VL) — chờ đơn giá từng mã</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody>
-            ${(dmRef.transport_am_groups || []).map((r) => `<tr><td><code>${esc(r.code_range)}</code></td><td>${esc(r.material_group)}</td><td>${esc(r.status)}</td></tr>`).join('')}
+          <div style="font-size:11.2px;color:#92400e;margin:4px 0 8px;">10 hàng còn <code>awaiting_extraction</code>: ${esc((xdcb17.missing_rows_awaiting_extraction || []).join(', '))} (không áp trước khi xác nhận ĐVT 100m³/100m²).</div>
+          <div class="qf-sec-title">4. Thép Quảng Nam / Pleiku &amp; makem (CHỈ reference_only) + Vật liệu HTXL + NCBQ</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Hạng mục</th><th class="num">Giá</th><th>Nguồn</th><th>Điểm chưa rõ / Ghi chú</th></tr></thead><tbody>
+            ${steelRef.map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.source_sheet)}</td><td>${esc(r.unclear_points)}</td></tr>`).join('')}
+            ${(dmRef.fuel_prices_region2_before_vat || []).map((r) => `<tr><td>${esc(r.name)} (${esc(r.region)})</td><td class="num">${fmtN(r.price_before_vat)}</td><td>${rowTrace(r)}</td><td>${esc(r.app_compare)}</td></tr>`).join('')}
+            ${(dmRef.labor_ncbq_crosscheck || []).map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.dm38_value)}</td><td>${rowTrace(r)}</td><td>${esc(r.note)} (CV 4895 Nghĩa Lộ: ${fmtN(r.cv4895_nghia_lo)})</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">Danh sách 30 sheet</div>
-          <div class="table-scroll table-auto-h" style="max-height:30vh;"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>#</th><th>Sheet</th><th>Phân loại</th><th>Trạng thái</th><th>Nguồn / Ghi chú</th></tr></thead><tbody>
-            ${sheets.map((s) => `<tr><td>${esc(s.index)}</td><td>${esc(s.name)}</td><td>${esc(tierLbl[s.tier] || s.tier)}</td><td>${esc(s.status)}</td><td>${esc(s.source_doc)} ${esc(s.note)}</td></tr>`).join('')}
+          <div class="qf-sec-title">5. Phân loại đủ 30 sheet (kể cả 15 sheet chưa trích)</div>
+          <div class="table-scroll table-auto-h" style="max-height:30vh;"><table class="data-table" style="font-size:11.2px;"><thead><tr><th>#</th><th>Sheet</th><th>Phân loại</th><th>Căn cứ / Năm</th><th>Trạng thái trích</th></tr></thead><tbody>
+            ${sheets.map((s) => `<tr><td>${esc(s.index)}</td><td><strong>${esc(s.name)}</strong></td><td>${esc(tierLbl[s.classification || s.tier] || s.tier)}</td><td>${esc(s.legal_basis || s.source_doc || '—')}${s.year ? ' (' + esc(s.year) + ')' : ''}</td><td>${esc(s.extraction_status || s.status)}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="qf-sec-title">6. Ánh xạ Ca máy (${machMap.length} mã) &amp; Lắp đặt TBA/ĐZ (${tbaMap.length} mã) — exact / approximate / none</div>
+          <div class="table-scroll table-auto-h" style="max-height:28vh;"><table class="data-table" style="font-size:11.2px;"><thead><tr><th>Mã app</th><th>Nhóm / ĐVT</th><th>Sheet nguồn</th><th>Khớp</th><th>Áp dụng</th></tr></thead><tbody>
+            ${machMap.map((m) => `<tr><td><code>${esc(m.app_code)}</code></td><td>Ca máy (${esc(m.app_unit)})</td><td>${esc(m.source_sheet)}</td><td>${esc(m.match_level)}</td><td>${m.applied_to_app ? 'Có' : 'Chưa (giữ cũ)'}</td></tr>`).join('')}
+            ${tbaMap.map((t) => `<tr><td><code>${esc(t.app_code)}</code></td><td>${esc(t.section)} (${esc(t.app_unit)})</td><td>${esc(t.source_sheet)}</td><td>${esc(t.match_level)}</td><td>${t.applied_to_app ? 'Có' : 'Chưa (giữ cũ)'}</td></tr>`).join('')}
           </tbody></table></div>
         </div>
       </details>`;
