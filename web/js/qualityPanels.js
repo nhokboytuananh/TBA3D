@@ -378,7 +378,7 @@ export function showLegalModal(legalStatus, allDocs, { onJump, dm38 } = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// MỤC 5 — Modal Xem trước Excel (20 sheet) & Word (TM1/TM2) trước khi tải
+// MỤC 5 — Modal Xem trước Excel (21 sheet) & Word (TM1/TM2) trước khi tải
 // ---------------------------------------------------------------------------
 export function showPreviewModal(previewData, { onDownload } = {}) {
   openBackdrop('previewModal');
@@ -395,7 +395,7 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
 
   if (titleEl) {
     titleEl.textContent = isExcel
-      ? `Xem trước Excel (${previewData.sheet_count || 20} sheet) — ${previewData.filename || ''}`
+      ? `Xem trước Excel (${previewData.sheet_count || 21} sheet) — ${previewData.filename || ''}`
       : `Xem trước Word — ${previewData.title || previewData.filename || ''}`;
   }
   if (footNoteEl) {
@@ -423,7 +423,7 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
       const curSheet = sheets.find((s) => s.name === activeTab) || sheets[0];
       bodyEl.innerHTML = `
         ${metaHtml}
-        <div class="qf-sheet-tabs" role="tablist" aria-label="Danh sách ${sheets.length || 20} sheet Excel">
+        <div class="qf-sheet-tabs" role="tablist" aria-label="Danh sách ${sheets.length || 21} sheet Excel">
           ${sheets.map((s) => `<button type="button" class="qf-sheet-tab ${curSheet && s.name === curSheet.name ? 'active' : ''}" data-pvsheet="${esc(s.name)}">${esc(s.name)}${s.truncated ? '*' : ''}</button>`).join('')}
         </div>
         ${curSheet ? `

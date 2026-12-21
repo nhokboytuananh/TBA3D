@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.22.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.23.0';
 }
 
 export function getMascotUrl(mood) {
@@ -133,7 +133,7 @@ export const HELP_KB = [
           'Mở Mục 3 để chọn kiểu trạm (cột đơn, cột đôi, hình II, cột đôi dọc, trụ sắt, giàn, Kiosk), loại cột và cao trình thiết bị.',
           'Mở Mục 4 để kiểm tra móng tự đề xuất, biện pháp đào (Cơ giới/Thủ công), tiếp địa và thông số vận chuyển.',
           'Chuyển lần lượt các tab Mô hình 3D → Bản vẽ 2D CAD → Đồ thị phụ tải → Bảng kê VTTB → Dự toán & Kinh tế → Thuyết minh để đối chiếu kết quả.',
-          'Bấm Lưu (Ctrl+S) và mở menu Xuất hồ sơ để tải đồng bộ Excel 20 sheet (có 3 sheet Data gốc + INDEX/MATCH), PDF A3 vector, DXF 1:1 mm, Word TM1/TM2 hoặc GLB.',
+          'Bấm Lưu (Ctrl+S) và mở menu Xuất hồ sơ để tải đồng bộ Excel 21 sheet (gồm DM_HaoPhi_ChiTiet + 3 sheet Data gốc + SUMIFS/INDEX/MATCH), PDF A3 vector, DXF 1:1 mm, Word TM1/TM2 hoặc GLB.',
         ],
         note: 'Mọi thay đổi đều tự động tính lại ngay và lưu nháp vào trình duyệt.',
         actions: [
@@ -322,7 +322,7 @@ export const HELP_KB = [
           'Chọn “Thủ công — Biến thể TC (đất II/III)” khi địa hình không đưa được máy đào vào hiện trường.',
           'Điểm khác biệt: biến thể TC giữ nguyên kích thước & khối lượng đào/đắp/BT của móng, chỉ gắn hậu tố -TC và chuyển công tác đào đất sang mã đào thủ công TC-DAO-II/III.',
         ],
-        note: 'Lưu ý minh bạch nguồn: hao phí NC/MTC cho mã đào thủ công TC-DAO-II/III chưa có hệ số gốc trong bản chắt lọc nên app đang để 0 và ghi chú rõ “chờ bổ sung” — bạn có thể điền trực tiếp ở sheet Data_DM_HaoPhi trong file Excel 20 sheet.',
+        note: 'Lưu ý minh bạch nguồn: hao phí NC/MTC cho mã đào thủ công TC-DAO-II/III chưa có hệ số gốc trong bản chắt lọc nên app đang để 0 và ghi chú rõ “chờ bổ sung” — bạn có thể điền trực tiếp ở sheet DM_HaoPhi_ChiTiet trong file Excel 21 sheet.',
         actions: [
           { label: 'Tới ô Biện pháp đào móng', section: 'sec_4', selector: '#inp_foundation_method', focus: true, mobileFallback: { tab: 'viewBudget', selector: '#budgetContainer' } },
           { label: 'Mở tab Dự toán xem bảng NC/MTC', tab: 'viewBudget', selector: '#budgetContainer' },
@@ -518,7 +518,7 @@ export const HELP_KB = [
           'Bạn có thể sửa trực tiếp ô Khối lượng hoặc Đơn giá mua mới (VNĐ) ngay trên từng dòng bảng kê; dự toán và TMĐT sẽ tự tính lại.',
           'Để chuyển từng vật tư sang Tận dụng tồn kho (đơn giá mua = 0 đ), tích ô Tồn kho ở cột cuối dòng, hoặc bật công tắc tổng “Tận dụng VTTB tồn kho EVN” ở Mục 4.',
         ],
-        note: 'Mọi chỉnh sửa trên Bảng kê VTTB được đồng bộ sang Bảng đối chiếu trong tab Dự toán & Kinh tế và file Excel 20 sheet.',
+        note: 'Mọi chỉnh sửa trên Bảng kê VTTB được đồng bộ sang Bảng đối chiếu trong tab Dự toán & Kinh tế và file Excel 21 sheet.',
         actions: [
           { label: 'Mở tab Bảng kê VTTB', tab: 'viewBom', selector: '#bomContainer' },
           { label: 'Bật/tắt Tồn kho tổng (Mục 4)', section: 'sec_4', selector: '#inp_use_inventory_stock', mobileFallback: { tab: 'viewBom', selector: '#bomContainer' } },
@@ -526,7 +526,7 @@ export const HELP_KB = [
         followUps: [
           'Xem tổng mức đầu tư & nhân công ở đâu?',
           'Nhập cự ly vận chuyển ở đâu?',
-          'Xuất Excel 20 sheet thế nào?',
+          'Xuất Excel 21 sheet thế nào?',
         ],
       };
     },
@@ -558,7 +558,7 @@ export const HELP_KB = [
         actions: [
           { label: 'Mở tab Dự toán & Kinh tế', tab: 'viewBudget', selector: '#budgetContainer' },
           { label: 'Mở khung Phiên bản định mức', tab: 'viewBudget', selector: '.budget-collapsible summary' },
-          { label: 'Xuất Dự toán Excel (20 sheet)', openExportMenu: true, selector: '#btnExportExcel' },
+          { label: 'Xuất Dự toán Excel (21 sheet)', openExportMenu: true, selector: '#btnExportExcel' },
         ],
         followUps: [
           'Nhập cự ly vận chuyển ở đâu?',
@@ -644,13 +644,13 @@ export const HELP_KB = [
   {
     id: 'export_files_excel',
     group: 'j',
-    title: 'Xuất hồ sơ (Excel 20 sheet mở khóa · PDF · DXF · Word · GLB · JSON)',
+    title: 'Xuất hồ sơ (Excel 21 sheet mở khóa · PDF · DXF · Word · GLB · JSON)',
     phrases: [
-      'xuat excel', 'excel sua duoc', '20 sheet', '17 sheet', 'mo khoa excel', 'o vang excel',
+      'xuat excel', 'excel sua duoc', '21 sheet', '20 sheet', '17 sheet', 'mo khoa excel', 'o vang excel',
       'xuat ho so', 'xuat word', 'thuyet minh 1', 'thuyet minh 2', 'xuat glb',
       'tai file du toan', 'xuat file', 'dinh dang xuat', 'cong thuc song',
     ],
-    keywords: ['excel', '20 sheet', '17 sheet', 'xuat ho so', 'word', 'tm1', 'tm2', 'glb', 'json', 'o vang', 'mo khoa'],
+    keywords: ['excel', '21 sheet', '20 sheet', '17 sheet', 'xuat ho so', 'word', 'tm1', 'tm2', 'glb', 'json', 'o vang', 'mo khoa'],
     buildReply(ctx) {
       const ctxLine = ctx.mbaKva
         ? `Cấu hình sẵn sàng xuất: TBA ${ctx.mbaKva} kVA${ctx.tmdtText ? ` · TMĐT ${ctx.tmdtText}` : ''}.`
@@ -659,13 +659,13 @@ export const HELP_KB = [
         contextLine: ctxLine,
         steps: [
           'Bấm nút màu xanh “Xuất hồ sơ” ở góc trên phải thanh công cụ.',
-          'Chọn “Dự toán Excel (20 sheet) (.xlsx)”: toàn bộ 20 sheet đều mở khóa (gồm 3 sheet Data gốc: Data_BangLuong, Data_DM_HaoPhi, Data_GiaNhienLieu_CaMay), giữ nguyên công thức sống INDEX/MATCH; sửa các ô nền vàng nhạt trên sheet Data gốc sẽ tự tính lại toàn bảng tới TMĐT.',
+          'Chọn “Dự toán Excel (21 sheet) (.xlsx)”: toàn bộ 21 sheet đều mở khóa (gồm DM_HaoPhi_ChiTiet + 3 sheet Data gốc: Data_BangLuong, Data_DM_HaoPhi, Data_GiaNhienLieu_CaMay), giữ nguyên công thức sống SUMIFS/INDEX/MATCH; sửa các ô nền vàng nhạt trên sheet chi tiết/Data gốc sẽ tự tính lại toàn bảng tới TMĐT.',
           'Các định dạng khác hỗ trợ ngay trong cùng menu: Bộ Bản vẽ A3 Vector (.pdf), Thuyết minh 1 — Giải pháp KT (.docx), Thuyết minh 2 — TCXD (.docx), Bản vẽ AutoCAD 1:1 mm (.dxf), Mô hình 3D (.glb) và File dự án rời (.json).',
           'Để nhập lại file đã lưu hoặc bóc tách dữ liệu, bấm nút “...” bên cạnh Xuất hồ sơ → Nhập hồ sơ (.pdf/.xlsx/.docx/.json).',
         ],
         note: 'Mẹo: khi mở Excel vừa tải về, nếu Excel hiện thanh vàng “Protected View”, bấm Enable Editing để sửa các ô vàng nhạt bình thường.',
         actions: [
-          { label: 'Mở nút Xuất Excel (20 sheet)', openExportMenu: true, selector: '#btnExportExcel', focus: true },
+          { label: 'Mở nút Xuất Excel (21 sheet)', openExportMenu: true, selector: '#btnExportExcel', focus: true },
           { label: 'Mở nút Xuất PDF A3 Vector', openExportMenu: true, selector: '#btnExportPdfDrawings' },
           { label: 'Mở nút Xuất Word TM1', openExportMenu: true, selector: '#btnExportDocx' },
         ],
@@ -768,13 +768,13 @@ export const HELP_KB = [
           'Nguyên tắc của SubstationCAD 3D là KHÔNG tự bịa đơn giá, hao phí hay kích thước ngoài hồ sơ nguồn — chỗ nào thiếu dữ kiện gốc, app để 0 (hoặc giữ mức nền app) kèm cảnh báo màu cam để bạn tự nhập.',
           'Đơn giá Vận chuyển (cước cột/thép/dây, VCtmk theo định mức Thông tư 36/2022/TT-BCT chỉnh giá địa phương, VCTC thủ công, đất thừa AB.41433/42133, giá dầu & phí cầu đường Hotline): nhập trực tiếp ở tab Dự toán & Kinh tế → mục VẬN CHUYỂN VTTB.',
           'Đơn giá vật tư, thiết bị: sửa trực tiếp ở cột Đơn giá mua mới trên tab Bảng kê VTTB.',
-          'Hao phí NC/MTC còn chờ bổ sung (BT chèn M200 AF.11213, ván khuôn AF.81122, đào thủ công TC-DAO-II/III) và các ô thông số vận chuyển: mở file Excel 20 sheet xuất ra → sửa trực tiếp các ô nền vàng nhạt trên sheet Data_DM_HaoPhi và Van_Chuyen (tất cả sheet đã mở khóa).',
+          'Hao phí NC/MTC còn chờ bổ sung (BT chèn M200 AF.11213, ván khuôn AF.81122, đào thủ công TC-DAO-II/III, T4.4102/04/05/06) và các ô thông số vận chuyển: mở file Excel 21 sheet xuất ra → sửa trực tiếp các ô nền vàng nhạt trên sheet DM_HaoPhi_ChiTiet và Van_Chuyen (tất cả sheet đã mở khóa).',
         ],
         note: 'Riêng móng MTĐB-2a (DZTA-46C) và MTĐB-3a (DZTA-46D), kích thước hố đào ddat và ván khuôn m² chưa có trong bản chắt lọc nên app ghi rõ cảnh báo ngay dưới ô chọn móng.',
         actions: [
           { label: 'Mở ô nhập đơn giá Vận chuyển', tab: 'viewBudget', selector: '#budgetTransportSec' },
           { label: 'Mở Bảng kê VTTB sửa đơn giá', tab: 'viewBom', selector: '#bomContainer' },
-          { label: 'Xuất Excel 20 sheet (ô vàng)', openExportMenu: true, selector: '#btnExportExcel' },
+          { label: 'Xuất Excel 21 sheet (ô vàng)', openExportMenu: true, selector: '#btnExportExcel' },
         ],
         followUps: [
           'Nhập cự ly vận chuyển ở đâu?',

@@ -35,20 +35,14 @@ from .svg_dxf import export_drawings_dxf_bytes
 
 
 # ==============================================================================
-# 1. 20-SHEET LIVE CROSS-SHEET-LINKED EVNCPC EXCEL ESTIMATE WORKBOOK (.XLSX)
+# 1. 21-SHEET LIVE CROSS-SHEET-LINKED EVNCPC EXCEL ESTIMATE WORKBOOK (.XLSX)
 # ==============================================================================
 def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     """
-    Create an authentic 20-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
-    3 dedicated Data sheets (Data_BangLuong, Data_DM_HaoPhi, Data_GiaNhienLieu_CaMay) hold
-    the SINGLE editable source-of-truth inputs (pale yellow #FFF9C4, unlocked), and
-    Nhan_cong, May_TC, Don_gia_LD (all E/F/H/K + dynamic I/L), DT_LapDat, Van_Chuyen,
-    XD, TB, TT38-2026, Tong hop, TDT, and PTKTTC are driven by LIVE Excel formulas
-    (including INDEX/MATCH/IFERROR).
-    Color convention (Financial/Engineering standard):
-      - Blue (#0000FF) + pale yellow (#FFF9C4): Editable original inputs
-      - Black (#000000): Same-sheet formulas
-      - Green (#006400): Cross-sheet formula links
+    Create an authentic 21-sheet EVNCPC 2026-2027 Excel Estimate & PTKTTC workbook where
+    DM_HaoPhi_ChiTiet (sheet 21) holds per-code VL/NC/MTC breakdown as SINGLE source of truth
+    for norm consumptions, Data_DM_HaoPhi aggregates via SUMIFS, and Don_gia_LD links VL/NC/MTC
+    totals directly via SUMIFS (zero duplicate truth, zero invented DMTBA36 values).
     """
     import openpyxl
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side, Protection
@@ -130,7 +124,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             cell.alignment = AL_C
             cell.border = B_ALL
 
-    # Create all 20 sheets (17 existing tabs + 3 single-source-of-truth Data sheets)
+    # Create all 21 sheets (17 existing tabs + 3 Data sheets + DM_HaoPhi_ChiTiet)
     ws_tdt = wb.active
     ws_tdt.title = "TDT"
     ws_th = wb.create_sheet("Tong hop")
@@ -189,6 +183,9 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             cell.border = B_ALL
         price_row_map[item["id"]] = gia_r
         gia_r += 1
+    # Note: Gia_VTTB VLP-TH-* rows (for DM_HaoPhi_ChiTiet VL links) will be appended right after unique_norm_items is built.
+    gia_vlp_next_r = gia_r
+    gia_vlp_row_map: Dict[str, int] = {}
     setup_sheet(ws_gia, {"A": 6, "B": 18, "C": 48, "D": 8, "E": 18, "F": 15, "G": 32, "H": 20, "I": 34})
 
     # ==========================================================================
@@ -854,7 +851,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_dgld["A1"].font = F_TITLE
     ws_dgld["A2"] = "=TDT!$A$4"
     ws_dgld["A2"].font = F_LINK_B
-    ws_dgld["A3"] = "Hướng dẫn: TẤT CẢ ô định mức E (VLP), F (ĐM NC1), H (ĐM NC2), K (ĐM MTC) liên kết INDEX/MATCH từ Data_DM_HaoPhi; G/I liên kết Nhan_cong; L liên kết May_TC (IFERROR trả 0 khi không dùng máy). Muốn sửa hao phí hãy sửa ô vàng trên Data_DM_HaoPhi."
+    ws_dgld["A3"] = "Hướng dẫn: E (VL), J (NC), M (MTC) lấy SUMIFS trực tiếp từ DM_HaoPhi_ChiTiet (nguồn duy nhất); F/H/K lấy tổng hợp từ Data_DM_HaoPhi; G/I/L hiện đơn giá liên kết Nhan_cong/May_TC. T4.4102/04/05/06 đánh dấu chờ bổ sung hao phí DMTBA36 (0 có kiểm soát)."
     ws_dgld["A3"].font = F_NOTE
     style_header_row(ws_dgld, 5, [
         "STT", "Mã hiệu ĐM", "Tên công tác lắp đặt / xây dựng / thí nghiệm", "ĐVT",
@@ -870,7 +867,56 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             continue
         seen_norms.add(nk)
         unique_norm_items.append((nk, active_install[nk]))
+    # Ensure T4.4102–T4.4106 are ALL represented honestly (T4.4103 already in active_install; others 0 pending DMTBA36!)
+    existing_codes = {n["code"] for _, n in unique_norm_items}
+    for _t4_code, _t4_name in [
+        ("T4.4102", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4102 — chờ bổ sung hao phí DMTBA36)"),
+        ("T4.4104", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4104 — chờ bổ sung hao phí DMTBA36)"),
+        ("T4.4105", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4105 — chờ bổ sung hao phí DMTBA36)"),
+        ("T4.4106", "Kéo rải cáp đồng hạ thế CXV (nhóm T4.4106 — chờ bổ sung hao phí DMTBA36)"),
+    ]:
+        if _t4_code not in existing_codes:
+            unique_norm_items.append((f"PENDING_{_t4_code}", {
+                "section": "DMTBA36_PENDING",
+                "code": _t4_code,
+                "name": _t4_name,
+                "unit": "m",
+                "vlp": 0,
+                "nc1": None,
+                "nc1_q": 0.0,
+                "nc2": None,
+                "nc2_q": 0.0,
+                "mtc": None,
+                "mtc_q": 0.0,
+                "pending_dmtba36": True,
+            }))
     ddm_last_r = 5 + len(unique_norm_items)
+
+    # Append VLP-TH-<CODE> rows to Gia_VTTB (strictly below BOM rows so price_row_map is untouched!)
+    _gia_stt_base = len(all_bom)
+    for _nk_v, _n_v in unique_norm_items:
+        _vlp_val = float(_n_v.get("vlp") or 0)
+        if _vlp_val > 0:
+            _vcode = f"VLP-TH-{_n_v['code']}"
+            gia_vlp_row_map[_n_v["code"]] = gia_vlp_next_r
+            _gia_stt_base += 1
+            ws_gia.cell(gia_vlp_next_r, 1, _gia_stt_base).alignment = AL_C
+            ws_gia.cell(gia_vlp_next_r, 2, _vcode).alignment = AL_C
+            ws_gia.cell(gia_vlp_next_r, 3, f"Vật liệu phụ tổng hợp — {_n_v['code']} (chờ tách giẻ lau/giấy ráp/% VL khác từ DM38)").alignment = AL_L
+            ws_gia.cell(gia_vlp_next_r, 4, f"gói/{_n_v['unit']}").alignment = AL_C
+            c_vp = ws_gia.cell(gia_vlp_next_r, 5, _vlp_val)
+            c_vp.font = F_INPUT_B; c_vp.fill = FILL_INPUT; c_vp.number_format = NUM_VND; c_vp.alignment = AL_R
+            ws_gia.cell(gia_vlp_next_r, 6, "VLP (ĐM)").alignment = AL_C
+            ws_gia.cell(gia_vlp_next_r, 7, f"tt38_2026_v1.json · key={_nk_v} (tổng hợp — chờ tách chi tiết DM38)").alignment = AL_L
+            ws_gia.cell(gia_vlp_next_r, 8, gia_date_tag).alignment = AL_C
+            ws_gia.cell(gia_vlp_next_r, 9, "Sửa cột E → DM_HaoPhi_ChiTiet → Don_gia_LD → TDT").alignment = AL_L
+            for col in range(1, 10):
+                cell = ws_gia.cell(gia_vlp_next_r, col)
+                if col != 5:
+                    cell.font = F_NOTE if col in (7, 8, 9) else F_NORM
+                cell.border = B_ALL
+            gia_vlp_next_r += 1
+    gia_last_r = max(6, gia_vlp_next_r - 1)
 
     dgld_row_map: Dict[str, int] = {}
     dg_r = 6
@@ -2497,48 +2543,52 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     setup_sheet(ws_dbl, {"A": 6, "B": 18, "C": 46, "D": 18, "E": 12, "F": 8, "G": 20, "H": 36, "I": 38})
 
     # ==========================================================================
-    # SHEET 19: Data_DM_HaoPhi (Nguồn dữ liệu gốc DUY NHẤT cho 30 mã Don_gia_LD)
+    # SHEET 19: Data_DM_HaoPhi (Bảng tổng hợp động SUMIFS từ DM_HaoPhi_ChiTiet)
     # ==========================================================================
     ws_ddm = wb.create_sheet("Data_DM_HaoPhi")
-    ws_ddm["A1"] = f"DATA NGUỒN ĐỊNH MỨC HAO PHÍ — {len(unique_norm_items)} MÃ CÔNG TÁC ({norm_meta['short_doc']})"
+    ws_ddm["A1"] = f"DATA TỔNG HỢP ĐỊNH MỨC HAO PHÍ — {len(unique_norm_items)} MÃ CÔNG TÁC ({norm_meta['short_doc']})"
     ws_ddm["A1"].font = F_TITLE
     ws_ddm["A2"] = "=TDT!$A$4"
     ws_ddm["A2"].font = F_LINK_B
-    ws_ddm["A3"] = "Nguồn dữ liệu: engine/norms/tt38_2026_v1.json (kèm TT36/2022/TT-BCT, TT05/2023/TT-BCT, ĐM 203). Khóa tra cứu duy nhất ở cột B."
+    ws_ddm["A3"] = "Bảng này TỔNG HỢP ĐỘNG (SUMIFS) từ sheet DM_HaoPhi_ChiTiet (nguồn sự thật DUY NHẤT cho định mức hao phí — không giữ 2 nguồn độc lập)."
     ws_ddm["A3"].font = F_NOTE
-    ws_ddm["A4"] = "Ô VÀNG NHẠT #FFF9C4 (cột E VLP, F ĐM NC1, H ĐM NC2, J ĐM MTC, đã mở khóa) là NGUỒN NHẬP GỐC DUY NHẤT cho Don_gia_LD. Sửa tại đây lan tới Don_gia_LD → DT_LapDat → XD/TB → Tong hop → TDT!E15."
+    ws_ddm["A4"] = "Không có ô vàng sửa tay ở sheet này. Muốn sửa định mức hao phí từng dòng VL/NC/MTC, hãy sửa ô vàng cột I trên sheet DM_HaoPhi_ChiTiet."
     ws_ddm["A4"].font = F_NOTE
     style_header_row(ws_ddm, 5, [
         "STT", "Mã ĐM (Khóa)", "Tên công tác lắp đặt / xây dựng / thí nghiệm", "ĐVT",
-        "VLP gốc (VNĐ)", "ĐM NC1 (công)", "Mã NC1", "ĐM NC2 (công)", "Mã NC2",
+        "Tổng VL (VNĐ)", "ĐM NC1 (công)", "Mã NC1", "ĐM NC2 (công)", "Mã NC2",
         "ĐM MTC (ca)", "Mã MTC", "Nguồn / Truy vết"
     ])
     dm_r = 6
+    ddm_row_map: Dict[str, int] = {}
     for idx_d, (nk, n) in enumerate(unique_norm_items, 1):
+        ddm_row_map[n["code"]] = dm_r
         ws_ddm.cell(dm_r, 1, idx_d).alignment = AL_C
         ws_ddm.cell(dm_r, 2, n["code"]).alignment = AL_C
         ws_ddm.cell(dm_r, 3, n["name"]).alignment = AL_L
         ws_ddm.cell(dm_r, 4, n["unit"]).alignment = AL_C
-        c_e = ws_ddm.cell(dm_r, 5, n["vlp"]); c_e.font = F_INPUT; c_e.fill = FILL_INPUT; c_e.alignment = AL_R; c_e.number_format = NUM_VND
-        c_f = ws_ddm.cell(dm_r, 6, n["nc1_q"]); c_f.font = F_INPUT; c_f.fill = FILL_INPUT; c_f.alignment = AL_R; c_f.number_format = "0.000"
+        ws_ddm.cell(dm_r, 5, 0).alignment = AL_R
+        ws_ddm.cell(dm_r, 6, 0).alignment = AL_R
         ws_ddm.cell(dm_r, 7, n.get("nc1") or "").alignment = AL_C
-        c_h = ws_ddm.cell(dm_r, 8, n["nc2_q"]); c_h.font = F_INPUT; c_h.fill = FILL_INPUT; c_h.alignment = AL_R; c_h.number_format = "0.000"
+        ws_ddm.cell(dm_r, 8, 0).alignment = AL_R
         ws_ddm.cell(dm_r, 9, n.get("nc2") or "").alignment = AL_C
-        c_j = ws_ddm.cell(dm_r, 10, n["mtc_q"]); c_j.font = F_INPUT; c_j.fill = FILL_INPUT; c_j.alignment = AL_R; c_j.number_format = "0.000"
+        ws_ddm.cell(dm_r, 10, 0).alignment = AL_R
         ws_ddm.cell(dm_r, 11, n.get("mtc") or "").alignment = AL_C
-        trace = f"tt38_2026_v1.json · key={nk} · section={n.get('section', '')}"
-        if n["nc1_q"] == 0 and n["mtc_q"] == 0 and n["vlp"] == 0:
-            trace += " (chờ bổ sung hao phí)"
+        if n.get("pending_dmtba36"):
+            trace = f"DMTBA36 · chờ bổ sung hao phí (chưa có file DATA-DM38-2026.xlsx)"
+        else:
+            trace = f"tt38_2026_v1.json · key={nk} · section={n.get('section', '')}"
+            if n["nc1_q"] == 0 and n["mtc_q"] == 0 and n["vlp"] == 0:
+                trace += " (chờ bổ sung hao phí)"
         ws_ddm.cell(dm_r, 12, trace).alignment = AL_L
         for col in range(1, 13):
             cell = ws_ddm.cell(dm_r, col)
-            if col not in (5, 6, 8, 10):
-                cell.font = F_NOTE if col == 12 else F_NORM
+            cell.font = F_NOTE if col == 12 else F_NORM
             cell.border = B_ALL
         dm_r += 1
     setup_sheet(ws_ddm, {
         "A": 5, "B": 16, "C": 46, "D": 9, "E": 14, "F": 12,
-        "G": 16, "H": 12, "I": 14, "J": 12, "K": 13, "L": 44
+        "G": 16, "H": 12, "I": 14, "J": 12, "K": 13, "L": 48
     })
 
     # ==========================================================================
@@ -2622,6 +2672,219 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
         "A": 5, "B": 14, "C": 42, "D": 8, "E": 17, "F": 12,
         "G": 16, "H": 20, "I": 17, "J": 38, "K": 34
     })
+
+    # ==========================================================================
+    # SHEET 21: DM_HaoPhi_ChiTiet (Chi tiết hao phí VL/NC/MTC từng mã — NGUỒN GỐC DUY NHẤT)
+    # ==========================================================================
+    ws_ct = wb.create_sheet("DM_HaoPhi_ChiTiet")
+    ws_ct["A1"] = f"CHI TIẾT HAO PHÍ VẬT LIỆU / NHÂN CÔNG / MÁY THI CÔNG TỪNG MÃ ({len(unique_norm_items)} MÃ — MẪU DMTBA36 / DMDZ36)"
+    ws_ct["A1"].font = F_TITLE
+    ws_ct["A2"] = "=TDT!$A$4"
+    ws_ct["A2"].font = F_LINK_B
+    ws_ct["A3"] = "Ghi chú minh bạch nguồn: File DATA-DM38-2026.xlsx (sheet DMTBA36/DMDZ36) hiện chưa có trong workspace; app KHÔNG bịa định mức giẻ lau/giấy ráp/% VL khác hay bậc thợ 4,0/7. Mã T4.4102, T4.4104–T4.4106, AF.11213, AF.81122 để 0 chờ bổ sung."
+    ws_ct["A3"].font = F_NOTE
+    ws_ct["A4"] = "Ô VÀNG NHẠT #FFF9C4 (cột I Định mức, đã mở khóa) là NGUỒN DUY NHẤT; cột J (Đơn giá) link INDEX/MATCH → Gia_VTTB / Nhan_cong / May_TC; cột K = ROUND(I*J,0). Cộng nhóm & Don_gia_LD & Data_DM_HaoPhi lấy SUMIFS trực tiếp từ sheet này."
+    ws_ct["A4"].font = F_NOTE
+    style_header_row(ws_ct, 5, [
+        "STT", "Mã ĐM", "Tên công tác", "ĐVT CT", "Nhóm (VL/NC/MTC)",
+        "Mã hao phí", "Tên vật liệu / nhóm-bậc NC / máy TC", "ĐVT HP",
+        "Định mức HP", "Đơn giá (VNĐ)", "Thành tiền (VNĐ)", "Nguồn DM38 / Truy vết", "Ghi chú / Cơ sở tính"
+    ])
+    FILL_VL = PatternFill("solid", fgColor="ECFDF5")
+    FILL_NC = PatternFill("solid", fgColor="EFF6FF")
+    FILL_MTC = PatternFill("solid", fgColor="FFFBEB")
+    FILL_SUB = PatternFill("solid", fgColor="F1F5F9")
+
+    ct_r = 6
+    for _idx_b, (_nk, _n) in enumerate(unique_norm_items, 1):
+        _code = _n["code"]
+        _nm = _n["name"]
+        _unit = _n["unit"]
+        _sec = _n.get("section") or ""
+        _is_pending = bool(_n.get("pending_dmtba36"))
+        _sec_label = (
+            "DMTBA36 (chờ file gốc)" if _is_pending else
+            ("DMDZ36 / TT36" if _sec == "TT36" else
+             ("DMTBA36 / TT36" if _sec == "TB_LD" else
+              ("DM TN05-2023 / TT05" if _sec in ("TT05", "TB_TN") else
+               ("TT38/2026 (dg XDCB)" if _sec == "TT38" else "203/QĐ-EVN"))))
+        )
+        # Block header row
+        ws_ct.cell(ct_r, 1, _idx_b).alignment = AL_C
+        ws_ct.cell(ct_r, 2, _code).alignment = AL_C
+        ws_ct.cell(ct_r, 3, _nm).alignment = AL_L
+        ws_ct.cell(ct_r, 4, _unit).alignment = AL_C
+        ws_ct.cell(ct_r, 5, "MÃ").alignment = AL_C
+        ws_ct.cell(ct_r, 12, f"{_sec_label} · key={_nk}").alignment = AL_L
+        ws_ct.cell(ct_r, 13, "Chờ bổ sung hao phí chi tiết DMTBA36" if _is_pending else "").alignment = AL_L
+        for col in range(1, 14):
+            c = ws_ct.cell(ct_r, col)
+            c.fill = FILL_SEC; c.font = F_SEC; c.border = B_ALL
+        ct_r += 1
+        _blk_first = ct_r
+
+        _det_rows: List[Tuple[str, str, str, str, float, str, str, str]] = []
+        # VL line(s)
+        _vlp = float(_n.get("vlp") or 0)
+        if _vlp > 0 and _code in gia_vlp_row_map:
+            _det_rows.append((
+                "VL", f"VLP-TH-{_code}",
+                f"Vật liệu phụ tổng hợp — {_code} (chờ tách giẻ lau/giấy ráp/% VL khác)",
+                f"gói/{_unit}", 1.0,
+                f"=IFERROR(INDEX(Gia_VTTB!$E$6:$E${gia_last_r},MATCH(F{{r}},Gia_VTTB!$B$6:$B${gia_last_r},0)),0)",
+                f"tt38_2026_v1.json · key={_nk}",
+                "Link Gia_VTTB!E (tổng hợp; thay bằng dòng tuyệt đối/% khi có DMTBA36)"
+            ))
+        else:
+            _det_rows.append((
+                "VL", "",
+                "Chờ bổ sung hao phí VL (giẻ lau/giấy ráp/% VL khác từ DMTBA36)" if (_is_pending or (_n.get("nc1_q", 0) == 0 and _n.get("mtc_q", 0) == 0)) else "Không hao phí VL theo nguồn hiện có",
+                "-", 0.0, "=0",
+                f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
+                "0 có kiểm soát — không tự suy diễn giẻ lau/giấy ráp"
+            ))
+
+        # NC line(s)
+        _has_nc = False
+        if _n.get("nc1"):
+            _nc1_c = _n["nc1"]
+            _nc1_nm = (active_labor.get(_nc1_c) or {}).get("name") or _nc1_c
+            _det_rows.append((
+                "NC", _nc1_c, _nc1_nm, "công", float(_n.get("nc1_q") or 0.0),
+                f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
+                f"CV 4895/SXD-KTVL · tt38_2026_v1.json",
+                "Link Nhan_cong!H → Data_BangLuong!G (nhóm TT37, không bịa bậc 4,0/7)"
+            ))
+            _has_nc = True
+        if _n.get("nc2"):
+            _nc2_c = _n["nc2"]
+            _nc2_nm = (active_labor.get(_nc2_c) or {}).get("name") or _nc2_c
+            _det_rows.append((
+                "NC", _nc2_c, _nc2_nm, "công", float(_n.get("nc2_q") or 0.0),
+                f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
+                f"CV 4895/SXD-KTVL · tt38_2026_v1.json",
+                "Link Nhan_cong!H → Data_BangLuong!G (nhóm thứ 2 cho TN)"
+            ))
+            _has_nc = True
+        if not _has_nc:
+            _det_rows.append((
+                "NC", "",
+                "Chờ bổ sung hao phí NC (chưa có bậc/nhóm từ DMTBA36)" if _is_pending else "Không hao phí NC theo nguồn hiện có",
+                "công", 0.0, "=0",
+                f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
+                "0 có kiểm soát — không tự bịa hệ số bậc 4,0/7"
+            ))
+
+        # MTC line(s)
+        if _n.get("mtc"):
+            _mc_c = _n["mtc"]
+            _mc_nm = (active_machines.get(_mc_c) or {}).get("name") or _mc_c
+            _det_rows.append((
+                "MTC", _mc_c, _mc_nm, "ca", float(_n.get("mtc_q") or 0.0),
+                f"=IFERROR(INDEX(May_TC!$J$6:$J${mtc_last_r},MATCH(F{{r}},May_TC!$B$6:$B${mtc_last_r},0)),0)",
+                f"PL IV TT37/2026 · tt38_2026_v1.json",
+                "Link May_TC!J (đã gồm khấu hao+NL+NC lái, không cộng trùng NC)"
+            ))
+        else:
+            _det_rows.append((
+                "MTC", "",
+                "Chờ bổ sung hao phí MTC từ DMTBA36" if _is_pending else "Không hao phí MTC theo nguồn hiện có",
+                "ca", 0.0, "=0",
+                f"{_sec_label} · chờ bổ sung" if _is_pending else f"tt38_2026_v1.json · key={_nk}",
+                "0 có kiểm soát"
+            ))
+
+        _sub_stt = 1
+        for _grp, _hcode, _hname, _hunit, _hq, _hpf, _hsrc, _hnote in _det_rows:
+            _fill_g = FILL_VL if _grp == "VL" else (FILL_NC if _grp == "NC" else FILL_MTC)
+            ws_ct.cell(ct_r, 1, _sub_stt).alignment = AL_C
+            ws_ct.cell(ct_r, 2, _code).alignment = AL_C
+            ws_ct.cell(ct_r, 3, _nm).alignment = AL_L
+            ws_ct.cell(ct_r, 4, _unit).alignment = AL_C
+            ws_ct.cell(ct_r, 5, _grp).alignment = AL_C
+            ws_ct.cell(ct_r, 6, _hcode).alignment = AL_C
+            ws_ct.cell(ct_r, 7, _hname).alignment = AL_L
+            ws_ct.cell(ct_r, 8, _hunit).alignment = AL_C
+            _ci = ws_ct.cell(ct_r, 9, _hq)
+            _ci.font = F_INPUT; _ci.fill = FILL_INPUT; _ci.alignment = AL_R
+            _ci.number_format = "0.00000" if (0 < abs(_hq) < 0.01) else "0.000"
+            _pf_eval = _hpf.format(r=ct_r)
+            _cj = ws_ct.cell(ct_r, 10, _pf_eval)
+            _cj.font = F_LINK if "!" in _pf_eval else F_NORM
+            _cj.alignment = AL_R; _cj.number_format = NUM_VND
+            _ck = ws_ct.cell(ct_r, 11, f"=ROUND(I{ct_r}*J{ct_r},0)")
+            _ck.font = F_BOLD; _ck.alignment = AL_R; _ck.number_format = NUM_VND
+            ws_ct.cell(ct_r, 12, _hsrc).alignment = AL_L
+            ws_ct.cell(ct_r, 13, _hnote).alignment = AL_L
+            for col in range(1, 14):
+                _cc = ws_ct.cell(ct_r, col)
+                _cc.border = B_ALL
+                if col != 9:
+                    _cc.fill = _fill_g
+                if col in (1, 2, 3, 4, 5, 6, 7, 8):
+                    _cc.font = F_BOLD if col == 5 else F_NORM
+                elif col in (12, 13):
+                    _cc.font = F_NOTE
+            _sub_stt += 1
+            ct_r += 1
+        _blk_last = ct_r - 1
+
+        # Subtotal rows: Cộng VL, Cộng NC, Cộng MTC (use tag SUM_* in col E so SUMIFS never double-counts!)
+        _r_sub: Dict[str, int] = {}
+        for _grp_s, _lbl_s in [("VL", "Cộng Vật liệu (VL)"), ("NC", "Cộng Nhân công (NC)"), ("MTC", "Cộng Máy thi công (MTC)")]:
+            _r_sub[_grp_s] = ct_r
+            ws_ct.cell(ct_r, 2, _code).alignment = AL_C
+            ws_ct.cell(ct_r, 5, f"SUM_{_grp_s}").alignment = AL_C
+            ws_ct.cell(ct_r, 7, _lbl_s).alignment = AL_R
+            _cs = ws_ct.cell(ct_r, 11, f'=ROUND(SUMIFS($K${_blk_first}:$K${_blk_last},$B${_blk_first}:$B${_blk_last},B{ct_r},$E${_blk_first}:$E${_blk_last},"{_grp_s}"),0)')
+            _cs.number_format = NUM_VND; _cs.alignment = AL_R
+            for col in range(1, 14):
+                _cc = ws_ct.cell(ct_r, col)
+                _cc.fill = FILL_SUB; _cc.font = F_BOLD if col in (7, 11) else F_NOTE; _cc.border = B_ALL
+            ct_r += 1
+
+        # Block total row: TỔNG ĐƠN GIÁ TRỰC TIẾP
+        ws_ct.cell(ct_r, 2, _code).alignment = AL_C
+        ws_ct.cell(ct_r, 5, "TONG").alignment = AL_C
+        ws_ct.cell(ct_r, 7, f"TỔNG ĐƠN GIÁ TRỰC TIẾP ({_code})").alignment = AL_R
+        _ctot = ws_ct.cell(ct_r, 11, f"=K{_r_sub['VL']}+K{_r_sub['NC']}+K{_r_sub['MTC']}")
+        _ctot.number_format = NUM_VND; _ctot.alignment = AL_R
+        for col in range(1, 14):
+            _cc = ws_ct.cell(ct_r, col)
+            _cc.fill = FILL_TOT; _cc.font = F_BOLD; _cc.border = B_TOT
+        ct_r += 1
+
+    ct_last_r = ct_r - 1
+    ws_ct.freeze_panes = "D6"
+    ws_ct.auto_filter.ref = f"A5:M{ct_last_r}"
+    ws_ct.print_title_rows = "1:5"
+    setup_sheet(ws_ct, {
+        "A": 5, "B": 15, "C": 36, "D": 9, "E": 11, "F": 18,
+        "G": 42, "H": 10, "I": 12, "J": 15, "K": 16, "L": 34, "M": 42
+    })
+
+    # Patch Data_DM_HaoPhi (sheet 19) to aggregate LIVE via SUMIFS from DM_HaoPhi_ChiTiet (single source of truth!)
+    for _nk, _n in unique_norm_items:
+        _c_code = _n["code"]
+        _dr = ddm_row_map[_c_code]
+        _ce = ws_ddm.cell(_dr, 5, f'=ROUND(SUMIFS(DM_HaoPhi_ChiTiet!$K$6:$K${ct_last_r},DM_HaoPhi_ChiTiet!$B$6:$B${ct_last_r},B{_dr},DM_HaoPhi_ChiTiet!$E$6:$E${ct_last_r},"VL"),0)')
+        _ce.font = F_LINK; _ce.alignment = AL_R; _ce.number_format = NUM_VND
+        _cf = ws_ddm.cell(_dr, 6, f'=IF(G{_dr}="",0,SUMIFS(DM_HaoPhi_ChiTiet!$I$6:$I${ct_last_r},DM_HaoPhi_ChiTiet!$B$6:$B${ct_last_r},B{_dr},DM_HaoPhi_ChiTiet!$E$6:$E${ct_last_r},"NC",DM_HaoPhi_ChiTiet!$F$6:$F${ct_last_r},G{_dr}))')
+        _cf.font = F_LINK; _cf.alignment = AL_R; _cf.number_format = "0.000"
+        _ch = ws_ddm.cell(_dr, 8, f'=IF(I{_dr}="",0,SUMIFS(DM_HaoPhi_ChiTiet!$I$6:$I${ct_last_r},DM_HaoPhi_ChiTiet!$B$6:$B${ct_last_r},B{_dr},DM_HaoPhi_ChiTiet!$E$6:$E${ct_last_r},"NC",DM_HaoPhi_ChiTiet!$F$6:$F${ct_last_r},I{_dr}))')
+        _ch.font = F_LINK; _ch.alignment = AL_R; _ch.number_format = "0.000"
+        _cj = ws_ddm.cell(_dr, 10, f'=IF(K{_dr}="",0,SUMIFS(DM_HaoPhi_ChiTiet!$I$6:$I${ct_last_r},DM_HaoPhi_ChiTiet!$B$6:$B${ct_last_r},B{_dr},DM_HaoPhi_ChiTiet!$E$6:$E${ct_last_r},"MTC",DM_HaoPhi_ChiTiet!$F$6:$F${ct_last_r},K{_dr}))')
+        _cj.font = F_LINK; _cj.alignment = AL_R; _cj.number_format = "0.000"
+
+    # Patch Don_gia_LD E (VL), J (NC), M (MTC) to pull LIVE via SUMIFS directly from DM_HaoPhi_ChiTiet!
+    for _nk, _n in unique_norm_items:
+        _dg_r = dgld_row_map[_nk]
+        _vl_tot_f = f'=ROUND(SUMIFS(DM_HaoPhi_ChiTiet!$K$6:$K${ct_last_r},DM_HaoPhi_ChiTiet!$B$6:$B${ct_last_r},B{_dg_r},DM_HaoPhi_ChiTiet!$E$6:$E${ct_last_r},"VL"),0)'
+        _nc_tot_f = f'=ROUND(SUMIFS(DM_HaoPhi_ChiTiet!$K$6:$K${ct_last_r},DM_HaoPhi_ChiTiet!$B$6:$B${ct_last_r},B{_dg_r},DM_HaoPhi_ChiTiet!$E$6:$E${ct_last_r},"NC"),0)'
+        _mt_tot_f = f'=ROUND(SUMIFS(DM_HaoPhi_ChiTiet!$K$6:$K${ct_last_r},DM_HaoPhi_ChiTiet!$B$6:$B${ct_last_r},B{_dg_r},DM_HaoPhi_ChiTiet!$E$6:$E${ct_last_r},"MTC"),0)'
+        ws_dgld.cell(_dg_r, 5, _vl_tot_f).font = F_LINK
+        ws_dgld.cell(_dg_r, 10, _nc_tot_f).font = F_LINK_B
+        ws_dgld.cell(_dg_r, 13, _mt_tot_f).font = F_LINK_B
 
     # Universal post-pass across ALL sheets:
     # - Keep every sheet UNPROTECTED (no password, no editing lock)

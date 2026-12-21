@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261221_v2220" />
+  <link rel="stylesheet" href="/styles.css?v=20261221_v2230" />
   <script type="importmap">
   {
     "imports": {
@@ -109,7 +109,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">SubstationCAD <span class="brand-3d-tag">3D</span></span>
-        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.95;font-family:'JetBrains Mono',monospace;">v2.22.0</span></small>
+        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.95;font-family:'JetBrains Mono',monospace;">v2.23.0</span></small>
       </div>
     </div>
 
@@ -137,14 +137,14 @@
       <input type="file" id="fileInput" accept=".pdf,.xlsx,.xls,.docx,.json" style="display:none" />
 
       <div class="menu-wrap export-menu-wrap">
-        <button id="btnExportMenu" class="btn btn-success btn-evn-export" type="button" title="Xuất Excel 20 sheet (có 3 sheet Data gốc + INDEX/MATCH), PDF bộ bản vẽ A3 (Mẫu 2026), Word, DXF, GLB, JSON">
+        <button id="btnExportMenu" class="btn btn-success btn-evn-export" type="button" title="Xuất Excel 21 sheet (gồm DM_HaoPhi_ChiTiet + 3 sheet Data gốc), PDF bộ bản vẽ A3 (Mẫu 2026), Word, DXF, GLB, JSON">
           <span data-lucide="evn-cabinet" data-size="14"></span>
           <span>Xuất hồ sơ</span>
           <span data-lucide="chevron-down" data-size="13"></span>
         </button>
         <div id="exportDropdown" class="export-dropdown hidden">
-          <button id="btnPreviewExcel" type="button" class="exp-item"><span><span data-lucide="eye" data-size="15"></span>Xem trước Dự toán Excel (20 sheet)</span><small>Preview</small></button>
-          <button id="btnExportExcel" type="button" class="exp-item exp-hot"><span><span data-lucide="file-spreadsheet" data-size="15"></span>Tải Dự toán Excel (20 sheet)</span><small>.xlsx</small></button>
+          <button id="btnPreviewExcel" type="button" class="exp-item"><span><span data-lucide="eye" data-size="15"></span>Xem trước Dự toán Excel (21 sheet)</span><small>Preview</small></button>
+          <button id="btnExportExcel" type="button" class="exp-item exp-hot"><span><span data-lucide="file-spreadsheet" data-size="15"></span>Tải Dự toán Excel (21 sheet)</span><small>.xlsx</small></button>
           <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="evn-blueprint" data-size="15"></span>Bộ Bản vẽ A3 Vector (Mẫu 2026)</span><small>.pdf</small></button>
           <div class="export-sep"></div>
           <button id="btnPreviewDocx1" type="button" class="exp-item"><span><span data-lucide="eye" data-size="15"></span>Xem trước Thuyết minh 1 (KT)</span><small>Preview</small></button>
@@ -862,7 +862,7 @@
             <li><strong>Bước 2:</strong> Mở tab <strong>Đồ thị phụ tải</strong> để chỉnh lịch vận hành 24h (SX Chính 80–90% &amp; SX Thử 50–60%) và số ngày làm việc/tháng.</li>
             <li><strong>Bước 3:</strong> Kiểm tra <strong>Mô hình 3D</strong> (click thiết bị để soi thông số, bấm <em>Mặt bằng</em> xem kích thước X–Z) và <strong>Bản vẽ 2D CAD</strong> (bộ 50 tờ mẫu EVNCPC/QNPC 2026 <strong>TBA-101 → TBA-139D</strong> trích xuất vector trực tiếp từ bộ PDF mẫu 51 trang, tự chọn theo cấu hình + tải lười từng tờ, kèm phụ lục PL).</li>
             <li><strong>Bước 4:</strong> Hiệu chỉnh VTTB tồn kho/mua mới ở <strong>Bảng kê VTTB</strong>; kiểm tra NPV/IRR/Dòng tiền 15 năm trong <strong>Dự toán &amp; Kinh tế</strong>.</li>
-            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 20 sheet</strong> (gồm 3 sheet Data gốc + ô nền vàng mở khóa sửa trực tiếp), <strong>PDF bộ bản vẽ A3 vector (trích trực tiếp từ mẫu 2026)</strong>, <strong>DXF tỉ lệ 1:1 mm (sinh tham số)</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
+            <li><strong>Bước 5:</strong> Xuất đồng bộ bộ hồ sơ: <strong>Excel 21 sheet</strong> (gồm DM_HaoPhi_ChiTiet + 3 sheet Data gốc + ô nền vàng mở khóa sửa trực tiếp), <strong>PDF bộ bản vẽ A3 vector (trích trực tiếp từ mẫu 2026)</strong>, <strong>DXF tỉ lệ 1:1 mm (sinh tham số)</strong>, và <strong>TM1 + TM2 (.docx)</strong>.</li>
           </ul>
         </div>
         <div style="background:#fffbeb;border:1px solid rgba(217,119,6,0.28);border-radius:8px;padding:11px 13px;">
@@ -885,7 +885,7 @@
         </div>
         <div style="margin-top:8px;font-size:11.2px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:6px;">
           <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D + BS 9/2026 DZTA)</span>
-          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.22.0</strong></span>
+          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.23.0</strong></span>
         </div>
       </div>
     </div>
@@ -971,6 +971,6 @@
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261221_v2220"></script>
+  <script type="module" src="/js/main.js?v=20261221_v2230"></script>
 </body>
 </html>

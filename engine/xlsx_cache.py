@@ -74,7 +74,8 @@ def _expand_range(range_ref: str) -> List[str]:
 
 
 def _excel_round(val: float, ndigits: int = 0) -> float:
-    d = Decimal(str(float(val)))
+    # Match Excel 15-significant-digit rounding so 0.35*335790 (=117526.49999999999 in IEEE-754) rounds to 117527
+    d = Decimal(f"{float(val):.14g}")
     if ndigits >= 0:
         q = Decimal("1") if ndigits == 0 else Decimal("1").scaleb(-ndigits)
         res = d.quantize(q, rounding=ROUND_HALF_UP)
@@ -561,6 +562,87 @@ class _WorkbookEvaluator:
                 if row_num < 1 or row_num > n_rows or col_num < 1 or col_num > n_cols:
                     raise ValueError("#REF!")
                 return self.get_cell(sh_idx, f"{get_column_letter(c1 + col_num - 1)}{r1 + row_num - 1}")
+
+            def _criteria_match(val: Any, crit: Any) -> bool:
+                if crit is None:
+                    return val is None or val == ""
+                if isinstance(crit, str):
+                    cs = crit.strip()
+                    for op_c in ("<=", ">=", "<>", "<", ">", "="):
+                        if cs.startswith(op_c):
+                            rhs = cs[len(op_c):].strip()
+                            try:
+                                ln, rn = _to_num(val), float(rhs)
+                                if op_c == "<=": return ln <= rn + 1e-12
+                                if op_c == ">=": return ln >= rn - 1e-12
+                                if op_c == "<>": return abs(ln - rn) >= 1e-12
+                                if op_c == "<":  return ln < rn
+                                if op_c == ">":  return ln > rn
+                                return abs(ln - rn) < 1e-12
+                            except Exception:
+                                ls = "" if val is None else str(val).strip().lower()
+                                rs = rhs.lower()
+                                if op_c == "<>": return ls != rs
+                                return ls == rs
+                    if val is None:
+                        return cs == ""
+                    return str(val).strip().lower() == cs.lower()
+                if val is None or val == "":
+                    return False
+                try:
+                    return abs(_to_num(val) - _to_num(crit)) < 1e-12
+                except Exception:
+                    return False
+
+            if fn == "SUMIFS":
+                sh_s, ref_s, is_rng_s = consume_range_ref()
+                sum_coords = _expand_range(ref_s) if is_rng_s else [ref_s]
+                pairs: List[Tuple[List[Any], Any]] = []
+                while peek() == ("OP", ","):
+                    consume()
+                    sh_c, ref_c, is_rng_c = consume_range_ref()
+                    crit_coords = _expand_range(ref_c) if is_rng_c else [ref_c]
+                    if peek() == ("OP", ","):
+                        consume()
+                    crit_val = parse_cmp()
+                    pairs.append(([self.get_cell(sh_c, cc) for cc in crit_coords], crit_val))
+                if peek() == ("OP", ")"):
+                    consume()
+                total_s = 0.0
+                for idx_s, sc in enumerate(sum_coords):
+                    ok_all = True
+                    for cvals, ccrit in pairs:
+                        if idx_s >= len(cvals) or not _criteria_match(cvals[idx_s], ccrit):
+                            ok_all = False
+                            break
+                    if ok_all:
+                        sv = self.get_cell(sh_s, sc)
+                        if isinstance(sv, (int, float, bool)):
+                            total_s += _to_num(sv)
+                return total_s
+
+            if fn == "SUMIF":
+                sh_c, ref_c, is_rng_c = consume_range_ref()
+                crit_coords = _expand_range(ref_c) if is_rng_c else [ref_c]
+                if peek() == ("OP", ","):
+                    consume()
+                crit_val = parse_cmp()
+                if peek() == ("OP", ","):
+                    consume()
+                    sh_s, ref_s, is_rng_s = consume_range_ref()
+                    sum_coords = _expand_range(ref_s) if is_rng_s else [ref_s]
+                else:
+                    sh_s, sum_coords = sh_c, crit_coords
+                if peek() == ("OP", ")"):
+                    consume()
+                total_s = 0.0
+                for idx_s, cc in enumerate(crit_coords):
+                    if _criteria_match(self.get_cell(sh_c, cc), crit_val):
+                        if idx_s < len(sum_coords):
+                            sv = self.get_cell(sh_s, sum_coords[idx_s])
+                            if isinstance(sv, (int, float, bool)):
+                                total_s += _to_num(sv)
+                return total_s
 
             raise ValueError(f"Unsupported Excel function: {fn}")
 
