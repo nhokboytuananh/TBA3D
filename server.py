@@ -1,4 +1,4 @@
-"""
+﻿"""
 SubstationCAD 3D — FastAPI Backend Server
 Phần mềm thiết kế Trạm Biến Áp 3D trực quan chuẩn EVN / EVNCPC.
 """
@@ -231,6 +231,12 @@ def api_legal_registry():
     return {"ok": True, "documents": get_legal_registry()}
 
 
+@app.get("/api/dm38/reference")
+def api_dm38_reference():
+    from engine.data_dm38_loader import load_dm38_reference_payload
+    return load_dm38_reference_payload()
+
+
 @app.post("/api/validate-export")
 def api_validate_export(payload: Dict[str, Any]):
     params = payload.get("params") if (isinstance(payload, dict) and isinstance(payload.get("params"), dict)) else payload
@@ -426,7 +432,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         val = (os.environ.get(env_key) or "").strip()
         if val:
             return {
-                "app_version": "2.18.0",
+                "app_version": "2.19.0",
                 "commit": val[:7],
                 "commit_full": val,
                 "platform": plat,
@@ -449,7 +455,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "app_version": "2.18.0",
+        "app_version": "2.19.0",
         "commit": commit_short,
         "commit_full": commit_full,
         "platform": "fastapi-local",

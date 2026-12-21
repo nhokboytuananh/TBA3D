@@ -118,6 +118,9 @@ async function ensurePyodideCore() {
         fetchToVfs(py, '/py/engine/wages_loader.py', '/app/engine/wages_loader.py'),
         fetchToVfs(py, '/py/engine/wage_data.py', '/app/engine/wage_data.py'),
         fetchToVfs(py, '/py/engine/legal_registry.py', '/app/engine/legal_registry.py'),
+        fetchToVfs(py, '/py/engine/data_dm38_loader.py', '/app/engine/data_dm38_loader.py'),
+        fetchToVfs(py, '/py/engine/norms/dm38_sources_meta.json', '/app/engine/norms/dm38_sources_meta.json'),
+        fetchToVfs(py, '/py/engine/norms/dm38_reference_data.json', '/app/engine/norms/dm38_reference_data.json'),
         fetchToVfs(py, '/py/engine/preflight_validator.py', '/app/engine/preflight_validator.py'),
         fetchToVfs(py, '/py/engine/survey_cost.py', '/app/engine/survey_cost.py'),
         fetchToVfs(py, '/py/engine/catalog.py', '/app/engine/catalog.py'),
@@ -789,6 +792,22 @@ from engine.preflight_validator import validate_before_export
 _p = json.loads(_val_params_json)
 _r = calculate_substation(_p)
 json.dumps(validate_before_export(_p, _r, export_kind=_val_kind), ensure_ascii=False)
+`);
+  return JSON.parse(out);
+}
+
+export async function apiGetDm38Reference() {
+  const m = await detectBackendMode();
+  if (m === 'fastapi') {
+    const resp = await fetch('/api/dm38/reference');
+    if (!resp.ok) throw new Error('Không tải được dữ liệu đối chiếu DATA-DM38-2026.');
+    return resp.json();
+  }
+  const py = await ensurePyodideCore();
+  const out = await py.runPythonAsync(`
+import json
+from engine.data_dm38_loader import load_dm38_reference_payload
+json.dumps(load_dm38_reference_payload(), ensure_ascii=False)
 `);
   return JSON.parse(out);
 }

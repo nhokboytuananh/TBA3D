@@ -1,0 +1,59 @@
+{
+  "schema_version": "2.0.0",
+  "workbook_name": "DATA-DM38-2026.xlsx",
+  "total_sheets": 30,
+  "status": "partial_distilled_from_muse_summary",
+  "note": "Đã nạp đầy đủ danh sách 30 sheet và các số liệu có trong bản rút gọn Muse gửi. Các bảng chi tiết chưa có số trong bản rút gọn (bảng VCTC theo mốc ≤100/300/500/>500, đơn giá từng mã AM.*, ca máy từng mã) giữ trạng thái awaiting_extraction — KHÔNG bịa số.",
+  "source_doc": "Thông tư 38/2026/TT-BXD (kèm TT36/2022/TT-BCT cho DMDZ36/DGDZ36 & TT37/2026/TT-BXD cho DM CAMAY)",
+  "effective_date": "2026-07-01",
+  "sheets_inventory_30": [
+    { "index": 1, "name": "DM1601", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung trong bản rút gọn" },
+    { "index": 2, "name": "05", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Cần xem file (có thể liên quan TT05)" },
+    { "index": 3, "name": "DGDZ36", "tier": "uu_tien", "status": "partial_extracted", "source_doc": "TT36/2022/TT-BCT", "note": "Đã có D1.1011/1031/1061/1071; bảng VCTC mốc ≤100/300/500/>500 đang awaiting_extraction" },
+    { "index": 4, "name": "DGTBA36", "tier": "uu_tien", "status": "awaiting_extraction", "source_doc": "TT36/2022/TT-BCT", "note": "Chưa có số trong bản rút gọn" },
+    { "index": 5, "name": "203", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Cần xem file (có thể liên quan ĐM 203 Hotline)" },
+    { "index": 6, "name": "giá NCBQ", "tier": "uu_tien", "status": "extracted_crosscheck_only", "source_doc": "Quy đổi nhân công bình quân (đối chiếu chéo)", "note": "Không ghi đè CV 4895/SXD-KTVL 01/07/2026" },
+    { "index": 7, "name": "makem", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 8, "name": "gia VL den HTXL", "tier": "uu_tien", "status": "partial_extracted_with_error", "source_doc": "DATA-DM38-2026.xlsx · gia VL den HTXL", "note": "Đã có 5 dòng mẫu; CẢNH BÁO lỗi nguồn #REF! hàng 65 (giữ nguyên)" },
+    { "index": 9, "name": "chi phi vc VL", "tier": "uu_tien", "status": "partial_extracted", "source_doc": "TT38/2026/TT-BXD (chờ xác nhận đơn giá từng mã AM.*)", "note": "Đã đăng ký 8 nhóm AM.*, 5 hệ số đường, 5 trọng lượng cột BTLT (đã đồng bộ POLE_SPECS)" },
+    { "index": 10, "name": "dg XDCB", "tier": "uu_tien", "status": "partial_extracted", "source_doc": "TT38/2026/TT-BXD", "note": "Đã có AB.11211–13 và AB.11311–14; chờ đơn vị/cấp đất & AF.*" },
+    { "index": 11, "name": "ctxd", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 12, "name": "VNM", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 13, "name": "DM05-32", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 14, "name": "DMTBA36", "tier": "uu_tien", "status": "awaiting_extraction", "source_doc": "TT36/2022/TT-BCT", "note": "Chưa có số trong bản rút gọn" },
+    { "index": 15, "name": "DMDZ36", "tier": "uu_tien", "status": "partial_extracted", "source_doc": "TT36/2022/TT-BCT", "note": "Đã có D1.1011/1031/1061/1071; bảng VCTC theo mốc đang awaiting_extraction" },
+    { "index": 16, "name": "GHI CHU TT38-2026", "tier": "uu_tien", "status": "extracted_notes", "source_doc": "TT38/2026/TT-BXD", "note": "Đổi tên mã SA→SB; lương kỹ sư vẫn theo bậc" },
+    { "index": 17, "name": "dieu chinh TT08-2025", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 18, "name": "DG CAMAY", "tier": "uu_tien", "status": "legacy_warning_awaiting_rates", "source_doc": "HEADER TT13/2021 (VĂN BẢN CŨ — CẢNH BÁO)", "note": "Cảnh báo: header TT13/2021 đã bị thay bởi TT37/2026/TT-BXD từ 01/07/2026; chưa có số từng mã" },
+    { "index": 19, "name": "DM CAMAY", "tier": "uu_tien", "status": "awaiting_extraction", "source_doc": "TT37/2026/TT-BXD", "note": "Ghi nguồn TT37/2026; chưa có định mức từng mã máy trong bản rút gọn" },
+    { "index": 20, "name": "GIA NHIEN LIEU", "tier": "uu_tien", "status": "extracted_reference_region2", "source_doc": "DATA-DM38-2026.xlsx · GIA NHIEN LIEU (trước VAT vùng 2)", "note": "Đã có 5 mặt hàng A95/Diezel/Điện/Mazut/Dầu hỏa (không tự ghi đè khảo sát/Hotline)" },
+    { "index": 21, "name": "gia thep", "tier": "uu_tien", "status": "awaiting_extraction", "source_doc": "", "note": "Chưa có dòng riêng ngoài thép U/I/L & thép tấm ở gia VL den HTXL" },
+    { "index": 22, "name": "DG05-2023-DG32", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 23, "name": "DM32", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 24, "name": "DM TN05-2023", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung (có thể đối chiếu TT05/2023 thí nghiệm)" },
+    { "index": 25, "name": "DM429", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 26, "name": "NC LAIXE1", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 27, "name": "Bảng giá VL DU THAO", "tier": "chua_dung", "status": "draft_not_used", "source_doc": "Dự thảo — không dùng chính thức", "note": "Không dùng số dự thảo" },
+    { "index": 28, "name": "Bảng giá ca máy DU THAO", "tier": "chua_dung", "status": "draft_not_used", "source_doc": "Dự thảo — không dùng chính thức", "note": "Không dùng số dự thảo" },
+    { "index": 29, "name": "GHI CHU", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" },
+    { "index": 30, "name": "giavua", "tier": "chua_dung", "status": "awaiting_file_inspection", "source_doc": "", "note": "Chưa trích nội dung" }
+  ],
+  "source_warnings": [
+    {
+      "id": "dm38_ref_error_row65",
+      "severity": "warning",
+      "source_sheet": "gia VL den HTXL",
+      "source_row": 65,
+      "title": "Lỗi công thức nguồn #REF! tại hàng 65 (sheet gia VL den HTXL)",
+      "message": "Ô tại hàng 65 sheet 'gia VL den HTXL' trong file DATA-DM38-2026.xlsx chứa lỗi #REF!. App GIỮ NGUYÊN cảnh báo lỗi nguồn, KHÔNG tự sửa hay bịa giá thay thế."
+    },
+    {
+      "id": "dm38_dg_camay_tt13_legacy",
+      "severity": "warning",
+      "source_sheet": "DG CAMAY",
+      "source_row": null,
+      "title": "Header sheet DG CAMAY ghi TT13/2021 (văn bản cũ đã hết hiệu lực)",
+      "message": "Sheet 'DG CAMAY' còn tiêu đề tham chiếu TT13/2021/TT-BXD (đã bị thay thế bởi TT37/2026/TT-BXD từ 01/07/2026). Không trình bày TT13/2021 là căn cứ hiện hành; chỉ dùng định mức DM CAMAY theo TT37/2026 khi có đủ dữ liệu từng mã."
+    }
+  ]
+}

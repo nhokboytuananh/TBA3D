@@ -186,7 +186,7 @@ export function showChangeLogModal(entries, { onClear } = {}) {
 // ---------------------------------------------------------------------------
 // MỤC 4 — Modal Danh mục căn cứ pháp lý & trạng thái hiệu lực
 // ---------------------------------------------------------------------------
-export function showLegalModal(legalStatus, allDocs, { onJump } = {}) {
+export function showLegalModal(legalStatus, allDocs, { onJump, dm38 } = {}) {
   openBackdrop('legalModal');
   const bodyEl = document.getElementById('legalModalBody');
   const btnClose = document.getElementById('btnCloseLegalModal');
@@ -205,6 +205,52 @@ export function showLegalModal(legalStatus, allDocs, { onJump } = {}) {
     return `<span class="qf-badge ${map[st] || 'qf-badge-arch'}">${esc(lbl || st)}</span>`;
   };
 
+  const dmMeta = dm38?.meta || {};
+  const dmRef = dm38?.reference || {};
+  const dmWarns = (Array.isArray(ls.dm38_warnings) && ls.dm38_warnings.length) ? ls.dm38_warnings : (dmMeta.source_warnings || []);
+  const fmtN = (v) => (v === null || v === undefined || v === '') ? '—' : Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+  const rowTrace = (r) => `${esc(r.source_sheet || '')}${r.source_row ? ' · hàng ' + esc(r.source_row) : ' · hàng gốc: dm38-chat-loc.md'}`;
+  const dm38Html = () => {
+    if (!dm38) return '';
+    const sheets = dmMeta.sheets_inventory_30 || [];
+    const tierLbl = { uu_tien: 'Ưu tiên', chua_dung: 'Chưa dùng' };
+    return `
+      <details class="norm-details" style="margin-top:10px;">
+        <summary><strong>Đối chiếu DATA-DM38-2026.xlsx / TT38-2026 (30 sheet · nguồn &amp; số hàng gốc)</strong></summary>
+        <div class="norm-details-body">
+          ${dmWarns.map((w) => `<div class="qf-summary-note is-warn" style="margin:6px 0;"><strong>${esc(w.title)}</strong> — ${esc(w.message)} <em>(${esc(w.source_sheet)}${w.source_row ? ', hàng ' + esc(w.source_row) : ''})</em></div>`).join('')}
+          <div class="qf-sec-title">Trọng lượng cột BTLT (sheet chi phi vc VL) — đã đồng bộ POLE_SPECS</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Cột</th><th class="num">DM38 (kg)</th><th class="num">App cũ (kg)</th><th class="num">Chênh</th><th>Nguồn</th></tr></thead><tbody>
+            ${(dmRef.btlt_pole_weights || []).map((r) => `<tr><td>${esc(r.code)}</td><td class="num">${fmtN(r.dm38_kg)}</td><td class="num">${fmtN(r.prev_app_kg)}</td><td class="num">${fmtN(r.diff_kg)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="qf-sec-title">Giá nhiên liệu trước VAT vùng 2 (GIA NHIEN LIEU) — tham chiếu, chưa ghi đè giá đang dùng</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Nhiên liệu</th><th class="num">Giá</th><th>Đơn vị</th><th>So với app</th><th>Nguồn</th></tr></thead><tbody>
+            ${(dmRef.fuel_prices_region2_before_vat || []).map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${fmtN(r.price_before_vat)}</td><td>${esc(r.unit)}</td><td>${esc(r.app_compare)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="qf-sec-title">Đơn giá đào (dg XDCB · TT38/2026) — chờ xác nhận đơn vị/cấp đất</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nội dung</th><th class="num">Đơn giá (đ)</th><th>Nguồn</th></tr></thead><tbody>
+            ${(dmRef.xdcb_tt38_norms || []).map((r) => `<tr><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="qf-sec-title">Bốc dỡ (DMDZ36/DGDZ36 · TT36/2022/TT-BCT)</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nội dung</th><th class="num">Đơn giá (đ)</th><th>Ghi chú</th></tr></thead><tbody>
+            ${(dmRef.dmdz36_load_unload || []).map((r) => `<tr><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.note)}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="qf-sec-title">Vật liệu đến HTXL (gia VL den HTXL) &amp; đối chiếu nhân công (giá NCBQ)</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Vật liệu</th><th class="num">Giá</th><th>Đơn vị</th><th>So với app</th><th>Nguồn</th></tr></thead><tbody>
+            ${(dmRef.materials_htxl || []).map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.unit)}</td><td>${esc(r.app_compare)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
+            ${(dmRef.labor_ncbq_crosscheck || []).map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.dm38_value)}</td><td>đ/công</td><td>${esc(r.note)} (CV 4895 Nghĩa Lộ: ${fmtN(r.cv4895_nghia_lo)})</td><td>${rowTrace(r)}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="qf-sec-title">Vận chuyển AM.* (chi phi vc VL) — chờ đơn giá từng mã</div>
+          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nhóm</th><th>Trạng thái</th></tr></thead><tbody>
+            ${(dmRef.transport_am_groups || []).map((r) => `<tr><td><code>${esc(r.code_range)}</code></td><td>${esc(r.material_group)}</td><td>${esc(r.status)}</td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="qf-sec-title">Danh sách 30 sheet</div>
+          <div class="table-scroll table-auto-h" style="max-height:30vh;"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>#</th><th>Sheet</th><th>Phân loại</th><th>Trạng thái</th><th>Nguồn / Ghi chú</th></tr></thead><tbody>
+            ${sheets.map((s) => `<tr><td>${esc(s.index)}</td><td>${esc(s.name)}</td><td>${esc(tierLbl[s.tier] || s.tier)}</td><td>${esc(s.status)}</td><td>${esc(s.source_doc)} ${esc(s.note)}</td></tr>`).join('')}
+          </tbody></table></div>
+        </div>
+      </details>`;
+  };
   let curFilter = 'all';
   const render = () => {
     const filtered = docs.filter((d) => {
@@ -273,8 +319,8 @@ export function showLegalModal(legalStatus, allDocs, { onJump } = {}) {
           </tbody>
         </table>
       </div>
+      ${dm38Html()}
     `;
-
     bodyEl.querySelectorAll('.qf-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         curFilter = btn.dataset.lgf || 'all';

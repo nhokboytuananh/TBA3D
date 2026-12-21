@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SubstationCAD 3D — Main Application Controller
  * Connects parametric UI inputs, FastAPI engineering engine, Three.js 3D viewport,
  * 2D CAD SVG drawings, BOM/Budget tables, and real file importers/exporters.
@@ -42,6 +42,7 @@ import {
   apiPreviewExcel,
   apiPreviewDocx,
   apiGetLegalRegistry,
+  apiGetDm38Reference,
   apiDownloadWageExcelTemplate,
   apiPreviewWageExcel,
 } from './apiBridge.js';
@@ -1025,7 +1026,13 @@ async function openLegalPanel() {
       docs = currentResult?.legal_status?.documents || [];
     }
   }
-  showLegalModal(currentResult?.legal_status || {}, docs, { onJump: jumpToField });
+  let dm38 = null;
+  try {
+    dm38 = await apiGetDm38Reference();
+  } catch (_) {
+    dm38 = null;
+  }
+  showLegalModal(currentResult?.legal_status || {}, docs, { onJump: jumpToField, dm38 });
 }
 
 async function ensurePreflightOk(exportKind = 'excel', { proceedOnWarn = true } = {}) {
@@ -4510,7 +4517,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.18.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.19.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

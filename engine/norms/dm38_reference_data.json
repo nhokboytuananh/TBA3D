@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "workbook": "DATA-DM38-2026.xlsx",
+    "stage": "phase_2_distilled_summary",
+    "row_note": "Mọi bản ghi không có số hàng trong bản rút gọn đều đặt source_row=null kèm ghi chú 'hàng gốc trong dm38-chat-loc.md' — KHÔNG đoán số hàng."
+  },
+  "transport_am_groups": [
+    { "code_range": "AM.23421–23", "material_group": "Đá", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" },
+    { "code_range": "AM.24421–23", "material_group": "Xi măng", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" },
+    { "code_range": "AM.24521–23", "material_group": "Thép", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" },
+    { "code_range": "AM.23121–23", "material_group": "Cát", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" },
+    { "code_range": "AM.23221–23", "material_group": "Đất", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" },
+    { "code_range": "AM.24121–23", "material_group": "Gạch", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" },
+    { "code_range": "AM.27131–33", "material_group": "Cột BTLT", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" },
+    { "code_range": "AM.24511–13", "material_group": "VTTB", "status": "awaiting_extraction", "rates": null, "source_doc": "TT38/2026/TT-BXD", "source_sheet": "chi phi vc VL", "source_row": null, "note": "hàng gốc trong dm38-chat-loc.md — chờ đơn giá từng cự ly" }
+  ],
+  "road_class_coeffs": [
+    { "coeff": 0.57, "road_class_label": "Chưa rõ cấp đường tương ứng trong bản rút gọn — không tự gán", "source_sheet": "chi phi vc VL", "source_row": null },
+    { "coeff": 0.68, "road_class_label": "Chưa rõ cấp đường tương ứng trong bản rút gọn — không tự gán", "source_sheet": "chi phi vc VL", "source_row": null },
+    { "coeff": 1.0,  "road_class_label": "Chưa rõ cấp đường tương ứng trong bản rút gọn — không tự gán", "source_sheet": "chi phi vc VL", "source_row": null },
+    { "coeff": 1.35, "road_class_label": "Chưa rõ cấp đường tương ứng trong bản rút gọn — không tự gán", "source_sheet": "chi phi vc VL", "source_row": null },
+    { "coeff": 1.5,  "road_class_label": "Chưa rõ cấp đường tương ứng trong bản rút gọn — không tự gán", "source_sheet": "chi phi vc VL", "source_row": null }
+  ],
+  "btlt_pole_weights": [
+    { "code": "BTLT-12", "dm38_tons": 1.128, "dm38_kg": 1128, "prev_app_kg": 1320, "applied_to_app": true, "diff_kg": -192, "source_sheet": "chi phi vc VL", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · chi phi vc VL" },
+    { "code": "BTLT-14", "dm38_tons": 1.395, "dm38_kg": 1395, "prev_app_kg": 1680, "applied_to_app": true, "diff_kg": -285, "source_sheet": "chi phi vc VL", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · chi phi vc VL" },
+    { "code": "BTLT-16", "dm38_tons": 1.870, "dm38_kg": 1870, "prev_app_kg": 2150, "applied_to_app": true, "diff_kg": -280, "source_sheet": "chi phi vc VL", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · chi phi vc VL" },
+    { "code": "BTLT-18", "dm38_tons": 2.120, "dm38_kg": 2120, "prev_app_kg": 2580, "applied_to_app": true, "diff_kg": -460, "source_sheet": "chi phi vc VL", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · chi phi vc VL" },
+    { "code": "BTLT-20", "dm38_tons": 2.348, "dm38_kg": 2348, "prev_app_kg": 3120, "applied_to_app": true, "diff_kg": -772, "source_sheet": "chi phi vc VL", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · chi phi vc VL" }
+  ],
+  "fuel_prices_region2_before_vat": [
+    { "fuel_id": "A95", "name": "Xăng A95", "unit": "đ/lít (suy theo mặt hàng xăng)", "price_before_vat": 23763.63636, "region": "Vùng 2", "app_compare": "Khảo sát PL02 hiện dùng 17.945,45 đ/lít — KHÔNG tự ghi đè (khác thời điểm/biểu giá)", "source_sheet": "GIA NHIEN LIEU", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · GIA NHIEN LIEU" },
+    { "fuel_id": "DIEZEL", "name": "Dầu Diezel", "unit": "đ/lít (suy theo mặt hàng dầu)", "price_before_vat": 27754.54545, "region": "Vùng 2", "app_compare": "hotline_diesel_price hiện = 0 (nhập tay) — KHÔNG tự áp mù khác vùng", "source_sheet": "GIA NHIEN LIEU", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · GIA NHIEN LIEU" },
+    { "fuel_id": "DIEN", "name": "Điện năng", "unit": "đ/kWh (suy theo mặt hàng điện)", "price_before_vat": 2204.0655, "region": "Vùng 2", "app_compare": "PTKTTC dùng giá bán lẻ tham khảo chỉnh tay", "source_sheet": "GIA NHIEN LIEU", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · GIA NHIEN LIEU" },
+    { "fuel_id": "MAZUT", "name": "Dầu Mazut", "unit": "đ/kg hoặc đ/lít (cần xác nhận từ sheet gốc)", "price_before_vat": 16367.63636, "region": "Vùng 2", "app_compare": "Không dùng trực tiếp trong trạm phân phối", "source_sheet": "GIA NHIEN LIEU", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · GIA NHIEN LIEU" },
+    { "fuel_id": "DAU_HOA", "name": "Dầu hỏa", "unit": "đ/lít (suy theo mặt hàng dầu)", "price_before_vat": 29172.72727, "region": "Vùng 2", "app_compare": "Không dùng trực tiếp trong trạm phân phối", "source_sheet": "GIA NHIEN LIEU", "source_row": null, "source_doc": "DATA-DM38-2026.xlsx · GIA NHIEN LIEU" }
+  ],
+  "xdcb_tt38_norms": [
+    { "code": "AB.11211", "name": "Đào xúc (chưa rõ cấp đất & đơn vị — cần xác nhận từ dm38-chat-loc.md)", "value_vnd": 105120, "applied_to_app": false, "compare_note": "Đối chiếu AB.25102 (đào máy 0,4m³) đang dùng — tránh trùng", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "dg XDCB", "source_row": null },
+    { "code": "AB.11212", "name": "Đào xúc (chưa rõ cấp đất & đơn vị — cần xác nhận từ dm38-chat-loc.md)", "value_vnd": 144832, "applied_to_app": false, "compare_note": "Đối chiếu AB.25102 đang dùng", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "dg XDCB", "source_row": null },
+    { "code": "AB.11213", "name": "Đào xúc (chưa rõ cấp đất & đơn vị — cần xác nhận từ dm38-chat-loc.md)", "value_vnd": 182208, "applied_to_app": false, "compare_note": "Đối chiếu AB.25102 đang dùng", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "dg XDCB", "source_row": null },
+    { "code": "AB.11311", "name": "Đào móng băng (chưa rõ cấp đất & đơn vị — cần xác nhận)", "value_vnd": 130816, "applied_to_app": false, "compare_note": "Khác biến thể móng cột đơn AB.25102", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "dg XDCB", "source_row": null },
+    { "code": "AB.11312", "name": "Đào móng băng (chưa rõ cấp đất & đơn vị — cần xác nhận)", "value_vnd": 191552, "applied_to_app": false, "compare_note": "Cần xác nhận cấp đất", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "dg XDCB", "source_row": null },
+    { "code": "AB.11313", "name": "Đào móng băng (chưa rõ cấp đất & đơn vị — cần xác nhận)", "value_vnd": 289664, "applied_to_app": false, "compare_note": "Cần xác nhận cấp đất", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "dg XDCB", "source_row": null },
+    { "code": "AB.11314", "name": "Đào móng băng (chưa rõ cấp đất & đơn vị — cần xác nhận)", "value_vnd": 450848, "applied_to_app": false, "compare_note": "Cần xác nhận cấp đất", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "dg XDCB", "source_row": null }
+  ],
+  "dmdz36_load_unload": [
+    { "code": "D1.1011", "name": "Bốc dỡ nước", "value_vnd": 67744, "status": "reference_only", "source_doc": "TT36/2022/TT-BCT", "source_sheet": "DMDZ36 / DGDZ36", "source_row": null, "note": "Bảng VCTC mốc ≤100/300/500/>500 đang awaiting_extraction" },
+    { "code": "D1.1031", "name": "Bốc dỡ bu lông / tiếp địa / cốt thép / dây néo", "value_vnd": 95776, "status": "reference_only", "source_doc": "TT36/2022/TT-BCT", "source_sheet": "DMDZ36 / DGDZ36", "source_row": null, "note": "Bảng VCTC mốc ≤100/300/500/>500 đang awaiting_extraction" },
+    { "code": "D1.1061", "name": "Bốc dỡ phụ kiện", "value_vnd": 98112, "status": "reference_only", "source_doc": "TT36/2022/TT-BCT", "source_sheet": "DMDZ36 / DGDZ36", "source_row": null, "note": "Bảng VCTC mốc ≤100/300/500/>500 đang awaiting_extraction" },
+    { "code": "D1.1071", "name": "Bốc dỡ cách điện", "value_vnd": 193888, "status": "reference_only", "source_doc": "TT36/2022/TT-BCT", "source_sheet": "DMDZ36 / DGDZ36", "source_row": null, "note": "Bảng VCTC mốc ≤100/300/500/>500 đang awaiting_extraction" }
+  ],
+  "materials_htxl": [
+    { "name": "Đá 1×2", "value_vnd": 445047.9981, "unit": "đ/m³ (cần xác nhận từ sheet gốc)", "transport_included": true, "app_compare": "App dùng bê tông thành phẩm M100=1.050.000, M150=1.350.000 đ/m³ — không tách đá", "applied_to_app": false, "source_sheet": "gia VL den HTXL", "source_row": null },
+    { "name": "Xi măng PCB40", "value_vnd": 1831636.548, "unit": "đ/tấn (cần xác nhận từ sheet gốc)", "transport_included": true, "app_compare": "App không tách riêng xi măng", "applied_to_app": false, "source_sheet": "gia VL den HTXL", "source_row": null },
+    { "name": "Thép U/I/L/hình", "value_vnd": 20413590.73, "unit": "đ/tấn (≈20.413,59 đ/kg — cần xác nhận đã gồm mạ kẽm chưa)", "transport_included": true, "app_compare": "UNIT_PRICES_VND.steel_galv_kg = 30.700 đ/kg (mạ kẽm nhúng nóng) — KHÔNG tự ghi đè", "applied_to_app": false, "source_sheet": "gia VL den HTXL", "source_row": null },
+    { "name": "Thép tấm", "value_vnd": 20013590.73, "unit": "đ/tấn (≈20.013,59 đ/kg)", "transport_included": true, "app_compare": "Chưa có khóa thép tấm riêng trong UNIT_PRICES_VND", "applied_to_app": false, "source_sheet": "gia VL den HTXL", "source_row": null },
+    { "name": "Cát BT", "value_vnd": 331425.6203, "unit": "đ/m³ (cần xác nhận từ sheet gốc)", "transport_included": true, "app_compare": "App không tách riêng cát", "applied_to_app": false, "source_sheet": "gia VL den HTXL", "source_row": null },
+    { "name": "CẢNH BÁO LỖI NGUỒN #REF!", "value_vnd": null, "unit": "-", "transport_included": null, "app_compare": "Ô lỗi công thức #REF! — giữ nguyên cảnh báo, không tự sửa/bịa giá", "applied_to_app": false, "status": "source_formula_error", "source_sheet": "gia VL den HTXL", "source_row": 65 }
+  ],
+  "labor_ncbq_crosscheck": [
+    { "item": "Nhóm 1 bậc 3,0/7 (quy đổi)", "dm38_value": 237488.8158, "cv4895_nghia_lo": 237500, "diff_vnd": -11.1842, "applied_to_app": false, "note": "CHỈ đối chiếu chéo — KHÔNG ghi đè CV 4895/SXD-KTVL (01/07/2026)", "source_sheet": "giá NCBQ", "source_row": null },
+    { "item": "Nhóm 2 bậc 3,5/7 (gốc → quy đổi)", "dm38_value_orig": 265200, "dm38_value": 268980.2632, "cv4895_nghia_lo": 267700, "diff_vnd": 1280.2632, "applied_to_app": false, "note": "CHỈ đối chiếu chéo — KHÔNG ghi đè CV 4895/SXD-KTVL (01/07/2026)", "source_sheet": "giá NCBQ", "source_row": null }
+  ],
+  "notes_tt38": [
+    { "rule": "Đổi tên mã SA → SB", "repo_check": "Grep toàn bộ engine/*.py, engine/norms/*.json, web/js/*.js = 0 mã SA.*", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "GHI CHU TT38-2026", "source_row": null },
+    { "rule": "Lương kỹ sư vẫn tính theo bậc", "repo_check": "Ghi nhận lưu ý khi đối chiếu nhóm kỹ sư khảo sát/thí nghiệm (KS-TT37)", "source_doc": "TT38/2026/TT-BXD", "source_sheet": "GHI CHU TT38-2026", "source_row": null }
+  ]
+}

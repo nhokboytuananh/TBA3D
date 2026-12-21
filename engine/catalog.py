@@ -184,23 +184,28 @@ POLE_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "BTLT-12": {
         "code": "BTLT-12", "length_m": 12.0, "buried_m": 2.0, "above_m": 10.0,
-        "top_dia_mm": 190, "bot_dia_mm": 350, "mass_kg": 1320, "price": 9_600_000,
+        "top_dia_mm": 190, "bot_dia_mm": 350, "mass_kg": 1128, "prev_mass_kg": 1320,
+        "mass_source": "DATA-DM38-2026.xlsx · chi phi vc VL (1,128 tấn)", "price": 9_600_000,
     },
     "BTLT-14": {
         "code": "BTLT-14", "length_m": 14.0, "buried_m": 2.2, "above_m": 11.8,
-        "top_dia_mm": 190, "bot_dia_mm": 377, "mass_kg": 1680, "price": 12_450_000,
+        "top_dia_mm": 190, "bot_dia_mm": 377, "mass_kg": 1395, "prev_mass_kg": 1680,
+        "mass_source": "DATA-DM38-2026.xlsx · chi phi vc VL (1,395 tấn)", "price": 12_450_000,
     },
     "BTLT-16": {
         "code": "BTLT-16", "length_m": 16.0, "buried_m": 2.5, "above_m": 13.5,
-        "top_dia_mm": 210, "bot_dia_mm": 423, "mass_kg": 2150, "price": 16_800_000,
+        "top_dia_mm": 210, "bot_dia_mm": 423, "mass_kg": 1870, "prev_mass_kg": 2150,
+        "mass_source": "DATA-DM38-2026.xlsx · chi phi vc VL (1,87 tấn)", "price": 16_800_000,
     },
     "BTLT-18": {
         "code": "BTLT-18", "length_m": 18.0, "buried_m": 2.7, "above_m": 15.3,
-        "top_dia_mm": 210, "bot_dia_mm": 450, "mass_kg": 2580, "price": 20_400_000,
+        "top_dia_mm": 210, "bot_dia_mm": 450, "mass_kg": 2120, "prev_mass_kg": 2580,
+        "mass_source": "DATA-DM38-2026.xlsx · chi phi vc VL (2,12 tấn)", "price": 20_400_000,
     },
     "BTLT-20": {
         "code": "BTLT-20", "length_m": 20.0, "buried_m": 3.0, "above_m": 17.0,
-        "top_dia_mm": 230, "bot_dia_mm": 496, "mass_kg": 3120, "price": 25_800_000,
+        "top_dia_mm": 230, "bot_dia_mm": 496, "mass_kg": 2348, "prev_mass_kg": 3120,
+        "mass_source": "DATA-DM38-2026.xlsx · chi phi vc VL (2,348 tấn)", "price": 25_800_000,
     },
     # Quy cách Cột sắt hình / giàn thép mạ kẽm nhúng nóng TBA (TBA-127, TBA-130..133)
     # Mặt cắt vuông 4 góc thép hình L75-L90 + giằng chéo L50-L63, đặt trên móng bu lông neo M-CS (buried_m = 0)

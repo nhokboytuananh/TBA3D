@@ -494,10 +494,19 @@ def evaluate_legal_status(result: Optional[Dict[str, Any]] = None) -> Dict[str, 
     blocking_count = sum(1 for a in alerts if a["severity"] == "error")
     warn_count = sum(1 for a in alerts if a["severity"] == "warning")
 
+    # Cảnh báo lỗi nguồn dữ liệu DATA-DM38-2026 (#REF! hàng 65, header DG CAMAY TT13/2021 cũ) — KHÔNG chặn xuất
+    dm38_warnings: List[Dict[str, Any]] = []
+    try:
+        from .data_dm38_loader import load_dm38_meta
+        dm38_warnings = list(load_dm38_meta().get("source_warnings") or [])
+    except Exception:
+        dm38_warnings = []
+
     return {
         "ok": blocking_count == 0,
         "blocking_count": blocking_count,
         "warning_count": warn_count,
+        "dm38_warnings": dm38_warnings,
         "active_norm_id": norm_id,
         "active_norm_doc": norm_short,
         "active_norm_status": norm_status,

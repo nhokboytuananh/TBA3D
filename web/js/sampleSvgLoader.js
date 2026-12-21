@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SubstationCAD 3D — Lazy-Loading Exact 2026 Sample Vector SVG Manager
  * Loads authentic vector SVGs extracted directly from the 51-page EVNCPC/QNPC 2026 PDF
  * on demand (per active sheet), caches them in memory, and gently prefetches adjacent sheets.
@@ -20,7 +20,7 @@ if (typeof window !== 'undefined') {
 }
 
 function getCacheVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.18.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.19.0';
 }
 
 export function getCachedSampleSvg(sheetId) {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * SubstationCAD 3D — Non-Destructive Dynamic Title-Block Overlay for 2026 Vector Sample SVGs
  * Reads exact per-sheet measured cell rectangles from `web/assets/samples/manifest.json`
  * (covering all 50 unique sheets across all 5 Type-A & Type-B geometry clusters) and overlays
@@ -22,7 +22,7 @@ function normCmp(s) {
 }
 
 function getCacheVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.18.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.19.0';
 }
 
 export async function preloadTitleBlockManifest() {
