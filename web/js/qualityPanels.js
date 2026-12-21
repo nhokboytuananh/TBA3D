@@ -222,47 +222,67 @@ export function showLegalModal(legalStatus, allDocs, { onJump, dm38 } = {}) {
       draft_not_used: 'Dự thảo (loại trừ)',
     };
     const dgdz = dmRef.dgdz36_audit || {};
+    const dgdzRows = dgdz.rows || dmRef.dmdz36_load_unload || [];
+    const dgdzCounts = dgdz.counts_by_kind || {};
     const xdcb17 = dmRef.xdcb_17_rows_audit || {};
+    const ctxdEv = dmRef.meta?.ctxd_evidence || {};
     const machMap = dmRef.machine_mapping_audit || [];
     const tbaMap = dmRef.tba_dz_mapping_audit || [];
     const steelRef = dmRef.steel_makem_reference || [];
+    const matHtxl = dmRef.materials_htxl || [];
+    const giavuaRows = dmRef.giavua_note || [];
+    const amList = dmRef.transport_am_groups || [];
+    const xdcbList = dmRef.xdcb_tt38_norms || [];
     return `
       <details class="norm-details" style="margin-top:10px;">
-        <summary><strong>Đối chiếu DATA-DM38-2026.xlsx / TT38-2026 (30 sheet · kiểm toán nguồn &amp; awaiting_extraction)</strong></summary>
+        <summary><strong>Đối chiếu DATA-DM38-2026.xlsx / TT38-2026 (30 sheet · ${amList.length}/16 AM · ${esc(dgdz.extracted_rows ?? dgdzRows.length)}/${esc(dgdz.expected_total_rows ?? 75)} DGDZ36 · ${esc(xdcb17.extracted_count ?? xdcbList.length)}/${esc(xdcb17.expected_count ?? 17)} AB/AF · reference_only)</strong></summary>
         <div class="norm-details-body">
           ${dmWarns.map((w) => `<div class="qf-summary-note is-warn" style="margin:6px 0;"><strong>${esc(w.title)}</strong> — ${esc(w.message)} <em>(${esc(w.source_sheet)}${w.source_row ? ', hàng ' + esc(w.source_row) : ''})</em></div>`).join('')}
-          <div class="qf-sec-title">1. Vận chuyển AM.* (chi phi vc VL · hàng 11–41) &amp; 5 hệ số cấp đường</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nhóm</th><th>Mốc ≤1/≤10/≤60/&gt;60 km</th><th>Trạng thái</th><th>Nguồn</th></tr></thead><tbody>
-            ${(dmRef.transport_am_groups || []).map((r) => `<tr><td><code>${esc(r.code_range)}</code></td><td>${esc(r.material_group)}</td><td>chờ trích số gốc</td><td>${esc(r.status)}</td><td>${esc(r.source_sheet)} (${esc(r.source_row)})</td></tr>`).join('')}
+          <div class="qf-sec-title">1. Vận chuyển AM.* (chi phi vc VL · ${amList.length}/16 dòng lẻ hàng 11–41) &amp; 5 hệ số cấp đường</div>
+          <div class="table-scroll table-auto-h" style="max-height:30vh;"><table class="data-table" style="font-size:11.2px;"><thead><tr><th>Hàng</th><th>Mã</th><th>Nhóm</th><th>ĐVT</th><th class="num">≤1 km</th><th class="num">≤10 km</th><th class="num">≤60 km</th><th class="num">&gt;60 km</th><th>Ghi chú</th></tr></thead><tbody>
+            ${amList.map((r) => {
+              const b = r.brackets || {};
+              return `<tr><td>${esc(r.source_row)}</td><td><code>${esc(r.code_range)}</code></td><td>${esc(r.material_group)}</td><td>${esc(r.unit || r.orig_unit)}</td><td class="num">${fmtN(b.le_1km)}</td><td class="num">${fmtN(b.le_10km)}</td><td class="num">${fmtN(b.le_60km)}</td><td class="num">${fmtN(b.gt_60km)}</td><td>${esc(r.reason || r.status)}</td></tr>`;
+            }).join('')}
           </tbody></table></div>
-          <div style="font-size:11.2px;color:#475569;margin:4px 0 8px;">Hệ số cấp đường (chi phi vc VL hàng 11–41 — <em>reference_only, chưa gán cấp đường mặc định</em>): ${(dmRef.road_class_coeffs || []).map((c) => esc(c.coeff)).join(' / ')}</div>
+          <div style="font-size:11.1px;color:#475569;margin:4px 0 8px;">
+            Hệ số cấp đường 1–5 (chi phi vc VL hàng 8–9 — <em>reference_only</em>): ${(dmRef.road_class_coeffs || []).map((c) => `${esc(c.road_class_label || ('Cấp ' + c.level))}: ${fmtN(c.coeff)}`).join(' · ')}.
+            ${ctxdEv.sample_code ? `Bằng chứng <code>${esc(ctxdEv.source_sheet)}</code> hàng ${esc(ctxdEv.sample_row)}: <code>${esc(ctxdEv.sample_code)}</code> (${esc(ctxdEv.sample_formula)}).` : ''}
+            ${dmRef.meta?.formula_rule_am ? ` Công thức: ${esc(dmRef.meta.formula_rule_am)}.` : ''}
+          </div>
           <div class="qf-sec-title">Trọng lượng cột BTLT (chi phi vc VL) — đã đồng bộ POLE_SPECS</div>
           <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Cột</th><th class="num">DM38 (kg)</th><th class="num">App cũ (kg)</th><th class="num">Chênh</th><th>Nguồn</th></tr></thead><tbody>
             ${(dmRef.btlt_pole_weights || []).map((r) => `<tr><td>${esc(r.code)}</td><td class="num">${fmtN(r.dm38_kg)}</td><td class="num">${fmtN(r.prev_app_kg)}</td><td class="num">${fmtN(r.diff_kg)}</td><td>${rowTrace(r)}</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">2. VCTC / Bốc dỡ D1 (DGDZ36 · hàng 3–77: ${esc(dgdz.extracted_rows ?? 4)}/${esc(dgdz.expected_total_rows ?? 75)} dòng đã có, ${esc(dgdz.awaiting_rows ?? 71)} awaiting_extraction)</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nội dung</th><th class="num">Đơn giá (đ)</th><th>Ghi chú</th></tr></thead><tbody>
-            ${(dmRef.dmdz36_load_unload || []).map((r) => `<tr><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.note)}</td></tr>`).join('')}
+          <div class="qf-sec-title">2. VCTC / Bốc dỡ D1 (DGDZ36 · hàng 3–77: ${esc(dgdz.extracted_rows ?? dgdzRows.length)}/${esc(dgdz.expected_total_rows ?? 75)} dòng đã nạp, ${esc(dgdz.awaiting_rows ?? 0)} awaiting_extraction)</div>
+          <div style="font-size:11.1px;color:#475569;margin:2px 0 6px;">
+            Phân loại: Bốc dỡ D1 = <strong>${esc(dgdzCounts.boc_do_D1 ?? 0)}</strong> · VCTC mốc = <strong>${esc(dgdzCounts.vctc_moc ?? 0)}</strong> · Máy kéo/ô tô = <strong>${esc(dgdzCounts.may_keo_oto ?? 0)}</strong> · Bốc xếp D1.3 = <strong>${esc(dgdzCounts.boc_xep_D1_3 ?? 0)}</strong>.
+            ${dgdz.double_count_check ? `<em>${esc(dgdz.double_count_check)}</em>` : ''}
+          </div>
+          <div class="table-scroll table-auto-h" style="max-height:30vh;"><table class="data-table" style="font-size:11.1px;"><thead><tr><th>Hàng</th><th>Mã</th><th>Nội dung</th><th>Nhóm</th><th>ĐVT</th><th class="num">NC (đ)</th><th class="num">MTC (đ)</th></tr></thead><tbody>
+            ${dgdzRows.map((r) => `<tr><td>${esc(r.source_row)}</td><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td>${esc(r.kind || '—')}</td><td>${esc(r.unit || '—')}</td><td class="num">${fmtN(r.nc_vnd ?? r.value_vnd)}</td><td class="num">${fmtN(r.mtc_vnd ?? 0)}</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">3. AB/AF (dg XDCB · ${esc(xdcb17.expected_count ?? 17)} hàng: 54–60, 111, 173, 245, 273, 405, 585, 590, 593, 683, 740)</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Mã</th><th>Nội dung</th><th class="num">Đơn giá (đ)</th><th>Nguồn / Ghi chú</th></tr></thead><tbody>
-            ${(dmRef.xdcb_tt38_norms || []).map((r) => `<tr><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.compare_note || rowTrace(r))}</td></tr>`).join('')}
+          <div class="qf-sec-title">3. AB/AF (dg XDCB · TT38/2026: ${esc(xdcb17.extracted_count ?? xdcbList.length)}/${esc(xdcb17.expected_count ?? 17)} hàng · quy đổi tường minh /100 &amp; /1000)</div>
+          <div class="table-scroll table-auto-h" style="max-height:32vh;"><table class="data-table" style="font-size:11.0px;"><thead><tr><th>Hàng</th><th>Mã</th><th>Nội dung</th><th>ĐVT gốc → quy đổi</th><th class="num">VL/NC/MTC gốc</th><th class="num">VL/NC/MTC sau QĐ</th><th>Ghi chú</th></tr></thead><tbody>
+            ${xdcbList.map((r) => `<tr><td>${esc(r.source_row)}</td><td><code>${esc(r.code)}</code></td><td>${esc(r.name)}</td><td>${esc(r.orig_unit || r.unit)} → ${esc(r.unit)} (÷${esc(r.divisor ?? 1)})</td><td class="num">${fmtN(r.orig_vl)} / ${fmtN(r.orig_nc)} / ${fmtN(r.orig_mtc)}</td><td class="num">${fmtN(r.vl_per_unit)} / ${fmtN(r.nc_per_unit)} / ${fmtN(r.mtc_per_unit)}</td><td>${esc(r.compare_note || rowTrace(r))}</td></tr>`).join('')}
           </tbody></table></div>
-          <div style="font-size:11.2px;color:#92400e;margin:4px 0 8px;">10 hàng còn <code>awaiting_extraction</code>: ${esc((xdcb17.missing_rows_awaiting_extraction || []).join(', '))} (không áp trước khi xác nhận ĐVT 100m³/100m²).</div>
-          <div class="qf-sec-title">4. Thép Quảng Nam / Pleiku &amp; makem (CHỈ reference_only) + Vật liệu HTXL + NCBQ</div>
-          <div class="table-scroll table-auto-h"><table class="data-table" style="font-size:11.4px;"><thead><tr><th>Hạng mục</th><th class="num">Giá</th><th>Nguồn</th><th>Điểm chưa rõ / Ghi chú</th></tr></thead><tbody>
-            ${steelRef.map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.source_sheet)}</td><td>${esc(r.unclear_points)}</td></tr>`).join('')}
-            ${(dmRef.fuel_prices_region2_before_vat || []).map((r) => `<tr><td>${esc(r.name)} (${esc(r.region)})</td><td class="num">${fmtN(r.price_before_vat)}</td><td>${rowTrace(r)}</td><td>${esc(r.app_compare)}</td></tr>`).join('')}
-            ${(dmRef.labor_ncbq_crosscheck || []).map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.dm38_value)}</td><td>${rowTrace(r)}</td><td>${esc(r.note)} (CV 4895 Nghĩa Lộ: ${fmtN(r.cv4895_nghia_lo)})</td></tr>`).join('')}
+          ${xdcb17.unit_note ? `<div style="font-size:11.1px;color:#475569;margin:4px 0 8px;">${esc(xdcb17.unit_note)}</div>` : ''}
+          <div class="qf-sec-title">4. Thép QN/Pleiku, makem, Vật liệu HTXL, giavua, Nhiên liệu &amp; NCBQ (CHỈ reference_only)</div>
+          <div class="table-scroll table-auto-h" style="max-height:30vh;"><table class="data-table" style="font-size:11.2px;"><thead><tr><th>Hạng mục</th><th class="num">Giá</th><th>ĐVT</th><th>Nguồn</th><th>Điểm chưa rõ / Ghi chú</th></tr></thead><tbody>
+            ${steelRef.map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.unit || '—')}</td><td>${esc(r.source_sheet)}${r.source_row ? ' · hàng ' + esc(r.source_row) : ''}</td><td>${esc(r.unclear_points)}</td></tr>`).join('')}
+            ${matHtxl.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.unit || '—')}</td><td>${rowTrace(r)}</td><td>${esc(r.app_compare)}</td></tr>`).join('')}
+            ${giavuaRows.map((r) => `<tr><td>giavua: ${esc(r.item)}</td><td class="num">${fmtN(r.value_vnd)}</td><td>${esc(r.unit || '—')}</td><td>${rowTrace(r)}</td><td>${esc(r.note)}</td></tr>`).join('')}
+            ${(dmRef.fuel_prices_region2_before_vat || []).map((r) => `<tr><td>${esc(r.name)} (${esc(r.region)})</td><td class="num">${fmtN(r.price_before_vat)}</td><td>${esc(r.unit || '—')}</td><td>${rowTrace(r)}</td><td>${esc(r.app_compare)}</td></tr>`).join('')}
+            ${(dmRef.labor_ncbq_crosscheck || []).map((r) => `<tr><td>${esc(r.item)}</td><td class="num">${fmtN(r.dm38_value)}</td><td>đ/công</td><td>${rowTrace(r)}</td><td>${esc(r.note)} (CV 4895 Nghĩa Lộ: ${fmtN(r.cv4895_nghia_lo)})</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">5. Phân loại đủ 30 sheet (kể cả 15 sheet chưa trích)</div>
+          <div class="qf-sec-title">5. Phân loại đủ 30 sheet (cập nhật 15 sheet theo xác nhận Muse)</div>
           <div class="table-scroll table-auto-h" style="max-height:30vh;"><table class="data-table" style="font-size:11.2px;"><thead><tr><th>#</th><th>Sheet</th><th>Phân loại</th><th>Căn cứ / Năm</th><th>Trạng thái trích</th></tr></thead><tbody>
             ${sheets.map((s) => `<tr><td>${esc(s.index)}</td><td><strong>${esc(s.name)}</strong></td><td>${esc(tierLbl[s.classification || s.tier] || s.tier)}</td><td>${esc(s.legal_basis || s.source_doc || '—')}${s.year ? ' (' + esc(s.year) + ')' : ''}</td><td>${esc(s.extraction_status || s.status)}</td></tr>`).join('')}
           </tbody></table></div>
-          <div class="qf-sec-title">6. Ánh xạ Ca máy (${machMap.length} mã) &amp; Lắp đặt TBA/ĐZ (${tbaMap.length} mã) — exact / approximate / none</div>
-          <div class="table-scroll table-auto-h" style="max-height:28vh;"><table class="data-table" style="font-size:11.2px;"><thead><tr><th>Mã app</th><th>Nhóm / ĐVT</th><th>Sheet nguồn</th><th>Khớp</th><th>Áp dụng</th></tr></thead><tbody>
-            ${machMap.map((m) => `<tr><td><code>${esc(m.app_code)}</code></td><td>Ca máy (${esc(m.app_unit)})</td><td>${esc(m.source_sheet)}</td><td>${esc(m.match_level)}</td><td>${m.applied_to_app ? 'Có' : 'Chưa (giữ cũ)'}</td></tr>`).join('')}
-            ${tbaMap.map((t) => `<tr><td><code>${esc(t.app_code)}</code></td><td>${esc(t.section)} (${esc(t.app_unit)})</td><td>${esc(t.source_sheet)}</td><td>${esc(t.match_level)}</td><td>${t.applied_to_app ? 'Có' : 'Chưa (giữ cũ)'}</td></tr>`).join('')}
+          <div class="qf-sec-title">6. Ánh xạ Ca máy (${machMap.length} mã) &amp; Lắp đặt TBA/ĐZ (${tbaMap.length} mã) — chờ tên máy ↔ mã M / 20 mã</div>
+          <div class="table-scroll table-auto-h" style="max-height:28vh;"><table class="data-table" style="font-size:11.2px;"><thead><tr><th>Mã app</th><th>Nhóm / ĐVT</th><th>Sheet nguồn</th><th>Khớp</th><th>Áp dụng / Ghi chú</th></tr></thead><tbody>
+            ${machMap.map((m) => `<tr><td><code>${esc(m.app_code)}</code></td><td>Ca máy (${esc(m.app_unit)})</td><td>${esc(m.source_sheet)}</td><td>${esc(m.match_level)}</td><td>${m.applied_to_app ? 'Có' : 'Chưa'} · ${esc(m.note || '')}</td></tr>`).join('')}
+            ${tbaMap.map((t) => `<tr><td><code>${esc(t.app_code)}</code></td><td>${esc(t.section)} (${esc(t.app_unit)})</td><td>${esc(t.source_sheet)}</td><td>${esc(t.match_level)}</td><td>${t.applied_to_app ? 'Có' : 'Chưa'} · ${esc(t.note || '')}</td></tr>`).join('')}
           </tbody></table></div>
         </div>
       </details>`;
