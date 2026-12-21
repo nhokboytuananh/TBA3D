@@ -940,8 +940,8 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     # Append GIE-LAU & GIAY-RAP-MIN (real DMTBA36 VL prices!) + VLP-TH-* (ONLY for codes NOT broken down yet; NO VLP-TH-T4.4103 orphan!)
     _gia_stt_base = len(all_bom)
     for _mat_code, _mat_name, _mat_unit, _mat_price, _mat_note in [
-        ("GIE-LAU", "Giẻ lau (dùng lắp dây đồng xuống TB — T4.4102..T4.4105)", "kg", 5000, "Sửa cột E → giẻ lau → VL khác 10% → T4.4102–T4.4105 → TDT"),
-        ("GIAY-RAP-MIN", "Giấy ráp mịn (dùng lắp dây đồng xuống TB — T4.4102..T4.4105)", "tờ", 1000, "Sửa cột E → giấy ráp → VL khác 10% → T4.4102–T4.4105 → TDT"),
+        ("GIE-LAU", "Giẻ lau (dùng lắp dây đồng xuống TB — T4.4102..T4.4105)", "kg", 5000, "Sửa cột E → giẻ lau → VL khác 10% → Don_gia_LD T4.4102–T4.4105 (TDT qua T4.4103)"),
+        ("GIAY-RAP-MIN", "Giấy ráp mịn (dùng lắp dây đồng xuống TB — T4.4102..T4.4105)", "tờ", 1000, "Sửa cột E → giấy ráp → VL khác 10% → Don_gia_LD T4.4102–T4.4105 (TDT qua T4.4103)"),
     ]:
         _gia_stt_base += 1
         gia_vlp_row_map[_mat_code] = gia_vlp_next_r
@@ -2822,7 +2822,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                 "NC", "NCXD-N04-TT37", "Nhân công bậc 4,0/7 (DMTBA36) → tạm áp Nhóm 4 (CV 4895/SXD-KTVL)", "công", float(_dm_det["nc_q"]),
                 f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
                 "Ảnh DMTBA36 21/12/2026 (giá ảnh 287.882 đ/công chỉ tham chiếu)",
-                "(a) Định mức & bậc gốc 4,0/7 từ ảnh DMTBA36; (b) Tạm áp Nhóm 4 lắp đặt điện & TBA theo TT37/CV 4895 (giả định hiện hành của app, chờ xác nhận thẩm định — không khẳng định tương đương pháp lý); (c) Giá ảnh 287.882 đ/công chỉ tham chiếu."
+                "(a) Định mức & bậc gốc 4,0/7 từ ảnh DMTBA36; (b) Tạm áp Nhóm 4 lắp đặt điện & TBA theo TT37/CV 4895 (giả định hiện hành của app, chờ người dùng/cơ quan thẩm định xác nhận việc tạm áp Nhóm 4 — không khẳng định tương đương pháp lý); (c) Giá ảnh 287.882 đ/công chỉ tham chiếu."
             ))
             _det_rows.append((
                 "MTC", "", "Không hao phí MTC theo DMTBA36", "ca", 0.0, "=0",
@@ -2856,7 +2856,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                 "NC", "NCXD-N04-TT37", "Nhân công bậc 4,0/7 (DMTBA36) → tạm áp Nhóm 4 (khung chờ)", "công", 0.0,
                 f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
                 "Khung chờ DMTBA36 (giá ảnh 287.882 đ/công chỉ tham chiếu)",
-                f"{_p_note}; (a) bậc gốc 4,0/7 mẫu DMTBA36; (b) tạm áp Nhóm 4 TT37/CV 4895 (giả định hiện hành, chờ xác nhận thẩm định); (c) giá ảnh 287.882 chỉ tham chiếu"
+                f"{_p_note}; (a) bậc gốc 4,0/7 mẫu DMTBA36; (b) tạm áp Nhóm 4 TT37/CV 4895 (giả định hiện hành, chờ người dùng/cơ quan thẩm định xác nhận việc tạm áp Nhóm 4); (c) giá ảnh 287.882 đ/công chỉ tham chiếu"
             ))
             _det_rows.append((
                 "MTC", "", "Khung chờ MTC (0 có kiểm soát — chưa có trong ảnh DMTBA36)", "ca", 0.0, "=0",

@@ -82,9 +82,12 @@ def build_excel_preview(
         for sname in wb.sheetnames:
             ws = wb[sname]
             ws_f = wb_f[sname]
+            # DM_HaoPhi_ChiTiet (sheet 21) holds full per-code VL/NC/MTC breakdown (~295 rows): show ALL rows in preview!
+            eff_max_rows = max(max_rows_per_sheet, 400) if sname == "DM_HaoPhi_ChiTiet" else max_rows_per_sheet
             all_rows: List[List[str]] = []
             all_formulas: List[List[str]] = []
             all_kinds: List[List[str]] = []
+            all_row_nums: List[int] = []
             total_nonempty = 0
             max_seen_cols = 0
             for r_idx, row in enumerate(ws.iter_rows(values_only=True), 1):
@@ -93,7 +96,7 @@ def build_excel_preview(
                 if not any(v is not None and str(v).strip() != "" for v in row):
                     continue
                 total_nonempty += 1
-                if r_idx <= max_rows_per_sheet + 5 and len(all_rows) < max_rows_per_sheet:
+                if r_idx <= eff_max_rows + 5 and len(all_rows) < eff_max_rows:
                     trimmed = list(row[:max_cols])
                     while trimmed and (trimmed[-1] is None or str(trimmed[-1]).strip() == ""):
                         trimmed.pop()
@@ -117,6 +120,7 @@ def build_excel_preview(
                         all_rows.append(vals_row)
                         all_formulas.append(frms_row)
                         all_kinds.append(knd_row)
+                        all_row_nums.append(r_idx)
             # Pad rows to same col width for crisp table rendering
             cols_w = max(1, min(max_cols, max_seen_cols))
             rows_padded = [r + [""] * max(0, cols_w - len(r)) for r in all_rows]
@@ -135,6 +139,7 @@ def build_excel_preview(
                 "rows": rows_padded,
                 "formulas": frms_padded,
                 "kinds": knds_padded,
+                "row_nums": all_row_nums,
             })
     finally:
         wb.close()

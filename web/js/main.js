@@ -58,7 +58,7 @@ import {
   showLegalModal,
   showPreviewModal,
   showWageExcelImportModal,
-} from './qualityPanels.js';
+} from './qualityPanels.js?v=20261221_v2242';
 import {
   getDrawingSheetList,
   renderDrawingSheetByKey,
@@ -4517,7 +4517,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.24.1'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.24.2'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;

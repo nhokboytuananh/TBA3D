@@ -405,6 +405,8 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
 
   let activeTab = isExcel ? (previewData.sheets?.[0]?.name || '') : 'content';
   let showFormulas = false;
+  let sheetSearch = '';
+  const _normQ = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
   const metaHtml = `
     <div class="qf-meta-strip">
       <div><span>Công trình</span><strong>${esc(sm.project_name || sm.substation_name || '—')}</strong></div>
@@ -421,6 +423,25 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
     if (isExcel) {
       const sheets = previewData.sheets || [];
       const curSheet = sheets.find((s) => s.name === activeTab) || sheets[0];
+      const isDetailSheet = !!(curSheet && curSheet.name === 'DM_HaoPhi_ChiTiet');
+      const rawRows = (curSheet && curSheet.rows) || [];
+      const rowNums = (curSheet && curSheet.row_nums) || [];
+      const qRaw = sheetSearch.trim();
+      const qNorm = _normQ(qRaw);
+      const keepHeaderCount = isDetailSheet ? 5 : 1;
+      const isExactCodeChip = isDetailSheet && /^T4\.410[2-6]$/.test(qRaw);
+      const visibleIndices = [];
+      for (let ri = 0; ri < rawRows.length; ri++) {
+        if (!qNorm || ri < keepHeaderCount) {
+          visibleIndices.push(ri);
+        } else if (isExactCodeChip) {
+          if (String(rawRows[ri][1] || '').trim() === qRaw) visibleIndices.push(ri);
+        } else {
+          const joined = rawRows[ri].join(' ');
+          if (_normQ(joined).includes(qNorm)) visibleIndices.push(ri);
+        }
+      }
+      const matchedDataRows = qNorm ? Math.max(0, visibleIndices.length - Math.min(keepHeaderCount, rawRows.length)) : null;
       bodyEl.innerHTML = `
         ${metaHtml}
         <div class="qf-sheet-tabs" role="tablist" aria-label="Danh sách ${sheets.length || 21} sheet Excel">
@@ -429,13 +450,22 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
         ${curSheet ? `
           <div class="qf-pv-info" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
             <span>
-              Sheet <strong>${esc(curSheet.name)}</strong>: hiển thị <strong>${curSheet.shown_rows}/${curSheet.total_rows}</strong> dòng, <strong>${curSheet.shown_cols}/${curSheet.total_cols}</strong> cột.
+              Sheet <strong>${esc(curSheet.name)}</strong>: hiển thị <strong>${qNorm ? `${visibleIndices.length}/${curSheet.total_rows}` : `${curSheet.shown_rows}/${curSheet.total_rows}`}</strong> dòng, <strong>${curSheet.shown_cols}/${curSheet.total_cols}</strong> cột${qNorm ? ` (khớp <strong>${matchedDataRows}</strong> dòng dữ liệu)` : ''}.
               ${curSheet.truncated ? `<span style="color:#b45309;"> (Rút gọn hiển thị — tải file .xlsx để xem đầy đủ 100%)</span>` : ''}
             </span>
             <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:11.4px;color:#0f172a;">
               <input type="checkbox" id="chkPvShowFormulas" ${showFormulas ? 'checked' : ''} />
               Hiện công thức gốc (<code>fx</code>)
             </label>
+          </div>
+          <div class="qf-pv-search-bar">
+            <input type="text" id="inpPvSheetSearch" class="qf-pv-search-inp" value="${esc(sheetSearch)}" placeholder="Lọc nhanh theo mã ĐM / tên vật tư / NC (vd: T4.4102, Giẻ lau, NCXD-N04)..." aria-label="Lọc nhanh trong sheet xem trước" />
+            ${qRaw ? `<button type="button" class="qf-chip" id="btnPvClearSearch">Xóa lọc</button>` : ''}
+            ${isDetailSheet ? `
+              <div class="qf-pv-quick-chips" aria-label="Nhảy nhanh tới mã DMTBA36">
+                ${['T4.4102', 'T4.4103', 'T4.4104', 'T4.4105', 'T4.4106'].map((cd) => `<button type="button" class="qf-chip ${qRaw === cd ? 'active' : ''}" data-pvjump="${cd}">${cd}</button>`).join('')}
+              </div>
+            ` : ''}
           </div>
           <div style="font-size:10.9px;color:#475569;margin:2px 0 6px;display:flex;gap:12px;flex-wrap:wrap;">
             <span><span style="display:inline-block;width:10px;height:10px;background:#FFF9C4;border:1px solid #d4a017;margin-right:4px;vertical-align:middle;"></span>Ô nhập gốc (#FFF9C4, mở khóa)</span>
@@ -445,12 +475,15 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
           <div class="table-scroll table-auto-h" style="max-height:50vh;">
             <table class="data-table qf-pv-table">
               <tbody>
-                ${(curSheet.rows || []).map((row, ri) => {
+                ${visibleIndices.map((ri) => {
+                  const row = rawRows[ri];
                   const fRow = (curSheet.formulas && curSheet.formulas[ri]) || [];
                   const kRow = (curSheet.kinds && curSheet.kinds[ri]) || [];
+                  const excelR = rowNums[ri] || (ri + 1);
+                  const isHeadRow = isDetailSheet ? (ri === 4) : (ri === 0);
                   return `
-                    <tr class="${ri === 0 ? 'qf-pv-head' : ''}">
-                      <td class="qf-pv-rnum">${ri + 1}</td>
+                    <tr class="${isHeadRow ? 'qf-pv-head' : ''}" data-excel-row="${excelR}">
+                      <td class="qf-pv-rnum">${excelR}</td>
                       ${row.map((cell, ci) => {
                         const fTxt = fRow[ci] || '';
                         const k = kRow[ci] || '';
@@ -477,9 +510,37 @@ export function showPreviewModal(previewData, { onDownload } = {}) {
           renderPreview();
         });
       }
+      const inpS = bodyEl.querySelector('#inpPvSheetSearch');
+      if (inpS) {
+        inpS.addEventListener('input', () => {
+          sheetSearch = inpS.value || '';
+          const pos = inpS.selectionStart;
+          renderPreview();
+          const inp2 = bodyEl.querySelector('#inpPvSheetSearch');
+          if (inp2) {
+            inp2.focus();
+            try { inp2.setSelectionRange(pos, pos); } catch (_) {}
+          }
+        });
+      }
+      const btnClr = bodyEl.querySelector('#btnPvClearSearch');
+      if (btnClr) {
+        btnClr.addEventListener('click', () => {
+          sheetSearch = '';
+          renderPreview();
+        });
+      }
+      bodyEl.querySelectorAll('[data-pvjump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetCode = btn.dataset.pvjump || '';
+          sheetSearch = (sheetSearch.trim() === targetCode) ? '' : targetCode;
+          renderPreview();
+        });
+      });
       bodyEl.querySelectorAll('.qf-sheet-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTab = btn.dataset.pvsheet || '';
+          sheetSearch = '';
           renderPreview();
         });
       });
