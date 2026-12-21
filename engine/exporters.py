@@ -851,7 +851,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_dgld["A1"].font = F_TITLE
     ws_dgld["A2"] = "=TDT!$A$4"
     ws_dgld["A2"].font = F_LINK_B
-    ws_dgld["A3"] = "Hướng dẫn: E (VL), J (NC), M (MTC) lấy SUMIFS trực tiếp từ DM_HaoPhi_ChiTiet (nguồn duy nhất); F/H/K lấy tổng hợp từ Data_DM_HaoPhi; G/I/L hiện đơn giá liên kết Nhan_cong/May_TC. T4.4102/04/05/06 đánh dấu chờ bổ sung hao phí DMTBA36 (0 có kiểm soát)."
+    ws_dgld["A3"] = "Hướng dẫn: E (VL), J (NC), M (MTC) lấy SUMIFS trực tiếp từ DM_HaoPhi_ChiTiet (nguồn duy nhất); F/H/K lấy tổng hợp từ Data_DM_HaoPhi; G/I/L hiện đơn giá liên kết Nhan_cong/May_TC. T4.4102–T4.4105 đã nạp chi tiết thật từ ảnh DMTBA36 (21/12/2026); T4.4106 dựng khung chờ sẵn (0 có kiểm soát); AF.11213, AF.81122 chờ bổ sung hao phí."
     ws_dgld["A3"].font = F_NOTE
     style_header_row(ws_dgld, 5, [
         "STT", "Mã hiệu ĐM", "Tên công tác lắp đặt / xây dựng / thí nghiệm", "ĐVT",
@@ -926,14 +926,14 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
             "name": "Lắp dây đồng xuống thiết bị tiết diện >800mm² (DMTBA36 — chờ bổ sung chi tiết)",
             "unit": "m",
             "vlp": 0,
-            "nc1": None,
+            "nc1": "NCXD-N04-TT37",
             "nc1_q": 0.0,
             "nc2": None,
             "nc2_q": 0.0,
             "mtc": None,
             "mtc_q": 0.0,
             "pending_dmtba36": True,
-            "pending_note": "VL tổng tham chiếu 1.155 đ/m theo ảnh DMTBA36, chi tiết chưa thấy — chờ bổ sung",
+            "pending_note": "Khung chờ theo mẫu T4.4102–T4.4105, định mức chưa có trong ảnh, VL tổng tham chiếu 1.155 đ/m",
         }))
     ddm_last_r = 5 + len(unique_norm_items)
 
@@ -2751,7 +2751,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_ct["A1"].font = F_TITLE
     ws_ct["A2"] = "=TDT!$A$4"
     ws_ct["A2"].font = F_LINK_B
-    ws_ct["A3"] = "Ghi chú minh bạch nguồn: File DATA-DM38-2026.xlsx (sheet DMTBA36/DMDZ36) hiện chưa có trong workspace; app KHÔNG bịa định mức giẻ lau/giấy ráp/% VL khác hay bậc thợ 4,0/7. Mã T4.4102, T4.4104–T4.4106, AF.11213, AF.81122 để 0 chờ bổ sung."
+    ws_ct["A3"] = "Ghi chú minh bạch nguồn: T4.4102–T4.4105 đã nạp chi tiết thật từ ảnh DMTBA36 (21/12/2026); T4.4106 dựng khung chờ sẵn theo mẫu (I=0 ô vàng chờ nhập, VL tổng tham chiếu 1.155 đ/m); AF.11213, AF.81122 chờ bổ sung hao phí. Lưu ý NC bậc 4,0/7: áp tạm theo Nhóm 4 lắp đặt điện & TBA (TT37/CV 4895) — giả định hiện hành, không khẳng định tương đương pháp lý, chờ xác nhận thẩm định."
     ws_ct["A3"].font = F_NOTE
     ws_ct["A4"] = "Ô VÀNG NHẠT #FFF9C4 (cột I Định mức, đã mở khóa) là NGUỒN DUY NHẤT; cột J (Đơn giá) link INDEX/MATCH → Gia_VTTB / Nhan_cong / May_TC; cột K = ROUND(I*J,0). Cộng nhóm & Don_gia_LD & Data_DM_HaoPhi lấy SUMIFS trực tiếp từ sheet này."
     ws_ct["A4"].font = F_NOTE
@@ -2819,15 +2819,49 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
                 "Cột J = cơ sở VL chính (giẻ lau + giấy ráp); TT = % × J (không circular)"
             ))
             _det_rows.append((
-                "NC", "NCXD-N04-TT37", "Nhân công bậc 4,0/7 (DMTBA36) → Nhóm 4 (CV 4895/SXD-KTVL)", "công", float(_dm_det["nc_q"]),
+                "NC", "NCXD-N04-TT37", "Nhân công bậc 4,0/7 (DMTBA36) → tạm áp Nhóm 4 (CV 4895/SXD-KTVL)", "công", float(_dm_det["nc_q"]),
                 f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
-                "Ảnh DMTBA36 21/12/2026 (giá ảnh tham chiếu: 287.882 đ/công)",
-                "Map bậc 4,0/7 → NCXD-N04-TT37 (CV 4895); không ghi chết 287.882"
+                "Ảnh DMTBA36 21/12/2026 (giá ảnh 287.882 đ/công chỉ tham chiếu)",
+                "(a) Định mức & bậc gốc 4,0/7 từ ảnh DMTBA36; (b) Tạm áp Nhóm 4 lắp đặt điện & TBA theo TT37/CV 4895 (giả định hiện hành của app, chờ xác nhận thẩm định — không khẳng định tương đương pháp lý); (c) Giá ảnh 287.882 đ/công chỉ tham chiếu."
             ))
             _det_rows.append((
                 "MTC", "", "Không hao phí MTC theo DMTBA36", "ca", 0.0, "=0",
                 "Ảnh sheet DMTBA36 người dùng gửi 21/12/2026",
                 "Trống trên ảnh DMTBA36 (bỏ máy khoan cũ của T4.4103)"
+            ))
+        elif _code == "T4.4106" and _is_pending:
+            # Ready-to-use skeleton matching T4.4102–T4.4105 (I=0 yellow unlocked, live J links, 0 fabricated numbers!)
+            _r_gie = ct_r
+            _r_rap = ct_r + 1
+            _p_note = "Khung chờ theo mẫu T4.4102–T4.4105, định mức chưa có trong ảnh, VL tổng tham chiếu 1.155 đ/m"
+            _det_rows.append((
+                "VL", "GIE-LAU", "Giẻ lau (khung chờ — nhập định mức cột I khi có nguồn)", "kg", 0.0,
+                f"=IFERROR(INDEX(Gia_VTTB!$E$6:$E${gia_last_r},MATCH(F{{r}},Gia_VTTB!$B$6:$B${gia_last_r},0)),0)",
+                "Khung chờ DMTBA36 (chưa có số trong ảnh 21/12/2026)",
+                _p_note
+            ))
+            _det_rows.append((
+                "VL", "GIAY-RAP-MIN", "Giấy ráp mịn (khung chờ — nhập định mức cột I khi có nguồn)", "tờ", 0.0,
+                f"=IFERROR(INDEX(Gia_VTTB!$E$6:$E${gia_last_r},MATCH(F{{r}},Gia_VTTB!$B$6:$B${gia_last_r},0)),0)",
+                "Khung chờ DMTBA36 (chưa có số trong ảnh 21/12/2026)",
+                _p_note
+            ))
+            _det_rows.append((
+                "VL", "VL-KHAC-PCT", "Vật liệu khác (% × VL chính: giẻ lau + giấy ráp — khung chờ)", "%", 0.0,
+                f"=K{_r_gie}+K{_r_rap}",
+                "Khung chờ DMTBA36 (chưa có số trong ảnh 21/12/2026)",
+                f"{_p_note}; cột J = K{_r_gie}+K{_r_rap}, TT = % × J"
+            ))
+            _det_rows.append((
+                "NC", "NCXD-N04-TT37", "Nhân công bậc 4,0/7 (DMTBA36) → tạm áp Nhóm 4 (khung chờ)", "công", 0.0,
+                f"=IFERROR(INDEX(Nhan_cong!$H$6:$H${nc_last_r},MATCH(F{{r}},Nhan_cong!$B$6:$B${nc_last_r},0)),0)",
+                "Khung chờ DMTBA36 (giá ảnh 287.882 đ/công chỉ tham chiếu)",
+                f"{_p_note}; (a) bậc gốc 4,0/7 mẫu DMTBA36; (b) tạm áp Nhóm 4 TT37/CV 4895 (giả định hiện hành, chờ xác nhận thẩm định); (c) giá ảnh 287.882 chỉ tham chiếu"
+            ))
+            _det_rows.append((
+                "MTC", "", "Khung chờ MTC (0 có kiểm soát — chưa có trong ảnh DMTBA36)", "ca", 0.0, "=0",
+                "Khung chờ DMTBA36 (chưa có số trong ảnh 21/12/2026)",
+                _p_note
             ))
         else:
             # VL line(s) for non-DMTBA36-detailed codes
