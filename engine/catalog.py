@@ -747,8 +747,8 @@ def resolve_vc_bd_code(kind: str, km: float) -> Dict[str, str]:
     """
     Tra mã hiệu vận chuyển cơ giới & bốc dỡ theo mốc cự ly:
       - Cự ly: ≤1, ≤5, ≤10, ≤15, ≤20, >20 km
-      - Mã cước ô tô đường dài AM.33011..16, AM.23111..16, AM.23211..16: thuộc Chương AM
-        (TT12/2021/TT-BXD của Bộ Xây dựng & bảng cước vận tải địa phương / sheet VC-BD), KHÔNG thuộc TT36/2022/TT-BCT.
+      - Mã cước ô tô đường dài AM.33011..16, AM.23111..16, AM.23211..16: đối chiếu
+        Thông tư 36/2022/TT-BCT (chuyên ngành điện) + Thông tư 38/2026/TT-BXD (thay thế định mức XD cũ từ 01/07/2026) & bảng cước vận tải địa phương / sheet VC-BD.
       - Mã bốc dỡ thủ công nhóm D1.3000 (Phần I, Chương I — Thông tư 36/2022/TT-BCT, hiệu lực 10/02/2023):
           * Cấu kiện thép các loại (VCtmk / xà / cốt thép): D1.3021 (bốc lên) / D1.3022 (xếp xuống)
           * Phụ kiện các loại: D1.3031 (bốc lên) / D1.3032 (xếp xuống)

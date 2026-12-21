@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.15.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.16.0';
 }
 
 export function getMascotUrl(mood) {
@@ -339,16 +339,17 @@ export const HELP_KB = [
   {
     id: 'location_wage_labor',
     group: 'h',
-    title: 'Chọn địa điểm xây dựng & Bảng đơn giá nhân công Quảng Ngãi 4 cột (QĐ 797)',
+    title: 'Chọn địa điểm xây dựng & Bảng giá nhân công theo NHÓM Quảng Ngãi (CV 4895/SXD-KTVL)',
     phrases: [
       'bang luong', 'dia diem xay dung', 'chon dia diem', 'chon tinh', 'chon xa phuong',
       'vung luong', 'vung 3', 'vung 4', 'vung iii', 'vung iv', 'luong toi thieu',
       'don gia nhan cong', 'gia nhan cong', 'nhan cong tu thay doi', 'bang luong co tu thay doi',
-      '797', 'qd 797', 'quyet dinh 797', 'cot 7', 'cot 8', 'cot 9', 'cot 10', '4 cot',
+      '4895', '4895 sxd', 'cv 4895', 'cot 4', 'cot 5', 'cot 6', 'cot 7', '4 cot',
       'tay tra', 'tay tra bong', 'thanh bong', 'ly son', 'nghia lo', 'kon plong',
       'quang ngai 2026', 'quang ngai 2027', 'luong 2027', 'nd 399', 'nd 293', 'khoi phuc mac dinh dia phuong',
+      'tt37 2026', 'tt36 2026', 'tt38 2026', 'nd 206',
     ],
-    keywords: ['bang luong', 'dia diem', 'vung luong', 'luong toi thieu', 'nhan cong', 'quang ngai', '797', 'tay tra', 'ly son', '399', '293'],
+    keywords: ['bang luong', 'dia diem', 'vung luong', 'luong toi thieu', 'nhan cong', 'quang ngai', '4895', 'tay tra', 'ly son', '399', '293', 'tt37'],
     buildReply(ctx) {
       const locStr = [ctx.wageProvince || 'Quảng Ngãi', ctx.wageWard].filter(Boolean).join(' · ');
       const colStr = ctx.wageCol ? ` · Cột ${ctx.wageCol}` : '';
@@ -357,12 +358,12 @@ export const HELP_KB = [
       return {
         contextLine: ctxLine,
         steps: [
-          'Thông tư 36/2022/TT-BCT chỉ ban hành định mức hao phí (không tự cho đơn giá tiền). Đơn giá nhân công xây dựng do Sở Xây dựng công bố theo địa bàn.',
-          'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & ĐƠN GIÁ NHÂN CÔNG (QĐ 797/QĐ-SXD · 4 CỘT)” để chọn Tỉnh/TP, Xã/Phường/Đặc khu và Năm áp dụng (2026 / 2027). Ô Vùng / Cột giá tự nhận và ĐÃ KHÓA (không cho đổi tay) để đảm bảo đúng địa bàn.',
-          'Quảng Ngãi đã nạp đủ 96 địa bàn theo QĐ 797/QĐ-SXD ngày 31/12/2025 Phụ lục II (4 cột): [7] Vùng III Quảng Ngãi cũ (14 xã/phường), [8] Vùng III Kon Tum cũ (11), [9] Vùng IV Quảng Ngãi cũ (42), [10] Vùng IV Kon Tum cũ (29).',
-          'Hệ số tự động: Tây Trà, Tây Trà Bồng, Thanh Bồng = mục I cột [9] × 1,10; Đặc khu Lý Sơn = mục I cột [9] × 1,17 (ghi rõ trên giao diện và Excel). Có thể sửa tay từng ô vàng và khôi phục mặc định địa phương.',
+          'Từ 01/07/2026: NĐ 206/2026 thay NĐ 10/2021; TT36/2026 thay TT11/2021; TT37/2026 thay TT13/2021 + TT01/2025 (đơn giá nhân công tính theo NHÓM, bỏ bậc thợ; giá ca máy Phụ lục IV TT37/2026 + nhiên liệu Petrolimex); TT38/2026 thay TT12/2021. Thông tư 36/2022/TT-BCT chỉ ban hành định mức hao phí chuyên ngành điện.',
+          'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & ĐƠN GIÁ NHÂN CÔNG (CV 4895/SXD-KTVL 01/07/2026 · TT37/2026)” để chọn Tỉnh/TP, Xã/Phường/Đặc khu và Năm áp dụng (2026 / 2027). Ô Vùng / Cột giá tự nhận và ĐÃ KHÓA (không cho đổi tay).',
+          'Quảng Ngãi nạp đủ 14 nhóm nhân công × 96 địa bàn theo Công văn 4895/SXD-KTVL ngày 01/07/2026 (4 cột): [4] Quảng Ngãi III (14 xã/phường), [5] Kon Tum III (11), [6] Quảng Ngãi IV (42), [7] Kon Tum IV (29).',
+          'Hệ số tự động cột [6]: Tây Trà, Tây Trà Bồng, Thanh Bồng × 1,10; Đặc khu Lý Sơn × 1,17 (áp cho Nhóm I + vận hành máy/tàu + thợ lặn; Nhóm 1: Lý Sơn 267.111, Tây Trà 251.130). Có thể sửa tay từng ô vàng và khôi phục mặc định địa phương.',
         ],
-        note: 'Phân biệt rõ: Lương tối thiểu vùng (2026: Vùng III 4.140.000 / Vùng IV 3.700.000; từ 01/01/2027: 4.450.000 / 4.040.000) CHỈ là tham chiếu, không tự tăng giá nhân công năm 2027. Năm vượt bảng QĐ 797 hoặc tỉnh khác chưa có bảng sẽ cảnh báo rõ và cho nhập tay.',
+        note: 'Phân biệt rõ: Lương tối thiểu vùng (2026: Vùng III 4.140.000 / Vùng IV 3.700.000; từ 01/01/2027: 4.450.000 / 4.040.000) CHỈ là tham chiếu, không tự tăng giá nhân công năm 2027.',
         actions: [
           { label: 'Mở mục Địa điểm & Bảng lương', tab: 'viewBudget', selector: '#budgetLocationWageSec' },
           { label: 'Chọn Xã / Phường / Đặc khu', tab: 'viewBudget', selector: '#selWageWard', focus: true },
@@ -433,7 +434,7 @@ export const HELP_KB = [
         steps: [
           'Chỉnh nhanh ở Mục 4 (khối Vận chuyển): nhập Cự ly đường dài (km, mặc định 60 km), Cự ly thủ công VCTC (m), HS loại đường và HS non tải.',
           'Để chỉnh đầy đủ mọi thông số, bấm nút “Chi tiết →” ở Mục 4 hoặc mở tab Dự toán & Kinh tế rồi cuộn tới mục VẬN CHUYỂN VTTB.',
-          'Tại đây chỉnh được đầy đủ 6 nhóm thật đang có: (1) Đường dài cơ giới VC-BD (mã ô tô AM.33011–16, AM.23111–16, AM.23211–16 theo Chương AM TT12/2021/TT-BXD & bảng cước địa phương; bốc dỡ chuyên ngành D1.3021–D1.3062 theo Thông tư 36/2022/TT-BCT); (2) Thép mạ kẽm đến HTXL (sheet VCtmk — định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT; đơn giá vận chuyển mặc định 2.650 đ/T·km và bốc dỡ 145.000 đ/tấn chỉnh theo địa phương); (3) Bê tông 3 mác (M100/M150/M200); (4) Đất thừa = đào − đắp (AB.41433 ≤1000m & AB.42133 tiếp ≤5km theo TT12/2021/TT-BXD); (5) Vận chuyển thủ công VCTC (nhóm D1.1000 TT36/2022/TT-BCT, 4 mốc ≤100/≤300/≤500/>500 m, 12 nhóm vật tư); (6) VC Hotline (ĐM dầu 0,22 & 0,155 l/km).',
+          'Tại đây chỉnh được đầy đủ 6 nhóm thật đang có: (1) Đường dài cơ giới VC-BD (mã ô tô AM.33011–16, AM.23111–16, AM.23211–16 đối chiếu TT36/2022/TT-BCT chuyên ngành + TT38/2026/TT-BXD & bảng cước địa phương; bốc dỡ chuyên ngành D1.3021–D1.3062 theo Thông tư 36/2022/TT-BCT); (2) Thép mạ kẽm đến HTXL (sheet VCtmk — định mức vận chuyển, bốc dỡ theo Thông tư 36/2022/TT-BCT; đơn giá vận chuyển mặc định 2.650 đ/T·km và bốc dỡ 145.000 đ/tấn chỉnh theo địa phương); (3) Bê tông 3 mác (M100/M150/M200); (4) Đất thừa = đào − đắp (AB.41433 ≤1000m & AB.42133 tiếp ≤5km theo TT38/2026/TT-BXD); (5) Vận chuyển thủ công VCTC (nhóm D1.1000 TT36/2022/TT-BCT, 4 mốc ≤100/≤300/≤500/>500 m, 12 nhóm vật tư); (6) VC Hotline (ĐM dầu 0,22 & 0,155 l/km).',
           'Mọi chỉnh sửa tự tính lại ngay cước vận chuyển, Tổng mức đầu tư, tự lưu nháp và xuất sang ô vàng nhạt có công thức sống trên sheet Van_Chuyen của file Excel.',
         ],
         note: 'Định mức vận chuyển, bốc dỡ chuyên ngành điện áp dụng theo Thông tư 36/2022/TT-BCT (hiệu lực 10/02/2023), còn các đơn giá tiền nhập/chỉnh theo địa phương/thực tế.',
@@ -540,7 +541,7 @@ export const HELP_KB = [
       'may thi cong', 'chi phi khac', 'tu van dtxd', 'khao sat', 'kiem toan', 'bao hiem',
       'nhap dinh muc', 'cap nhat dinh muc', 'npv', 'irr', 'phan tich kinh te',
     ],
-    keywords: ['du toan', 'tong muc dau tu', 'nhan cong', 'dinh muc', 'tt38', 'tt12', 'mtc', 'qlda', 'ptkttc', 'chi phi'],
+    keywords: ['du toan', 'tong muc dau tu', 'nhan cong', 'dinh muc', 'tt38', 'mtc', 'qlda', 'ptkttc', 'chi phi'],
     buildReply(ctx) {
       const ctxLine = ctx.tmdtText
         ? `Tổng mức đầu tư (sau VAT) hiện tại: ${ctx.tmdtText}.`
@@ -549,7 +550,7 @@ export const HELP_KB = [
         contextLine: ctxLine,
         steps: [
           'Mở tab Dự toán & Kinh tế để xem Bảng tổng hợp dự toán ĐTXD (theo TT38/2026, NĐ 214/2025, NĐ 193/2026, VB 9225).',
-          'Mở khung “Định mức TT38/2026 · Phiên bản & Cập nhật Excel mẫu” ở đầu tab để đổi giữa TT38/2026 và bản lưu trữ TT12/2021, hoặc bấm Xuất/Nhập định mức (.xlsx) theo đúng mẫu chuẩn.',
+          'Mở khung “Định mức TT38/2026 · Phiên bản & Cập nhật Excel mẫu” ở đầu tab để xem bộ hiện hành TT38/2026 (đã thay thế định mức XD cũ từ 01/07/2026), hoặc bấm Xuất/Nhập định mức (.xlsx) theo đúng mẫu chuẩn.',
           'Kéo xuống để chỉnh các tùy chọn hệ số (CĐT tự QLDA ×0,8, ĐBKK ×1,35, Không thuê TV thẩm tra ×0,8, HSMT, Kiểm toán, Bảo hiểm CV 1000, nhập tay chi phí khảo sát).',
           'Xem tiếp bên dưới: Bảng đối chiếu VTTB → XD/TB, Bảng Nhân công & Máy thi công chi tiết, Mục Vận chuyển VTTB và Phân tích Kinh tế Tài chính (PTKTTC).',
         ],
@@ -875,14 +876,14 @@ export function matchHelpIntent(rawQuery) {
     q.includes('luong toi thieu') ||
     q.includes('don gia nhan cong') ||
     q.includes('gia nhan cong') ||
-    q.includes('797') ||
+    q.includes('4895') ||
+    q.includes('cot 4') ||
+    q.includes('cot 5') ||
+    q.includes('cot 6') ||
     q.includes('cot 7') ||
-    q.includes('cot 8') ||
-    q.includes('cot 9') ||
-    q.includes('cot 10') ||
     q.includes('tay tra') ||
     q.includes('ly son') ||
-    (q.includes('nhan cong') && (q.includes('vung') || q.includes('tinh') || q.includes('quang ngai') || q.includes('2027') || q.includes('thay doi') || q.includes('797')))
+    (q.includes('nhan cong') && (q.includes('vung') || q.includes('tinh') || q.includes('quang ngai') || q.includes('2027') || q.includes('thay doi') || q.includes('4895') || q.includes('tt37')))
   ) {
     byId.location_wage_labor.score += 22;
   }

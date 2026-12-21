@@ -727,13 +727,13 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     loc_yr = wage_ctx.get("year") or 2026
     loc_ltt = int(wage_ctx.get("min_wage_monthly") or 4_140_000)
     loc_ltt_doc = wage_ctx.get("min_wage_doc") or "Nghị định 293/2025/NĐ-CP"
-    loc_src = wage_ctx.get("published_source") or "QĐ 797/QĐ-SXD ngày 31/12/2025 (Phụ lục II — SXD Quảng Ngãi)"
+    loc_src = wage_ctx.get("published_source") or "Công văn 4895/SXD-KTVL ngày 01/07/2026 (SXD Quảng Ngãi — theo TT37/2026/TT-BXD)"
     loc_warn = wage_ctx.get("warning_message") or ""
     loc_disp = f"{loc_prov}" + (f" · {loc_ward}" if loc_ward else "")
     loc_col_txt = f" · Cột {loc_col}" if loc_col else ""
-    loc_coeff_txt = f" · Hệ số mục I: ×{str(loc_coeff).replace('.', ',')}" if loc_coeff != 1.0 else ""
+    loc_coeff_txt = f" · Hệ số: ×{str(loc_coeff).replace('.', ',')}" if loc_coeff != 1.0 else ""
 
-    ws_nc["A1"] = f"BẢNG ĐƠN GIÁ NHÂN CÔNG XÂY DỰNG & LẮP ĐẶT ĐIỆN — {loc_prov.upper()} (VÙNG {loc_reg}{loc_col_txt}, NĂM {loc_yr})"
+    ws_nc["A1"] = f"BẢNG ĐƠN GIÁ NHÂN CÔNG THEO NHÓM (TT37/2026/TT-BXD) — {loc_prov.upper()} (VÙNG {loc_reg}{loc_col_txt}, NĂM {loc_yr})"
     ws_nc["A1"].font = F_TITLE
     ws_nc["A2"] = "=TDT!$A$4"
     ws_nc["A2"].font = F_LINK_B
@@ -745,11 +745,11 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_nc["A3"].font = F_NOTE
     ws_nc["A4"] = (
         f"LƯU Ý: {loc_warn} — " if loc_warn else ""
-    ) + "Ô NỀN VÀNG NHẠT (cột F Đơn giá NC) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT. TT36/2022/TT-BCT chỉ quy định định mức hao phí; đơn giá NC theo QĐ 797/QĐ-SXD (31/12/2025) Phụ lục II."
+    ) + "Ô NỀN VÀNG NHẠT (cột F Đơn giá NC) là ô nhập thông số — sửa trực tiếp để tự tính lại cột H -> May_TC -> Don_gia_LD -> DT_LapDat -> XD/TB -> Tong hop -> TDT. TT36/2022/TT-BCT chỉ quy định định mức hao phí; đơn giá NC theo NHÓM (bỏ bậc thợ từ 01/07/2026) theo CV 4895/SXD-KTVL (01/07/2026)."
     ws_nc["A4"].font = F_NOTE
     style_header_row(ws_nc, 5, [
-        "STT", "Mã nhân công", "Nhóm nhân công xây dựng & lắp đặt điện", "ĐVT",
-        "Hệ số cấp bậc (HCB)", "Đơn giá NC áp dụng (ô vàng, VNĐ/công)", "HCB bình quân", "Đơn giá NC tính toán (VNĐ/công)", "Nguồn / Trạng thái"
+        "STT", "Mã nhân công", "Nhóm nhân công (CV 4895 / TT37/2026 — không dùng bậc thợ)", "ĐVT",
+        "Hệ số nhóm (HCB)", "Đơn giá NC áp dụng (ô vàng, VNĐ/công)", "Hệ số BQ", "Đơn giá NC tính toán (VNĐ/công)", "Nguồn / Trạng thái"
     ])
     nc_row_map: Dict[str, int] = {}
     nc_r = 6
@@ -758,14 +758,20 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     for idx, (code, nc) in enumerate(active_labor.items(), 1):
         nc_row_map[code] = nc_r
         lr_meta = labor_rows_by_code.get(code, {})
+        is_na = bool(nc.get("not_applicable") or lr_meta.get("not_applicable"))
         ws_nc.cell(nc_r, 1, idx).alignment = AL_C
         ws_nc.cell(nc_r, 2, code).alignment = AL_C
         ws_nc.cell(nc_r, 3, nc["name"]).alignment = AL_L
         ws_nc.cell(nc_r, 4, nc["unit"]).alignment = AL_C
         c_e = ws_nc.cell(nc_r, 5, nc["hcb"]); c_e.font = F_INPUT; c_e.alignment = AL_R; c_e.number_format = "0.00"
-        c_f = ws_nc.cell(nc_r, 6, nc["base_rate"]); c_f.font = F_INPUT_B; c_f.fill = FILL_INPUT; c_f.alignment = AL_R; c_f.number_format = NUM_VND
-        c_g = ws_nc.cell(nc_r, 7, nc["avg_hcb"]); c_g.font = F_INPUT; c_g.alignment = AL_R; c_g.number_format = "0.00"
-        c_h = ws_nc.cell(nc_r, 8, f"=ROUND(E{nc_r}*F{nc_r}/G{nc_r},0)"); c_h.font = F_BOLD; c_h.alignment = AL_R; c_h.number_format = NUM_VND
+        if is_na:
+            c_f = ws_nc.cell(nc_r, 6, "-"); c_f.font = F_NORM; c_f.alignment = AL_C
+            c_g = ws_nc.cell(nc_r, 7, nc["avg_hcb"]); c_g.font = F_INPUT; c_g.alignment = AL_R; c_g.number_format = "0.00"
+            c_h = ws_nc.cell(nc_r, 8, "-"); c_h.font = F_NORM; c_h.alignment = AL_C
+        else:
+            c_f = ws_nc.cell(nc_r, 6, nc["base_rate"]); c_f.font = F_INPUT_B; c_f.fill = FILL_INPUT; c_f.alignment = AL_R; c_f.number_format = NUM_VND
+            c_g = ws_nc.cell(nc_r, 7, nc["avg_hcb"]); c_g.font = F_INPUT; c_g.alignment = AL_R; c_g.number_format = "0.00"
+            c_h = ws_nc.cell(nc_r, 8, f"=ROUND(E{nc_r}*F{nc_r}/G{nc_r},0)"); c_h.font = F_BOLD; c_h.alignment = AL_R; c_h.number_format = NUM_VND
         c_i = ws_nc.cell(nc_r, 9, lr_meta.get("source_tag") or nc.get("rate_source") or loc_src); c_i.font = F_NOTE; c_i.alignment = AL_L
         for col in range(1, 10):
             ws_nc.cell(nc_r, col).border = B_ALL
@@ -781,7 +787,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_mtc["A1"].font = F_TITLE
     ws_mtc["A2"] = "=TDT!$A$4"
     ws_mtc["A2"].font = F_LINK_B
-    ws_mtc["A3"] = "Hướng dẫn: Cột H (lương thợ lái) tự động liên kết theo Nhan_cong!H; cột G (nhiên liệu) & cột I (khấu hao/SC) đang giữ mặt bằng tham chiếu QNg 2026 (ô nhập thông số — sửa tay nếu áp dụng tỉnh/thời điểm khác); cột J là Ô CÔNG THỨC tự tính."
+    ws_mtc["A3"] = "Căn cứ: Phụ lục IV Thông tư 37/2026/TT-BXD + nhiên liệu Petrolimex + nhân công vận hành/lái xe CV 4895/SXD-KTVL (01/07/2026). Cột H tự liên kết Nhan_cong!H; cột G (nhiên liệu Petrolimex) & cột I (khấu hao/SC) là ô nhập sửa tay; cột J là công thức tự tính."
     ws_mtc["A3"].font = F_NOTE
     style_header_row(ws_mtc, 5, [
         "STT", "Mã máy", "Tên máy thi công & thiết bị thí nghiệm", "ĐVT",
@@ -1042,7 +1048,7 @@ def export_excel_bytes(result: Dict[str, Any]) -> bytes:
     ws_vc["A1"].font = F_TITLE
     ws_vc["A2"] = "=TDT!$A$4"
     ws_vc["A2"].font = F_LINK_B
-    ws_vc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (chữ xanh, đã mở khóa) là ô nhập thông số — định mức vận chuyển, bốc dỡ chuyên ngành điện (D1.3021–62, VCTC nhóm D1.1000) áp dụng Thông tư 36/2022/TT-BCT; mã ô tô AM.33011-16/23111-16/23211-16 & đất thừa AB.41433/42133 theo TT12/2021/TT-BXD & bảng cước địa phương; đơn giá tiền chỉnh theo địa phương/thực tế."
+    ws_vc["A3"] = "Hướng dẫn: Ô NỀN VÀNG NHẠT (chữ xanh, đã mở khóa) là ô nhập thông số — định mức vận chuyển, bốc dỡ chuyên ngành điện (D1.3021–62, VCTC nhóm D1.1000) áp dụng Thông tư 36/2022/TT-BCT; mã ô tô AM.33011-16/23111-16/23211-16 & đất thừa AB.41433/42133 đối chiếu TT36/2022/TT-BCT chuyên ngành + TT38/2026/TT-BXD (thay thế định mức XD cũ từ 01/07/2026) & bảng cước địa phương; đơn giá tiền chỉnh theo địa phương/thực tế."
     ws_vc["A3"].font = F_NOTE
 
     # --- KHỐI A: BẢNG THÔNG SỐ ĐẦU VÀO VẬN CHUYỂN (Ô VÀNG NHẠT MỞ KHÓA) ---

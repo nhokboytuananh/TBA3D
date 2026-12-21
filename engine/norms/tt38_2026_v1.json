@@ -60,15 +60,15 @@
         "effective_date": "2005-03-02"
       },
       {
-        "group": "Đơn giá nhân công theo địa phương (bảng 4 cột Quảng Ngãi)",
-        "doc_no": "QĐ 797/QĐ-SXD ngày 31/12/2025 (Phụ lục II — SXD Quảng Ngãi)",
-        "issued_date": "2025-12-31",
-        "effective_date": "2026-01-01"
+        "group": "Đơn giá nhân công theo NHÓM (bảng 4 cột Quảng Ngãi — bỏ bậc thợ)",
+        "doc_no": "CV 4895/SXD-KTVL ngày 01/07/2026 (SXD Quảng Ngãi — theo TT37/2026/TT-BXD)",
+        "issued_date": "2026-07-01",
+        "effective_date": "2026-07-01"
       }
     ],
     "changelog": [
       "16/12/2026 (tt38_2026_v1): Tách toàn bộ bảng định mức, hao phí lắp đặt, hệ số gián tiếp/nhà tạm/LNTT, đơn giá NC & ca máy ra file dữ liệu JSON; bổ sung cp_ks_custom (tạm tính khảo sát nhập tay).",
-      "16/12/2026: Đổi TT12/2021 → TT38/2026 (PL VIII), NĐ 24/2024 → NĐ 214/2025, bổ sung NĐ 193/2026, đủ 15 bảng mốc nội suy, tách dòng Nhà tạm 1.6 / 2.4; kiểm chứng khớp mẫu Măng Đen 24/24 khoản mục (QLDA = 300.405.673 đ)."
+      "16/12/2026: Chuyển sang TT38/2026 (PL VIII), NĐ 214/2025, NĐ 193/2026, đủ 15 bảng mốc nội suy, tách dòng Nhà tạm 1.6 / 2.4; kiểm chứng khớp mẫu Măng Đen 24/24 khoản mục (QLDA = 300.405.673 đ)."
     ]
   },
   "cost_coefficients": {

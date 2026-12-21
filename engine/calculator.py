@@ -1926,7 +1926,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
             "note": note,
         })
 
-    # 1) VC-BD: Vận chuyển đường dài cơ giới (AM.33011-16/23111-16/23211-16 theo Chương AM TT12/2021/TT-BXD & ĐG ĐP; bốc dỡ D1.3021-62 theo Thông tư 36/2022/TT-BCT)
+    # 1) VC-BD: Vận chuyển đường dài cơ giới (AM.33011-16/23111-16/23211-16 đối chiếu TT36/2022/TT-BCT chuyên ngành + TT38/2026/TT-BXD & ĐG ĐP; bốc dỡ D1.3021-62 theo Thông tư 36/2022/TT-BCT)
     vc_code_pole = resolve_vc_bd_code("pole", haul_km_xd)
     vc_code_steel = resolve_vc_bd_code("steel", vctmk_km)
     vc_code_wire = resolve_vc_bd_code("wire", haul_km_xd)
