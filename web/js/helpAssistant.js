@@ -57,7 +57,7 @@ const MASCOT_MOODS = ['wave', 'wink', 'thumbs_up', 'thinking', 'surprised', 'poi
 const THINKING_DELAY_MS = 650;
 
 function getMascotVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.16.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.17.0';
 }
 
 export function getMascotUrl(mood) {
@@ -361,7 +361,7 @@ export const HELP_KB = [
           'Từ 01/07/2026: NĐ 206/2026 thay NĐ 10/2021; TT36/2026 thay TT11/2021; TT37/2026 thay TT13/2021 + TT01/2025 (đơn giá nhân công tính theo NHÓM, bỏ bậc thợ; giá ca máy Phụ lục IV TT37/2026 + nhiên liệu Petrolimex); TT38/2026 thay TT12/2021. Thông tư 36/2022/TT-BCT chỉ ban hành định mức hao phí chuyên ngành điện.',
           'Mở tab Dự toán & Kinh tế → mục “ĐỊA ĐIỂM XÂY DỰNG & ĐƠN GIÁ NHÂN CÔNG (CV 4895/SXD-KTVL 01/07/2026 · TT37/2026)” để chọn Tỉnh/TP, Xã/Phường/Đặc khu và Năm áp dụng (2026 / 2027). Ô Vùng / Cột giá tự nhận và ĐÃ KHÓA (không cho đổi tay).',
           'Quảng Ngãi nạp đủ 14 nhóm nhân công × 96 địa bàn theo Công văn 4895/SXD-KTVL ngày 01/07/2026 (4 cột): [4] Quảng Ngãi III (14 xã/phường), [5] Kon Tum III (11), [6] Quảng Ngãi IV (42), [7] Kon Tum IV (29).',
-          'Hệ số tự động cột [6]: Tây Trà, Tây Trà Bồng, Thanh Bồng × 1,10; Đặc khu Lý Sơn × 1,17 (áp cho Nhóm I + vận hành máy/tàu + thợ lặn; Nhóm 1: Lý Sơn 267.111, Tây Trà 251.130). Có thể sửa tay từng ô vàng và khôi phục mặc định địa phương.',
+          'Hệ số tự động cột [6]: Tây Trà, Tây Trà Bồng, Thanh Bồng × 1,10 (Nhóm 1: 251.130); Đặc khu Lý Sơn × 1,17 (Nhóm 1: 267.111) cho Nhóm I + vận hành máy/tàu + thợ lặn. Cập nhật 01 lần/năm bằng nút “Tải mẫu bảng lương (.json)” & “Nạp bảng năm mới (.json)” (tách dữ liệu tại engine/wages/, chọn năm vượt bảng đã nạp sẽ cảnh báo rõ).',
         ],
         note: 'Phân biệt rõ: Lương tối thiểu vùng (2026: Vùng III 4.140.000 / Vùng IV 3.700.000; từ 01/01/2027: 4.450.000 / 4.040.000) CHỈ là tham chiếu, không tự tăng giá nhân công năm 2027.',
         actions: [

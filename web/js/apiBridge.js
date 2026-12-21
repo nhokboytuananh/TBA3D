@@ -102,6 +102,7 @@ async function ensurePyodideCore() {
       await loadScriptOnce(PYODIDE_INDEX + 'pyodide.js');
       const py = await window.loadPyodide({ indexURL: PYODIDE_INDEX });
       py.FS.mkdirTree('/app/engine/norms');
+      py.FS.mkdirTree('/app/engine/wages');
       py.FS.mkdirTree('/app/templates');
 
       await Promise.all([
@@ -112,6 +113,9 @@ async function ensurePyodideCore() {
         fetchToVfs(py, '/py/engine/norms/tt12_2021_legacy.json', '/app/engine/norms/tt12_2021_legacy.json'),
         fetchToVfs(py, '/py/engine/sample_drawings_catalog.json', '/app/engine/sample_drawings_catalog.json'),
         fetchToVfs(py, '/py/engine/sample_drawings.py', '/app/engine/sample_drawings.py'),
+        fetchToVfs(py, '/py/engine/wages/registry.json', '/app/engine/wages/registry.json'),
+        fetchToVfs(py, '/py/engine/wages/qn_2026_cv4895.json', '/app/engine/wages/qn_2026_cv4895.json'),
+        fetchToVfs(py, '/py/engine/wages_loader.py', '/app/engine/wages_loader.py'),
         fetchToVfs(py, '/py/engine/wage_data.py', '/app/engine/wage_data.py'),
         fetchToVfs(py, '/py/engine/survey_cost.py', '/app/engine/survey_cost.py'),
         fetchToVfs(py, '/py/engine/catalog.py', '/app/engine/catalog.py'),

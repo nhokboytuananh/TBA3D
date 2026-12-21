@@ -32,6 +32,13 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
+from .wages_loader import (
+    load_wage_registry,
+    load_wage_pack_by_id,
+    resolve_annual_wage_pack,
+    validate_custom_wage_pack,
+)
+
 
 # ---------------------------------------------------------------------------
 # 1. Lương tối thiểu vùng I–IV (chỉ tham chiếu — KHÔNG thay đơn giá nhân công)
@@ -607,7 +614,7 @@ def resolve_wage_and_labor(
         year = int(params.get("wage_year") or 2026)
     except (TypeError, ValueError):
         year = 2026
-    if year not in MIN_WAGE_TABLES:
+    if year < 2020 or year > 2100:
         year = 2026
 
     ward_raw = str(params.get("location_ward") or "").strip()
@@ -641,7 +648,11 @@ def resolve_wage_and_labor(
         subzone = "east"
         region_note = f"Vùng {region} tại {prov_info['name']}" + (f" ({ward_raw})" if ward_raw else "") + " (đã khóa theo địa bàn)"
 
-    min_wage_meta = MIN_WAGE_TABLES[year]
+    if year in MIN_WAGE_TABLES:
+        min_wage_meta = MIN_WAGE_TABLES[year]
+    else:
+        max_mw_yr = max(MIN_WAGE_TABLES.keys())
+        min_wage_meta = MIN_WAGE_TABLES[max_mw_yr]
     min_wage_reg = min_wage_meta["regions"][region]
 
     published_status = "unpublished"  # "published" | "pending_2027" | "unpublished"
@@ -660,60 +671,105 @@ def resolve_wage_and_labor(
                 if parsed is not None:
                     clean_overrides[code] = int(parsed)
 
-    if prov_id == "quang_ngai" and zone_code in PUBLISHED_QN_CV4895_RATES:
-        z_tbl = PUBLISHED_QN_CV4895_RATES[zone_code]
-        published_zone_label = z_tbl["column_label"] + (
+    # Nạp bảng lương theo NĂM & VĂN BẢN (tách dữ liệu tại engine/wages/, KHÔNG ghi cứng 1 bảng duy nhất)
+    custom_wage_tables = params.get("custom_wage_tables") if isinstance(params.get("custom_wage_tables"), dict) else None
+    annual_res = resolve_annual_wage_pack(prov_id, year, custom_wage_tables=custom_wage_tables)
+    active_pack = annual_res.get("pack")
+    exact_year_match = bool(annual_res.get("exact_year_match", False))
+    is_custom_loaded = bool(annual_res.get("is_custom_loaded", False))
+    latest_loaded_year = annual_res.get("latest_loaded_year")
+    loaded_years = annual_res.get("loaded_years") or []
+    available_tables = annual_res.get("available_tables") or []
+
+    pack_meta = (active_pack or {}).get("meta") or {}
+    pack_columns = (active_pack or {}).get("columns") or {}
+    pack_labor_order = (active_pack or {}).get("labor_order") or []
+
+    # Fallback order from official CV 4895 list if custom pack omitted labor_order
+    if pack_labor_order:
+        effective_order = [
+            (
+                str(it["code"]),
+                str(it.get("group_label") or "Nhóm"),
+                str(it.get("name") or it["code"]),
+                str(it.get("unit") or "công"),
+                bool(it.get("used_in_calc", True)),
+            )
+            for it in pack_labor_order
+            if isinstance(it, dict) and it.get("code")
+        ]
+    else:
+        effective_order = list(CV4895_LABOR_ORDER)
+    effective_meta_by_code = {c: (g, n, u, uc) for c, g, n, u, uc in effective_order}
+
+    coeff_codes_set = set((active_pack or {}).get("coeff_applicable_codes") or _COEFF_APPLICABLE_CODES)
+
+    if active_pack and pack_columns and zone_code in pack_columns:
+        z_tbl = pack_columns[zone_code]
+        p_doc = str(pack_meta.get("doc_no") or z_tbl.get("doc_no") or QN_CV4895_DOC)
+        p_short = str(pack_meta.get("short_doc") or p_doc)
+        p_eff = str(pack_meta.get("effective_date") or z_tbl.get("effective_date") or QN_CV4895_DATE)
+        p_year = int(pack_meta.get("year") or year)
+        published_zone_label = str(z_tbl.get("column_label") or f"Cột {col_number}") + (
             f" · hệ số ×{str(special_coeff).replace('.', ',')}" if special_coeff != 1.0 else ""
         )
-        if year == 2026:
+        if exact_year_match:
             published_status = "published"
-            published_source = f"{z_tbl['doc_no']} — Cột {col_number}"
+            custom_tag = " [Bảng năm mới người dùng nạp]" if is_custom_loaded else ""
+            published_source = f"{p_doc} — Cột {col_number}{custom_tag}"
             if special_coeff != 1.0:
                 published_source += f" (hệ số ×{str(special_coeff).replace('.', ',')} Nhóm I + VH máy/tàu + thợ lặn)"
-            published_date = z_tbl["effective_date"]
+            published_date = p_eff
+            active_table_short = p_short
+            active_table_year = p_year
         else:
-            published_status = "pending_2027"
-            published_source = f"Tạm giữ {z_tbl['doc_no']} — Cột {col_number} (chờ SXD công bố năm 2027)"
+            published_status = "pending_year"
+            published_source = f"Chưa có bảng lương năm {year} (tạm tham chiếu bảng {p_year}: {p_short} — Cột {col_number})"
             if special_coeff != 1.0:
                 published_source += f" (hệ số ×{str(special_coeff).replace('.', ',')})"
-            published_date = z_tbl["effective_date"]
+            published_date = p_eff
+            active_table_short = f"{p_short} (bảng năm {p_year})"
+            active_table_year = p_year
             warning_message = (
-                f"Năm {year} vượt thời điểm bảng giá công bố ({QN_CV4895_SHORT}) — chờ Sở Xây dựng Quảng Ngãi công bố đơn giá nhân công mới. "
+                f"CẢNH BÁO: Năm áp dụng {year} chưa có bảng lương công bố đã nạp "
+                f"(bảng mới nhất hiện có: năm {latest_loaded_year or p_year} — {p_short}). "
                 f"Mức lương tối thiểu vùng {region} năm {year} là {min_wage_reg['monthly']:,} đ/tháng ({min_wage_meta['doc_no']}) CHỈ là tham chiếu; "
-                f"app KHÔNG tự tăng giá nhân công theo tỷ lệ lương tối thiểu. Hãy sửa tay từng ô vàng khi có công bố mới."
+                f"app KHÔNG lặng lẽ dùng giá năm {p_year} làm giá năm {year} và KHÔNG tự nhân tỷ lệ lương tối thiểu. "
+                f"Hãy nạp file JSON bảng lương năm {year} khi Sở Xây dựng công bố hoặc sửa tay từng ô vàng."
             ).replace(",", ".")
     else:
         published_status = "unpublished"
         published_source = f"Chưa có bảng giá nhân công công bố của {prov_info['name']} (Vùng {region}, năm {year}) trong app — nhập tay"
         published_date = "Chưa công bố trong app"
         published_zone_label = f"{prov_info['name']} — Vùng {region}"
+        active_table_short = "Chưa có bảng công bố"
+        active_table_year = None
         warning_message = (
             f"Chưa có bảng giá nhân công công bố của {prov_info['name']} (Vùng {region}, năm {year}) trong app — "
-            f"đang giữ mức tạm để không trống dự toán. Vui lòng tra công bố của Sở Xây dựng {prov_info['name']} "
-            f"và nhập tay từng đơn giá vào các ô vàng bên dưới (app KHÔNG tự bịa từ lương tối thiểu vùng)."
+            f"đang giữ mức tạm để không trống dự toán. Hãy nạp file JSON bảng lương địa phương hoặc nhập tay từng đơn giá vào các ô vàng "
+            f"(app KHÔNG tự bịa từ lương tối thiểu vùng)."
         )
 
     effective_labor: Dict[str, Dict[str, Any]] = {}
     labor_rows: List[Dict[str, Any]] = []
     any_user_override = False
 
-    # Build ordered list: all 14 official CV 4895 groups + any extra code from norm_pack
-    ordered_codes = [c for c, *_ in CV4895_LABOR_ORDER] + [
-        c for c in base_labor_rates.keys() if c not in CV4895_META_BY_CODE
+    ordered_codes = [c for c, *_ in effective_order] + [
+        c for c in base_labor_rates.keys() if c not in effective_meta_by_code
     ]
 
     for code in ordered_codes:
         base_nc = base_labor_rates.get(code)
-        grp_lbl, disp_name, unit_str, used_in_calc = CV4895_META_BY_CODE.get(
+        grp_lbl, disp_name, unit_str, used_in_calc = effective_meta_by_code.get(
             code,
             ("Khác", base_nc["name"] if base_nc else code, base_nc.get("unit", "công") if base_nc else "công", True),
         )
-        is_coeff_applied = (special_coeff != 1.0 and code in special_codes)
+        is_coeff_applied = (special_coeff != 1.0 and code in coeff_codes_set)
 
         raw_col_rate: Optional[int]
-        if prov_id == "quang_ngai" and zone_code in PUBLISHED_QN_CV4895_RATES:
-            tbl_val = PUBLISHED_QN_CV4895_RATES[zone_code]["rates"].get(code)
-            raw_col_rate = int(tbl_val) if tbl_val is not None else None
+        if active_pack and pack_columns and zone_code in pack_columns:
+            tbl_val = pack_columns[zone_code].get("rates", {}).get(code)
+            raw_col_rate = int(round(tbl_val)) if tbl_val is not None else None
         else:
             raw_col_rate = int(round(float(base_nc["base_rate"]))) if base_nc else None
 
@@ -737,9 +793,10 @@ def resolve_wage_and_labor(
         elif not_applicable:
             src_tag = "Không áp dụng (—)"
         elif published_status == "published":
-            src_tag = f"CV 4895 Cột {col_number}" + (f" ×{str(special_coeff).replace('.', ',')}" if is_coeff_applied else "")
-        elif published_status == "pending_2027":
-            src_tag = f"Tạm giữ CV 4895 {col_number} (chờ 2027)" + (f" ×{str(special_coeff).replace('.', ',')}" if is_coeff_applied else "")
+            yr_tag = f"Năm {active_table_year}" + (" (nạp)" if is_custom_loaded else "")
+            src_tag = f"{yr_tag} · Cột {col_number}" + (f" ×{str(special_coeff).replace('.', ',')}" if is_coeff_applied else "")
+        elif published_status == "pending_year":
+            src_tag = f"Tạm giữ {active_table_year} {col_number} (chờ {year})" + (f" ×{str(special_coeff).replace('.', ',')}" if is_coeff_applied else "")
         else:
             src_tag = "Chưa có công bố — nhập tay"
 
@@ -876,9 +933,16 @@ def resolve_wage_and_labor(
         "min_wage_effective": min_wage_meta["effective_date"],
         "published_status": published_status,
         "published_source": published_source,
-        "published_short": QN_CV4895_SHORT,
+        "published_short": active_table_short,
         "published_date": published_date,
         "published_zone_label": published_zone_label,
+        "active_table_year": active_table_year,
+        "exact_year_match": exact_year_match,
+        "is_custom_loaded": is_custom_loaded,
+        "latest_loaded_year": latest_loaded_year,
+        "loaded_years": loaded_years,
+        "available_tables": available_tables,
+        "update_cycle": "Hằng năm (01 lần/năm khi Sở Xây dựng công bố bảng mới)",
         "special_coeff": special_coeff,
         "special_note": special_note,
         "has_user_overrides": any_user_override,
@@ -902,7 +966,9 @@ def resolve_wage_and_labor(
 
 
 def get_wage_catalog_payload() -> Dict[str, Any]:
-    """Dữ liệu tĩnh gửi xuống frontend qua /api/catalog để dựng dropdown 96 địa bàn Quảng Ngãi."""
+    """Dữ liệu tĩnh gửi xuống frontend qua /api/catalog để dựng dropdown 96 địa bàn Quảng Ngãi & registry bảng lương theo năm."""
+    reg = load_wage_registry()
+    official_qn_2026 = load_wage_pack_by_id("quang_ngai_2026_cv4895")
     return {
         "provinces": PROVINCE_CATALOG,
         "years": list(VALID_YEARS),
@@ -914,6 +980,8 @@ def get_wage_catalog_payload() -> Dict[str, Any]:
             "col6": QN_COL6_WARDS,
             "col7": QN_COL7_WARDS,
         },
-        "published_qn_cv4895": PUBLISHED_QN_CV4895_RATES,
+        "registry": reg,
+        "template_pack": official_qn_2026,
+        "published_qn_cv4895": (official_qn_2026 or {}).get("columns", PUBLISHED_QN_CV4895_RATES),
         "published_short": QN_CV4895_SHORT,
     }

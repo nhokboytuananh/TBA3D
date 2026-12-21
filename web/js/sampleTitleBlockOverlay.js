@@ -22,7 +22,7 @@ function normCmp(s) {
 }
 
 function getCacheVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.16.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.17.0';
 }
 
 export async function preloadTitleBlockManifest() {

@@ -1,0 +1,355 @@
+{
+  "meta": {
+    "id": "quang_ngai_2026_cv4895",
+    "province_id": "quang_ngai",
+    "province_name": "Quảng Ngãi",
+    "year": 2026,
+    "doc_no": "Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở Xây dựng tỉnh Quảng Ngãi — theo TT37/2026/TT-BXD)",
+    "short_doc": "CV 4895/SXD-KTVL (01/07/2026) — TT37/2026/TT-BXD",
+    "issued_date": "2026-07-01",
+    "effective_date": "01/07/2026",
+    "legal_basis": "Thông tư 37/2026/TT-BXD (tính theo NHÓM, bỏ bậc thợ từ 01/07/2026)",
+    "status": "active",
+    "note": "Cập nhật mỗi năm 01 lần khi Sở Xây dựng tỉnh Quảng Ngãi ban hành quyết định/công văn giá nhân công mới."
+  },
+  "labor_order": [
+    {
+      "code": "NCXD-N01-TT37",
+      "group_label": "Nhóm 1 (Mục I)",
+      "name": "Nhân công xây dựng — Nhóm 1 (quy đổi TT37/2026)",
+      "unit": "công",
+      "used_in_calc": true
+    },
+    {
+      "code": "NCXD-N02-TT37",
+      "group_label": "Nhóm 2 (Mục I)",
+      "name": "Nhân công xây dựng — Nhóm 2 (quy đổi TT37/2026)",
+      "unit": "công",
+      "used_in_calc": true
+    },
+    {
+      "code": "NCXD-N03-TT37",
+      "group_label": "Nhóm 3 (Mục I)",
+      "name": "Nhân công xây dựng — Nhóm 3 (quy đổi TT37/2026)",
+      "unit": "công",
+      "used_in_calc": true
+    },
+    {
+      "code": "NCXD-N04-TT37",
+      "group_label": "Nhóm 4 (Mục I)",
+      "name": "Nhân công lắp đặt điện & TBA — Nhóm 4 (quy đổi TT37/2026)",
+      "unit": "công",
+      "used_in_calc": true
+    },
+    {
+      "code": "VH-TT37",
+      "group_label": "Vận hành máy",
+      "name": "Nhân công vận hành, điều khiển máy thi công (TT37/2026)",
+      "unit": "công",
+      "used_in_calc": true
+    },
+    {
+      "code": "LX-TT37",
+      "group_label": "Lái xe",
+      "name": "Lái xe ô tô tải / cần trục / xe nâng (TT37/2026)",
+      "unit": "công",
+      "used_in_calc": true
+    },
+    {
+      "code": "TTTM-TT37",
+      "group_label": "Vận hành tàu thuyền",
+      "name": "Thủy thủ / thợ máy / thợ điện (CV 4895)",
+      "unit": "công",
+      "used_in_calc": false
+    },
+    {
+      "code": "MTTS-TT37",
+      "group_label": "Tàu sông",
+      "name": "Máy trưởng / máy I / II / điện trưởng / KTV cuốc tàu sông",
+      "unit": "công",
+      "used_in_calc": false
+    },
+    {
+      "code": "MTTB-TT37",
+      "group_label": "Tàu biển",
+      "name": "Máy trưởng / máy I / II / điện trưởng / KTV cuốc tàu biển",
+      "unit": "công",
+      "used_in_calc": false
+    },
+    {
+      "code": "TTRU-TT37",
+      "group_label": "Tàu thuyền",
+      "name": "Thuyền trưởng (CV 4895)",
+      "unit": "công",
+      "used_in_calc": false
+    },
+    {
+      "code": "TPHO-TT37",
+      "group_label": "Tàu thuyền",
+      "name": "Thuyền phó (CV 4895)",
+      "unit": "công",
+      "used_in_calc": false
+    },
+    {
+      "code": "KS-TT37",
+      "group_label": "Kỹ sư",
+      "name": "Kỹ sư khảo sát / thí nghiệm / trực tiếp (CV 4895)",
+      "unit": "công",
+      "used_in_calc": true
+    },
+    {
+      "code": "TLAN-TT37",
+      "group_label": "Thợ lặn",
+      "name": "Thợ lặn (CV 4895)",
+      "unit": "công",
+      "used_in_calc": false
+    },
+    {
+      "code": "NGHE-TT37",
+      "group_label": "Nghệ nhân",
+      "name": "Nghệ nhân (CV 4895)",
+      "unit": "công",
+      "used_in_calc": false
+    }
+  ],
+  "coeff_applicable_codes": [
+    "NCXD-N01-TT37",
+    "NCXD-N02-TT37",
+    "NCXD-N03-TT37",
+    "NCXD-N04-TT37",
+    "VH-TT37",
+    "LX-TT37",
+    "TTTM-TT37",
+    "MTTS-TT37",
+    "MTTB-TT37",
+    "TTRU-TT37",
+    "TPHO-TT37",
+    "TLAN-TT37"
+  ],
+  "special_coeffs": {
+    "tay tra bong": {
+      "coeff": 1.1,
+      "note": "Tây Trà Bồng: cột [6] × 1,10 (Nhóm I + vận hành máy/tàu + thợ lặn)"
+    },
+    "tay tra": {
+      "coeff": 1.1,
+      "note": "Tây Trà: cột [6] × 1,10 (Nhóm I + vận hành máy/tàu + thợ lặn)"
+    },
+    "thanh bong": {
+      "coeff": 1.1,
+      "note": "Thanh Bồng: cột [6] × 1,10 (Nhóm I + vận hành máy/tàu + thợ lặn)"
+    },
+    "ly son": {
+      "coeff": 1.17,
+      "note": "Đặc khu Lý Sơn: cột [6] × 1,17 (Nhóm I + vận hành máy/tàu + thợ lặn)"
+    }
+  },
+  "wards": {
+    "col4": [
+      "Trương Quang Trọng",
+      "Cẩm Thành",
+      "Nghĩa Lộ",
+      "Tịnh Khê",
+      "An Phú",
+      "Bình Minh",
+      "Bình Chương",
+      "Bình Sơn",
+      "Vạn Tường",
+      "Đông Sơn",
+      "Trường Giang",
+      "Ba Gia",
+      "Sơn Tịnh",
+      "Thọ Phong"
+    ],
+    "col5": [
+      "Kon Tum",
+      "Đăk Cấm",
+      "Đăk Bla",
+      "Ngọk Bay",
+      "Ia Chim",
+      "Đăk Rơ Wa",
+      "Đăk Pxi",
+      "Đăk Mar",
+      "Đăk Ui",
+      "Đăk Hà",
+      "Ngọk Réo"
+    ],
+    "col6": [
+      "Nguyễn Nghiêm",
+      "Khánh Cường",
+      "Trà Câu",
+      "Đức Phổ",
+      "Sa Huỳnh",
+      "Tư Nghĩa",
+      "Vệ Giang",
+      "Nghĩa Giang",
+      "Trà Giang",
+      "Long Phụng",
+      "Mỏ Cày",
+      "Mộ Đức",
+      "Lân Phong",
+      "Ba Vì",
+      "Ba Tô",
+      "Ba Dinh",
+      "Ba Tơ",
+      "Ba Xa",
+      "Ba Vinh",
+      "Ba Động",
+      "Đặng Thùy Trâm",
+      "Nghĩa Hành",
+      "Đình Cương",
+      "Thiện Tín",
+      "Phước Giang",
+      "Minh Long",
+      "Sơn Mai",
+      "Sơn Hạ",
+      "Sơn Linh",
+      "Sơn Hà",
+      "Sơn Thủy",
+      "Sơn Kỳ",
+      "Sơn Tây",
+      "Sơn Tây Thượng",
+      "Sơn Tây Hạ",
+      "Trà Bồng",
+      "Đông Trà Bồng",
+      "Cà Đam",
+      "Tây Trà",
+      "Tây Trà Bồng",
+      "Thanh Bồng",
+      "Đặc khu Lý Sơn"
+    ],
+    "col7": [
+      "Ngọk Tụ",
+      "Đăk Tô",
+      "Kon Đào",
+      "Đăk Sao",
+      "Đăk Tờ Kan",
+      "Tu Mơ Rông",
+      "Măng Ri",
+      "Bờ Y",
+      "Sa Loong",
+      "Dục Nông",
+      "Xốp",
+      "Ngọc Linh",
+      "Đăk Plô",
+      "Đăk Pék",
+      "Đăk Môn",
+      "Sa Thầy",
+      "Sa Bình",
+      "Ya Ly",
+      "Ia Tơi",
+      "Đăk Kôi",
+      "Kon Braih",
+      "Đăk Rve",
+      "Măng Đen",
+      "Măng Bút",
+      "Kon Plông",
+      "Đăk Long",
+      "Rờ Kơi",
+      "Mô Rai",
+      "Ia Đal"
+    ]
+  },
+  "columns": {
+    "col4": {
+      "zone_code": "col4",
+      "col_number": "[4]",
+      "column_label": "Cột [4] — Vùng III (Quảng Ngãi cũ)",
+      "region": "III",
+      "subzone": "east",
+      "doc_no": "Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở Xây dựng tỉnh Quảng Ngãi — theo TT37/2026/TT-BXD)",
+      "effective_date": "01/07/2026",
+      "rates": {
+        "NCXD-N01-TT37": 237500,
+        "NCXD-N02-TT37": 267700,
+        "NCXD-N03-TT37": 277800,
+        "NCXD-N04-TT37": 299600,
+        "VH-TT37": 288000,
+        "LX-TT37": 285200,
+        "TTTM-TT37": 318300,
+        "MTTS-TT37": 349800,
+        "MTTB-TT37": 394800,
+        "TTRU-TT37": 399000,
+        "TPHO-TT37": 399000,
+        "KS-TT37": 312900,
+        "TLAN-TT37": 553600,
+        "NGHE-TT37": 527000
+      }
+    },
+    "col5": {
+      "zone_code": "col5",
+      "col_number": "[5]",
+      "column_label": "Cột [5] — Vùng III (Kon Tum cũ)",
+      "region": "III",
+      "subzone": "west",
+      "doc_no": "Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở Xây dựng tỉnh Quảng Ngãi — theo TT37/2026/TT-BXD)",
+      "effective_date": "01/07/2026",
+      "rates": {
+        "NCXD-N01-TT37": 239800,
+        "NCXD-N02-TT37": 268800,
+        "NCXD-N03-TT37": 279000,
+        "NCXD-N04-TT37": 301300,
+        "VH-TT37": 298100,
+        "LX-TT37": 284800,
+        "TTTM-TT37": 305000,
+        "MTTS-TT37": 324000,
+        "MTTB-TT37": null,
+        "TTRU-TT37": 389000,
+        "TPHO-TT37": 362000,
+        "KS-TT37": 281800,
+        "TLAN-TT37": 534000,
+        "NGHE-TT37": 504000
+      }
+    },
+    "col6": {
+      "zone_code": "col6",
+      "col_number": "[6]",
+      "column_label": "Cột [6] — Vùng IV (Quảng Ngãi cũ)",
+      "region": "IV",
+      "subzone": "east",
+      "doc_no": "Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở Xây dựng tỉnh Quảng Ngãi — theo TT37/2026/TT-BXD)",
+      "effective_date": "01/07/2026",
+      "rates": {
+        "NCXD-N01-TT37": 228300,
+        "NCXD-N02-TT37": 256400,
+        "NCXD-N03-TT37": 266100,
+        "NCXD-N04-TT37": 287000,
+        "VH-TT37": 276400,
+        "LX-TT37": 272000,
+        "TTTM-TT37": 303100,
+        "MTTS-TT37": 333100,
+        "MTTB-TT37": 376000,
+        "TTRU-TT37": 380000,
+        "TPHO-TT37": 380000,
+        "KS-TT37": 298600,
+        "TLAN-TT37": 527200,
+        "NGHE-TT37": 502000
+      }
+    },
+    "col7": {
+      "zone_code": "col7",
+      "col_number": "[7]",
+      "column_label": "Cột [7] — Vùng IV (Kon Tum cũ)",
+      "region": "IV",
+      "subzone": "west",
+      "doc_no": "Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở Xây dựng tỉnh Quảng Ngãi — theo TT37/2026/TT-BXD)",
+      "effective_date": "01/07/2026",
+      "rates": {
+        "NCXD-N01-TT37": 233600,
+        "NCXD-N02-TT37": 265400,
+        "NCXD-N03-TT37": 275400,
+        "NCXD-N04-TT37": 297400,
+        "VH-TT37": 296300,
+        "LX-TT37": 283100,
+        "TTTM-TT37": 288000,
+        "MTTS-TT37": 312000,
+        "MTTB-TT37": null,
+        "TTRU-TT37": 371000,
+        "TPHO-TT37": 345000,
+        "KS-TT37": 273500,
+        "TLAN-TT37": 509000,
+        "NGHE-TT37": 479000
+      }
+    }
+  }
+}

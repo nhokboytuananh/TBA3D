@@ -1,0 +1,16 @@
+{
+  "update_cycle": "annual",
+  "update_note": "Bảng đơn giá nhân công được tách theo năm/văn bản để cập nhật mỗi năm 01 lần khi Sở Xây dựng công bố bảng mới.",
+  "tables": [
+    {
+      "id": "quang_ngai_2026_cv4895",
+      "province_id": "quang_ngai",
+      "year": 2026,
+      "doc_no": "Công văn 4895/SXD-KTVL ngày 01/07/2026 (Sở Xây dựng tỉnh Quảng Ngãi — theo TT37/2026/TT-BXD)",
+      "short_doc": "CV 4895/SXD-KTVL (01/07/2026) — TT37/2026/TT-BXD",
+      "effective_date": "01/07/2026",
+      "status": "active",
+      "file": "qn_2026_cv4895.json"
+    }
+  ]
+}

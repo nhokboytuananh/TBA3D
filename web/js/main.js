@@ -1710,10 +1710,16 @@ function renderBudgetView(result) {
       const auditRows = Array.isArray(wc.price_sources_audit) ? wc.price_sources_audit : [];
       const escAttr = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const coeffTxt = curCoeff !== 1 ? ` ×${String(curCoeff).replace('.', ',')}` : '';
+      const customWageTablesObj = (currentParams && typeof currentParams.custom_wage_tables === 'object' && currentParams.custom_wage_tables) ? currentParams.custom_wage_tables : {};
+      const customWageKeys = Object.keys(customWageTablesObj);
+      const availTables = Array.isArray(wc.available_tables) ? wc.available_tables : [];
+      const loadedYearsSet = new Set(Array.isArray(wc.loaded_years) ? wc.loaded_years : [2026]);
+      const baseYears = [2026, 2027, ...loadedYearsSet];
+      const yearOptions = [...new Set(baseYears)].sort((a, b) => a - b);
       const statusPill = isPublished
-        ? `<span class="wage-pill wage-pill-ok">CV 4895/SXD-KTVL (01/07/2026)${curCol ? ` · Cột ${escAttr(curCol)}` : ''}${coeffTxt}</span>`
-        : (pubSt === 'pending_2027'
-          ? `<span class="wage-pill wage-pill-warn">Năm ${curYear} vượt bảng CV 4895 — chờ SXD công bố</span>`
+        ? `<span class="wage-pill wage-pill-ok">${escAttr(wc.published_short || 'CV 4895/SXD-KTVL (01/07/2026)')}${curCol ? ` · Cột ${escAttr(curCol)}` : ''}${coeffTxt}</span>`
+        : (pubSt === 'pending_year'
+          ? `<span class="wage-pill wage-pill-warn">Chưa có bảng lương năm ${curYear} — cảnh báo</span>`
           : `<span class="wage-pill wage-pill-warn">Chưa có bảng giá công bố — nhập tay</span>`);
       const overridePill = wc.has_user_overrides
         ? `<span class="wage-pill wage-pill-override">Đã sửa tay ${wc.user_override_count || 1} nhóm NC</span>`
@@ -1721,12 +1727,14 @@ function renderBudgetView(result) {
       const coeffPill = curCoeff !== 1
         ? `<span class="wage-pill wage-pill-override" id="wageCoeffPill">Hệ số: ×${String(curCoeff).replace('.', ',')}</span>`
         : '';
+      const yearLoadedPill = `<span class="wage-pill wage-pill-loc" id="wageYearSourcePill">Năm áp dụng: ${curYear} · Bảng đã nạp: ${[...loadedYearsSet].sort((a, b) => a - b).join(', ')}</span>`;
       return `
         <section id="budgetLocationWageSec" class="wage-cfg-card" aria-label="Địa điểm xây dựng và bảng đơn giá nhân công">
           <div class="wage-cfg-head">
-            <div class="wage-cfg-title">${icon('map-pin', 15)}ĐỊA ĐIỂM XÂY DỰNG &amp; ĐƠN GIÁ NHÂN CÔNG (CV 4895/SXD-KTVL 01/07/2026 · TT37/2026)</div>
+            <div class="wage-cfg-title">${icon('map-pin', 15)}ĐỊA ĐIỂM XÂY DỰNG &amp; ĐƠN GIÁ NHÂN CÔNG (CẬP NHẬT HẰNG NĂM · TT37/2026)</div>
             <div class="wage-head-pills">
               <span class="wage-pill wage-pill-loc" id="wageActiveLocPill">${escAttr(wc.province_name || 'Quảng Ngãi')}${curWard ? ` · ${escAttr(curWard)}` : ''} · Vùng ${escAttr(curRegion)}${curCol ? ` · Cột ${escAttr(curCol)}` : ''} · Năm ${curYear}</span>
+              ${yearLoadedPill}
               ${statusPill}
               ${coeffPill}
               ${overridePill}
@@ -1788,10 +1796,15 @@ function renderBudgetView(result) {
             <div class="field">
               <label for="selWageYear">Thời điểm áp dụng (Năm)</label>
               <select id="selWageYear">
-                <option value="2026" ${curYear === 2026 ? 'selected' : ''}>Năm 2026 (NĐ 293/2025/NĐ-CP · từ 01/01/2026)</option>
-                <option value="2027" ${curYear === 2027 ? 'selected' : ''}>Năm 2027 (NĐ 399/2026/NĐ-CP · từ 01/01/2027)</option>
+                ${yearOptions.map((yr) => {
+                  const foundTbl = availTables.find((t) => Number(t.year) === Number(yr));
+                  const lbl = foundTbl
+                    ? `Năm ${yr} — ${foundTbl.short_doc}${foundTbl.is_custom ? ' [Đã nạp]' : ''}`
+                    : `Năm ${yr} — Chưa có bảng lương đã nạp`;
+                  return `<option value="${yr}" ${Number(curYear) === Number(yr) ? 'selected' : ''}>${escAttr(lbl)}</option>`;
+                }).join('')}
               </select>
-              <div class="wage-field-sub">Năm vượt bảng CV 4895 sẽ cảnh báo chờ SXD công bố (không tự nhân tỷ lệ LTT).</div>
+              <div class="wage-field-sub">Cơ chế cập nhật 01 lần/năm: chọn năm vượt bảng đã nạp sẽ cảnh báo rõ (không lặng lẽ dùng giá năm cũ).</div>
             </div>
           </div>
 
@@ -1823,10 +1836,24 @@ function renderBudgetView(result) {
           ` : ''}
 
           <div class="wage-table-headbar">
-            <strong style="font-size:12px;color:#1e3a8a;">Bảng đơn giá nhân công theo NHÓM — 14 nhóm (CV 4895/SXD-KTVL 01/07/2026 · bỏ bậc thợ — ô vàng sửa tay)</strong>
-            <button type="button" id="btnResetLocalWages" class="btn btn-sm" ${wc.has_user_overrides ? '' : 'disabled'} title="Đưa toàn bộ đơn giá nhân công về mặc định địa phương (không ghi đè dữ liệu gốc)">
-              ${icon('rotate-ccw', 13)}Khôi phục mặc định địa phương
-            </button>
+            <strong style="font-size:12px;color:#1e3a8a;">Bảng đơn giá nhân công theo NHÓM — 14 nhóm (Năm ${curYear} · ${escAttr(wc.published_short || 'CV 4895/SXD-KTVL')} — ô vàng sửa tay)</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="btnExportWageTpl" class="btn btn-sm" title="Tải file JSON mẫu bảng lương để cập nhật khi Sở Xây dựng công bố năm mới">
+                ${icon('download', 13)}Tải mẫu bảng lương (.json)
+              </button>
+              <button type="button" id="btnImportWageJson" class="btn btn-sm btn-primary" title="Nạp bảng lương năm mới (.json) theo đúng schema registry">
+                ${icon('upload', 13)}Nạp bảng năm mới (.json)
+              </button>
+              <input type="file" id="inpWageJsonFile" accept=".json,application/json" style="display:none;" />
+              ${customWageKeys.length ? `
+                <button type="button" id="btnClearCustomWages" class="btn btn-sm" title="Xóa các bảng lương năm mới đã nạp tạm, quay về bảng chính thức trong repo">
+                  Xóa bảng nạp (${customWageKeys.length})
+                </button>
+              ` : ''}
+              <button type="button" id="btnResetLocalWages" class="btn btn-sm" ${wc.has_user_overrides ? '' : 'disabled'} title="Đưa toàn bộ đơn giá nhân công về mặc định địa phương (không ghi đè dữ liệu gốc)">
+                ${icon('rotate-ccw', 13)}Khôi phục mặc định địa phương
+              </button>
+            </div>
           </div>
 
           <div class="table-scroll table-auto-h">
@@ -2652,6 +2679,73 @@ function renderBudgetView(result) {
     currentParams.labor_rate_overrides = {};
     runCalculation();
     showToast('Đã khôi phục toàn bộ đơn giá nhân công về mặc định địa phương');
+  });
+
+  // Wire annual wage table export / import / clear (v2.17.0)
+  el.querySelector('#btnExportWageTpl')?.addEventListener('click', () => {
+    const tpl = catalogData?.wage_catalog?.template_pack;
+    if (!tpl) {
+      showToast('Không tìm thấy dữ liệu mẫu bảng lương');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(tpl, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BangLuong_Mau_${tpl.meta?.province_id || 'quang_ngai'}_${tpl.meta?.year || 2026}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã tải file mẫu bảng lương (.json) — sửa meta.year, meta.doc_no & đơn giá rồi nạp lại khi có công bố năm mới!');
+  });
+
+  el.querySelector('#btnImportWageJson')?.addEventListener('click', () => {
+    const inp = el.querySelector('#inpWageJsonFile');
+    if (inp) {
+      inp.value = '';
+      inp.click();
+    }
+  });
+
+  el.querySelector('#inpWageJsonFile')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const pack = JSON.parse(txt);
+      if (!pack || typeof pack !== 'object' || !pack.meta || !pack.columns) {
+        throw new Error('File JSON không đúng cấu trúc bảng lương (thiếu meta hoặc columns).');
+      }
+      const pYr = parseInt(pack.meta.year, 10);
+      const pId = String(pack.meta.province_id || '').trim().toLowerCase();
+      if (!pId || !Number.isFinite(pYr) || pYr < 2020 || pYr > 2100) {
+        throw new Error('meta.province_id hoặc meta.year không hợp lệ.');
+      }
+      if (!String(pack.meta.doc_no || '').trim()) {
+        throw new Error('Thiếu meta.doc_no (số hiệu văn bản công bố bảng lương).');
+      }
+      if (!currentParams) currentParams = {};
+      const nextMap = { ...(currentParams.custom_wage_tables || {}) };
+      const key = `${pId}_${pYr}`;
+      nextMap[key] = pack;
+      currentParams.custom_wage_tables = nextMap;
+      currentParams.location_province = pId;
+      currentParams.wage_year = pYr;
+      currentParams.labor_rate_overrides = {};
+      runCalculation();
+      showToast(`Đã nạp bảng lương năm ${pYr}: ${pack.meta.short_doc || pack.meta.doc_no}`);
+    } catch (err) {
+      console.error(err);
+      showToast('Lỗi nạp bảng lương JSON: ' + (err.message || err));
+    }
+  });
+
+  el.querySelector('#btnClearCustomWages')?.addEventListener('click', () => {
+    if (!currentParams) currentParams = {};
+    delete currentParams.custom_wage_tables;
+    currentParams.wage_year = 2026;
+    currentParams.labor_rate_overrides = {};
+    runCalculation();
+    showToast('Đã xóa bảng lương nạp tạm và quay về bảng chính thức năm 2026 (CV 4895/SXD-KTVL)');
   });
 
   // Wire norm version selector (B.3)
@@ -4074,7 +4168,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.16.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.17.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;
