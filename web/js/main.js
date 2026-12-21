@@ -38,7 +38,26 @@ import {
   apiExportNormTemplate,
   apiPreviewNormExcel,
   apiCommitNormPack,
+  apiValidateExport,
+  apiPreviewExcel,
+  apiPreviewDocx,
+  apiGetLegalRegistry,
+  apiDownloadWageExcelTemplate,
+  apiPreviewWageExcel,
 } from './apiBridge.js';
+import {
+  seedChangeLogBaseline,
+  recordChangeIfAny,
+  getChangeLogEntries,
+  clearChangeLog,
+} from './changeLog.js';
+import {
+  showPreflightModal,
+  showChangeLogModal,
+  showLegalModal,
+  showPreviewModal,
+  showWageExcelImportModal,
+} from './qualityPanels.js';
 import {
   getDrawingSheetList,
   renderDrawingSheetByKey,
@@ -606,7 +625,14 @@ function readFormToParams() {
   });
   NUM_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
-    if (el) p[k] = roundDec(parseDec(el.value, 0), 3);
+    if (!el) return;
+    const raw = String(el.value ?? '').trim();
+    if (raw === '' && (k === 'haul_distance_km' || k === 'vctc_distance_m')) {
+      p[k] = '';
+    } else {
+      const parsed = parseDec(raw, NaN);
+      p[k] = Number.isFinite(parsed) ? roundDec(parsed, 3) : raw;
+    }
   });
   SELECT_FIELDS.forEach((k) => {
     const el = document.getElementById(`inp_${k}`);
@@ -626,12 +652,16 @@ function readFormToParams() {
   document.querySelectorAll('#loadTableBody .load-card').forEach((card, idx) => {
     const prev = prevLoads[idx] || {};
     const hMainEl = card.querySelector('.l-hours');
+    const qRaw = card.querySelector('.l-qty').value.trim();
+    const pRaw = card.querySelector('.l-pdm').value.trim();
+    const qNum = parseDec(qRaw, NaN);
+    const pNum = parseDec(pRaw, NaN);
     rows.push({
       ...prev,
       name: card.querySelector('.l-name').value.trim() || 'Phụ tải',
       unit: card.dataset.unit || prev.unit || 'Máy',
-      qty: roundDec(parseDec(card.querySelector('.l-qty').value, 0), 2),
-      p_dm_kw: roundDec(parseDec(card.querySelector('.l-pdm').value, 0), 2),
+      qty: qRaw === '' ? '' : (Number.isFinite(qNum) ? roundDec(qNum, 2) : qRaw),
+      p_dm_kw: pRaw === '' ? '' : (Number.isFinite(pNum) ? roundDec(pNum, 2) : pRaw),
       hours_main: hMainEl ? hMainEl.value.trim() : (card.dataset.hoursMain || prev.hours_main || '7-11, 13-17'),
       hours_trial: card.dataset.hoursTrial !== undefined ? card.dataset.hoursTrial : (prev.hours_trial ?? ''),
       purpose: card.dataset.purpose || prev.purpose || '',
@@ -891,6 +921,131 @@ function applyResult(result) {
   renderBOMView(result);
   renderBudgetView(result);
   renderSpecView(result);
+
+  // Mục 3: Ghi nhận nhật ký thay đổi phiên (chỉ ghi khi thực sự có thay đổi sau khi đã khởi tạo baseline)
+  if (!window._scadChangeLogSeeded) {
+    seedChangeLogBaseline(currentParams, result);
+    window._scadChangeLogSeeded = true;
+  } else {
+    const extraCause = window._pendingWageImportCause || '';
+    window._pendingWageImportCause = '';
+    recordChangeIfAny(currentParams, result, extraCause ? { explicitWageImportCause: extraCause } : {});
+  }
+  syncQualityBadges(result);
+}
+
+let _cachedLegalDocs = null;
+function syncQualityBadges(result) {
+  const entries = getChangeLogEntries();
+  const mBadge = document.getElementById('changeLogMenuBadge');
+  if (mBadge) mBadge.textContent = String(entries.length);
+  const bCount = document.getElementById('budgetChangeLogCount');
+  if (bCount) bCount.textContent = String(entries.length);
+
+  const ls = result?.legal_status || {};
+  const alCnt = Array.isArray(ls.alerts) ? ls.alerts.length : 0;
+  const lgBadge = document.getElementById('legalMenuBadge');
+  if (lgBadge) {
+    lgBadge.textContent = alCnt > 0 ? `${alCnt} CB` : `${(ls.documents || []).length || 28}`;
+    lgBadge.style.background = alCnt > 0 ? '#fef3c7' : '';
+    lgBadge.style.color = alCnt > 0 ? '#92400e' : '';
+  }
+}
+
+function jumpToField({ tab, selector, scope } = {}) {
+  const targetTab = tab || (scope === 'sidebar' ? '' : 'viewBudget');
+  if (targetTab) {
+    const tabBtn = document.querySelector(`.nav-tab[data-tab="${targetTab}"]`);
+    tabBtn?.click();
+  }
+  if (scope === 'sidebar') {
+    const leftPanel = document.querySelector('.panel-left');
+    if (leftPanel?.classList.contains('collapsed')) {
+      document.getElementById('btnToggleLeft')?.click();
+    }
+  }
+  setTimeout(() => {
+    let target = selector ? document.querySelector(selector) : null;
+    if (!target && selector === '#selWageWard') {
+      target = document.getElementById('inpWageWardCustom');
+    }
+    if (!target) {
+      showToast('Đã chuyển tới mục cần sửa.');
+      return;
+    }
+    // Mở tất cả thẻ <details> bao quanh ô mục tiêu
+    let parent = target.parentElement;
+    while (parent) {
+      if (parent.tagName === 'DETAILS' && !parent.open) parent.open = true;
+      parent = parent.parentElement;
+    }
+    try {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (_) {
+      target.scrollIntoView();
+    }
+    try { target.focus?.({ preventScroll: true }); } catch (_) {}
+    const prevOutline = target.style.outline;
+    const prevShadow = target.style.boxShadow;
+    target.style.outline = '2.5px solid #dc2626';
+    target.style.boxShadow = '0 0 0 5px rgba(239,68,68,0.28)';
+    setTimeout(() => {
+      target.style.outline = prevOutline;
+      target.style.boxShadow = prevShadow;
+    }, 2800);
+  }, 120);
+}
+
+async function openChangeLogPanel() {
+  showChangeLogModal(getChangeLogEntries(), {
+    onClear: () => {
+      showConfirmDialog({
+        title: 'Xóa nhật ký thay đổi phiên',
+        message: 'Bạn có chắc muốn xóa toàn bộ lịch sử thay đổi dự toán trong phiên này? Thao tác này không làm mất dữ liệu công trình.',
+        okText: 'Xóa nhật ký',
+        onOk: () => {
+          clearChangeLog();
+          syncQualityBadges(currentResult);
+          showToast('Đã xóa nhật ký thay đổi phiên.');
+          openChangeLogPanel();
+        },
+      });
+    },
+  });
+}
+
+async function openLegalPanel() {
+  let docs = _cachedLegalDocs;
+  if (!docs) {
+    try {
+      const reg = await apiGetLegalRegistry();
+      docs = reg?.documents || [];
+      _cachedLegalDocs = docs;
+    } catch (_) {
+      docs = currentResult?.legal_status?.documents || [];
+    }
+  }
+  showLegalModal(currentResult?.legal_status || {}, docs, { onJump: jumpToField });
+}
+
+async function ensurePreflightOk(exportKind = 'excel', { proceedOnWarn = true } = {}) {
+  const params = readFormToParams();
+  let report;
+  try {
+    report = await apiValidateExport(params, exportKind);
+  } catch (err) {
+    console.error(err);
+    showToast('Không thể kiểm tra dữ liệu trước xuất: ' + (err.message || err));
+    return { ok: false, params, report: null };
+  }
+  if (!report?.ok) {
+    showPreflightModal(report, { onJump: jumpToField });
+    return { ok: false, params, report };
+  }
+  if (Array.isArray(report.warnings) && report.warnings.length > 0 && proceedOnWarn) {
+    showToast(`Lưu ý: có ${report.warnings.length} cảnh báo không chặn (xem mục Căn cứ pháp lý).`);
+  }
+  return { ok: true, params, report };
 }
 
 function renderLoadProfileView(result) {
@@ -930,9 +1085,11 @@ function renderLoadProfileView(result) {
       showToast('Đã áp mẫu phân bố giờ: ' + preset.label);
     },
     async onExportWord(svgMain, svgTrial, filename) {
+      const chk = await ensurePreflightOk('word_load_profile');
+      if (!chk.ok) return;
       showToast('Đang xuất Word Mẫu M-04, Bảng kê thiết bị & Biểu đồ phụ tải 24h...');
       try {
-        const blob = await apiExportLoadProfileDocx(readFormToParams(), svgMain, svgTrial, showToast);
+        const blob = await apiExportLoadProfileDocx(chk.params, svgMain, svgTrial, showToast);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -946,9 +1103,11 @@ function renderLoadProfileView(result) {
       }
     },
     async onExportPdf(svgs, filename, title) {
+      const chk = await ensurePreflightOk('pdf_load_profile');
+      if (!chk.ok) return;
       showToast('Đang xuất PDF Đồ thị phụ tải (A4 ngang)...');
       try {
-        const blob = await apiExportPdfDrawings(svgs, filename, title, showToast, 'a4');
+        const blob = await apiExportPdfDrawings(svgs, filename, title, showToast, 'a4', null, chk.params);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -1181,8 +1340,10 @@ function render2DSheet() {
 
 async function exportDrawingsDxf() {
   if (!currentResult) return;
+  const chk = await ensurePreflightOk('dxf');
+  if (!chk.ok) return;
   syncLiveTitleBlockToState(false);
-  const liveParams = readFormToParams();
+  const liveParams = chk.params;
   if (currentResult.inputs && typeof currentResult.inputs === 'object') {
     Object.assign(currentResult.inputs, liveParams);
   }
@@ -1219,6 +1380,9 @@ async function exportDrawingsDxf() {
 
 async function exportDrawingsPdf() {
   if (!currentResult) return;
+  const chk = await ensurePreflightOk('pdf');
+  if (!chk.ok) return;
+  const liveParams = chk.params;
   const liveTb = syncLiveTitleBlockToState(false);
   const sheets = getActiveSheetList();
   const isBw = document.getElementById('chkPdfBw')?.checked ?? true;
@@ -1245,7 +1409,8 @@ async function exportDrawingsPdf() {
       `Ho so Ban ve Thiet ke TBA ${kva}kVA (${sheets.length} to A3 theo mau 2026) - ${currentResult.inputs?.substation_name || ''}`,
       showToast,
       'a3',
-      liveTb
+      liveTb,
+      liveParams
     );
     EvnLoader.update('Hoàn tất xuất PDF A3', fname, 100);
     const url = URL.createObjectURL(blob);
@@ -1258,7 +1423,11 @@ async function exportDrawingsPdf() {
     emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
-    showToast('Lỗi xuất file PDF bản vẽ: ' + (err.message || err));
+    if (err.preflightReport) {
+      showPreflightModal(err.preflightReport, { onJump: jumpToField });
+    } else {
+      showToast('Lỗi xuất file PDF bản vẽ: ' + (err.message || err));
+    }
   } finally {
     btnExp?.classList.remove('is-loading');
     EvnLoader.hide();
@@ -1420,10 +1589,20 @@ function renderBOMView(result) {
     });
   });
 
-  // Wire per-item quantity & live formatted VNĐ unit price edits
+  // Wire per-item quantity & live formatted VNĐ unit price edits (giữ nguyên giá trị âm/trống để Mục 1 chặn xuất rõ ràng)
   el.querySelectorAll('.bom-qty-inp').forEach((inp) => {
     inp.addEventListener('change', () => {
-      const q = roundDec(Math.max(0, parseDec(inp.value, 0)), 3);
+      const raw = String(inp.value ?? '').trim();
+      if (raw === '') {
+        setItemOverride(inp.dataset.id, { qty: '' });
+        return;
+      }
+      const parsed = parseDec(raw, NaN);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        setItemOverride(inp.dataset.id, { qty: Number.isFinite(parsed) ? roundDec(parsed, 3) : raw });
+        return;
+      }
+      const q = roundDec(parsed, 3);
       inp.value = fmtDecClean(q, 3);
       setItemOverride(inp.dataset.id, { qty: q });
     });
@@ -1448,7 +1627,12 @@ function renderBOMView(result) {
       }
     });
     inp.addEventListener('change', () => {
-      const pr = parseIntPrice(inp.value);
+      const raw = String(inp.value ?? '').trim();
+      if (raw === '') {
+        setItemOverride(inp.dataset.id, { catalog_price: '' });
+        return;
+      }
+      const pr = parseIntPrice(raw);
       inp.value = fmtVndRaw(pr);
       setItemOverride(inp.dataset.id, { catalog_price: pr });
     });
@@ -1600,10 +1784,29 @@ function renderBudgetView(result) {
       <div>
         <h2 class="view-page-title">${icon('bar-chart-3', 16)}BẢNG TỔNG HỢP DỰ TOÁN ĐẦU TƯ XÂY DỰNG (${nmShort})</h2>
         <p class="view-page-sub">
-          Nhấn <strong style="color:#047857">Xuất hồ sơ → Dự toán Excel (17 sheet)</strong> để tải bộ dự toán công thức sống đầy đủ <strong>15 bảng nội suy ${nmShort}</strong>.
+          Nhấn <strong style="color:#047857">Xuất hồ sơ → Xem trước / Tải Excel (17 sheet)</strong> để xem trước hoặc tải bộ dự toán công thức sống đầy đủ <strong>15 bảng nội suy ${nmShort}</strong>.
         </p>
       </div>
+      <div class="qf-quick-bar">
+        <button type="button" id="btnOpenChangeLogBudget" class="btn btn-sm" title="Xem nhật ký thay đổi dự toán trong phiên hiện tại">${icon('history', 13)}Nhật ký (<span id="budgetChangeLogCount">${getChangeLogEntries().length}</span>)</button>
+        <button type="button" id="btnOpenLegalBudget" class="btn btn-sm" title="Xem danh mục căn cứ pháp lý &amp; trạng thái hiệu lực">${icon('scale', 13)}Căn cứ pháp lý</button>
+      </div>
     </div>
+    ${(() => {
+      const lgAlerts = Array.isArray(result.legal_status?.alerts) ? result.legal_status.alerts : [];
+      if (!lgAlerts.length) return '';
+      const hasErr = lgAlerts.some((x) => x.severity === 'error');
+      const escL = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return `
+        <div id="legalAlertBanner" class="qf-legal-banner ${hasErr ? 'is-err' : ''}" role="alert">
+          <div>
+            <strong>${hasErr ? '⚠ CẢNH BÁO PHÁP LÝ (CHẶN XUẤT):' : '⚠ LƯU Ý CĂN CỨ PHÁP LÝ:'}</strong>
+            ${lgAlerts.map((x) => escL(x.title)).join(' · ')}
+          </div>
+          <button type="button" id="btnLegalBannerView" class="btn btn-sm">Chi tiết căn cứ</button>
+        </div>
+      `;
+    })()}
 
     <details class="budget-collapsible">
       <summary>
@@ -1838,13 +2041,12 @@ function renderBudgetView(result) {
           <div class="wage-table-headbar">
             <strong style="font-size:12px;color:#1e3a8a;">Bảng đơn giá nhân công theo NHÓM — 14 nhóm (Năm ${curYear} · ${escAttr(wc.published_short || 'CV 4895/SXD-KTVL')} — ô vàng sửa tay)</strong>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <button type="button" id="btnExportWageTpl" class="btn btn-sm" title="Tải file JSON mẫu bảng lương để cập nhật khi Sở Xây dựng công bố năm mới">
-                ${icon('download', 13)}Tải mẫu bảng lương (.json)
+              <button type="button" id="btnExportWageExcelTpl" class="btn btn-sm" title="Tải file Excel mẫu chuẩn (.xlsx) — ô vàng sửa được, có sheet hướng dẫn &amp; ví dụ">
+                ${icon('download', 13)}Tải mẫu bảng lương (.xlsx)
               </button>
-              <button type="button" id="btnImportWageJson" class="btn btn-sm btn-primary" title="Nạp bảng lương năm mới (.json) theo đúng schema registry">
-                ${icon('upload', 13)}Nạp bảng năm mới (.json)
+              <button type="button" id="btnImportWageExcel" class="btn btn-sm btn-primary" title="Nạp bảng lương năm mới từ file Excel (.xlsx) — kiểm tra lỗi từng ô">
+                ${icon('upload', 13)}Nạp bảng lương Excel (.xlsx)
               </button>
-              <input type="file" id="inpWageJsonFile" accept=".json,application/json" style="display:none;" />
               ${customWageKeys.length ? `
                 <button type="button" id="btnClearCustomWages" class="btn btn-sm" title="Xóa các bảng lương năm mới đã nạp tạm, quay về bảng chính thức trong repo">
                   Xóa bảng nạp (${customWageKeys.length})
@@ -1855,6 +2057,17 @@ function renderBudgetView(result) {
               </button>
             </div>
           </div>
+          <div style="font-size:10.9px;color:#475569;margin:3px 0 6px;">
+            💡 Bảng lương nạp thêm được lưu cục bộ trên trình duyệt này (<code>localStorage</code>) — <strong>KHÔNG lưu theo tài khoản/server</strong>; xóa cache hoặc đổi máy cần nạp lại.
+          </div>
+          <details class="wage-adv-json">
+            <summary>Nâng cao / Kỹ thuật (JSON)</summary>
+            <div class="wage-adv-json-body">
+              <button type="button" id="btnExportWageTpl" class="btn btn-sm">Tải mẫu JSON</button>
+              <button type="button" id="btnImportWageJson" class="btn btn-sm">Nạp JSON</button>
+              <input type="file" id="inpWageJsonFile" accept=".json,application/json" style="display:none;" />
+            </div>
+          </details>
 
           <div class="table-scroll table-auto-h">
             <table class="data-table" id="wageLaborTable" style="font-size:12px;">
@@ -2681,7 +2894,39 @@ function renderBudgetView(result) {
     showToast('Đã khôi phục toàn bộ đơn giá nhân công về mặc định địa phương');
   });
 
-  // Wire annual wage table export / import / clear (v2.17.0)
+  // Wire Mục 3 / Mục 4 quick buttons in Budget header
+  el.querySelector('#btnOpenChangeLogBudget')?.addEventListener('click', openChangeLogPanel);
+  el.querySelector('#btnOpenLegalBudget')?.addEventListener('click', openLegalPanel);
+  el.querySelector('#btnLegalBannerView')?.addEventListener('click', openLegalPanel);
+
+  // Wire annual wage table EXCEL export / import (primary UX for non-coders)
+  el.querySelector('#btnExportWageExcelTpl')?.addEventListener('click', async () => {
+    const yr = parseInt(currentParams?.wage_year, 10) || 2026;
+    try {
+      showToast('Đang tạo file Excel mẫu bảng lương (.xlsx)...');
+      const blob = await apiDownloadWageExcelTemplate(yr, showToast);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Mau_BangLuong_QuangNgai_${yr}.xlsx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Đã tải mẫu bảng lương Excel (.xlsx) — mở sửa ô vàng rồi bấm "Nạp bảng lương Excel (.xlsx)".`);
+    } catch (err) {
+      console.error(err);
+      showToast('Lỗi tải mẫu bảng lương Excel: ' + (err.message || err));
+    }
+  });
+
+  el.querySelector('#btnImportWageExcel')?.addEventListener('click', () => {
+    const inp = document.getElementById('inpWageExcelFile');
+    if (inp) {
+      inp.value = '';
+      inp.click();
+    }
+  });
+
+  // Wire annual wage table JSON export / import / clear (advanced/technical)
   el.querySelector('#btnExportWageTpl')?.addEventListener('click', () => {
     const tpl = catalogData?.wage_catalog?.template_pack;
     if (!tpl) {
@@ -2728,9 +2973,11 @@ function renderBudgetView(result) {
       const key = `${pId}_${pYr}`;
       nextMap[key] = pack;
       currentParams.custom_wage_tables = nextMap;
+      try { localStorage.setItem('scad_custom_wage_tables_v1', JSON.stringify(nextMap)); } catch (_) {}
       currentParams.location_province = pId;
       currentParams.wage_year = pYr;
       currentParams.labor_rate_overrides = {};
+      window._pendingWageImportCause = `Nạp bảng lương JSON năm ${pYr} theo ${pack.meta.short_doc || pack.meta.doc_no}`;
       runCalculation();
       showToast(`Đã nạp bảng lương năm ${pYr}: ${pack.meta.short_doc || pack.meta.doc_no}`);
     } catch (err) {
@@ -2742,6 +2989,7 @@ function renderBudgetView(result) {
   el.querySelector('#btnClearCustomWages')?.addEventListener('click', () => {
     if (!currentParams) currentParams = {};
     delete currentParams.custom_wage_tables;
+    try { localStorage.removeItem('scad_custom_wage_tables_v1'); } catch (_) {}
     currentParams.wage_year = 2026;
     currentParams.labor_rate_overrides = {};
     runCalculation();
@@ -2792,6 +3040,7 @@ function renderBudgetView(result) {
     }
     return currentParams.survey_items;
   };
+  // Wire Chi phí khảo sát Phụ lục 02 live editable table (giữ giá trị âm/trống để Mục 1 chặn xuất rõ ràng)
   el.querySelectorAll('.ks-inp').forEach((inp) => {
     inp.addEventListener('change', () => {
       const idx = parseInt(inp.dataset.ksidx, 10);
@@ -2802,7 +3051,13 @@ function renderBudgetView(result) {
       if (field === 'name') {
         items[idx].name = inp.value.trim() || 'Hạng mục khảo sát';
       } else {
-        items[idx][field] = Math.max(0, parseDec(inp.value, 0));
+        const raw = String(inp.value ?? '').trim();
+        if (raw === '') {
+          items[idx][field] = '';
+        } else {
+          const parsed = parseDec(raw, NaN);
+          items[idx][field] = Number.isFinite(parsed) ? parsed : raw;
+        }
       }
       runCalculation();
     });
@@ -3035,9 +3290,11 @@ function renderSpecView(result) {
   `;
 }
 
-// --- EXPORTS ---
-async function downloadBackendFile(endpoint, fallbackName) {
-  const params = readFormToParams();
+// --- EXPORTS & PREVIEWS (Mục 1 & Mục 5) ---
+async function downloadBackendFile(endpoint, fallbackName, exportKind = 'excel') {
+  const chk = await ensurePreflightOk(exportKind);
+  if (!chk.ok) return;
+  const params = chk.params;
   const btnExp = document.getElementById('btnExportMenu');
   btnExp?.classList.add('is-loading');
   EvnLoader.show('Đang xuất hồ sơ kỹ thuật EVNCPC', `Đang tạo tệp ${fallbackName}...`, 40);
@@ -3055,9 +3312,56 @@ async function downloadBackendFile(endpoint, fallbackName) {
     emitCelebrationBurst('#btnExportMenu');
   } catch (err) {
     console.error(err);
-    showToast('Lỗi xuất file: ' + (err.message || err));
+    if (err.preflightReport) {
+      showPreflightModal(err.preflightReport, { onJump: jumpToField });
+    } else {
+      showToast('Lỗi xuất file: ' + (err.message || err));
+    }
   } finally {
     btnExp?.classList.remove('is-loading');
+    EvnLoader.hide();
+  }
+}
+
+async function openExcelPreview() {
+  const chk = await ensurePreflightOk('excel');
+  if (!chk.ok) return;
+  EvnLoader.show('Đang tạo xem trước Excel (17 sheet)', 'Đọc dữ liệu thực từ workbook chuẩn...', 45);
+  try {
+    const pv = await apiPreviewExcel(chk.params, showToast);
+    showPreviewModal(pv, {
+      onDownload: () => downloadBackendFile('/api/export/excel', pv.filename || `DuToan_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.xlsx`, 'excel'),
+    });
+  } catch (err) {
+    console.error(err);
+    if (err.preflightReport) {
+      showPreflightModal(err.preflightReport, { onJump: jumpToField });
+    } else {
+      showToast('Lỗi xem trước Excel: ' + (err.message || err));
+    }
+  } finally {
+    EvnLoader.hide();
+  }
+}
+
+async function openDocxPreview(part = 'tm1') {
+  const pCode = (part || 'tm1').toLowerCase();
+  const chk = await ensurePreflightOk(`word_${pCode}`);
+  if (!chk.ok) return;
+  EvnLoader.show('Đang tạo xem trước Word', pCode === 'tm2' ? 'Đọc nội dung Thuyết minh 2 (TCXD)...' : 'Đọc nội dung Thuyết minh 1 (Giải pháp KT)...', 45);
+  try {
+    const pv = await apiPreviewDocx(chk.params, pCode, showToast);
+    showPreviewModal(pv, {
+      onDownload: () => window._dlDocx(pCode),
+    });
+  } catch (err) {
+    console.error(err);
+    if (err.preflightReport) {
+      showPreflightModal(err.preflightReport, { onJump: jumpToField });
+    } else {
+      showToast('Lỗi xem trước Word: ' + (err.message || err));
+    }
+  } finally {
     EvnLoader.hide();
   }
 }
@@ -4083,21 +4387,59 @@ async function initApp() {
     await handleImportedFile(demoFile);
   });
 
-  // Exporters
+  // Exporters & Previews (Mục 1 & Mục 5)
+  document.getElementById('btnPreviewExcel')?.addEventListener('click', openExcelPreview);
+  document.getElementById('btnPreviewDocx1')?.addEventListener('click', () => openDocxPreview('tm1'));
+  document.getElementById('btnPreviewDocx2')?.addEventListener('click', () => openDocxPreview('tm2'));
+  document.getElementById('btnOpenChangeLogMenu')?.addEventListener('click', openChangeLogPanel);
+  document.getElementById('btnOpenLegalMenu')?.addEventListener('click', openLegalPanel);
+
+  // Wage Excel file input handler (global hidden input #inpWageExcelFile)
+  document.getElementById('inpWageExcelFile')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    EvnLoader.show('Đang kiểm tra file Excel bảng lương', `Phân tích từng ô của ${file.name}...`, 40);
+    try {
+      const res = await apiPreviewWageExcel(file, showToast);
+      EvnLoader.hide();
+      showWageExcelImportModal(res, {
+        onApply: (pack, summary) => {
+          if (!currentParams) currentParams = {};
+          const pId = String(pack?.meta?.province_id || 'quang_ngai').toLowerCase();
+          const pYr = parseInt(pack?.meta?.year, 10) || 2027;
+          const nextMap = { ...(currentParams.custom_wage_tables || {}) };
+          nextMap[`${pId}_${pYr}`] = pack;
+          currentParams.custom_wage_tables = nextMap;
+          try { localStorage.setItem('scad_custom_wage_tables_v1', JSON.stringify(nextMap)); } catch (_) {}
+          currentParams.location_province = pId;
+          currentParams.wage_year = pYr;
+          currentParams.labor_rate_overrides = {};
+          window._pendingWageImportCause = `Nạp bảng lương Excel năm ${pYr} theo ${summary?.doc_no || pack?.meta?.doc_no || ''}`;
+          runCalculation();
+          showToast(`Đã nạp bảng lương Excel năm ${pYr}: ${summary?.short_doc || summary?.doc_no}`);
+        },
+      });
+    } catch (err) {
+      EvnLoader.hide();
+      console.error(err);
+      showToast('Lỗi kiểm tra bảng lương Excel: ' + (err.message || err));
+    }
+  });
+
   document.getElementById('btnExportExcel').addEventListener('click', () =>
-    downloadBackendFile('/api/export/excel', `DuToan_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.xlsx`)
+    downloadBackendFile('/api/export/excel', `DuToan_TBA_${currentResult?.electrical?.mba_kva || 400}kVA.xlsx`, 'excel')
   );
   document.getElementById('btnExportPdfDrawings').addEventListener('click', exportDrawingsPdf);
   document.getElementById('btnExportPdfDrawings2').addEventListener('click', exportDrawingsPdf);
   window._dlDocx = (part) => {
     const kva = currentResult?.electrical?.mba_kva || 400;
     if (part === 'tm2') {
-      return downloadBackendFile('/api/export/docx?part=tm2', `Thuyet_minh_2-TCXD_TBA_${kva}kVA.docx`);
+      return downloadBackendFile('/api/export/docx?part=tm2', `Thuyet_minh_2-TCXD_TBA_${kva}kVA.docx`, 'word_tm2');
     }
     if (part === 'zip') {
-      return downloadBackendFile('/api/export/docx?part=zip', `HoSo_ThuyetMinh_BCKTKT_TBA_${kva}kVA.zip`);
+      return downloadBackendFile('/api/export/docx?part=zip', `HoSo_ThuyetMinh_BCKTKT_TBA_${kva}kVA.zip`, 'word_zip');
     }
-    return downloadBackendFile('/api/export/docx?part=tm1', `Thuyet_minh_1-Giai_phap_ky_thuat_TBA_${kva}kVA.docx`);
+    return downloadBackendFile('/api/export/docx?part=tm1', `Thuyet_minh_1-Giai_phap_ky_thuat_TBA_${kva}kVA.docx`, 'word_tm1');
   };
   document.getElementById('btnExportDocx').addEventListener('click', () => window._dlDocx('tm1'));
   const btnTcxd = document.getElementById('btnExportDocxTcxd');
@@ -4168,7 +4510,7 @@ async function initApp() {
         if (resp.ok) info = await resp.json();
       }
       if (info && info.commit) {
-        const lbl = `v${info.app_version || '2.17.0'} · ${info.commit}`;
+        const lbl = `v${info.app_version || '2.18.0'} · ${info.commit}`;
         const b1 = document.getElementById('buildVersionBadge');
         const b2 = document.getElementById('helpBuildVersion');
         if (b1) b1.textContent = lbl;
@@ -4191,6 +4533,13 @@ async function initApp() {
   }
 
   if (restoredDraft) {
+    try {
+      const savedWt = localStorage.getItem('scad_custom_wage_tables_v1');
+      if (savedWt && (!restoredDraft.params.custom_wage_tables || Object.keys(restoredDraft.params.custom_wage_tables).length === 0)) {
+        const parsedWt = JSON.parse(savedWt);
+        if (parsedWt && typeof parsedWt === 'object') restoredDraft.params.custom_wage_tables = parsedWt;
+      }
+    } catch (_) {}
     const key = restoredDraft.presetId && catalogData.presets[restoredDraft.presetId] ? restoredDraft.presetId : firstPresetKey;
     activePresetKey = key;
     presetSel.value = key;
@@ -4214,7 +4563,15 @@ async function initApp() {
     presetSel.value = firstPresetKey;
     presetSel.title = catalogData.presets[firstPresetKey].preset_label;
     updatePresetHint(firstPresetKey);
-    populateForm(catalogData.presets[firstPresetKey]);
+    const baseInitParams = structuredClone(catalogData.presets[firstPresetKey]);
+    try {
+      const savedWt = localStorage.getItem('scad_custom_wage_tables_v1');
+      if (savedWt) {
+        const parsedWt = JSON.parse(savedWt);
+        if (parsedWt && typeof parsedWt === 'object') baseInitParams.custom_wage_tables = parsedWt;
+      }
+    } catch (_) {}
+    populateForm(baseInitParams);
     savedCheckpointSnap = JSON.stringify(readFormToParams());
     await runCalculation();
     saveDraftToLocal(readFormToParams(), true);

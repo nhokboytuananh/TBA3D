@@ -20,7 +20,7 @@ if (typeof window !== 'undefined') {
 }
 
 function getCacheVersionStamp() {
-  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.17.0';
+  return (typeof window !== 'undefined' && window.__SCAD_BUILD__?.app_version) || '2.18.0';
 }
 
 export function getCachedSampleSvg(sheetId) {

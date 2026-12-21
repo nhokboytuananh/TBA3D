@@ -1221,10 +1221,24 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
     bom_electrical: List[Dict[str, Any]] = []
     bom_civil: List[Dict[str, Any]] = []
 
+    def _safe_float_ov(raw_val: Any, fallback: float) -> float:
+        if raw_val is None or isinstance(raw_val, bool):
+            return fallback
+        if isinstance(raw_val, (int, float)):
+            return float(raw_val) if math.isfinite(float(raw_val)) else fallback
+        s = str(raw_val).strip().replace(",", ".")
+        if not s:
+            return fallback
+        try:
+            f = float(s)
+            return f if math.isfinite(f) else fallback
+        except ValueError:
+            return fallback
+
     def add_elec(item_id: str, name: str, code: str, unit: str, qty: float, price: float, stock_eligible: bool = False, category: str = "VL", note: str = ""):
         ov = item_overrides.get(item_id) or {}
-        eff_qty = float(ov["qty"]) if ("qty" in ov and ov["qty"] is not None) else qty
-        eff_cat_price = float(ov["catalog_price"]) if ("catalog_price" in ov and ov["catalog_price"] is not None) else price
+        eff_qty = _safe_float_ov(ov.get("qty"), qty) if "qty" in ov else qty
+        eff_cat_price = _safe_float_ov(ov.get("catalog_price"), price) if "catalog_price" in ov else price
         if "is_stock" in ov and ov["is_stock"] is not None:
             is_stock = bool(ov["is_stock"])
         else:
@@ -1249,8 +1263,8 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
 
     def add_civil(item_id: str, name: str, code: str, unit: str, qty: float, price: float, mass_kg: float = 0.0, note: str = ""):
         ov = item_overrides.get(item_id) or {}
-        eff_qty = float(ov["qty"]) if ("qty" in ov and ov["qty"] is not None) else qty
-        eff_cat_price = float(ov["catalog_price"]) if ("catalog_price" in ov and ov["catalog_price"] is not None) else price
+        eff_qty = _safe_float_ov(ov.get("qty"), qty) if "qty" in ov else qty
+        eff_cat_price = _safe_float_ov(ov.get("catalog_price"), price) if "catalog_price" in ov else price
         is_stock = bool(ov["is_stock"]) if ("is_stock" in ov and ov["is_stock"] is not None) else False
         eff_price = 0.0 if is_stock else eff_cat_price
         bom_civil.append({
@@ -2518,7 +2532,7 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "clearances": clearances,
     }
 
-    return {
+    _res_out = {
         "inputs": params,
         "load_summary": {
             "rows": load_rows,
@@ -2714,3 +2728,9 @@ def calculate_substation(params: Dict[str, Any]) -> Dict[str, Any]:
         "load_profile": load_profile,
         "sample_drawings": sample_drawings,
     }
+    try:
+        from .legal_registry import evaluate_legal_status
+        _res_out["legal_status"] = evaluate_legal_status(_res_out)
+    except Exception:
+        pass
+    return _res_out

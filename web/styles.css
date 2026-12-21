@@ -3860,3 +3860,110 @@ details.budget-collapsible > summary:hover { background: #f4f8ff; }
   background: #f0fdf4 !important;
   color: #065f46 !important;
 }
+
+/* === v2.18.0: Preflight (M1), Change Log (M3), Legal Registry (M4), Preview (M5), Wage Excel === */
+.qf-modal-lg { width: min(760px, 95vw); max-height: 90vh; }
+.qf-modal-xl { width: min(1080px, 96vw); max-height: 92vh; }
+.qf-modal-lg .modal-body, .qf-modal-xl .modal-body { overflow-y: auto; max-height: calc(88vh - 118px); }
+
+.qf-summary-note {
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12.2px;
+  line-height: 1.5;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+.qf-summary-note.is-err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.qf-summary-note.is-warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.qf-summary-note.is-ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+
+.qf-sec-title { font-size: 11.8px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.03em; margin: 8px 0 6px; }
+.qf-list { display: flex; flex-direction: column; gap: 6px; }
+.qf-issue {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.qf-issue:hover, .qf-issue:focus-visible { border-color: #1d4ed8; box-shadow: 0 2px 8px rgba(29,78,216,0.14); outline: none; }
+.qf-issue-err { border-left: 4px solid #dc2626; background: #fffafa; }
+.qf-issue-warn { border-left: 4px solid #d97706; background: #fffdf5; }
+.qf-issue-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #0f172a; }
+.qf-jump-hint { margin-left: auto; font-size: 11px; color: #1d4ed8; font-weight: 700; }
+.qf-issue-msg { font-size: 12px; color: #1e293b; margin-top: 3px; line-height: 1.45; }
+.qf-issue-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11.2px; color: #475569; margin-top: 4px; }
+
+.qf-badge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 10.2px; font-weight: 700; white-space: nowrap; }
+.qf-badge-err { background: #fee2e2; color: #991b1b; }
+.qf-badge-warn { background: #fef3c7; color: #92400e; }
+.qf-badge-ok { background: #d1fae5; color: #065f46; }
+.qf-badge-arch { background: #e2e8f0; color: #334155; }
+
+.qf-rules-box { padding: 8px 10px; border-radius: 7px; background: #f1f5f9; border: 1px dashed #cbd5e1; font-size: 11.3px; color: #475569; line-height: 1.45; margin-top: 8px; }
+.qf-empty { padding: 18px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1; font-size: 12.2px; }
+
+.qf-meta-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  background: #f8fbff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.qf-meta-strip > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.qf-meta-strip span { font-size: 10.2px; color: #64748b; text-transform: uppercase; font-weight: 700; }
+.qf-meta-strip strong { font-size: 11.8px; color: #0f172a; word-break: break-word; }
+
+.qf-filter-bar, .qf-sheet-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+.qf-chip, .qf-sheet-tab {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.2px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.qf-sheet-tab { border-radius: 6px; }
+.qf-chip.active, .qf-sheet-tab.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+
+.qf-pv-info { font-size: 11.4px; color: #475569; margin: 4px 0 6px; }
+.qf-pv-table { font-size: 11px; }
+.qf-pv-table td { padding: 3px 6px; border: 1px solid #e2e8f0; vertical-align: top; }
+.qf-pv-head td { background: #eff6ff; font-weight: 700; color: #1e3a8a; }
+.qf-pv-rnum { background: #f8fafc; color: #94a3b8; font-family: var(--font-mono); text-align: center; width: 28px; }
+
+.qf-doc-preview { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; max-height: 50vh; overflow-y: auto; line-height: 1.55; }
+.qf-doc-preview h4 { color: #1e3a8a; margin: 10px 0 4px; font-size: 12.6px; }
+.qf-doc-preview p { margin: 3px 0; font-size: 12px; color: #1e293b; }
+
+.qf-delta-up { color: #b91c1c; }
+.qf-delta-dn { color: #047857; }
+.qf-delta-zero { color: #64748b; }
+.qf-val-old { color: #64748b; }
+.qf-val-new { color: #1d4ed8; font-weight: 700; }
+
+.qf-quick-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.qf-legal-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 11.8px; line-height: 1.45;
+  border: 1px solid #fcd34d; background: #fffbeb; color: #92400e;
+}
+.qf-legal-banner.is-err { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+.wage-adv-json { margin-top: 6px; font-size: 11px; color: #64748b; }
+.wage-adv-json summary { cursor: pointer; font-weight: 600; color: #475569; padding: 2px 0; }
+.wage-adv-json-body { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+
+@media (max-width: 640px) {
+  .qf-modal-lg, .qf-modal-xl { width: 97vw; max-height: 94vh; }
+  .qf-modal-lg .modal-body, .qf-modal-xl .modal-body { padding: 10px; max-height: calc(92vh - 110px); }
+  .qf-meta-strip { grid-template-columns: 1fr 1fr; }
+  .qf-issue-meta { flex-direction: column; gap: 3px; }
+  .qf-sheet-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .qf-sheet-tab { flex-shrink: 0; }
+}

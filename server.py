@@ -59,6 +59,13 @@ from engine.norms_loader import (
     load_norm_registry,
     save_norm_pack_to_disk,
 )
+from engine.legal_registry import evaluate_legal_status, get_legal_registry
+from engine.preflight_validator import validate_before_export
+from engine.preview_builder import build_excel_preview, build_docx_preview
+from engine.wages_excel import (
+    export_wage_template_excel_bytes,
+    parse_and_validate_wage_excel,
+)
 
 app = FastAPI(title="SubstationCAD 3D — EVN Engineering Studio", version="1.0.0")
 _PENDING_NORM_IMPORTS: Dict[str, Dict[str, Any]] = {}
@@ -219,9 +226,47 @@ async def api_import_file(file: UploadFile = File(...)) -> Dict[str, Any]:
         raise HTTPException(status_code=422, detail=f"Lỗi đọc file thiết kế: {exc}")
 
 
+@app.get("/api/legal/registry")
+def api_legal_registry():
+    return {"ok": True, "documents": get_legal_registry()}
+
+
+@app.post("/api/validate-export")
+def api_validate_export(payload: Dict[str, Any]):
+    params = payload.get("params") if (isinstance(payload, dict) and isinstance(payload.get("params"), dict)) else payload
+    export_kind = str(payload.get("export_kind") or "excel") if isinstance(payload, dict) else "excel"
+    result = calculate_substation(params)
+    report = validate_before_export(params, result, export_kind=export_kind)
+    return report
+
+
+@app.get("/api/wages/export-template")
+def api_export_wage_excel_template(year: Optional[int] = None):
+    content = export_wage_template_excel_bytes(year_hint=year)
+    y_tag = f"_{year}" if year else "_2026"
+    fname = f"Mau_BangLuong_QuangNgai{y_tag}.xlsx"
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
+
+
+@app.post("/api/wages/preview-excel")
+async def api_preview_wage_excel(file: UploadFile = File(...)):
+    raw = await file.read()
+    res = parse_and_validate_wage_excel(raw, filename=file.filename or "")
+    # Trả HTTP 200 kèm ok=false (giống /api/norms/preview-excel) để trình duyệt không log lỗi console 422
+    # khi người dùng nạp nhầm file Excel lỗi ô; tuyệt đối không nạp nửa vời vì res['ok'] = False.
+    return JSONResponse(status_code=200, content=res)
+
+
 @app.post("/api/export/excel")
 def api_export_excel(params: Dict[str, Any]):
     result = calculate_substation(params)
+    report = validate_before_export(params, result, export_kind="excel")
+    if not report["ok"]:
+        return JSONResponse(status_code=422, content=report)
     content = export_excel_bytes(result)
     fname = f"DuToan_TBA_{result['electrical']['mba_kva']}kVA.xlsx"
     return Response(
@@ -231,11 +276,27 @@ def api_export_excel(params: Dict[str, Any]):
     )
 
 
+@app.post("/api/preview/excel")
+def api_preview_excel(params: Dict[str, Any]):
+    result = calculate_substation(params)
+    report = validate_before_export(params, result, export_kind="excel")
+    if not report["ok"]:
+        return JSONResponse(status_code=422, content=report)
+    content = export_excel_bytes(result)
+    prev = build_excel_preview(result, content)
+    prev["warnings"] = report["warnings"]
+    prev["legal_status"] = report["legal_status"]
+    return JSONResponse(content=prev)
+
+
 @app.post("/api/export/docx")
 def api_export_docx(params: Dict[str, Any], part: str = "tm1"):
     result = calculate_substation(params)
-    kva = result["electrical"]["mba_kva"]
     p = (part or "tm1").lower().strip()
+    report = validate_before_export(params, result, export_kind=f"word_{p}")
+    if not report["ok"]:
+        return JSONResponse(status_code=422, content=report)
+    kva = result["electrical"]["mba_kva"]
     content = export_docx_bytes(result, part=p)
     if p == "zip":
         fname = f"HoSo_ThuyetMinh_BCKTKT_TBA_{kva}kVA.zip"
@@ -256,11 +317,28 @@ def api_export_docx(params: Dict[str, Any], part: str = "tm1"):
     )
 
 
+@app.post("/api/preview/docx")
+def api_preview_docx(params: Dict[str, Any], part: str = "tm1"):
+    result = calculate_substation(params)
+    p = (part or "tm1").lower().strip()
+    report = validate_before_export(params, result, export_kind=f"word_{p}")
+    if not report["ok"]:
+        return JSONResponse(status_code=422, content=report)
+    content = export_docx_bytes(result, part=p)
+    prev = build_docx_preview(result, content, part=p)
+    prev["warnings"] = report["warnings"]
+    prev["legal_status"] = report["legal_status"]
+    return JSONResponse(content=prev)
+
+
 @app.post("/api/export/load-profile-docx")
 def api_export_load_profile_docx(payload: Dict[str, Any]):
     import base64
     params = payload.get("params") or payload
     result = calculate_substation(params)
+    report = validate_before_export(params, result, export_kind="word_load_profile")
+    if not report["ok"]:
+        return JSONResponse(status_code=422, content=report)
     kva = result["electrical"]["mba_kva"]
     b64_main = payload.get("chart_main_png_b64") or ""
     b64_trial = payload.get("chart_trial_png_b64") or ""
@@ -280,6 +358,9 @@ def api_export_dxf(payload: Dict[str, Any]):
     params = payload.get("params") if (isinstance(payload, dict) and isinstance(payload.get("params"), dict)) else payload
     svgs = payload.get("svgs") if isinstance(payload, dict) else None
     result = calculate_substation(params)
+    report = validate_before_export(params, result, export_kind="dxf")
+    if not report["ok"]:
+        return JSONResponse(status_code=422, content=report)
     content = export_dxf_bytes(result, svg_pages=svgs)
     fname = (payload.get("filename") if isinstance(payload, dict) else None) or f"BanVe_TBA_{result['electrical']['mba_kva']}kVA.dxf"
     return Response(
@@ -294,6 +375,12 @@ def api_export_pdf_drawings(payload: Dict[str, Any]):
     svgs = payload.get("svgs") or []
     if not svgs:
         raise HTTPException(status_code=400, detail="Không có trang bản vẽ SVG để xuất PDF")
+    if isinstance(payload.get("params"), dict):
+        p_check = payload["params"]
+        res_check = calculate_substation(p_check)
+        report = validate_before_export(p_check, res_check, export_kind="pdf")
+        if not report["ok"]:
+            return JSONResponse(status_code=422, content=report)
     fname = payload.get("filename") or "BoBanVe_TBA_A3.pdf"
     title = payload.get("title") or "Bo Ban Ve Thiet Ke Tram Bien Ap (EVNCPC)"
     page_size = payload.get("page_size") or "a3"
@@ -339,7 +426,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         val = (os.environ.get(env_key) or "").strip()
         if val:
             return {
-                "app_version": "2.17.0",
+                "app_version": "2.18.0",
                 "commit": val[:7],
                 "commit_full": val,
                 "platform": plat,
@@ -362,7 +449,7 @@ def _resolve_runtime_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "app_version": "2.17.0",
+        "app_version": "2.18.0",
         "commit": commit_short,
         "commit_full": commit_full,
         "platform": "fastapi-local",

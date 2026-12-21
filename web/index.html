@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261221_v2170" />
+  <link rel="stylesheet" href="/styles.css?v=20261221_v2180" />
   <script type="importmap">
   {
     "imports": {
@@ -109,7 +109,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">SubstationCAD <span class="brand-3d-tag">3D</span></span>
-        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.95;font-family:'JetBrains Mono',monospace;">v2.17.0</span></small>
+        <small>PC Quảng Ngãi · <span id="buildVersionBadge" style="opacity:0.95;font-family:'JetBrains Mono',monospace;">v2.18.0</span></small>
       </div>
     </div>
 
@@ -143,11 +143,14 @@
           <span data-lucide="chevron-down" data-size="13"></span>
         </button>
         <div id="exportDropdown" class="export-dropdown hidden">
-          <button id="btnExportExcel" type="button" class="exp-item exp-hot"><span><span data-lucide="file-spreadsheet" data-size="15"></span>Dự toán Excel (17 sheet)</span><small>.xlsx</small></button>
+          <button id="btnPreviewExcel" type="button" class="exp-item"><span><span data-lucide="eye" data-size="15"></span>Xem trước Dự toán Excel (17 sheet)</span><small>Preview</small></button>
+          <button id="btnExportExcel" type="button" class="exp-item exp-hot"><span><span data-lucide="file-spreadsheet" data-size="15"></span>Tải Dự toán Excel (17 sheet)</span><small>.xlsx</small></button>
           <button id="btnExportPdfDrawings" type="button" class="exp-item exp-hot2"><span><span data-lucide="evn-blueprint" data-size="15"></span>Bộ Bản vẽ A3 Vector (Mẫu 2026)</span><small>.pdf</small></button>
           <div class="export-sep"></div>
-          <button id="btnExportDocx" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 1 (Giải pháp KT)</span><small>.docx</small></button>
-          <button id="btnExportDocxTcxd" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Thuyết minh 2 (TCXD)</span><small>.docx</small></button>
+          <button id="btnPreviewDocx1" type="button" class="exp-item"><span><span data-lucide="eye" data-size="15"></span>Xem trước Thuyết minh 1 (KT)</span><small>Preview</small></button>
+          <button id="btnExportDocx" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Tải Thuyết minh 1 (Giải pháp KT)</span><small>.docx</small></button>
+          <button id="btnPreviewDocx2" type="button" class="exp-item"><span><span data-lucide="eye" data-size="15"></span>Xem trước Thuyết minh 2 (TCXD)</span><small>Preview</small></button>
+          <button id="btnExportDocxTcxd" type="button" class="exp-item"><span><span data-lucide="file-text" data-size="15"></span>Tải Thuyết minh 2 (TCXD)</span><small>.docx</small></button>
           <button id="btnExportDxf" type="button" class="exp-item" title="Xuất .DXF tỉ lệ 1:1 mm từ bộ sinh hình học tham số (khác tệp PDF mẫu trích vector trực tiếp)"><span><span data-lucide="ruler" data-size="15"></span>Bản vẽ AutoCAD 1:1 mm (sinh tham số)</span><small>.dxf</small></button>
           <button id="btnExportGlb" type="button" class="exp-item"><span><span data-lucide="evn-pole" data-size="15"></span>Mô hình 3D Công nghiệp</span><small>.glb</small></button>
           <button id="btnSaveJsonTop" type="button" class="exp-item"><span><span data-lucide="folder-down" data-size="15"></span>Tải file dự án rời</span><small>.json</small></button>
@@ -167,6 +170,9 @@
           <button id="btnImportFile" type="button" class="exp-item"><span><span data-lucide="upload" data-size="15"></span>Nhập hồ sơ (.pdf/.xlsx/.docx/.json)</span></button>
           <button id="btnCapturePngMenu" type="button" class="exp-item"><span><span data-lucide="camera" data-size="15"></span>Chụp ảnh góc nhìn 3D</span><small>.png</small></button>
           <button id="btnToggleSparkleFx" type="button" class="exp-item" title="Bật hoặc tắt hiệu ứng nút &amp; con chuột lung linh (tự tắt nếu hệ điều hành bật Giảm chuyển động)"><span><span data-lucide="sparkles" data-size="15"></span>Hiệu ứng lung linh</span><small id="fxSparkleState" class="fx-state-pill">BẬT</small></button>
+          <div class="export-sep"></div>
+          <button id="btnOpenChangeLogMenu" type="button" class="exp-item"><span><span data-lucide="history" data-size="15"></span>Nhật ký thay đổi (phiên)</span><small id="changeLogMenuBadge" class="fx-state-pill">0</small></button>
+          <button id="btnOpenLegalMenu" type="button" class="exp-item"><span><span data-lucide="scale" data-size="15"></span>Căn cứ pháp lý &amp; Hiệu lực</span><small id="legalMenuBadge" class="fx-state-pill">28</small></button>
           <div class="export-sep"></div>
           <button id="btnHelp" type="button" class="exp-item"><span><span data-lucide="help-circle" data-size="15"></span>Hướng dẫn &amp; Phím tắt</span><small>?</small></button>
         </div>
@@ -879,12 +885,92 @@
         </div>
         <div style="margin-top:8px;font-size:11.2px;color:var(--text-dim);display:flex;justify-content:space-between;align-items:center;border-top:1px dashed var(--border);padding-top:6px;">
           <span>Chuẩn bản vẽ: EVNCPC/QNPC 2026 (TBA-101 → TBA-139D + BS 9/2026 DZTA)</span>
-          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.17.0</strong></span>
+          <span>Phiên bản build: <strong id="helpBuildVersion" style="font-family:'JetBrains Mono',monospace;color:var(--text-secondary);">v2.18.0</strong></span>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/js/main.js?v=20261221_v2170"></script>
+  <!-- MỤC 1: PREFLIGHT EXPORT VALIDATION MODAL -->
+  <div id="preflightModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preflightModalTitle">
+    <div class="modal-box qf-modal-lg">
+      <div class="modal-head">
+        <h3 id="preflightModalTitle"><span data-lucide="shield-alert" data-size="16"></span>Kiểm tra dữ liệu trước khi xuất</h3>
+        <button type="button" id="btnClosePreflightModal" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
+      </div>
+      <div id="preflightModalBody" class="modal-body" style="font-size:12.6px;"></div>
+      <div class="modal-foot">
+        <span style="font-size:11.4px;color:var(--text-dim);flex:1;">Bấm từng lỗi để nhảy thẳng tới đúng ô cần sửa.</span>
+        <button type="button" id="btnPreflightClose" class="btn">Đóng &amp; Sửa ngay</button>
+        <button type="button" id="btnPreflightProceed" class="btn btn-success" style="display:none;">Vẫn tiếp tục xuất</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC 3: SESSION CHANGE LOG MODAL -->
+  <div id="changeLogModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="changeLogModalTitle">
+    <div class="modal-box qf-modal-xl">
+      <div class="modal-head">
+        <h3 id="changeLogModalTitle"><span data-lucide="history" data-size="16"></span>Nhật ký thay đổi dự toán (phiên hiện tại)</h3>
+        <button type="button" id="btnCloseChangeLogModal" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
+      </div>
+      <div id="changeLogModalBody" class="modal-body" style="font-size:12.2px;"></div>
+      <div class="modal-foot">
+        <button type="button" id="btnClearChangeLog" class="btn btn-sm" style="color:#b91c1c;border-color:rgba(185,28,28,0.3);">Xóa nhật ký phiên</button>
+        <span style="flex:1;"></span>
+        <button type="button" id="btnChangeLogDone" class="btn btn-primary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC 4: LEGAL REGISTRY MODAL -->
+  <div id="legalModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+    <div class="modal-box qf-modal-xl">
+      <div class="modal-head">
+        <h3 id="legalModalTitle"><span data-lucide="scale" data-size="16"></span>Căn cứ pháp lý &amp; Trạng thái hiệu lực</h3>
+        <button type="button" id="btnCloseLegalModal" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
+      </div>
+      <div id="legalModalBody" class="modal-body" style="font-size:12.2px;"></div>
+      <div class="modal-foot">
+        <span style="font-size:11.4px;color:var(--text-dim);flex:1;">Mục gắn “Cần kiểm chứng” chưa được tra văn bản gốc mới nhất trong đợt này.</span>
+        <button type="button" id="btnLegalDone" class="btn btn-primary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MỤC 5: EXCEL / WORD PREVIEW MODAL -->
+  <div id="previewModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-box qf-modal-xl">
+      <div class="modal-head">
+        <h3 id="previewModalTitle"><span data-lucide="eye" data-size="16"></span>Xem trước hồ sơ trước khi tải</h3>
+        <button type="button" id="btnClosePreviewModal" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
+      </div>
+      <div id="previewModalBody" class="modal-body" style="font-size:12.2px;"></div>
+      <div class="modal-foot">
+        <span id="previewModalFootNote" style="font-size:11.4px;color:var(--text-dim);flex:1;"></span>
+        <button type="button" id="btnPreviewCancel" class="btn">Đóng (quay lại nhập)</button>
+        <button type="button" id="btnPreviewDownload" class="btn btn-success"><span data-lucide="download" data-size="14"></span>Tải xuống file thật</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BỔ SUNG: WAGE EXCEL IMPORT VALIDATION MODAL -->
+  <input type="file" id="inpWageExcelFile" accept=".xlsx" style="display:none" />
+  <div id="wageImportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wageImportModalTitle">
+    <div class="modal-box qf-modal-xl">
+      <div class="modal-head">
+        <h3 id="wageImportModalTitle"><span data-lucide="file-spreadsheet" data-size="16"></span>Kiểm tra &amp; Nạp bảng lương Excel (.xlsx)</h3>
+        <button type="button" id="btnCloseWageImportModal" class="btn btn-sm"><span data-lucide="x" data-size="13"></span>Đóng</button>
+      </div>
+      <div id="wageImportModalBody" class="modal-body" style="font-size:12.2px;"></div>
+      <div class="modal-foot">
+        <span style="font-size:11.4px;color:var(--text-dim);flex:1;">Không nạp nửa vời khi có lỗi; luôn giữ nguyên bảng cũ cho tới khi hợp lệ &amp; xác nhận.</span>
+        <button type="button" id="btnCancelWageImport" class="btn">Đóng &amp; giữ bảng cũ</button>
+        <button type="button" id="btnApplyWageExcel" class="btn btn-success" style="display:none;">Áp dụng bảng lương</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/main.js?v=20261221_v2180"></script>
 </body>
 </html>
